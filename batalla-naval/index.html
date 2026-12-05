@@ -277,9 +277,10 @@ const N=8;
 const SHIPS=[{n:'portaaviones',l:4},{n:'crucero',l:3},{n:'submarino',l:3},{n:'lancha',l:2},{n:'bote',l:2}];
 const DEFAULT_PRIZES=['El que perdió te dedica una canción','Un cumplido sincero del que perdió','El que perdió te hace un dibujo','Tú eliges el próximo juego','Te mandan un audio cantando','Te deben un abrazo largo','Te escriben un poema de 4 líneas','Foto haciendo la cara más chistosa'];
 const PFX='bnaval-dos-v1-';
-/* Servidores para cruzar redes. Los TURN de PeerJS ya no responden; pega aquí tus credenciales TURN (Metered/ExpressTURN) */
-const TURN=[];
+/* Servidores para cruzar redes (los TURN de PeerJS ya no responden). TURN gratis de ExpressTURN. */
+const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
 const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
+if(location.hash==='#relay')PEER_OPTS.config.iceTransportPolicy='relay'; /* prueba: fuerza usar solo el TURN */
 const FAIL_MSG='No se pudo conectar. Prueben así: quien creó la sala debe tener esta página abierta en pantalla (no en WhatsApp), y si alguno usa datos móviles, prueben con wifi.';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
