@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juegos Amigos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#26304a;--ink2:#5d6888;--paper:#fffaf0;--sun:#ffcf3f;--coral:#ff6b5b;--mint:#3ccf9a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:17px/1.45 Fredoka,system-ui,sans-serif;color:var(--ink);background:#2a1d3f;overflow-x:clip}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(90% 60% at 50% 0%,#7b4fd1 0%,#3b2466 55%,#1f1435 100%)}
+.bg i{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.5;animation:tw 3s ease-in-out infinite alternate}
+@keyframes tw{to{opacity:.1;transform:scale(.6)}}
+main{max-width:860px;margin:0 auto;padding:28px max(4vw,16px) 40px}
+.hero{display:block;width:min(420px,90%);margin:0 auto}
+h1{color:#fff;text-align:center;font-size:clamp(40px,10vw,64px);line-height:1;margin:6px 0 6px;letter-spacing:.01em;text-shadow:0 4px 0 #0004}
+h1 span{color:var(--sun)}
+.sub{color:#e6dcff;text-align:center;margin:0 0 26px}
+.games{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+a.game{display:block;text-decoration:none;color:var(--ink);background:var(--paper);border-radius:24px;overflow:hidden;box-shadow:0 6px 0 #0003,0 18px 40px #0005;transition:transform .15s}
+a.game:hover{transform:translateY(-4px) rotate(-.6deg)}
+a.game:active{transform:translateY(2px)}
+a.game:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
+.art{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.info{padding:14px 18px 18px}
+.info h2{margin:0;font-size:26px;line-height:1.1}
+.info p{margin:6px 0 10px;color:var(--ink2)}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;background:#ffe9a8}
+.tag.b{background:#d4ecff}.tag.g{background:#c9f3e2}.tag.n{background:#c7362b;color:#fff}
+footer{color:#cbbff0;text-align:center;font-size:14px;margin-top:28px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <i style="left:8%;top:12%"></i><i style="left:22%;top:30%;animation-delay:-1s"></i><i style="left:40%;top:8%;animation-delay:-2s"></i><i style="left:63%;top:22%"></i><i style="left:80%;top:10%;animation-delay:-1.5s"></i><i style="left:91%;top:35%;animation-delay:-.5s"></i><i style="left:12%;top:60%;animation-delay:-2.5s"></i><i style="left:86%;top:70%"></i>
+</div>
+<main>
+  <svg class="hero" viewBox="0 0 420 140" aria-hidden="true">
+    <g transform="translate(110 70) rotate(-12)"><rect x="-38" y="-52" width="76" height="104" rx="12" fill="#fffaf0" stroke="#26304a" stroke-width="4"/><circle r="16" fill="#ff6b5b"/><text y="7" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="Fredoka">8</text></g>
+    <g transform="translate(210 62)"><rect x="-38" y="-52" width="76" height="104" rx="12" fill="#ffcf3f" stroke="#26304a" stroke-width="4"/><path d="M-16 6 L0 -14 L16 6 V20 H-16Z" fill="#fff" stroke="#26304a" stroke-width="3"/></g>
+    <g transform="translate(310 70) rotate(12)"><rect x="-38" y="-52" width="76" height="104" rx="12" fill="#6fc3ff" stroke="#26304a" stroke-width="4"/><path d="M-24 8 H24 L16 22 H-16Z" fill="#fff" stroke="#26304a" stroke-width="3"/><rect x="-6" y="-10" width="8" height="18" fill="#ff6b5b"/></g>
+  </svg>
+  <h1>Juegos <span>Amigos</span></h1>
+  <p class="sub">Elige un juego, crea una sala y pásales el código a tus amigos.</p>
+
+  <div class="games">
+    <a class="game" href="batalla-naval/">
+      <svg class="art" viewBox="0 0 320 180" aria-hidden="true">
+        <defs><linearGradient id="sa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16639a"/><stop offset="1" stop-color="#06223a"/></linearGradient></defs>
+        <rect width="320" height="180" fill="url(#sa)"/>
+        <path d="M0 120 Q20 110 40 120 T80 120 T120 120 T160 120 T200 120 T240 120 T280 120 T320 120 V180 H0Z" fill="#1a6aa3" opacity=".7"/>
+        <g transform="translate(46 78)"><rect x="40" y="-6" width="16" height="30" rx="4" fill="#ff5d5d"/><rect x="18" y="14" width="70" height="22" rx="6" fill="#c9d6e2"/><path d="M0 34 H120 L104 62 H14Z" fill="#e9f1f8"/></g>
+        <g transform="translate(274 78) scale(-1 1)"><rect x="40" y="-6" width="16" height="30" rx="4" fill="#ffcf3f"/><rect x="18" y="14" width="70" height="22" rx="6" fill="#c9d6e2"/><path d="M0 34 H120 L104 62 H14Z" fill="#e9f1f8"/></g>
+        <circle cx="160" cy="60" r="16" fill="#ffb03f" opacity=".9"/><circle cx="160" cy="60" r="8" fill="#fff6c2"/>
+      </svg>
+      <div class="info"><h2>Batalla Naval</h2><p>Esconde tu flota y hunde la del otro. Con ruleta de premios para el que gana.</p><div class="tags"><span class="tag b">2 jugadores</span><span class="tag">online o mismo cel</span></div></div>
+    </a>
+    <a class="game" href="pueblos/">
+      <svg class="art" viewBox="0 0 320 180" aria-hidden="true">
+        <rect width="320" height="180" fill="#3fb0e8"/>
+        <g stroke="#0002" stroke-width="2">
+          <polygon points="160,30 186,45 186,75 160,90 134,75 134,45" fill="#3c9a4f"/>
+          <polygon points="108,60 134,75 134,105 108,120 82,105 82,75" fill="#f2c443"/>
+          <polygon points="212,60 238,75 238,105 212,120 186,105 186,75" fill="#d2643a"/>
+          <polygon points="160,90 186,105 186,135 160,150 134,135 134,105" fill="#8fcf5f"/>
+          <polygon points="264,90 290,105 290,135 264,150 238,135 238,105" fill="#8e98aa"/>
+          <polygon points="56,90 82,105 82,135 56,150 30,135 30,105" fill="#e9d49a"/>
+        </g>
+        <circle cx="108" cy="92" r="11" fill="#fbf3dc"/><text x="108" y="97" text-anchor="middle" font-size="13" font-weight="700" fill="#d33" font-family="Fredoka">8</text>
+        <circle cx="212" cy="92" r="11" fill="#fbf3dc"/><text x="212" y="97" text-anchor="middle" font-size="13" font-weight="700" fill="#26304a" font-family="Fredoka">5</text>
+        <path d="M128 66 V58 L134 52 L140 58 V66Z" fill="#e5483f" stroke="#26304a" stroke-width="2"/>
+        <path d="M180 126 V118 L186 112 L192 118 V126Z" fill="#2f6fdc" stroke="#26304a" stroke-width="2"/>
+        <path d="M134 75 L160 90" stroke="#26304a" stroke-width="7" stroke-linecap="round"/><path d="M134 75 L160 90" stroke="#e5483f" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <div class="info"><h2>Pueblos y Caminos</h2><p>Junta recursos en la isla, comercia con los demás y construye hasta llegar a los puntos.</p><div class="tags"><span class="tag g">2 a 4 jugadores</span><span class="tag">chat y comercio</span><span class="tag n">nuevo</span></div></div>
+    </a>
+  </div>
+  <footer>Hecho a mano para jugar con amigos · sin cuentas ni instalar nada</footer>
+</main>
+</body>
+</html>

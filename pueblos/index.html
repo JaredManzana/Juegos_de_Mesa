@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3b5e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Pueblos y Caminos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* MUNDO: una isla de juguete en un mar soleado, piezas de madera y cartón sobre la mesa.
+   Papel crema para los paneles, azul marino para la barra, sol para lo que toca ahora. Fredoka en todo.
+   Momento estrella: lanzar los dados deslizando el dedo sobre una bandeja de fieltro. */
+:root{--ink:#22304a;--ink2:#4f5b7a;--paper:#fffaf0;--paper2:#f4e8cf;--line:#e6d6b2;--sun:#ffcf3f;--sunD:#c8940d;--coral:#d8432f;--mint:#178a5f;--navy:#0b3b5e;--wood:#9a6635;--woodD:#6b4220;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;font:16px/1.4 Fredoka,system-ui,sans-serif;color:var(--ink);background:#1b8fd0;overflow-x:clip;-webkit-tap-highlight-color:transparent;caret-color:var(--ink);font-variant-numeric:tabular-nums}
+::selection{background:var(--sun);color:var(--ink)}
+*{scrollbar-width:thin;scrollbar-color:#c9b48a transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#c9b48a;border-radius:8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:0 16px;font-weight:600;background:#fff;color:var(--ink);box-shadow:inset 0 -3px 0 #0000001c,0 4px 10px -2px #0b3a5e33;transition:transform .1s,box-shadow .1s,background .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:active{transform:translateY(1px);box-shadow:inset 0 -1px 0 #0000001c,0 1px 3px #0b3a5e33}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.pri{background:var(--sun);box-shadow:inset 0 -3px 0 var(--sunD),0 6px 14px -4px #b8890c88}
+.go{background:var(--mint);color:#fff;box-shadow:inset 0 -3px 0 #0d5e40,0 6px 14px -4px #0d5e4088}
+.ghost{background:transparent;box-shadow:none;border:2px solid #22304a26}
+input{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;width:100%}
+[hidden]{display:none!important}
+.small{font-size:14px;color:var(--ink2)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stack{display:grid;gap:10px}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* mar */
+.sea{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(120% 70% at 50% -5%,#a6ecff 0%,#45bdf0 32%,#1b8fd0 66%,#0f5f95 100%)}
+.sea i{position:absolute;inset:0}
+.sea .w1{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='70'%3E%3Cpath d='M0 35 Q30 18 60 35 T120 35 T180 35 T240 35' fill='none' stroke='white' stroke-opacity='.16' stroke-width='3'/%3E%3C/svg%3E");animation:d1 18s linear infinite}
+.sea .w2{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='140'%3E%3Cpath d='M0 70 Q52 42 105 70 T210 70 T315 70 T420 70' fill='none' stroke='white' stroke-opacity='.08' stroke-width='6'/%3E%3C/svg%3E") 0 50px;animation:d2 30s linear infinite}
+.sea .sun{inset:auto;left:-10%;top:-30%;width:70%;height:70%;background:radial-gradient(closest-side,#fff7c455,#fff7c400)}
+@keyframes d1{to{background-position:240px 0}}
+@keyframes d2{to{background-position:-420px 50px}}
+/* paneles */
+.panel{background:var(--paper);border-radius:22px;padding:14px;border:1px solid #fffdf8;box-shadow:0 14px 30px -12px #063a6666,0 2px 4px #063a6622}
+.sec{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);display:flex;align-items:center;gap:8px}
+/* inicio y sala */
+main.home{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 40px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
+.title{color:var(--ink);text-align:center;font-size:clamp(38px,10vw,58px);line-height:.95;margin:4px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+.lead{color:#0b1d30;font-weight:500;text-align:center;margin:0 auto 18px;max-width:34ch;text-wrap:balance}
+.heroisle{display:block;width:min(380px,90%);margin:0 auto;filter:drop-shadow(0 14px 16px #0a3a6044)}
+.heroisle .bob{animation:bob 3.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes bob{to{transform:translateY(-5px)}}
+.err{color:var(--coral);min-height:1.3em;font-weight:500}
+.code{font-size:clamp(54px,17vw,88px);letter-spacing:.14em;font-weight:700;line-height:1;margin:4px 0 6px;text-align:center}
+.lobbyp{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:#fff;border:2px solid var(--line)}
+.piece{width:28px;height:28px;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mint);flex:none;display:inline-block}
+.dot.off{background:#b9b9b9}
+.tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#ffe9a8;color:#5c4300;white-space:nowrap}
+.tag.grey{background:#ececec;color:#4a4a4a}
+.stepper{display:flex;align-items:center;gap:12px;justify-content:center}
+.stepper b{font-size:42px;min-width:2ch;text-align:center;line-height:1}
+.stepper button{width:52px;padding:0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--paper2);padding:4px;border-radius:16px}
+.seg button{min-height:52px;box-shadow:none;background:transparent;flex-direction:column;gap:0;line-height:1.15;padding:4px 6px;font-size:15px}
+.seg button small{font-weight:500;font-size:12px;color:var(--ink2)}
+.seg button.on{background:#fff;box-shadow:0 4px 10px -4px #0b3a5e55}
+.seg button:disabled{opacity:1;cursor:default}
+.setlabel{font-weight:700;margin:4px 0 6px}
+.preview{background:radial-gradient(closest-side,#5cc8f2,#1b8fd0);border-radius:18px;overflow:hidden;position:relative}
+.preview>svg{display:block;width:100%;height:auto}
+.preview button{position:absolute;right:8px;bottom:8px;min-height:40px}
+.dots::after{content:"";animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+/* barra */
+.bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(#0d4670,#0b3b5e);color:#fff;box-shadow:0 6px 16px -8px #0009}
+.bar .nm{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.bar button{min-height:42px;min-width:42px;padding:0 10px;background:#ffffff1a;color:#fff;box-shadow:none;position:relative;border-radius:12px}
+.bar button:hover{background:#ffffff2e}
+.bar .goal{display:inline-flex;align-items:center;gap:4px;background:#ffffff1a;border-radius:999px;padding:6px 12px;font-weight:700;white-space:nowrap}
+.bar .goal svg{width:18px;height:18px}
+.badge{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:var(--coral);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 5px;border:2px solid var(--navy)}
+.minidice{display:flex;gap:3px}.minidice svg{width:28px;height:28px}
+/* mesa */
+.table{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;max-width:1320px;margin:0 auto;padding:12px}
+.boardcol{display:grid;gap:10px;align-content:start}
+.status{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--paper);border-radius:999px;padding:10px 18px;font-weight:600;font-size:17px;text-align:center;box-shadow:0 8px 20px -10px #063a6688;text-wrap:balance;transition:background .25s}
+.status.me{background:var(--sun)}
+.status svg{width:26px;height:26px;flex:none}
+.boardwrap{position:relative;border-radius:28px}
+#board{display:block;width:100%;height:auto;max-height:calc(100dvh - 150px);user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.zoom{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.zoom button{min-height:40px;width:40px;padding:0;border-radius:12px;background:#fffaf0e6}
+.side{display:grid;gap:12px;align-content:start}
+/* jugadores */
+.players{display:grid;gap:8px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;border:2px solid var(--line);transition:border-color .2s,box-shadow .2s}
+.pl.turn{border-color:var(--ink);box-shadow:0 6px 16px -8px #22304a88}
+.pl .who{display:grid;gap:2px}
+.pl .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.pl .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+.pl .meta span{display:inline-flex;align-items:center;gap:3px}
+.pl .meta .ic{width:15px;height:15px;stroke-width:2.4}
+.vp{position:relative;width:50px;height:50px;display:grid;place-items:center;font-size:21px;font-weight:700}
+.vp svg{position:absolute;inset:0;width:100%;height:100%}
+.vp b{position:relative;margin-top:3px}
+.vp small{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:var(--ink2);font-weight:600}
+.unstick{grid-column:1/-1;min-height:36px;font-size:14px}
+/* mano */
+.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rc{position:relative;border-radius:12px;background:#fff;border:2px solid var(--line);padding:4px 4px 6px;text-align:center;font-size:12px;font-weight:600;box-shadow:0 6px 12px -8px #22304a66;transition:transform .2s,opacity .2s}
+.rc .art{border-radius:8px;aspect-ratio:1;display:grid;place-items:center}
+.rc .art svg{width:76%;height:76%}
+.rc b{display:block;font-size:22px;line-height:1.1;margin-top:2px}
+.rc span{display:block;color:var(--ink2);font-weight:500}
+.rc.zero{opacity:.5}
+.rc.gain{animation:gain .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gain{0%{transform:translateY(-6px) scale(1.12)}100%{transform:none}}
+.devs{display:grid;gap:6px;margin-top:10px}
+.dev{display:flex;align-items:center;gap:10px;background:#fff;border:2px dashed var(--line);border-radius:14px;padding:6px 8px}
+.dev .di{width:36px;height:36px;flex:none}
+.dev div{flex:1;font-size:14px;line-height:1.25}
+.dev button{min-height:38px;padding:0 14px;font-size:14px}
+/* acciones */
+.acts{display:grid;gap:10px}
+.big{min-height:56px;font-size:19px;width:100%}
+.builds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;padding:8px 10px;min-height:66px;border:2px solid var(--line);justify-content:stretch}
+.bt .pc{grid-row:span 2;width:30px;height:30px}
+.bt .nm2{font-size:15px;line-height:1.15}
+.bt .nm2 small{display:block;font-weight:500;font-size:12px;color:var(--ink2)}
+.bt.on{background:#fff3c4;border-color:var(--ink)}
+.cost{display:flex;gap:2px;grid-column:2}
+.cost svg{width:18px;height:18px;background:#fff;border-radius:5px;padding:1px;border:1px solid #0002}
+.extras-h{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--ink2);margin:4px 0 0}
+.log{max-height:190px;overflow-y:auto;font-size:14px;display:grid;gap:4px;color:var(--ink2)}
+.log p{margin:0}
+.log p:last-child{color:var(--ink);font-weight:500}
+/* tablero */
+.tile.hot .tface{animation:hot 2.4s ease-out}
+@keyframes hot{0%,35%{filter:brightness(1.35)}100%{filter:none}}
+.spot{cursor:pointer}
+.spot .ring{animation:breathe 1.1s ease-in-out infinite alternate}
+@keyframes breathe{to{opacity:.5}}
+.hexpick{cursor:pointer}
+.hexpick polygon{fill:#ffffff38;stroke:#fff;stroke-width:5;stroke-dasharray:10 8;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-18}}
+.newp{animation:drop .55s cubic-bezier(.3,1.6,.6,1)}
+@keyframes drop{0%{transform:translateY(-22px) scale(1.15);opacity:0}100%{transform:none;opacity:1}}
+.foam{animation:foam 6s linear infinite}
+@keyframes foam{to{stroke-dashoffset:-120}}
+.fox{transition:transform .6s cubic-bezier(.3,1.3,.6,1)}
+.fox>g{animation:bob 2.2s ease-in-out infinite alternate}
+.beam{animation:beam 4s linear infinite;transform-origin:0 0}
+@keyframes beam{to{transform:rotate(360deg)}}
+/* capas */
+.layer{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:#062a47b8;backdrop-filter:blur(3px);overflow-y:auto}
+.layer>.panel{width:100%;max-width:480px;margin:auto;animation:rise .3s cubic-bezier(.2,1,.3,1)}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+.layer h2{margin:0 0 6px;font-size:26px;line-height:1.1}
+.pickres{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pickres button{flex-direction:column;gap:2px;padding:6px 2px;min-height:0;border:3px solid transparent;font-size:12px}
+.pickres button svg{width:36px;height:36px}
+.pickres button.sel{border-color:var(--ink);background:#fff3c4}
+.qty{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
+.qty .q{display:grid;gap:4px;justify-items:center;background:#fff;border-radius:12px;padding:6px 2px;border:2px solid var(--line)}
+.qty .q svg{width:30px;height:30px}
+.qty .q b{font-size:20px}
+.qty .q button{min-height:34px;width:100%;padding:0;font-size:20px;box-shadow:none;background:var(--paper2)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{min-height:40px;font-size:15px;background:var(--paper2);box-shadow:none;position:relative}
+.tabs button.on{background:var(--ink);color:#fff}
+.offer{position:fixed;z-index:24;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100vw - 20px));display:grid;gap:8px}
+.offer .panel{border:2px solid var(--ink);padding:12px;animation:rise .3s cubic-bezier(.2,1,.3,1)}
+.swap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
+.mini{display:inline-flex;align-items:center;gap:2px;background:#fff;border-radius:8px;padding:2px 6px;border:1px solid var(--line)}
+.mini svg{width:20px;height:20px}
+.toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:#22304af0;color:#fff;padding:10px 18px;border-radius:14px;max-width:92vw;text-align:center;font-weight:500;box-shadow:0 10px 24px -8px #0008;animation:rise .25s ease-out}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:45;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.fly{position:fixed;z-index:42;width:34px;height:34px;pointer-events:none;border-radius:9px;background:#fff;box-shadow:0 6px 12px -4px #0007;padding:3px;transition:transform .75s cubic-bezier(.5,-0.3,.3,1),opacity .2s .7s}
+/* bandeja de dados */
+.tray{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:27;width:min(560px,calc(100vw - 16px));transition:transform .35s cubic-bezier(.2,1,.3,1)}
+.tray.away{transform:translate(-50%,calc(100% + 30px));pointer-events:none}
+.tray .rim{padding:10px;border-radius:30px;background:linear-gradient(160deg,#c58d52,#8a5a2e 55%,#6b4220);box-shadow:0 24px 50px -16px #000a,inset 0 2px 0 #f2c28c}
+.felt{position:relative;height:210px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#35a76c,#1f7349 70%,#165636);box-shadow:inset 0 8px 22px #0008;touch-action:none;cursor:grab;perspective:700px}
+.felt.busy{cursor:default}
+.felt::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M0 6L6 0' stroke='%23000' stroke-opacity='.07'/%3E%3C/svg%3E")}
+.hint{position:absolute;left:0;right:0;bottom:4px;margin:0;text-align:center;color:#eafff2;font-weight:600;pointer-events:none;text-shadow:0 1px 2px #0006;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px}
+.hint svg{width:26px;height:26px;animation:swipe 1.6s ease-in-out infinite}
+@keyframes swipe{0%{transform:translate(-14px,8px)}60%{transform:translate(14px,-8px);opacity:1}100%{transform:translate(14px,-8px);opacity:0}}
+.die{position:absolute;left:0;top:0;width:58px;height:58px;will-change:transform;filter:drop-shadow(0 10px 6px #0007)}
+.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.face{position:absolute;inset:0;border-radius:13px;background:linear-gradient(145deg,#ffffff,#efe5cf);box-shadow:inset 0 0 0 2px #d6c49c,inset -3px -4px 8px #0000001a;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;backface-visibility:hidden}
+.face i{width:10px;height:10px;border-radius:50%;background:var(--ink);place-self:center;box-shadow:inset 1px 1px 2px #0008}
+.die.red .face i{background:var(--coral)}
+.face.f1 i{width:14px;height:14px;background:var(--coral)}
+.f1{transform:translateZ(29px)}.f6{transform:rotateY(180deg) translateZ(29px)}.f3{transform:rotateY(90deg) translateZ(29px)}.f4{transform:rotateY(-90deg) translateZ(29px)}.f2{transform:rotateX(90deg) translateZ(29px)}.f5{transform:rotateX(-90deg) translateZ(29px)}
+.trayhead{display:flex;align-items:center;justify-content:space-between;color:#fff6e6;font-weight:700;padding:0 6px 8px}
+.trayhead button{min-height:36px;padding:0 12px;font-size:14px;background:#00000026;color:#fff;box-shadow:none}
+.total{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;background:var(--sun);color:var(--ink);font-size:34px;font-weight:700;border-radius:999px;padding:4px 22px;box-shadow:0 10px 20px -6px #0008;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .2s;pointer-events:none;white-space:nowrap;z-index:2}
+.total.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+.total.seven{background:var(--coral);color:#fff}
+/* dock del cel */
+.dock{display:none}
+/* chat */
+.chatpanel{position:fixed;z-index:26;right:12px;top:calc(66px + env(safe-area-inset-top));width:min(380px,calc(100vw - 24px));height:min(540px,calc(100dvh - 84px));display:flex;flex-direction:column;background:var(--paper);border-radius:22px;box-shadow:0 24px 50px -10px #0008;overflow:hidden;border:2px solid var(--ink);animation:rise .25s ease-out}
+.chathead{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 0 14px}
+.chathead button{min-height:40px;width:40px;padding:0;box-shadow:none;background:transparent}
+.chattabs{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;border-bottom:2px solid var(--line)}
+.chattabs button{min-height:36px;font-size:14px;padding:0 12px;box-shadow:none;background:var(--paper2);white-space:nowrap;position:relative;flex:none;gap:4px}
+.chattabs button .ic{width:15px;height:15px}
+.chattabs button.on{background:var(--ink);color:#fff}
+.chatlog{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.cm{max-width:82%;padding:7px 11px;border-radius:16px 16px 16px 4px;background:#fff;align-self:flex-start;overflow-wrap:anywhere;line-height:1.3;border:2px solid var(--line)}
+.cm i{display:block;font-style:normal;font-size:12px;font-weight:700}
+.cm.me{align-self:flex-end;background:var(--sun);border-color:var(--sunD);border-radius:16px 16px 4px 16px}
+.chatempty{color:var(--ink2);text-align:center;margin:auto;font-size:15px;padding:0 20px}
+.chatform{display:flex;gap:6px;padding:8px;border-top:2px solid var(--line)}
+.quick{display:flex;gap:6px;padding:6px 8px 0;overflow-x:auto}
+.quick button{min-height:34px;font-size:13px;padding:0 10px;box-shadow:none;background:var(--paper2);white-space:nowrap;flex:none}
+/* librito */
+.book{width:100%;max-width:820px;margin:auto;position:relative}
+.pages{display:grid;grid-template-columns:1fr 1fr;background:#fffdf6;border-radius:10px 10px 16px 16px;box-shadow:0 6px 0 -1px #d8c79f,0 12px 0 -2px #b39f73,0 30px 50px -10px #0009;min-height:460px;overflow:hidden}
+.page{padding:22px 26px 54px;position:relative;background:linear-gradient(90deg,#0000 92%,#0000000d)}
+.page+.page{background:linear-gradient(90deg,#0000000f,#0000 8%);border-left:1px solid #0001}
+.page h2{font-size:24px;margin:0 0 10px;color:#7a3e10}
+.page p,.page li{font-size:15.5px;line-height:1.45;margin:0 0 8px;max-width:60ch}
+.page ul{padding-left:1.2em;margin:0 0 8px}
+.page .pn{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#8a7650;font-size:13px}
+.booknav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:#fff;gap:8px}
+.booknav .idx{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.booknav .idx button{min-height:32px;width:32px;padding:0;font-size:13px;box-shadow:none;background:#ffffff33;color:#fff}
+.booknav .idx button.on{background:var(--sun);color:var(--ink)}
+.costrow{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.costrow>svg{width:30px;height:30px;flex:none}
+.costrow .cost{display:inline-flex;vertical-align:middle;margin-left:6px}
+.flip{animation:flip .35s ease-out}
+@keyframes flip{0%{transform:rotateY(16deg);opacity:.4}100%{transform:none}}
+@media(max-width:980px){
+  .table{grid-template-columns:minmax(0,1fr);padding:8px}
+  #board{max-height:none}
+  .side .p-hand{order:1}.side .p-acts{order:2}.side .p-players{order:3}.side .p-log{order:4}
+  .dock{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:16;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#0d4670f2,#0b3b5ef7);box-shadow:0 -8px 18px -10px #0009}
+  .dock button{flex:1;min-height:54px;font-size:17px}
+  .dock:empty{display:none}
+  body.hasdock .table{padding-bottom:88px}
+  body.hasdock .offer{bottom:84px}
+  .players{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+@media(max-width:720px){.booknav{flex-wrap:wrap}.booknav .idx{order:-1;width:100%}.booknav>button{flex:1}.page{padding:18px 18px 44px}.pages{grid-template-columns:1fr}.page+.page{display:none}.chatpanel{left:6px;right:6px;width:auto;top:auto;bottom:6px;height:78dvh}.status{font-size:16px;border-radius:18px;padding:8px 14px}.felt{height:190px}}
+@media(max-width:480px){.bar .nm{display:none}.bar{gap:4px;padding-left:6px;padding-right:6px}.bar button{min-width:38px;padding:0 7px}.bar .goal{padding:6px 8px}.minidice svg{width:24px;height:24px}.hand{gap:5px}.rc b{font-size:19px}.rc span{font-size:11px}.seg button{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sea" aria-hidden="true"><i class="sun"></i><i class="w2"></i><i class="w1"></i></div>
+
+<!-- INICIO -->
+<main class="home" id="home">
+  <a class="back" href="../"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Juegos Amigos</a>
+  <svg class="heroisle" viewBox="0 0 380 170" aria-hidden="true">
+    <ellipse cx="190" cy="138" rx="168" ry="24" fill="#fff" opacity=".35"/>
+    <ellipse cx="190" cy="132" rx="156" ry="22" fill="#f3dfa2"/>
+    <g stroke="#00000026" stroke-width="2">
+      <polygon points="190,24 226,45 226,87 190,108 154,87 154,45" fill="#3fa557"/>
+      <polygon points="118,66 154,87 154,129 118,150 82,129 82,87" fill="#f0c247"/>
+      <polygon points="262,66 298,87 298,129 262,150 226,129 226,87" fill="#8b95a8"/>
+      <polygon points="190,108 226,129 226,150 154,150 154,129" fill="#86c95a"/>
+    </g>
+    <g transform="translate(190 58)"><path d="M-10 -2 L0 -22 L10 -2Z" fill="#1f6b31"/><path d="M-14 12 L0 -12 L14 12Z" fill="#2c8a40"/><rect x="-3" y="12" width="6" height="8" fill="#6d3f1b"/></g>
+    <g transform="translate(262 104)"><path d="M-26 18 L-8 -16 L4 2 L13 -9 L30 18Z" fill="#5c6577"/><path d="M-8 -16 L-14 -5 L-8 -8 L-2 -5Z M13 -9 L9 -2 L13 -4 L17 -2Z" fill="#fff"/></g>
+    <g class="bob"><path d="M142 88 V74 L151 66 L160 74 V88Z" fill="#e5483f" stroke="#22304a" stroke-width="3" stroke-linejoin="round"/></g>
+    <g class="bob" style="animation-delay:-1.7s"><path d="M210 140 V125 L219 117 L228 125 V140Z" fill="#2f6fdc" stroke="#22304a" stroke-width="3" stroke-linejoin="round"/></g>
+    <path d="M154 87 L190 108" stroke="#22304a" stroke-width="10" stroke-linecap="round"/><path d="M154 87 L190 108" stroke="#e5483f" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="118" cy="118" r="15" fill="#fbf3dc" stroke="#c9b48a" stroke-width="2"/><text x="118" y="124" text-anchor="middle" font-size="17" font-weight="700" fill="#c0392b" font-family="Fredoka">6</text>
+    <g transform="translate(330 40)"><circle r="16" fill="#ffd84d"/><circle r="22" fill="#ffd84d" opacity=".25"/></g>
+  </svg>
+  <h1 class="title">Pueblos y Caminos</h1>
+  <p class="lead">Junta recursos, comercia con tus amigos y construye hasta llegar a los puntos.</p>
+
+  <div class="panel stack">
+    <label for="myName"><b>Tu nombre</b></label>
+    <input id="myName" maxlength="14" placeholder="Ej. Jared" autocomplete="off">
+    <button class="pri big" id="btnHost">Crear sala</button>
+    <div class="row"><input id="joinCode" maxlength="4" placeholder="Código" autocomplete="off" style="flex:1 1 140px;text-transform:uppercase;letter-spacing:.15em"><button class="go" id="btnJoin">Unirme</button></div>
+    <p class="small" style="margin:0">¿Te saliste? Pon el mismo código y el mismo nombre, y vuelves a tu lugar con tus cartas.</p>
+    <div class="err" id="homeErr" role="status"></div>
+    <div id="resumeBox" hidden class="stack"></div>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:14px"><button id="btnBookHome"><svg class="ic" viewBox="0 0 24 24"><use href="#i-book"/></svg>El librito: cómo se juega</button></div>
+</main>
+
+<!-- SALA DE ESPERA -->
+<main class="home" id="lobby" hidden>
+  <div class="panel stack">
+    <p class="small" style="margin:0;text-align:center" id="lobbyTop">Código de la sala</p>
+    <div class="code" id="codeOut">····</div>
+    <p class="small" style="margin:0;text-align:center" id="lobbyHint">Pásales este código a tus amigos. Ellos abren el juego, ponen su nombre y tocan “Unirme”.</p>
+    <div class="row" style="justify-content:center"><button id="btnCopy"><svg class="ic" viewBox="0 0 24 24"><use href="#i-copy"/></svg>Copiar código</button><button id="btnShare"><svg class="ic" viewBox="0 0 24 24"><use href="#i-share"/></svg>Compartir link</button></div>
+  </div>
+  <div class="panel stack" style="margin-top:12px">
+    <h2 class="sec">Jugadores <span id="lobbyCount"></span></h2>
+    <div id="lobbyList" class="stack" style="gap:6px"></div>
+    <p class="small dots" id="lobbyWait" style="margin:0">Esperando a que se unan</p>
+  </div>
+  <div class="panel stack" style="margin-top:12px">
+    <h2 class="sec">La isla</h2>
+    <div class="preview" id="preview"></div>
+    <p class="setlabel">Tamaño del mapa</p>
+    <div class="seg" id="segSize"></div>
+    <p class="setlabel">Cómo se reparten los terrenos</p>
+    <div class="seg" id="segDist"></div>
+    <p class="setlabel">Estructuras extra</p>
+    <div class="seg" id="segExtras"></div>
+    <p class="small" id="extrasHint" style="margin:0"></p>
+  </div>
+  <div class="panel stack" style="margin-top:12px;text-align:center">
+    <h2 class="sec" style="justify-content:center">Puntos para ganar</h2>
+    <div class="stepper"><button id="vpMinus" aria-label="Menos puntos">−</button><b id="vpOut">10</b><button id="vpPlus" aria-label="Más puntos">+</button></div>
+    <p class="small" id="vpHint" style="margin:0"></p>
+    <button class="pri big" id="btnStart">Empezar partida</button>
+    <p class="small" id="startHint" style="margin:0"></p>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:12px"><button id="btnLeave">Salir de la sala</button><button id="btnBookLobby"><svg class="ic" viewBox="0 0 24 24"><use href="#i-book"/></svg>Librito</button><button id="btnChatLobby"><svg class="ic" viewBox="0 0 24 24"><use href="#i-chat"/></svg>Chat</button></div>
+</main>
+
+<!-- JUEGO -->
+<section id="game" hidden>
+  <div class="bar">
+    <button id="btnExit" aria-label="Salir de la partida"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    <span class="nm" id="barName">Pueblos y Caminos</span>
+    <span class="minidice" id="barDice" aria-label="Últimos dados"></span>
+    <span class="goal" id="barGoal" title="Puntos para ganar"></span>
+    <button id="btnFull" aria-label="Pantalla completa"></button>
+    <button id="btnBook" aria-label="Librito de ayuda"><svg class="ic" viewBox="0 0 24 24"><use href="#i-book"/></svg></button>
+    <button id="btnChat" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24"><use href="#i-chat"/></svg><span id="chatBadge" class="badge" hidden>0</span></button>
+    <button id="btnMute" aria-label="Sonido"></button>
+  </div>
+  <div class="table">
+    <div class="boardcol">
+      <div class="status" id="status" role="status"></div>
+      <div class="boardwrap" id="boardwrap"><svg id="board" aria-label="Tablero"></svg>
+        <div class="zoom"><button id="zIn" aria-label="Acercar"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="zOut" aria-label="Alejar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zFit" aria-label="Ver todo el mapa"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fit"/></svg></button></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="panel p-players"><h2 class="sec">Jugadores</h2><div class="players" id="players"></div></div>
+      <div class="panel p-hand" id="handPanel"><h2 class="sec">Tu mano</h2><div class="hand" id="hand"></div><div class="devs" id="devs"></div></div>
+      <div class="panel acts p-acts" id="acts"></div>
+      <div class="panel p-log"><h2 class="sec">Qué pasó</h2><div class="log" id="log"></div></div>
+    </aside>
+  </div>
+</section>
+
+<div class="dock" id="dock"></div>
+<div class="offer" id="offers"></div>
+<div class="tray away" id="tray" aria-hidden="true">
+  <div class="rim">
+    <div class="trayhead"><span id="trayTitle">Tus dados</span><button id="trayBtn">Lanzar</button></div>
+    <div class="felt" id="felt"><div class="total" id="total"></div><p class="hint" id="hint"><svg viewBox="0 0 24 24" class="ic" style="stroke:#eafff2"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5m0-1a1.5 1.5 0 0 1 3 0v1m0 0a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4 14a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg><span>Arrastra y suelta con fuerza</span></p></div>
+  </div>
+</div>
+<div class="layer" id="modal" hidden><div class="panel" id="modalBox"></div></div>
+<div class="layer" id="bookLayer" hidden><div class="book" id="book"></div></div>
+<div class="layer" id="lost" hidden><div class="panel stack" style="text-align:center"><h2 id="lostTitle">Se cortó la conexión</h2><p id="lostText" class="small">Intentando volver a entrar…</p><button class="pri" id="btnRetry">Reintentar ahora</button><button class="ghost" id="btnLostHome">Salir al inicio</button></div></div>
+
+<div id="chatPanel" class="chatpanel" hidden role="dialog" aria-label="Chat">
+  <div class="chathead"><b>Chat</b><button id="chatClose" aria-label="Cerrar chat"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
+  <div class="chattabs" id="chatTabs"></div>
+  <div class="chatlog" id="chatLog" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <form class="chatform" id="chatForm"><input id="chatIn" maxlength="200" placeholder="Escribe algo…" autocomplete="off"><button class="pri" type="submit">Enviar</button></form>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5C5.5 4.5 9 4.5 12 6.5c3-2 6.5-2 9-1V19c-2.5-1-6-1-9 1-3-2-6.5-2-9-1z"/><path d="M12 6.5V20"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-unfull" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="6" width="11" height="15" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v12"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3L4 21M16 3l4 18M12 5v2M12 11v2M12 17v2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M14 6l4 4M3 21l9-9M11 7l3-3 6 6-3 3z"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></symbol>
+  <radialGradient id="g-forest" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#63c473"/><stop offset="1" stop-color="#26703a"/></radialGradient>
+  <radialGradient id="g-hills" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#f19463"/><stop offset="1" stop-color="#a84822"/></radialGradient>
+  <radialGradient id="g-pasture" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#c9f294"/><stop offset="1" stop-color="#6fb441"/></radialGradient>
+  <radialGradient id="g-fields" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#ffe485"/><stop offset="1" stop-color="#d99d1f"/></radialGradient>
+  <radialGradient id="g-mountains" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#c0c7d3"/><stop offset="1" stop-color="#646d80"/></radialGradient>
+  <radialGradient id="g-desert" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#fcefc9"/><stop offset="1" stop-color="#d6b875"/></radialGradient>
+  <pattern id="p-forest" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#0d3d1b" opacity=".22"/><circle cx="11" cy="10" r="1.2" fill="#0d3d1b" opacity=".18"/></pattern>
+  <pattern id="p-hills" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M0 9 Q4.5 4 9 9 T18 9" fill="none" stroke="#6e2a10" stroke-opacity=".22" stroke-width="1.5"/></pattern>
+  <pattern id="p-pasture" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M3 9 l1.5 -4 l1.5 4 M8 5 l1 -3 l1 3" fill="none" stroke="#3e7d1e" stroke-opacity=".28" stroke-width="1.2"/></pattern>
+  <pattern id="p-fields" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><path d="M0 5H10" stroke="#9c6b07" stroke-opacity=".2" stroke-width="2"/></pattern>
+  <pattern id="p-mountains" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M2 12 l3 -4 l3 4 M10 6 l2 -3 l2 3" fill="none" stroke="#2c3240" stroke-opacity=".2" stroke-width="1.4"/></pattern>
+  <pattern id="p-desert" width="22" height="12" patternUnits="userSpaceOnUse"><path d="M0 8 Q5.5 4 11 8 T22 8" fill="none" stroke="#9b7a33" stroke-opacity=".25" stroke-width="1.3"/></pattern>
+</defs></svg>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+/* ===================== constantes ===================== */
+const RES=['wood','brick','sheep','wheat','ore'];
+const RN={wood:'madera',brick:'ladrillo',sheep:'lana',wheat:'trigo',ore:'piedra'};
+const RBG={wood:'linear-gradient(160deg,#5cbf6c,#2a7a3c)',brick:'linear-gradient(160deg,#f0926a,#b24f28)',sheep:'linear-gradient(160deg,#c9f294,#6fb441)',wheat:'linear-gradient(160deg,#ffe485,#dba021)',ore:'linear-gradient(160deg,#c2c9d5,#68718a)'};
+const TR={forest:'wood',hills:'brick',pasture:'sheep',fields:'wheat',mountains:'ore',desert:null};
+const TN={forest:'Bosque',hills:'Cerro',pasture:'Pradera',fields:'Trigal',mountains:'Montaña',desert:'Desierto'};
+const COST={road:{wood:1,brick:1},settle:{wood:1,brick:1,sheep:1,wheat:1},city:{wheat:2,ore:3},dev:{sheep:1,wheat:1,ore:1},wall:{brick:2},lighthouse:{wood:1,brick:1,ore:1},market:{wood:1,sheep:1,wheat:1}};
+const XN={wall:'Muralla',lighthouse:'Faro',market:'Mercado'};
+const XD={wall:'Va en una de tus ciudades. Cuando sale 7, puedes guardar 2 cartas más sin devolver (máximo 3 murallas).',lighthouse:'Va en un pueblo o ciudad tuyo junto al mar. Vale 1 punto (solo uno por jugador).',market:'Va en un pueblo o ciudad tuyo. Cambias con el banco 3 por 1 con cualquier recurso (solo uno por jugador).'};
+const XMAX={wall:3,lighthouse:1,market:1};
+const DEVN={knight:'Guardián',vp:'Punto secreto',road:'Constructores',plenty:'Buena cosecha',mono:'Acaparador'};
+const DEVD={knight:'Mueve al zorro y róbale una carta a alguien. Suma para la Guardia más grande.',vp:'Vale 1 punto. Solo tú lo ves; se revela al ganar.',road:'Pon 2 caminos gratis.',plenty:'Toma 2 recursos del banco, los que quieras.',mono:'Elige un recurso: todos te dan los que tengan de ese tipo.'};
+const SIZES={
+  small:{label:'Pequeño',sub:'2 a 3',rows:[2,3,4,3,2],max:3,T:{forest:3,pasture:3,fields:3,hills:2,mountains:2,desert:1},N:[2,3,4,5,5,6,6,8,8,9,10,11,12],ports:['any','any','wood','brick','sheep','wheat','ore'],bank:19,deck:{knight:14,vp:5,road:2,plenty:2,mono:2}},
+  normal:{label:'Normal',sub:'3 a 4',rows:[3,4,5,4,3],max:4,T:{forest:4,pasture:4,fields:4,hills:3,mountains:3,desert:1},N:[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12],ports:['any','any','any','any','wood','brick','sheep','wheat','ore'],bank:19,deck:{knight:14,vp:5,road:2,plenty:2,mono:2}},
+  large:{label:'Grande',sub:'5 a 6',rows:[3,4,5,6,5,4,3],max:6,T:{forest:6,pasture:6,fields:6,hills:5,mountains:5,desert:2},N:[2,2,3,3,3,4,4,4,5,5,5,6,6,6,8,8,8,9,9,9,10,10,10,11,11,11,12,12],ports:['any','any','any','any','any','any','wood','brick','sheep','wheat','ore'],bank:24,deck:{knight:20,vp:5,road:3,plenty:3,mono:3}}};
+const DISTS={random:['Al azar','todo mezclado'],balanced:['Equilibrado','nada igual junto'],center:['Desierto al centro','como el clásico']};
+const COLORS=['#e5483f','#2f6fdc','#f08a1c','#f7f4ea','#8e5bd6','#2fae74'];
+const PFX='pueblos-caminos-v1-';
+/* TURN gratis de ExpressTURN (igual que batalla naval) */
+const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
+const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
+if(location.hash==='#relay')PEER_OPTS.config.iceTransportPolicy='relay';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const sum=o=>o?RES.reduce((t,r)=>t+(o[r]||0),0):0;
+const zero=()=>({wood:0,brick:0,sheep:0,wheat:0,ore:0});
+const ic=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ===================== sonido (mínimo) ===================== */
+let AC=null,muted=store.get('pyc-mute',false);
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,v,to){const a=ac();if(!a||muted)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
+function knock(v){const a=ac();if(!a||muted)return;const b=a.createBuffer(1,a.sampleRate*.05,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**3;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=900+Math.random()*700;g.gain.value=Math.min(.5,v);s.connect(f).connect(g).connect(a.destination);s.start()}
+const SFX={
+  knock,pop(){tone(880,.07,'sine',.08)},
+  build(){tone(520,.08,'triangle',.12);setTimeout(()=>tone(780,.12,'triangle',.12),80)},
+  turn(){[660,880].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.12),i*120))},
+  coin(){tone(1320,.08,'triangle',.07);setTimeout(()=>tone(1760,.1,'triangle',.06),60)},
+  win(){[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.3,'triangle',.14),i*120))},
+  bad(){tone(220,.18,'sawtooth',.06,160)}
+};
+
+/* ===================== geometría ===================== */
+const SQ3=Math.sqrt(3),U=58,GEO={};
+let HX=[],VX=[],ED=[];
+function geo(size){if(GEO[size])return GEO[size];const rows=SIZES[size].rows,H=[],Vv=[],E=[],vm=new Map(),em=new Map();
+  rows.forEach((n,i)=>{for(let k=0;k<n;k++){const h={x:(k-(n-1)/2)*SQ3,y:(i-(rows.length-1)/2)*1.5,v:[],e:[],nb:[]},hi=H.length;H.push(h);
+    for(let c=0;c<6;c++){const a=(60*c-30)*Math.PI/180,x=h.x+Math.cos(a),y=h.y+Math.sin(a),key=Math.round(x*1000)+','+Math.round(y*1000);
+      let vi=vm.get(key);if(vi===undefined){vi=Vv.length;Vv.push({x,y,h:[],adj:[],e:[]});vm.set(key,vi)}Vv[vi].h.push(hi);h.v.push(vi)}
+    for(let c=0;c<6;c++){const a=h.v[c],b=h.v[(c+1)%6],key=Math.min(a,b)+'-'+Math.max(a,b);let ei=em.get(key);
+      if(ei===undefined){ei=E.length;E.push({a,b,h:[]});em.set(key,ei);Vv[a].e.push(ei);Vv[b].e.push(ei);Vv[a].adj.push(b);Vv[b].adj.push(a)}E[ei].h.push(hi);h.e.push(ei)}}});
+  for(const e of E)if(e.h.length===2){H[e.h[0]].nb.push(e.h[1]);H[e.h[1]].nb.push(e.h[0])}
+  const ang=i=>{const e=E[i];return Math.atan2((Vv[e.a].y+Vv[e.b].y)/2,(Vv[e.a].x+Vv[e.b].x)/2)};
+  const coast=E.map((e,i)=>i).filter(i=>E[i].h.length===1).sort((i,j)=>ang(i)-ang(j));
+  const np=SIZES[size].ports.length,PE=[];for(let j=0;j<np;j++)PE.push(coast[Math.round(j*coast.length/np+1)%coast.length]);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of Vv){x0=Math.min(x0,v.x);y0=Math.min(y0,v.y);x1=Math.max(x1,v.x);y1=Math.max(y1,v.y)}
+  const pad=1.25;return GEO[size]={HX:H,VX:Vv,ED:E,PE,vb:[(x0-pad)*U,(y0-pad)*U,(x1-x0+2*pad)*U,(y1-y0+2*pad)*U]}}
+function useGeo(size){const g=geo(size||'normal');HX=g.HX;VX=g.VX;ED=g.ED;return g}
+useGeo('normal');
+
+/* ===================== reglas (las corre el anfitrión) ===================== */
+let S=null;
+function genBoard(cfg){const Z=SIZES[cfg.size],g=useGeo(cfg.size),n=g.HX.length;
+  const bag=[];for(const t in Z.T)for(let i=0;i<Z.T[t];i++)bag.push(t);
+  const red=x=>x===6||x===8;const order=g.HX.map((_,i)=>i).sort((a,b)=>Math.hypot(g.HX[a].x,g.HX[a].y)-Math.hypot(g.HX[b].x,g.HX[b].y));
+  for(let tries=0;tries<4000;tries++){let T;
+    if(cfg.dist==='balanced'){T=Array(n).fill(null);const left=shuffle([...bag]);let ok=true;
+      for(const i of shuffle([...Array(n).keys()])){const k=left.findIndex(t=>!g.HX[i].nb.some(j=>T[j]===t));if(k<0){ok=false;break}T[i]=left.splice(k,1)[0]}if(!ok)continue}
+    else if(cfg.dist==='center'){T=Array(n).fill(null);const rest=shuffle(bag.filter(t=>t!=='desert'));const nd=Z.T.desert;order.slice(0,nd).forEach(i=>T[i]='desert');let k=0;for(let i=0;i<n;i++)if(!T[i])T[i]=rest[k++]}
+    else T=shuffle([...bag]);
+    const land=[...Array(n).keys()].filter(i=>T[i]!=='desert'),nums=[...Z.N],reds=nums.filter(red),others=shuffle(nums.filter(x=>!red(x)));
+    const redAt=[];for(const i of shuffle([...land])){if(redAt.length>=reds.length)break;if(!g.HX[i].nb.some(j=>redAt.includes(j)))redAt.push(i)}
+    if(redAt.length<reds.length)continue;
+    const N=Array(n).fill(0);redAt.forEach((i,k)=>N[i]=reds[k]);let k=0;for(const i of land)if(!N[i])N[i]=others[k++];
+    if(cfg.dist==='balanced'&&tries<3500&&land.some(i=>g.HX[i].nb.some(j=>N[j]===N[i])))continue;
+    return{size:cfg.size,hexes:T.map((t,i)=>({t,n:N[i]})),ports:shuffle([...Z.ports]).map((t,i)=>({e:g.PE[i],t}))}}
+  return genBoard({...cfg,dist:'random'})}
+function newGame(list,cfg,board){const n=list.length,Z=SIZES[cfg.size];useGeo(cfg.size);
+  const deck=[];for(const k in Z.deck)for(let i=0;i<Z.deck[k];i++)deck.push(k);shuffle(deck);
+  const order=[...Array(n).keys(),...[...Array(n).keys()].reverse()];
+  return{size:cfg.size,extras:!!cfg.extras,players:list.map(x=>({name:x.name,color:x.color,on:x.on!==false,res:zero(),dev:[],knights:0,road:0,left:{road:15,settle:5,city:4,wall:3,lighthouse:1,market:1}})),
+    board,robber:board.hexes.findIndex(h=>h.t==='desert'),bld:{},roads:{},bank:{wood:Z.bank,brick:Z.bank,sheep:Z.bank,wheat:Z.bank,ore:Z.bank},deck,
+    phase:'setup',order,step:0,sub:'settle',lastV:-1,turn:order[0],rolled:false,dice:null,rollId:0,roller:-1,pend:null,devUsed:false,
+    longest:-1,army:-1,trades:[],tid:0,log:[],target:cfg.target,winner:-1,turnNo:0,gameId:Math.random().toString(36).slice(2,8)}}
+const nm=i=>S.players[i].name;
+function log(t){S.log.push(t);if(S.log.length>60)S.log.shift()}
+function E(m){return new Error(m)}
+function has(res,cost){return RES.every(r=>(res[r]||0)>=(cost[r]||0))}
+function pay(P,cost){if(!has(P.res,cost))throw E('No te alcanzan los recursos.');for(const r of RES){const n=cost[r]||0;P.res[r]-=n;S.bank[r]+=n}}
+function give(p,r,n){n=Math.min(n,S.bank[r]);S.players[p].res[r]+=n;S.bank[r]-=n;return n}
+function canSettle(X,p,v,setup){if(X.bld[v])return false;if(VX[v].adj.some(w=>X.bld[w]))return false;if(setup)return true;return VX[v].e.some(e=>X.roads[e]===p)}
+function canRoad(X,p,e,fromV){if(X.roads[e]!==undefined)return false;const R=ED[e];
+  if(fromV!==undefined&&fromV>=0)return R.a===fromV||R.b===fromV;
+  return[R.a,R.b].some(v=>{const b=X.bld[v];if(b)return b.p===p;return VX[v].e.some(f=>f!==e&&X.roads[f]===p)})}
+function anyRoad(X,p){return ED.some((_,e)=>canRoad(X,p,e))}
+function countX(X,p,k){let n=0;for(const v in X.bld){const b=X.bld[v];if(b.p===p&&b[k])n++}return n}
+function canExtra(X,p,v,k){const b=X.bld[v];if(!X.extras||!b||b.p!==p||b[k])return false;if(countX(X,p,k)>=XMAX[k])return false;
+  if(k==='wall')return!!b.c;if(k==='lighthouse')return VX[v].h.length<3;return true}
+function portRate(X,p,r){let best=4;if(countX(X,p,'market'))best=3;for(const pt of X.board.ports){const R=ED[pt.e];if([R.a,R.b].some(v=>X.bld[v]&&X.bld[v].p===p)){if(pt.t==='any')best=Math.min(best,3);else if(pt.t===r)best=2}}return best}
+function roadLen(X,p){const own=Object.keys(X.roads).map(Number).filter(e=>X.roads[e]===p);if(!own.length)return 0;const used=new Set();
+  const dfs=v=>{let m=0;for(const e of VX[v].e){if(X.roads[e]!==p||used.has(e))continue;used.add(e);const R=ED[e],w=R.a===v?R.b:R.a,B=X.bld[w];m=Math.max(m,1+(B&&B.p!==p?0:dfs(w)));used.delete(e)}return m};
+  const vs=new Set();own.forEach(e=>{vs.add(ED[e].a);vs.add(ED[e].b)});let best=0;for(const v of vs)best=Math.max(best,dfs(v));return best}
+function vp(X,i,full){let n=0;for(const k in X.bld){const b=X.bld[k];if(b.p===i)n+=(b.c?2:1)+(b.lighthouse?1:0)}if(X.longest===i)n+=2;if(X.army===i)n+=2;
+  if(full&&X.players[i].dev)n+=X.players[i].dev.filter(d=>d.k==='vp').length;return n}
+function handLimit(X,p){return 7+2*countX(X,p,'wall')}
+function updLongest(){const L=S.players.map((_,p)=>roadLen(S,p));S.players.forEach((P,j)=>P.road=L[j]);const max=Math.max(...L),h=S.longest;
+  const tops=L.map((l,j)=>l===max?j:-1).filter(j=>j>=0);let nh;
+  if(h>=0&&L[h]>=5&&L[h]===max)nh=h;else nh=(max>=5&&tops.length===1)?tops[0]:-1;
+  if(nh!==h){if(nh>=0)log(nm(nh)+' tiene ahora el Camino más largo ('+L[nh]+').');else log('Nadie tiene el Camino más largo por ahora.');S.longest=nh}}
+function checkWin(){if(S.phase!=='main')return;const i=S.turn;if(vp(S,i,true)>=S.target){S.phase='over';S.winner=i;S.trades=[];log('¡'+nm(i)+' ganó con '+vp(S,i,true)+' puntos!')}}
+function pendMsg(){const P=S.pend;if(!P)return'';if(P.k==='discard')return'Primero tienen que devolver cartas los que tienen de más.';if(P.k==='robber')return'Primero hay que mover al zorro.';if(P.k==='steal')return'Primero elige a quién robarle.';if(P.k==='roads')return'Primero pon tus caminos gratis.';return'Hay algo pendiente.'}
+function cleanRes(o,max){const r=zero();if(!o||typeof o!=='object')return r;for(const k of RES){const v=Math.floor(+o[k]||0);r[k]=Math.max(0,Math.min(max||30,v))}return r}
+function production(n){const owed={};
+  HX.forEach((h,i)=>{const t=S.board.hexes[i];if(t.n!==n||i===S.robber)return;const r=TR[t.t];for(const v of h.v){const B=S.bld[v];if(!B)continue;owed[r]=owed[r]||{};owed[r][B.p]=(owed[r][B.p]||0)+(B.c?2:1)}});
+  const got={};
+  for(const r in owed){const o=owed[r],ps=Object.keys(o).map(Number),tot=ps.reduce((t,p)=>t+o[p],0);
+    if(tot<=S.bank[r])ps.forEach(p=>{give(p,r,o[p]);(got[p]=got[p]||zero())[r]+=o[p]});
+    else if(ps.length===1){const g=give(ps[0],r,o[ps[0]]);if(g)(got[ps[0]]=got[ps[0]]||zero())[r]+=g;log('El banco se quedó sin '+RN[r]+'.')}
+    else log('El banco no tiene '+RN[r]+' para todos: nadie recibe '+RN[r]+'.')}
+  const parts=Object.keys(got).map(p=>nm(+p)+' '+RES.filter(r=>got[p][r]).map(r=>'+'+got[p][r]+' '+RN[r]).join(', '));
+  log(parts.length?'Reparto: '+parts.join(' · '):'Nadie recibió nada esta vez.')}
+function stealFrom(i,v){const V=S.players[v],bag=[];for(const r of RES)for(let k=0;k<V.res[r];k++)bag.push(r);if(!bag.length){log(nm(i)+' no pudo robarle nada a '+nm(v)+'.');return}
+  const r=pick(bag);V.res[r]--;S.players[i].res[r]++;S.lastSteal={from:v,to:i,r,id:Math.random()};log(nm(i)+' le robó una carta a '+nm(v)+'.')}
+function afterRobber(i){const vs=[...new Set(HX[S.robber].v.map(v=>S.bld[v]).filter(b=>b&&b.p!==i&&sum(S.players[b.p].res)>0).map(b=>b.p))];
+  if(!vs.length){S.pend=null;log('El zorro no tiene a quién robarle ahí.')}else if(vs.length===1){S.pend=null;stealFrom(i,vs[0])}else S.pend={k:'steal',opts:vs}}
+
+function act(i,a){useGeo(S.size);const P=S.players[i];if(!P||!a||typeof a!=='object')throw E('Acción inválida.');
+  if(S.phase==='over')throw E('La partida ya terminó.');
+  const myTurn=()=>{if(S.phase!=='main'||S.turn!==i)throw E('No es tu turno.')};
+  const noPend=()=>{if(S.pend)throw E(pendMsg())};
+  switch(a.k){
+  case'build':{const w=a.w;
+    if(S.phase==='setup'){if(S.order[S.step]!==i)throw E('Espera tu turno para colocar.');
+      if(w==='settle'&&S.sub==='settle'){const v=+a.id;if(!VX[v]||!canSettle(S,i,v,true))throw E('Ahí no se puede: tiene que estar a 2 caminos de cualquier otro pueblo.');
+        S.bld[v]={p:i,c:0};P.left.settle--;S.lastV=v;S.sub='road';
+        if(S.step>=S.players.length){const got=[];for(const h of VX[v].h){const r=TR[S.board.hexes[h].t];if(r&&give(i,r,1))got.push(RN[r])}log(nm(i)+' puso su segundo pueblo'+(got.length?' y recibió '+got.join(', '):'')+'.')}
+        else log(nm(i)+' puso su primer pueblo.');updLongest();return}
+      if(w==='road'&&S.sub==='road'){const e=+a.id;if(!ED[e]||!canRoad(S,i,e,S.lastV))throw E('El camino tiene que salir del pueblo que acabas de poner.');
+        S.roads[e]=i;P.left.road--;S.sub='settle';S.lastV=-1;S.step++;
+        if(S.step>=S.order.length){S.phase='main';S.turn=0;S.rolled=false;S.turnNo=1;log('¡Empieza la partida! Le toca a '+nm(0)+'.')}else S.turn=S.order[S.step];
+        updLongest();return}
+      throw E(S.sub==='settle'?'Ahora toca poner un pueblo.':'Ahora toca poner un camino.')}
+    myTurn();const free=w==='road'&&S.pend&&S.pend.k==='roads';
+    if(!free){noPend();if(!S.rolled)throw E('Primero lanza los dados.')}
+    if(w==='road'){const e=+a.id;if(!ED[e]||!canRoad(S,i,e))throw E('El camino tiene que tocar uno de tus caminos o pueblos.');if(P.left.road<1)throw E('Ya usaste tus 15 caminos.');
+      if(!free)pay(P,COST.road);S.roads[e]=i;P.left.road--;
+      if(free){S.pend.left--;if(S.pend.left<1||P.left.road<1||!anyRoad(S,i))S.pend=null}
+      log(nm(i)+' construyó un camino'+(free?' gratis':'')+'.')}
+    else if(w==='settle'){const v=+a.id;if(!VX[v]||!canSettle(S,i,v,false))throw E('El pueblo va en una esquina libre, junto a tu camino y lejos de otros pueblos.');if(P.left.settle<1)throw E('Ya usaste tus 5 pueblos. Mejora uno a ciudad.');
+      pay(P,COST.settle);S.bld[v]={p:i,c:0};P.left.settle--;log(nm(i)+' construyó un pueblo.')}
+    else if(w==='city'){const v=+a.id,B=S.bld[v];if(!B||B.p!==i||B.c)throw E('Solo puedes mejorar uno de tus pueblos.');if(P.left.city<1)throw E('Ya usaste tus 4 ciudades.');
+      pay(P,COST.city);B.c=1;P.left.city--;P.left.settle++;log(nm(i)+' convirtió un pueblo en ciudad.')}
+    else if(XN[w]){const v=+a.id;if(!S.extras)throw E('Las estructuras extra están apagadas en esta partida.');if(!VX[v]||!canExtra(S,i,v,w))throw E(w==='wall'?'La muralla va en una de tus ciudades sin muralla (máximo 3).':w==='lighthouse'?'El faro va en un pueblo o ciudad tuyo junto al mar (solo uno).':'El mercado va en un pueblo o ciudad tuyo (solo uno).');
+      pay(P,COST[w]);S.bld[v][w]=1;P.left[w]=XMAX[w]-countX(S,i,w);log(nm(i)+' construyó '+(w==='wall'?'una muralla':w==='lighthouse'?'un faro (+1 punto)':'un mercado')+'.')}
+    else throw E('Acción inválida.');
+    updLongest();checkWin();return}
+  case'roll':{myTurn();noPend();if(S.rolled)throw E('Ya lanzaste los dados.');
+    const d=[1+(Math.random()*6|0),1+(Math.random()*6|0)],n=d[0]+d[1];S.dice=d;S.rollId++;S.roller=i;S.rolled=true;log(nm(i)+' sacó '+n+'.');
+    if(n===7){const need={};S.players.forEach((Q,j)=>{const t=sum(Q.res);if(t>handLimit(S,j))need[j]=Math.floor(t/2)});
+      if(Object.keys(need).length){S.pend={k:'discard',need};log('Salió 7: '+Object.keys(need).map(j=>nm(+j)+' devuelve '+need[j]).join(', ')+'.')}else S.pend={k:'robber'}}
+    else production(n);return}
+  case'discard':{const p=S.pend;if(!p||p.k!=='discard'||!p.need[i])throw E('No tienes que devolver cartas.');const r=cleanRes(a.r);
+    if(sum(r)!==p.need[i])throw E('Tienes que devolver exactamente '+p.need[i]+'.');if(!has(P.res,r))throw E('No tienes esas cartas.');
+    for(const k of RES){P.res[k]-=r[k];S.bank[k]+=r[k]}delete p.need[i];log(nm(i)+' devolvió '+sum(r)+' cartas.');
+    if(!Object.keys(p.need).length)S.pend={k:'robber'};return}
+  case'robber':{myTurn();if(!S.pend||S.pend.k!=='robber')throw E('Ahora no toca mover al zorro.');const h=+a.h;if(!HX[h])throw E('Terreno inválido.');if(h===S.robber)throw E('El zorro tiene que irse a otro terreno.');
+    S.robber=h;log(nm(i)+' mandó al zorro '+{forest:'al bosque',hills:'al cerro',pasture:'a la pradera',fields:'al trigal',mountains:'a la montaña',desert:'al desierto'}[S.board.hexes[h].t]+(S.board.hexes[h].n?' del '+S.board.hexes[h].n:'')+'.');afterRobber(i);checkWin();return}
+  case'steal':{myTurn();const p=S.pend;if(!p||p.k!=='steal'||!p.opts.includes(+a.p))throw E('No puedes robarle a esa persona.');S.pend=null;stealFrom(i,+a.p);return}
+  case'buyDev':{myTurn();noPend();if(!S.rolled)throw E('Primero lanza los dados.');if(!S.deck.length)throw E('Ya no quedan cartas de progreso.');
+    pay(P,COST.dev);const k=S.deck.pop();P.dev.push({k,t:S.turnNo});log(nm(i)+' compró una carta de progreso.');checkWin();return}
+  case'play':{myTurn();noPend();if(S.devUsed)throw E('Solo puedes usar una carta de progreso por turno.');const c=a.c;
+    if(c==='vp')throw E('Los puntos secretos no se juegan: ya cuentan solos.');
+    const idx=P.dev.findIndex(d=>d.k===c&&d.t<S.turnNo);if(idx<0)throw E(P.dev.some(d=>d.k===c)?'Las cartas que compraste en este turno se usan desde tu próximo turno.':'No tienes esa carta.');
+    if(c==='road'){if(P.left.road<1||!anyRoad(S,i))throw E('No tienes dónde poner caminos.');S.pend={k:'roads',left:Math.min(2,P.left.road)}}
+    else if(c==='plenty'){const rs=Array.isArray(a.r)?a.r.slice(0,2):[];if(rs.length!==2||!rs.every(r=>RES.includes(r)))throw E('Elige 2 recursos.');const need=zero();rs.forEach(r=>need[r]++);if(!has(S.bank,need))throw E('El banco no tiene esos recursos.');rs.forEach(r=>give(i,r,1));log(nm(i)+' usó Buena cosecha: +'+rs.map(r=>RN[r]).join(' y +')+'.')}
+    else if(c==='mono'){const r=a.r;if(!RES.includes(r))throw E('Elige un recurso.');let t=0;S.players.forEach((Q,j)=>{if(j!==i){t+=Q.res[r];P.res[r]+=Q.res[r];Q.res[r]=0}});log(nm(i)+' usó Acaparador: se llevó '+t+' de '+RN[r]+'.')}
+    else if(c!=='knight')throw E('Carta inválida.');
+    P.dev.splice(idx,1);S.devUsed=true;
+    if(c==='knight'){P.knights++;log(nm(i)+' usó un Guardián.');if(P.knights>=3&&S.army!==i&&(S.army<0||P.knights>S.players[S.army].knights)){S.army=i;log(nm(i)+' tiene ahora la Guardia más grande.')}S.pend={k:'robber'}}
+    if(c==='road')log(nm(i)+' usó Constructores: pone 2 caminos gratis.');
+    checkWin();return}
+  case'bank':{myTurn();noPend();if(!S.rolled)throw E('Primero lanza los dados.');const g=a.g,r=a.r;if(!RES.includes(g)||!RES.includes(r)||g===r)throw E('Elige qué das y qué recibes.');
+    const rate=portRate(S,i,g);if(P.res[g]<rate)throw E('Necesitas '+rate+' de '+RN[g]+'.');if(S.bank[r]<1)throw E('El banco no tiene '+RN[r]+'.');
+    P.res[g]-=rate;S.bank[g]+=rate;give(i,r,1);log(nm(i)+' cambió '+rate+' '+RN[g]+' por 1 '+RN[r]+' con el banco.');return}
+  case'offer':{if(S.phase!=='main')throw E('Todavía no se puede comerciar.');if(!S.rolled)throw E('Se comercia después de lanzar los dados.');noPend();
+    let to=a.to==null?-1:+a.to;if(i!==S.turn){to=S.turn}if(to!==-1&&(!S.players[to]||to===i))throw E('Jugador inválido.');
+    const g=cleanRes(a.give),w=cleanRes(a.want);if(!sum(g)||!sum(w))throw E('Pon algo que das y algo que pides.');if(RES.some(r=>g[r]&&w[r]))throw E('No puedes dar y pedir el mismo recurso.');if(!has(P.res,g))throw E('No tienes lo que ofreces.');
+    S.trades=S.trades.filter(t=>t.from!==i);S.trades.push({id:++S.tid,from:i,to,give:g,want:w,acc:[],rej:[]});return}
+  case'respond':{const t=S.trades.find(t=>t.id===+a.id);if(!t)throw E('Esa oferta ya no está.');if(t.from===i)throw E('Es tu propia oferta.');
+    const ok=t.from===S.turn?(t.to===-1||t.to===i):i===S.turn;if(!ok)throw E('Esa oferta no es para ti.');
+    t.acc=t.acc.filter(x=>x!==i);t.rej=t.rej.filter(x=>x!==i);
+    if(a.ok){if(!has(P.res,t.want))throw E('No tienes lo que te piden.');if(t.to!==-1)return doTrade(t,i);t.acc.push(i)}else{t.rej.push(i);if(t.to!==-1){S.trades=S.trades.filter(x=>x!==t);log(nm(i)+' rechazó el cambio de '+nm(t.from)+'.')}}return}
+  case'accept':{const t=S.trades.find(t=>t.id===+a.id);if(!t||t.from!==i)throw E('Esa oferta ya no está.');if(!t.acc.includes(+a.p))throw E('Esa persona no aceptó.');return doTrade(t,+a.p)}
+  case'cancel':{S.trades=S.trades.filter(t=>!(t.id===+a.id&&t.from===i));return}
+  case'end':{myTurn();noPend();if(!S.rolled)throw E('Primero lanza los dados.');S.trades=[];S.turn=(S.turn+1)%S.players.length;S.rolled=false;S.devUsed=false;S.turnNo++;log('Le toca a '+nm(S.turn)+'.');return}
+  default:throw E('Acción inválida.')}}
+function doTrade(t,p){const A=S.players[t.from],B=S.players[p];if(!has(A.res,t.give)||!has(B.res,t.want)){S.trades=S.trades.filter(x=>x!==t);throw E('Alguien ya no tiene esas cartas. Se canceló el cambio.')}
+  for(const r of RES){A.res[r]+=t.want[r]-t.give[r];B.res[r]+=t.give[r]-t.want[r]}S.trades=S.trades.filter(x=>x!==t);
+  log(nm(t.from)+' y '+nm(p)+' hicieron un cambio: '+resTxt(t.give)+' por '+resTxt(t.want)+'.')}
+function resTxt(o){return RES.filter(r=>o[r]).map(r=>o[r]+' '+RN[r]).join(' + ')}
+function apply(i,a){try{act(i,a);return null}catch(e){return e.message||'Error'}}
+function unstick(){if(!S||S.phase==='over')return;useGeo(S.size);
+  if(S.phase==='setup'){const p=S.order[S.step];
+    if(S.sub==='settle'){const vs=VX.map((_,v)=>v).filter(v=>canSettle(S,p,v,true));act(p,{k:'build',w:'settle',id:pick(vs)})}
+    const es=ED.map((_,e)=>e).filter(e=>canRoad(S,p,e,S.lastV));act(p,{k:'build',w:'road',id:pick(es)});log('(El anfitrión colocó por '+nm(p)+'.)');return}
+  const P=S.pend;
+  if(P&&P.k==='discard'){for(const j of Object.keys(P.need).map(Number)){const bag=[];for(const r of RES)for(let k=0;k<S.players[j].res[r];k++)bag.push(r);shuffle(bag);const o=zero();bag.slice(0,P.need[j]).forEach(r=>o[r]++);act(j,{k:'discard',r:o})}log('(El anfitrión devolvió cartas al azar por quien faltaba.)');return}
+  const i=S.turn;let g=0;
+  while(g++<10&&S.phase==='main'){const Q=S.pend;
+    if(Q&&Q.k==='robber'){act(i,{k:'robber',h:pick(HX.map((_,h)=>h).filter(h=>h!==S.robber))});continue}
+    if(Q&&Q.k==='steal'){act(i,{k:'steal',p:pick(Q.opts)});continue}
+    if(Q&&Q.k==='roads'){S.pend=null;continue}
+    if(Q&&Q.k==='discard'){unstick();continue}
+    if(!S.rolled){act(i,{k:'roll'});continue}
+    act(i,{k:'end'});log('(El anfitrión pasó el turno de '+nm(i)+'.)');return}}
+function viewFor(i){const c=JSON.parse(JSON.stringify(S));c.deck=S.deck.length;c.me=i;
+  c.players.forEach((p,j)=>{p.nRes=sum(p.res);p.nDev=p.dev.length;if(j!==i&&S.phase!=='over'){p.res=null;p.dev=null}});
+  if(c.lastSteal&&c.lastSteal.from!==i&&c.lastSteal.to!==i)c.lastSteal.r=null;return c}
+
+/* ===================== red ===================== */
+let sigTry=0,peer=null,isHost=false,hostConn=null,L=[],code='',V=null,lobbyV=null,joinTries=0,joinTimer=null,wantRejoin=false;
+let cfg={size:'normal',dist:'random',extras:true,target:10},pboard=null;
+const myTok=store.get('pyc-tok',null)||(()=>{const t=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('pyc-tok',t);return t})();
+let myName=store.get('pyc-name','');
+function mkCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.random()*a.length|0];return s}
+function netErr(e){return e&&(e.type==='network'||e.type==='server-error'||e.type==='socket-error')?'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.':'Algo falló con la conexión ('+(e&&e.type||'error')+'). Intenta de nuevo.'}
+function cleanup(){try{hostConn&&hostConn.close()}catch(e){}for(const x of L){try{x.conn&&x.conn.close()}catch(e){}}try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;clearTimeout(joinTimer)}
+function homeErr(t){showScreen('home');$('#homeErr').textContent=t;renderResume()}
+function safeSend(c,m){if(c&&c.open)try{c.send(m)}catch(e){}}
+const pub=()=>L.map(x=>({name:x.name,color:x.color,on:x.on,host:!!x.host}));
+function saveHost(){store.set('pyc-host',{code,cfg,pboard,ts:Date.now(),L:L.map(x=>({name:x.name,tok:x.tok,color:x.color,host:x.host,on:x.host})),S})}
+
+function hostRoom(resume){if(!window.Peer)return homeErr('No se pudo cargar la conexión. Revisa tu internet y recarga la página.');
+  cleanup();isHost=true;let tries=0;
+  if(resume){code=resume.code;cfg={...cfg,...(resume.cfg||{})};pboard=resume.pboard||genBoard(cfg);L=resume.L.map(x=>({...x,on:!!x.host,conn:null}));S=resume.S;
+    const hi=L.findIndex(x=>x.host);if(hi>=0){L[hi].name=myName;if(S)S.players[hi].name=myName}if(S)S.players.forEach((p,j)=>p.on=!!L[j]&&!!L[j].host)}
+  else{code=mkCode();L=[{name:myName,tok:myTok,color:COLORS[0],host:true,on:true}];S=null;pboard=genBoard(cfg)}
+  showScreen('lobby');$('#codeOut').textContent='····';$('#lobbyTop').textContent=resume?'Recuperando la sala…':'Creando sala…';lobbyV={L:pub(),cfg,board:pboard,code:''};renderLobby();
+  const open=()=>{peer=new Peer(PFX+code,PEER_OPTS);const me=peer;
+    setTimeout(()=>{if(peer===me&&!me.open&&!me.destroyed){$('#lobbyTop').textContent='El servidor tarda en responder, reintentando…';try{me.destroy()}catch(_){}open()}},12000);
+    peer.on('open',()=>{if(peer!==me)return;$('#codeOut').textContent=code;$('#lobbyTop').textContent='Código de la sala';saveHost();if(S)sync();else lobbySync()});
+    peer.on('connection',c=>{c.on('data',m=>hostMsg(c,m));c.on('close',()=>hostClose(c));c.on('error',()=>{})});
+    peer.on('disconnected',()=>{if(peer===me&&!me.destroyed)try{me.reconnect()}catch(_){}});
+    peer.on('error',e=>{if(peer!==me)return;
+      if(e.type==='unavailable-id'){if(resume&&tries++<10){$('#lobbyTop').textContent='Recuperando la sala… (intento '+tries+')';try{me.destroy()}catch(_){}setTimeout(()=>{if(peer===me)open()},3000);return}if(!resume){code=mkCode();try{me.destroy()}catch(_){}return open()}cleanup();return homeErr('No pude recuperar la sala '+code+'. Crea una nueva.')}
+      if(e.type==='peer-unavailable')return;if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){toast('Se perdió la conexión con el servidor. Reintentando…');setTimeout(()=>{if(peer===me&&me.disconnected&&!me.destroyed)try{me.reconnect()}catch(_){}},2500);return}
+      toast(netErr(e))})};
+  open()}
+function hostMsg(c,m){if(!m||typeof m!=='object')return;
+  if(m.t==='hi'){const name=String(m.name||'Invitado').trim().slice(0,14)||'Invitado',tok=String(m.tok||'').slice(0,40);c.tok=tok;
+    let idx=L.findIndex(x=>x.tok===tok&&!x.host);
+    const byName=()=>L.findIndex(x=>!x.host&&x.name.toLowerCase()===name.toLowerCase()&&(!x.on||!x.conn||!x.conn.open));
+    if(S){if(idx<0)idx=byName();
+      if(idx<0){safeSend(c,{t:'started'});setTimeout(()=>c.close(),500);return}
+      {const x=L[idx],old=x.conn;x.conn=c;x.tok=tok;x.on=true;if(old&&old!==c)try{old.close()}catch(_){}}S.players[idx].on=true;toast(L[idx].name+' volvió a entrar.');sync();return}
+    if(idx<0)idx=byName();
+    if(idx>=0){const x=L[idx],old=x.conn;x.conn=c;x.tok=tok;x.on=true;if(old&&old!==c)try{old.close()}catch(_){}}
+    else{if(L.length>=6){safeSend(c,{t:'full'});setTimeout(()=>c.close(),500);return}
+      let n=name;let k=2;while(L.some(x=>x.name.toLowerCase()===n.toLowerCase()))n=name.slice(0,12)+' '+(k++);
+      L.push({name:n,tok,color:COLORS.find(col=>!L.some(x=>x.color===col)),on:true,conn:c});SFX.pop();toast(n+' entró a la sala.')}
+    lobbySync();return}
+  const idx=L.findIndex(x=>x.conn===c);if(idx<0)return;
+  if(m.t==='act'&&S){const err=apply(idx,m.a);if(err)safeSend(c,{t:'err',m:err});else sync();return}
+  if(m.t==='chat')return routeChat(L[idx].name,m.to,m.x);
+  if(m.t==='bye'){if(!S){L.splice(idx,1);lobbySync()}try{c.close()}catch(_){}}}
+function hostClose(c){const idx=L.findIndex(x=>x.conn===c);if(idx<0)return;const who=L[idx].name;L[idx].conn=null;
+  if(S){L[idx].on=false;S.players[idx].on=false;toast(who+' se desconectó. Puede volver con el mismo código.');sync()}else{L.splice(idx,1);lobbySync()}}
+function lobbySync(){saveHost();const msg={t:'lobby',L:pub(),cfg,board:pboard,code};for(const x of L)if(x.conn)safeSend(x.conn,{...msg,you:x.name});lobbyV=msg;if(!S){V=null;showScreen('lobby')}renderLobby()}
+function sync(){saveHost();for(let j=0;j<L.length;j++){const x=L[j];if(x.conn)safeSend(x.conn,{t:'state',v:viewFor(j)})}V=viewFor(L.findIndex(x=>x.host));onState()}
+function startGame(){const Z=SIZES[cfg.size];if(L.length<2||L.length>Z.max)return;shuffle(L);S=newGame(L,cfg,pboard);log('Orden: '+L.map(x=>x.name).join(' → ')+'. Cada uno pone un pueblo y un camino, y luego al revés.');sync()}
+
+function joinRoom(c,auto){if(!window.Peer)return homeErr('No se pudo cargar la conexión. Revisa tu internet y recarga la página.');
+  cleanup();isHost=false;code=c;wantRejoin=true;store.set('pyc-guest',{code,ts:Date.now()});
+  if(!auto){showScreen('lobby');lobbyV=null;$('#codeOut').textContent=code;$('#lobbyTop').textContent='Entrando a la sala';renderLobby()}
+  peer=new Peer(PEER_OPTS);const me=peer;let tries=0;
+  const attempt=()=>{if(peer!==me||(hostConn&&hostConn.open))return;tries++;try{hostConn&&hostConn.close()}catch(_){}
+    const cn=peer.connect(PFX+code,{reliable:true});hostConn=cn;
+    cn.on('open',()=>{if(hostConn!==cn)return;joinTries=0;sigTry=0;$('#lost').hidden=true;safeSend(cn,{t:'hi',name:myName,tok:myTok})});
+    cn.on('data',m=>{if(hostConn===cn)guestMsg(m)});
+    cn.on('close',()=>{if(hostConn===cn)guestLost()});cn.on('error',()=>{});
+    clearTimeout(joinTimer);joinTimer=setTimeout(()=>{if(peer!==me||(hostConn&&hostConn.open))return;if(tries<3)attempt();else{if(auto)return guestLost();cleanup();homeErr('No se pudo conectar. Revisa que el anfitrión tenga el juego abierto en pantalla, y si alguien usa datos móviles prueben con wifi.')}},9000)};
+  peer.on('open',attempt);
+  clearTimeout(joinTimer);joinTimer=setTimeout(()=>{if(peer!==me||me.open)return;if(sigTry++<2){$('#lobbyTop').textContent='Entrando a la sala… (reintento '+sigTry+')';return joinRoom(c,auto)}sigTry=0;if(auto)return guestLost();cleanup();homeErr('No hay conexión con el servidor del juego. Revisa tu internet e intenta de nuevo.')},10000);
+  peer.on('disconnected',()=>{if(peer===me&&!me.destroyed)try{me.reconnect()}catch(_){}});
+  peer.on('error',e=>{if(peer!==me)return;clearTimeout(joinTimer);
+    if(e.type==='peer-unavailable'){if(auto)return guestLost();cleanup();return homeErr('No encontré la sala '+code+'. Revisa el código, o que el anfitrión vuelva a abrir el juego.')}
+    if(auto)return guestLost();cleanup();homeErr(netErr(e))})}
+function guestLost(){if(!wantRejoin)return;hostConn=null;joinTries++;$('#lost').hidden=false;$('#lostTitle').textContent='Se cortó la conexión';
+  if(joinTries>8){$('#lostText').textContent='No pude volver a entrar. Puede que el anfitrión haya cerrado el juego. Toca “Reintentar” cuando vuelva.';return}
+  $('#lostText').textContent='Intentando volver a entrar… (intento '+joinTries+' de 8). Tu lugar en la partida se guarda.';
+  clearTimeout(joinTimer);joinTimer=setTimeout(()=>{if(wantRejoin)joinRoom(code,true)},3000)}
+function guestMsg(m){if(!m||typeof m!=='object')return;
+  switch(m.t){
+  case'lobby':lobbyV=m;if(m.you)myName=String(m.you);if(m.cfg)cfg=m.cfg;pboard=m.board;V=null;closeModal();showScreen('lobby');renderLobby();break;
+  case'state':if(m.v&&m.v.players&&m.v.players[m.v.me]){V=m.v;myName=V.players[V.me].name;onState()}break;
+  case'chat':gotChat(m);break;
+  case'err':toast(m.m);SFX.bad();break;
+  case'full':wantRejoin=false;cleanup();homeErr('Esa sala ya está llena (máximo 6).');break;
+  case'started':wantRejoin=false;cleanup();homeErr('Esa partida ya empezó. Para volver a entrar usa exactamente el mismo nombre que tenías.');break}}
+function sendHost(m){if(isHost)return;safeSend(hostConn,m)}
+function doAct(a){if(isHost){if(!S)return'no';const err=apply(L.findIndex(x=>x.host),a);if(err){toast(err);SFX.bad();return err}sync();return null}
+  if(!hostConn||!hostConn.open){toast('Sin conexión. Reconectando…');return'no'}sendHost({t:'act',a});return null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!peer||peer.destroyed)return;if(peer.disconnected)try{peer.reconnect()}catch(_){}if(!isHost&&wantRejoin&&(!hostConn||!hostConn.open)){joinTries=0;joinRoom(code,true)}});
+
+/* ===================== chat ===================== */
+let chat=[],chatTab='*',unread={};
+function routeChat(from,to,x){x=String(x||'').trim().slice(0,200);if(!x)return;to=to?String(to):'';
+  const m={t:'chat',from,to,x};const tgt=to?L.filter(y=>y.name===to||y.name===from):L;
+  for(const y of tgt){if(y.host)gotChat(m);else if(y.conn)safeSend(y.conn,m)}}
+function sendChat(x,to){if(isHost)routeChat(myName,to,x);else sendHost({t:'chat',to,x})}
+function gotChat(m){const mine=m.from===myName,tab=m.to?(mine?m.to:m.from):'*';chat.push({from:m.from,to:m.to,x:String(m.x).slice(0,200),tab});if(chat.length>200)chat.shift();
+  if(!mine&&($('#chatPanel').hidden||chatTab!==tab)){unread[tab]=(unread[tab]||0)+1;renderBadge();if($('#chatPanel').hidden)toast((m.to?'(privado) ':'')+m.from+': '+m.x)}
+  if(!$('#chatPanel').hidden)renderChat()}
+function names(){return(V?V.players:lobbyV?lobbyV.L:[]).map(p=>p.name)}
+function colorOf(n){const a=V?V.players:lobbyV?lobbyV.L:[];const p=a.find(p=>p.name===n);return p?p.color:'#999'}
+function inkOf(c){return c==='#f7f4ea'?'#8a7d5a':c==='#f08a1c'?'#b05f00':c==='#2fae74'?'#167a4d':c}
+function renderBadge(){const t=Object.values(unread).reduce((a,b)=>a+b,0),b=$('#chatBadge');b.hidden=!t;b.textContent=t>9?'9+':t}
+function renderChat(){const others=names().filter(n=>n!==myName);if(chatTab!=='*'&&!others.includes(chatTab))chatTab='*';
+  $('#chatTabs').innerHTML=[['*','Todos'],...others.map(n=>[n,n])].map(([k,l])=>`<button type="button" data-tab="${esc(k)}" class="${k===chatTab?'on':''}">${k==='*'?'':ic('lock')}${esc(l)}${unread[k]?`<span class="badge">${unread[k]}</span>`:''}</button>`).join('');
+  unread[chatTab]=0;renderBadge();
+  const list=chat.filter(m=>m.tab===chatTab),lg=$('#chatLog');
+  lg.innerHTML=list.length?list.map(m=>`<div class="cm${m.from===myName?' me':''}">${m.from!==myName?`<i style="color:${inkOf(colorOf(m.from))}">${esc(m.from)}</i>`:''}${esc(m.x)}</div>`).join(''):`<p class="chatempty">${chatTab==='*'?'Chat de grupo: lo ven todos.':'Chat privado con '+esc(chatTab)+': solo lo ven ustedes dos.'}</p>`;
+  lg.scrollTop=lg.scrollHeight;$('#chatIn').placeholder=chatTab==='*'?'Escribe a todos…':'Escribe a '+chatTab+'…'}
+$('#chatTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;chatTab=b.dataset.tab;renderChat()});
+$('#btnChat').onclick=$('#btnChatLobby').onclick=()=>{const p=$('#chatPanel');p.hidden=!p.hidden;if(!p.hidden){renderChat();if(innerWidth>720)$('#chatIn').focus()}};
+$('#chatClose').onclick=()=>{$('#chatPanel').hidden=true};
+$('#chatForm').addEventListener('submit',e=>{e.preventDefault();const x=$('#chatIn').value.trim();if(!x)return;sendChat(x,chatTab==='*'?'':chatTab);$('#chatIn').value=''});
+const QUICK=['¿Alguien tiene trigo?','Cambio madera','¡Buena jugada!','Jajaja','¡Ese zorro!','Ya voy, un momento','Te toca'];
+$('#quick').innerHTML=QUICK.map(q=>`<button type="button">${esc(q)}</button>`).join('');
+$('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sendChat(b.textContent,chatTab==='*'?'':chatTab)});
+
+/* ===================== dibujos ===================== */
+const RICON={
+  wood:'<path d="M20 3 L31 18 H9Z" fill="#1f6b31"/><path d="M20 10 L34 29 H6Z" fill="#2f8a42"/><path d="M20 10 L34 29 H20Z" fill="#26763a"/><rect x="17" y="29" width="6" height="8" rx="1" fill="#6d3f1b"/>',
+  brick:'<g stroke="#6e2a10" stroke-width="1.5"><rect x="4" y="22" width="15" height="9" rx="1.5" fill="#d2643a"/><rect x="21" y="22" width="15" height="9" rx="1.5" fill="#b9512b"/><rect x="12" y="12" width="15" height="9" rx="1.5" fill="#e47a4e"/></g><path d="M6 24h11M14 14h11" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>',
+  sheep:'<g fill="#fff" stroke="#8aa" stroke-width="1"><circle cx="15" cy="20" r="7"/><circle cx="23" cy="18" r="7"/><circle cx="25" cy="25" r="6"/><circle cx="15" cy="26" r="6"/></g><ellipse cx="9" cy="19" rx="4.5" ry="5.5" fill="#33344a"/><circle cx="8" cy="18" r="1" fill="#fff"/><path d="M14 30 V36 M25 30 V36" stroke="#33344a" stroke-width="2.5" stroke-linecap="round"/>',
+  wheat:'<g stroke="#946510" stroke-width="1.8" stroke-linecap="round"><path d="M20 38 V12 M13 38 Q14 24 11 14 M27 38 Q26 24 29 14"/></g><g fill="#f4c542" stroke="#946510" stroke-width="1"><ellipse cx="20" cy="9" rx="3" ry="5"/><ellipse cx="17" cy="16" rx="2.5" ry="4" transform="rotate(-30 17 16)"/><ellipse cx="23" cy="16" rx="2.5" ry="4" transform="rotate(30 23 16)"/><ellipse cx="11" cy="11" rx="2.5" ry="4.5"/><ellipse cx="29" cy="11" rx="2.5" ry="4.5"/></g>',
+  ore:'<path d="M3 34 L15 10 L22 22 L27 15 L37 34Z" fill="#69728a" stroke="#3a4152" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 10 L22 22 L18 34 H3Z" fill="#7f889e"/><path d="M15 10 L11 18 L15 16 L18 18Z M27 15 L24 21 L27 19.5 L30 21Z" fill="#fff"/>'};
+const ricon=(r,cls)=>`<svg viewBox="0 0 40 40" class="${cls||''}" aria-hidden="true">${RICON[r]}</svg>`;
+const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="15" rx="11" ry="3" fill="#0003"/><path d="M0 -22 L12 -3 H-12Z" fill="#1a5e2b"/><path d="M0 -13 L15 8 H-15Z" fill="#257a37"/><path d="M0 -13 L15 8 H0Z" fill="#1c6a2f"/><rect x="-3" y="8" width="6" height="7" fill="#5e3517"/></g>`;
+const sheep=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="12" rx="13" ry="3" fill="#0002"/><g fill="#fff" stroke="#8a9a8a" stroke-width="1.2"><circle cx="-5" cy="0" r="7"/><circle cx="4" cy="-2" r="7"/><circle cx="7" cy="5" r="6"/><circle cx="-4" cy="6" r="6"/></g><ellipse cx="-12" cy="-1" rx="4.5" ry="5.5" fill="#33344a"/><path d="M-4 11 V15 M5 11 V15" stroke="#33344a" stroke-width="2.6" stroke-linecap="round"/></g>`;
+const TICON={
+  forest:tree(-19,4,.78)+tree(18,6,.72)+tree(0,-4,1),
+  hills:'<path d="M-32 16 Q-14 -8 4 10 Q18 -2 32 16Z" fill="#9c4320" opacity=".55"/><g stroke="#6e2a10" stroke-width="2"><rect x="-25" y="2" width="23" height="11" rx="2" fill="#c4552d"/><rect x="1" y="2" width="23" height="11" rx="2" fill="#ad4923"/><rect x="-12" y="-10" width="23" height="11" rx="2" fill="#e47a4e"/></g><path d="M-22 5h17M-9 -7h17" stroke="#fff" stroke-opacity=".35" stroke-width="1.6"/>',
+  pasture:sheep(-8,-2,1)+sheep(16,8,.7)+'<g fill="#fff"><circle cx="-22" cy="14" r="2"/><circle cx="22" cy="-10" r="2"/></g><g fill="#ffd84d"><circle cx="-22" cy="14" r=".9"/><circle cx="22" cy="-10" r=".9"/></g>',
+  fields:'<g transform="translate(-30 -24) scale(1.05)">'+RICON.wheat+'</g><g transform="translate(-4 -20) scale(.85)">'+RICON.wheat+'</g>',
+  mountains:'<path d="M-34 18 L-12 -20 L1 0 L12 -14 L34 18Z" fill="#555e72" stroke="#363c4c" stroke-width="2" stroke-linejoin="round"/><path d="M-12 -20 L1 0 L-4 18 H-34Z" fill="#6c7589"/><path d="M-12 -20 L-19 -7 L-12 -10 L-6 -7Z M12 -14 L7 -6 L12 -8 L16 -6Z" fill="#fff"/>',
+  desert:'<path d="M-32 14 Q-14 2 4 12 Q18 4 32 12" fill="none" stroke="#b8924a" stroke-width="3" stroke-linecap="round"/><g fill="#5fa04a" stroke="#356b28" stroke-width="1.5"><rect x="-4" y="-18" width="9" height="32" rx="4.5"/><path d="M-4 0 H-11 V-10 a3 3 0 0 1 6 0 V-4 H-4Z"/><path d="M5 -4 H11 V-13 a3 3 0 0 1 6 0 V0 H5Z"/></g><circle cx="-20" cy="-14" r="5" fill="#ffd84d" opacity=".9"/>'};
+const FOX='<g><ellipse cx="0" cy="18" rx="17" ry="4.5" fill="#0005"/><path d="M-15 -6 L-12 -22 L-3 -11 H3 L12 -22 L15 -6 Q15 9 0 15 Q-15 9 -15 -6Z" fill="#f07a2a" stroke="#22304a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-12 -19 L-5 -11 L-10 -9Z M12 -19 L5 -11 L10 -9Z" fill="#ffd0a8"/><path d="M-15 -4 Q-9 9 0 15 Q-4 3 -15 -4Z M15 -4 Q9 9 0 15 Q4 3 15 -4Z" fill="#fff"/><path d="M-13 -5 Q0 -11 13 -5 Q12 1 6 -1 Q0 -4 -6 -1 Q-12 1 -13 -5Z" fill="#22304a"/><circle cx="-6" cy="-4" r="1.8" fill="#fff"/><circle cx="6" cy="-4" r="1.8" fill="#fff"/><ellipse cx="0" cy="7" rx="3" ry="2.2" fill="#22304a"/></g>';
+const DEVICON={knight:'<path d="M20 4 L33 9 V19 Q33 31 20 37 Q7 31 7 19 V9Z" fill="#6b8de0" stroke="#22304a" stroke-width="2.5"/><path d="M20 11 V30 M13 18 H27" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  vp:'<path d="M20 4 L24.5 14.5 L36 15.5 L27 23 L30 35 L20 28.5 L10 35 L13 23 L4 15.5 L15.5 14.5Z" fill="#ffcf3f" stroke="#22304a" stroke-width="2.5" stroke-linejoin="round"/>',
+  road:'<path d="M6 34 L34 6" stroke="#22304a" stroke-width="9" stroke-linecap="round"/><path d="M6 34 L34 6" stroke="#d29b5a" stroke-width="5" stroke-linecap="round"/>',
+  plenty:'<path d="M8 16 H32 L28 36 H12Z" fill="#c7863f" stroke="#22304a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="14" cy="13" r="5" fill="#e5483f"/><circle cx="22" cy="11" r="5" fill="#ffcf3f"/><circle cx="28" cy="14" r="4.5" fill="#3c9a4f"/>',
+  mono:'<circle cx="20" cy="20" r="15" fill="#ffcf3f" stroke="#22304a" stroke-width="2.5"/><path d="M14 26 V14 L20 21 L26 14 V26" fill="none" stroke="#22304a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'};
+const devicon=k=>`<svg viewBox="0 0 40 40" class="di" aria-hidden="true">${DEVICON[k]}</svg>`;
+const DIE=[[],[[50,50]],[[28,28],[72,72]],[[28,28],[50,50],[72,72]],[[28,28],[72,28],[28,72],[72,72]],[[28,28],[72,28],[50,50],[28,72],[72,72]],[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]];
+const dieSVG=(n,red)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="88" height="88" rx="22" fill="#fffdf7" stroke="#d6c49c" stroke-width="5"/>${DIE[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${n===1||red?'#d8432f':'#22304a'}"/>`).join('')}</svg>`;
+function hexPts(cx,cy,r){let s='';for(let k=0;k<6;k++){const a=(60*k-30)*Math.PI/180;s+=(cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)+' '}return s}
+const shade=(c,f)=>{const n=parseInt(c.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f);return'#'+((1<<24)|(Math.min(255,r)<<16)|(Math.min(255,g)<<8)|Math.min(255,b)).toString(16).slice(1)};
+const house=c=>`<ellipse cx="0" cy="10" rx="13" ry="3.5" fill="#0004"/><path d="M-11 9 V-3 H11 V9Z" fill="${c}" stroke="#22304a" stroke-width="2.4" stroke-linejoin="round"/><path d="M-14 -2 L0 -15 L14 -2Z" fill="${shade(c,.72)}" stroke="#22304a" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -15 L14 -2 H6Z" fill="#0002"/><rect x="-3" y="2" width="6" height="7" rx="1" fill="#22304a" opacity=".6"/>`;
+const city=c=>`<ellipse cx="0" cy="12" rx="19" ry="4" fill="#0004"/><path d="M-17 11 V-1 H1 V11Z" fill="${c}" stroke="#22304a" stroke-width="2.4" stroke-linejoin="round"/><path d="M-20 0 L-8 -11 L4 0Z" fill="${shade(c,.72)}" stroke="#22304a" stroke-width="2.4" stroke-linejoin="round"/><path d="M1 11 V-14 H16 V11Z" fill="${shade(c,.88)}" stroke="#22304a" stroke-width="2.4"/><path d="M-1 -13 L8.5 -24 L18 -13Z" fill="${shade(c,.65)}" stroke="#22304a" stroke-width="2.4" stroke-linejoin="round"/><rect x="-11" y="3" width="6" height="8" rx="1" fill="#22304a" opacity=".6"/><rect x="6" y="-9" width="5" height="5" rx="1" fill="#ffe9a8"/><rect x="6" y="1" width="5" height="5" rx="1" fill="#22304a" opacity=".5"/>`;
+const wallG=`<ellipse cx="0" cy="4" rx="25" ry="17" fill="none" stroke="#8b8f9a" stroke-width="5"/><ellipse cx="0" cy="4" rx="25" ry="17" fill="none" stroke="#5c606b" stroke-width="5" stroke-dasharray="3 6"/>`;
+const lighthouseBody=`<path d="M-5 12 L-3 -14 H3 L5 12Z" fill="#fff" stroke="#22304a" stroke-width="2"/><path d="M-4 -2 H4 M-4.5 6 H4.5" stroke="#d8432f" stroke-width="3"/><rect x="-4" y="-21" width="8" height="7" rx="1" fill="#ffd84d" stroke="#22304a" stroke-width="2"/><path d="M-5 -21 L0 -26 L5 -21Z" fill="#d8432f" stroke="#22304a" stroke-width="1.6"/>`;
+const lightG=`<g transform="translate(17 -12)"><g transform="translate(0 -17)"><g class="beam"><path d="M0 0 L40 -12 L40 12Z" fill="#fff6b0" opacity=".45"/></g></g>${lighthouseBody}</g>`;
+const marketBody=`<rect x="-8" y="-2" width="16" height="11" fill="#fffaf0" stroke="#22304a" stroke-width="2"/><path d="M-10 -2 L-7 -9 H7 L10 -2Z" fill="#d8432f" stroke="#22304a" stroke-width="2" stroke-linejoin="round"/><path d="M-3.5 -9 L-4 -2 M3.5 -9 L4 -2" stroke="#fff" stroke-width="2.5"/><circle cx="-2" cy="5" r="2" fill="#f4c542"/><circle cx="3" cy="5" r="2" fill="#3fa557"/>`;
+const marketG=`<g transform="translate(-19 -8)">${marketBody}</g>`;
+const pieceSVG=(k,c)=>{c=c||'#e5483f';const inner=k==='road'?`<path d="M-14 10 L14 -10" stroke="#22304a" stroke-width="10" stroke-linecap="round"/><path d="M-14 10 L14 -10" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`:k==='settle'?house(c):k==='city'?`<g transform="scale(.85)">${city(c)}</g>`:k==='dev'?`<g transform="translate(-17 -17) scale(.85)">${DEVICON.vp}</g>`:k==='wall'?`<g transform="scale(.75)">${wallG}${city(c)}</g>`:k==='lighthouse'?`<g transform="translate(0 5) scale(1.15)">${lighthouseBody}</g>`:`<g transform="translate(0 -2) scale(1.6)">${marketBody}</g>`;
+  return`<svg viewBox="-22 -22 44 44" class="pc" aria-hidden="true">${inner}</svg>`};
+const pips=n=>6-Math.abs(7-n);
+const portT=t=>t==='any'?'3 iguales por 1':'2 de '+RN[t]+' por 1';
+
+/* tablero (sirve para la partida y para la vista previa) */
+function boardSVG(X,sp,opts){opts=opts||{};const g=useGeo(X.board.size),hot=opts.hot||0;let s='';
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.3)}" fill="#fff" opacity=".16"/>`;
+  for(const h of HX)s+=`<polygon class="foam" points="${hexPts(h.x*U,h.y*U,U*1.2)}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="14 10"/>`;
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.12)}" fill="#f1d995"/>`;
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U+6,U*.97)}" fill="#8a6a2c" opacity=".55"/>`;
+  for(const pt of X.board.ports){const R=ED[pt.e],A=VX[R.a],B=VX[R.b],hc=HX[R.h[0]],mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=mx-hc.x,dy=my-hc.y,dl=Math.hypot(dx,dy),px=(mx+dx/dl*.66)*U,py=(my+dy/dl*.66)*U;
+    s+=`<g><path d="M${A.x*U} ${A.y*U} L${px} ${py} M${B.x*U} ${B.y*U} L${px} ${py}" stroke="#6b4220" stroke-width="9" stroke-linecap="round"/><path d="M${A.x*U} ${A.y*U} L${px} ${py} M${B.x*U} ${B.y*U} L${px} ${py}" stroke="#c58d52" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 3"/><circle cx="${px}" cy="${py+3}" r="21" fill="#0003"/><circle cx="${px}" cy="${py}" r="21" fill="#fffaf0" stroke="#22304a" stroke-width="2.5"/>`+
+      (pt.t==='any'?`<text x="${px}" y="${py+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#22304a" font-family="Fredoka">3:1</text>`:`<g transform="translate(${px-11} ${py-18}) scale(.55)">${RICON[pt.t]}</g><text x="${px}" y="${py+16}" text-anchor="middle" font-size="11" font-weight="700" fill="#22304a" font-family="Fredoka">2:1</text>`)+`<title>Puerto: ${portT(pt.t)}</title></g>`}
+  HX.forEach((h,i)=>{const t=X.board.hexes[i],cx=h.x*U,cy=h.y*U;
+    s+=`<g class="tile${hot&&t.n===hot&&i!==X.robber?' hot':''}"><g class="tface"><polygon points="${hexPts(cx,cy,U*.97)}" fill="url(#g-${t.t})" stroke="${t.t==='desert'?'#b8924a':'#00000040'}" stroke-width="2"/><polygon points="${hexPts(cx,cy,U*.97)}" fill="url(#p-${t.t})"/><polygon points="${hexPts(cx,cy,U*.88)}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/><g transform="translate(${cx} ${cy-(t.n?17:2)})">${TICON[t.t]}</g></g>`;
+    if(t.n){const red=t.n===6||t.n===8,p=pips(t.n),col=red?'#c0392b':'#22304a';s+=`<g opacity="${i===X.robber?.4:1}"><circle cx="${cx}" cy="${cy+24}" r="18" fill="#00000040"/><circle cx="${cx}" cy="${cy+21}" r="18" fill="#fbf3dc" stroke="#b9a274" stroke-width="2"/><circle cx="${cx}" cy="${cy+21}" r="14.5" fill="none" stroke="#e7d7b0" stroke-width="1.2"/><text x="${cx}" y="${cy+27}" text-anchor="middle" font-size="${red?20:17}" font-weight="700" fill="${col}" font-family="Fredoka">${t.n}</text>`;
+      for(let k=0;k<p;k++)s+=`<circle cx="${cx+(k-(p-1)/2)*4.4}" cy="${cy+33}" r="1.5" fill="${col}"/>`;s+='</g>'}
+    s+=`<title>${TN[t.t]}${t.n?' '+t.n:''}</title></g>`});
+  const lb=opts.lastBld||'';
+  for(const k in X.roads){const R=ED[k],A=VX[R.a],B=VX[R.b],c=X.players[X.roads[k]].color,f=.17,x1=(A.x+(B.x-A.x)*f)*U,y1=(A.y+(B.y-A.y)*f)*U,x2=(B.x+(A.x-B.x)*f)*U,y2=(B.y+(A.y-B.y)*f)*U;
+    s+=`<g${lb&&!lb.includes('r'+k+',')?' class="newp"':''}><line x1="${x1}" y1="${y1+3}" x2="${x2}" y2="${y2+3}" stroke="#0004" stroke-width="12" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#22304a" stroke-width="12" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="7" stroke-linecap="round"/><line x1="${x1}" y1="${y1-1.5}" x2="${x2}" y2="${y2-1.5}" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/></g>`}
+  if(X.robber>=0){const rh=HX[X.robber];s+=`<g class="fox" style="transform:translate(${rh.x*U}px,${rh.y*U-8}px)">${FOX}</g>`}
+  for(const k in X.bld){const b=X.bld[k],P=VX[k],c=X.players[b.p].color,key='b'+k+(b.c?'c':'')+(b.wall?'w':'')+(b.lighthouse?'l':'')+(b.market?'m':'')+',';
+    s+=`<g transform="translate(${P.x*U} ${P.y*U})"><g${lb&&!lb.includes(key)?' class="newp"':''}>${b.wall?wallG:''}${b.market?marketG:''}${b.c?city(c):house(c)}${b.lighthouse?lightG:''}</g></g>`}
+  if(sp){for(const h of sp.h){const H=HX[h];s+=`<g class="hexpick" data-h="${h}"><polygon points="${hexPts(H.x*U,H.y*U,U*.9)}"/></g>`}
+    for(const e of sp.e){const R=ED[e],A=VX[R.a],B=VX[R.b];s+=`<g class="spot" data-e="${e}"><line x1="${A.x*U}" y1="${A.y*U}" x2="${B.x*U}" y2="${B.y*U}" stroke="transparent" stroke-width="28"/><line class="ring" x1="${(A.x*.75+B.x*.25)*U}" y1="${(A.y*.75+B.y*.25)*U}" x2="${(B.x*.75+A.x*.25)*U}" y2="${(B.y*.75+A.y*.25)*U}" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>`}
+    for(const v of sp.v){const P=VX[v];s+=`<g class="spot" data-v="${v}"><circle cx="${P.x*U}" cy="${P.y*U}" r="24" fill="transparent"/><circle class="ring" cx="${P.x*U}" cy="${P.y*U}" r="11" fill="#fff" stroke="#22304a" stroke-width="3"/></g>`}}
+  return{svg:s,vb:g.vb}}
+
+/* ===================== pantalla ===================== */
+let mode=null,seenRoll=0,hotUntil=0,lastBld='',lastRes=null,lastTurnKey='',seenSteal=null,discardSel=null,discardKey='',modalKind=null,pendingGain=null;
+function showScreen(id){for(const s of['home','lobby','game'])$('#'+s).hidden=s!==id;if(id!=='game'){$('#offers').innerHTML='';$('#dock').innerHTML='';document.body.classList.remove('hasdock');trayHide()}}
+const me=()=>V?V.me:-1;
+
+function segHTML(items,on,dis){return items.map(([k,a,b])=>`<button data-k="${k}" class="${k===on?'on':''}" ${dis?'disabled':''}>${a}${b?`<small>${b}</small>`:''}</button>`).join('')}
+function renderLobby(){const lv=lobbyV,host=isHost,c=cfg;
+  $('#lobbyHint').hidden=!host;$('#btnCopy').hidden=!host;$('#btnShare').hidden=!host;
+  const list=lv?lv.L:[];const Z=SIZES[c.size];$('#lobbyCount').textContent=list.length?'· '+list.length+' de '+Z.max:'';
+  $('#lobbyList').innerHTML=list.map(p=>`<div class="lobbyp">${pieceSVG('settle',p.color).replace('class="pc"','class="piece"')}<b style="flex:1">${esc(p.name)}${p.name===myName?' (tú)':''}</b>${p.host?'<span class="tag">anfitrión</span>':''}<span class="dot${p.on?'':' off'}" title="${p.on?'conectado':'desconectado'}"></span></div>`).join('')||'<p class="small dots">Conectando</p>';
+  $('#lobbyWait').hidden=list.length>=Z.max;
+  $('#segSize').innerHTML=segHTML(Object.keys(SIZES).map(k=>[k,SIZES[k].label,SIZES[k].sub+' jug.']),c.size,!host);
+  $('#segDist').innerHTML=segHTML(Object.keys(DISTS).map(k=>[k,DISTS[k][0],DISTS[k][1]]),c.dist,!host);
+  $('#segExtras').innerHTML=segHTML([['on','Sí','muralla, faro, mercado'],['off','No','reglas clásicas']],c.extras?'on':'off',!host);
+  $('#extrasHint').textContent=c.extras?'Además de pueblos y ciudades se pueden construir murallas, faros y mercados. Están explicados en el librito.':'Solo lo clásico: caminos, pueblos, ciudades y cartas.';
+  const b=pboard||(lv&&lv.board);if(b){const r=boardSVG({board:b,bld:{},roads:{},players:[],robber:b.hexes.findIndex(h=>h.t==='desert')});$('#preview').innerHTML=`<svg viewBox="${r.vb.join(' ')}" aria-label="Vista previa del mapa">${r.svg}</svg>${host?`<button id="btnReroll">${ic('dice')}Otro mapa</button>`:''}`;if(host)$('#btnReroll').onclick=()=>{pboard=genBoard(cfg);SFX.pop();lobbySync()}}
+  else $('#preview').innerHTML='';
+  $('#vpOut').textContent=c.target;$('#vpMinus').hidden=$('#vpPlus').hidden=!host;$('#vpMinus').disabled=c.target<=4;$('#vpPlus').disabled=c.target>=15;
+  $('#vpHint').textContent=host?(c.target===10?'10 es lo normal. Con menos, la partida es más corta.':c.target<10?'Partida corta: '+c.target+' puntos.':'Partida larga: '+c.target+' puntos.'):'El anfitrión elige los puntos.';
+  $('#btnStart').hidden=!host;$('#btnStart').disabled=list.length<2||list.length>Z.max;
+  $('#startHint').textContent=host?(list.length<2?'Se necesitan al menos 2 jugadores.':list.length>Z.max?'Son '+list.length+': elige un mapa más grande (Grande es para 5 o 6).':list.length===2&&c.size!=='small'?'Con 2 se puede, pero el mapa Pequeño queda mejor.':''):'Esperando a que '+((list.find(p=>p.host)||{}).name||'el anfitrión')+' empiece la partida…';
+  if(!$('#chatPanel').hidden)renderChat()}
+$('#segSize').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;cfg.size=b.dataset.k;pboard=genBoard(cfg);SFX.pop();lobbySync()});
+$('#segDist').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;cfg.dist=b.dataset.k;pboard=genBoard(cfg);SFX.pop();lobbySync()});
+$('#segExtras').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;cfg.extras=b.dataset.k==='on';SFX.pop();lobbySync()});
+$('#vpMinus').onclick=()=>{if(cfg.target>4){cfg.target--;lobbySync()}};
+$('#vpPlus').onclick=()=>{if(cfg.target<15){cfg.target++;lobbySync()}};
+$('#btnStart').onclick=()=>{ac();startGame()};
+$('#btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code)}catch(e){toast('Cópialo a mano: '+code)}};
+$('#btnShare').onclick=async()=>{const url=location.href.split('#')[0].split('?')[0]+'?sala='+code;const txt='¡Únete a mi partida de Pueblos y Caminos! Código: '+code;
+  try{if(navigator.share)await navigator.share({title:'Pueblos y Caminos',text:txt,url});else{await navigator.clipboard.writeText(txt+' '+url);toast('Link copiado')}}catch(e){}};
+$('#btnLeave').onclick=()=>leave();
+function leave(){if(!isHost)sendHost({t:'bye'});wantRejoin=false;setTimeout(()=>{cleanup();if(isHost)store.set('pyc-host',null);store.set('pyc-guest',null);S=null;V=null;L=[];lobbyV=null;chat=[];unread={};renderBadge();$('#chatPanel').hidden=true;$('#lost').hidden=true;closeModal();showScreen('home');renderResume()},150)}
+
+function onState(){if(!V)return;useGeo(V.size);showScreen('game');$('#lost').hidden=true;
+  if(!baseVB||baseVB.size!==V.size)fitBoard();
+  const P=V.players[me()];
+  if(V.rollId!==seenRoll){const first=seenRoll===0&&(V.rollId>1||!V.dice);const prevRes=lastRes;seenRoll=V.rollId;
+    if(V.dice&&!first){const sumD=V.dice[0]+V.dice[1];pendingGain=null;
+      if(sumD!==7&&prevRes&&P&&P.res){const g={};RES.forEach(r=>{if(P.res[r]>prevRes[r])g[r]=P.res[r]-prevRes[r]});if(Object.keys(g).length)pendingGain={g,n:sumD}}
+      diceResult(V.dice,V.roller)}}
+  const tk=V.phase+':'+V.turn+':'+V.step+':'+V.turnNo;if(tk!==lastTurnKey){lastTurnKey=tk;mode=null;const mine=(V.phase==='setup'?V.order[V.step]:V.turn)===me();if(mine&&V.phase!=='over'){SFX.turn();if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)try{navigator.vibrate(120)}catch(_){}}}
+  if(V.lastSteal&&V.lastSteal.id!==seenSteal){if(seenSteal!==null){const s=V.lastSteal;if(s.from===me())toast(V.players[s.to].name+' te robó '+(s.r?'1 '+RN[s.r]:'una carta')+'.');else if(s.to===me()&&s.r)toast('Le robaste 1 '+RN[s.r]+' a '+V.players[s.from].name+'.')}seenSteal=V.lastSteal.id}
+  else if(!V.lastSteal)seenSteal=0;
+  render()}
+function render(){if(!V)return;useGeo(V.size);
+  $('#barGoal').innerHTML=ic('star')+V.target;
+  $('#barDice').innerHTML=V.dice&&!T.anim?dieSVG(V.dice[0])+dieSVG(V.dice[1],1):'';
+  renderBoard();renderStatus();renderPlayers();renderHand();renderActs();renderLog();renderOffers();renderPendModals();trayAuto();
+  if(V.phase==='over')showOver();else if(modalKind==='over')closeModal();
+  if(!$('#chatPanel').hidden)renderChat()}
+
+function spots(){const r={v:new Set,e:new Set,h:new Set};if(!V||V.phase==='over')return r;const m=me();
+  if(V.phase==='setup'){if(V.order[V.step]!==m)return r;if(V.sub==='settle')VX.forEach((_,v)=>{if(canSettle(V,m,v,true))r.v.add(v)});else ED.forEach((_,e)=>{if(canRoad(V,m,e,V.lastV))r.e.add(e)});return r}
+  if(V.turn!==m||T.anim)return r;const P=V.pend;
+  if(P){if(P.k==='robber')HX.forEach((_,h)=>{if(h!==V.robber)r.h.add(h)});if(P.k==='roads')ED.forEach((_,e)=>{if(canRoad(V,m,e))r.e.add(e)});return r}
+  if(mode==='road')ED.forEach((_,e)=>{if(canRoad(V,m,e))r.e.add(e)});
+  if(mode==='settle')VX.forEach((_,v)=>{if(canSettle(V,m,v,false))r.v.add(v)});
+  if(mode==='city')for(const k in V.bld)if(V.bld[k].p===m&&!V.bld[k].c)r.v.add(+k);
+  if(XN[mode])for(const k in V.bld)if(canExtra(V,m,+k,mode))r.v.add(+k);
+  return r}
+function renderBoard(){const hot=Date.now()<hotUntil&&V.dice?V.dice[0]+V.dice[1]:0;const r=boardSVG(V,spots(),{hot,lastBld});$('#board').innerHTML=r.svg;applyVB();
+  lastBld=Object.keys(V.roads).map(k=>'r'+k+',').join('')+Object.keys(V.bld).map(k=>{const b=V.bld[k];return'b'+k+(b.c?'c':'')+(b.wall?'w':'')+(b.lighthouse?'l':'')+(b.market?'m':'')+','}).join('')}
+$('#board').addEventListener('click',e=>{if(!V||Date.now()-Zm.dragged<300)return;const t=e.target.closest('[data-v],[data-e],[data-h]');if(!t)return;ac();
+  if(t.dataset.h!==undefined)return doAct({k:'robber',h:+t.dataset.h});
+  if(V.phase==='setup'){if(t.dataset.v!==undefined)doAct({k:'build',w:'settle',id:+t.dataset.v});else doAct({k:'build',w:'road',id:+t.dataset.e});SFX.build();return}
+  if(t.dataset.e!==undefined)doAct({k:'build',w:'road',id:+t.dataset.e});
+  else doAct({k:'build',w:mode==='city'||XN[mode]?mode:'settle',id:+t.dataset.v});
+  SFX.build();if(!(V.pend&&V.pend.k==='roads'))mode=null});
+
+/* --- zoom y arrastre del mapa --- */
+let baseVB=null;const Zm={z:1,cx:0,cy:0,dragged:0};
+function fitBoard(){const g=geo(V.size);baseVB={size:V.size,vb:g.vb};Zm.z=1;Zm.cx=g.vb[0]+g.vb[2]/2;Zm.cy=g.vb[1]+g.vb[3]/2;applyVB()}
+function applyVB(){if(!baseVB)return;const[x,y,w,h]=baseVB.vb,W=w/Zm.z,H=h/Zm.z;Zm.cx=Math.max(x+W/2,Math.min(x+w-W/2,Zm.cx));Zm.cy=Math.max(y+H/2,Math.min(y+h-H/2,Zm.cy));
+  const b=$('#board');b.setAttribute('viewBox',`${(Zm.cx-W/2).toFixed(1)} ${(Zm.cy-H/2).toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}`);b.style.touchAction=Zm.z>1.01?'none':'pan-y';$('#zFit').hidden=Zm.z<=1.01;$('#zOut').disabled=Zm.z<=1.01}
+function zoomBy(f){Zm.z=Math.max(1,Math.min(3.2,Zm.z*f));applyVB()}
+$('#zIn').onclick=()=>zoomBy(1.35);$('#zOut').onclick=()=>zoomBy(1/1.35);$('#zFit').onclick=()=>{Zm.z=1;applyVB()};
+{const bd=$('#board'),ptr=new Map();let pinch=null,pan=null;
+  const dist=()=>{const p=[...ptr.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
+  bd.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){pinch={d:dist(),z:Zm.z};pan=null}else if(ptr.size===1)pan={x:e.clientX,y:e.clientY,cx:Zm.cx,cy:Zm.cy,moved:false}});
+  bd.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&ptr.size===2){Zm.z=Math.max(1,Math.min(3.2,pinch.z*dist()/pinch.d));applyVB();Zm.dragged=Date.now();return}
+    if(pan&&Zm.z>1.01){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!pan.moved&&Math.hypot(dx,dy)<8)return;pan.moved=true;const k=baseVB.vb[2]/Zm.z/bd.getBoundingClientRect().width;Zm.cx=pan.cx-dx*k;Zm.cy=pan.cy-dy*k;applyVB();Zm.dragged=Date.now()}});
+  const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size)pan=null};
+  bd.addEventListener('pointerup',up);bd.addEventListener('pointercancel',up);bd.addEventListener('pointerleave',up);
+  bd.addEventListener('wheel',e=>{if(!baseVB)return;e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15)},{passive:false})}
+
+function renderStatus(){const X=V,m=me(),st=$('#status');let t='',mine=false,who=-1;const n=i=>X.players[i].name;
+  if(X.phase==='over'){t='¡Ganó '+n(X.winner)+'!';who=X.winner}
+  else if(X.phase==='setup'){const p=X.order[X.step],second=X.step>=X.players.length;mine=p===m;who=p;
+    t=mine?(X.sub==='settle'?'Pon tu '+(second?'segundo':'primer')+' pueblo: toca una esquina blanca'+(second?' (te da recursos)':''):'Ahora pon un camino que salga de ese pueblo'):n(p)+' está poniendo su '+(X.sub==='settle'?'pueblo':'camino')+'…'}
+  else{const P=X.pend;mine=X.turn===m;who=X.turn;
+    if(T.anim)t=mine?'¡Rodando!':n(X.turn)+' lanzó los dados…';
+    else if(P&&P.k==='discard'){const w=Object.keys(P.need).map(Number);mine=w.includes(m);t=mine?'Salió 7: tienes que devolver '+P.need[m]+' cartas':'Esperando que '+w.map(n).join(' y ')+' devuelva'+(w.length>1?'n':'')+' cartas…'}
+    else if(P&&P.k==='robber')t=mine?'Mueve al zorro: toca un terreno':n(X.turn)+' está moviendo al zorro';
+    else if(P&&P.k==='steal')t=mine?'Elige a quién robarle una carta':n(X.turn)+' está eligiendo a quién robarle…';
+    else if(P&&P.k==='roads')t=mine?'Pon '+P.left+' camino'+(P.left>1?'s':'')+' gratis: toca una línea blanca':n(X.turn)+' está poniendo caminos gratis…';
+    else if(mine)t=!X.rolled?'¡Tu turno! Lanza los dados':mode?{road:'Toca dónde va tu camino',settle:'Toca la esquina para tu pueblo',city:'Toca el pueblo que quieres mejorar',wall:'Toca la ciudad para la muralla',lighthouse:'Toca un pueblo o ciudad junto al mar',market:'Toca dónde va tu mercado'}[mode]:'Construye, comercia o termina tu turno';
+    else t='Turno de '+n(X.turn)+(X.rolled?'':' · va a lanzar los dados')}
+  st.innerHTML=(who>=0?pieceSVG('settle',X.players[who].color):'')+'<span>'+esc(t)+'</span>';st.classList.toggle('me',mine&&X.phase!=='over')}
+
+const VPBADGE=c=>`<svg viewBox="0 0 50 50" aria-hidden="true"><path d="M25 3 L31 15 L45 16 L35 26 L38 40 L25 33 L12 40 L15 26 L5 16 L19 15Z" fill="${c}" stroke="#22304a" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+function renderPlayers(){const X=V,m=me();
+  $('#players').innerHTML=X.players.map((p,j)=>{const isTurn=X.phase!=='over'&&(X.phase==='setup'?X.order[X.step]:X.turn)===j;const pts=vp(X,j,j===m||X.phase==='over'),sec=j===m&&X.phase!=='over'?vp(X,j,true)-vp(X,j,false):0;
+    const blocking=isHost&&X.phase!=='over'&&(isTurn||(X.pend&&X.pend.k==='discard'&&X.pend.need[j]!=null))&&j!==m;
+    return`<div class="pl${isTurn?' turn':''}">${pieceSVG('settle',p.color).replace('class="pc"','class="piece"')}<div class="who"><b>${esc(p.name)}${j===m?' (tú)':''}<span class="dot${p.on?'':' off'}" title="${p.on?'conectado':'desconectado'}"></span></b>
+      <span class="meta"><span title="Cartas de recurso">${ic('cards')}${p.nRes}</span><span title="Cartas de progreso">${ic('scroll')}${p.nDev}</span><span title="Guardianes usados">${ic('shield')}${p.knights}</span><span title="Su camino más largo">${ic('road')}${p.road}</span></span>
+      ${X.longest===j||X.army===j||!p.on?`<span class="meta">${X.longest===j?'<span class="tag">Camino más largo +2</span>':''}${X.army===j?'<span class="tag">Guardia más grande +2</span>':''}${p.on?'':'<span class="tag grey">desconectado</span>'}</span>`:''}</div>
+      <div class="vp" title="Puntos">${VPBADGE(isTurn?'#ffcf3f':'#fff3c4')}<b>${pts}</b>${sec?`<small>${sec} secreto${sec>1?'s':''}</small>`:''}</div>
+      ${blocking?`<button class="unstick ghost" data-unstick="${j}">Destrabar a ${esc(p.name)}</button>`:''}</div>`}).join('')}
+$('#players').addEventListener('click',e=>{const b=e.target.closest('[data-unstick]');if(!b||!isHost||!S)return;const j=+b.dataset.unstick;
+  confirmBox('¿Destrabar a '+S.players[j].name+'?','El juego hará su parte automáticamente: si debe devolver cartas, devuelve al azar; si es su turno, lanza, mueve al zorro si hace falta y pasa el turno. Úsalo solo si se quedó trabado o se fue.','Sí, destrabar',()=>{try{unstick()}catch(err){toast(err.message)}sync()})});
+
+function renderHand(){const X=V,P=X.players[me()];if(!P||!P.res)return;
+  const prev=lastRes,show=T.anim&&pendingGain?RES.reduce((o,r)=>(o[r]=P.res[r]-((pendingGain.g[r])||0),o),{}):P.res;
+  if(!T.anim)lastRes={...P.res};
+  $('#hand').innerHTML=RES.map(r=>`<div class="rc${show[r]?'':' zero'}${!T.anim&&prev&&P.res[r]>prev[r]?' gain':''}" data-rc="${r}" title="${RN[r]}"><div class="art" style="background:${RBG[r]}">${ricon(r)}</div><b>${show[r]}</b><span>${RN[r]}</span></div>`).join('');
+  const groups={};for(const d of P.dev){(groups[d.k]=groups[d.k]||[]).push(d)}
+  const canPlay=X.phase==='main'&&X.turn===me()&&!X.pend&&!X.devUsed&&!T.anim;
+  $('#devs').innerHTML=Object.keys(groups).map(k=>{const ready=groups[k].filter(d=>d.t<X.turnNo).length,n=groups[k].length;
+    return`<div class="dev">${devicon(k)}<div><b>${DEVN[k]}${n>1?' ×'+n:''}</b><br><span class="small">${DEVD[k]}${k!=='vp'&&ready<n?' (nueva: úsala desde tu próximo turno)':''}</span></div>${k==='vp'?'':`<button class="pri" data-play="${k}" ${canPlay&&ready?'':'disabled'}>Usar</button>`}</div>`}).join('')||(X.phase==='main'?'<p class="small" style="margin:4px 0 0">Sin cartas de progreso. Cuestan 1 lana, 1 trigo y 1 piedra.</p>':'')}
+$('#devs').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const k=b.dataset.play;ac();
+  if(k==='plenty')return pickRes('Buena cosecha','Elige 2 recursos del banco (pueden ser iguales).',2,rs=>doAct({k:'play',c:'plenty',r:rs}));
+  if(k==='mono')return pickRes('Acaparador','Elige un recurso: todos te dan los que tengan.',1,rs=>doAct({k:'play',c:'mono',r:rs[0]}));
+  doAct({k:'play',c:k})});
+
+const costHTML=c=>`<span class="cost">${RES.flatMap(r=>Array(c[r]||0).fill(ricon(r))).join('')}</span>`;
+function renderActs(){const X=V,m=me(),P=X.players[m],el=$('#acts');if(!P)return;
+  if(X.phase==='over'){el.innerHTML=`<button class="pri big" id="aOver">Ver resultados</button>`;$('#aOver').onclick=showOver;renderDock();return}
+  if(X.phase==='setup'){el.innerHTML=`<h2 class="sec">Colocación inicial</h2><p class="small" style="margin:0">Cada uno pone 1 pueblo y 1 camino, en orden y luego al revés. El segundo pueblo te da tus primeros recursos.</p>`;renderDock();return}
+  const mine=X.turn===m,free=!X.pend&&!T.anim,rolled=X.rolled;let h='';
+  if(mine&&!rolled)h+=`<button class="pri big" data-a="roll" ${free?'':'disabled'}>${ic('dice')}Lanzar dados</button>`;
+  const can=w=>{if(!mine||!rolled||!free)return false;if(!has(P.res,COST[w]))return false;
+    if(w==='road')return P.left.road>0&&anyRoad(X,m);if(w==='settle')return P.left.settle>0&&VX.some((_,v)=>canSettle(X,m,v,false));if(w==='city')return P.left.city>0&&Object.values(X.bld).some(b=>b.p===m&&!b.c);if(w==='dev')return X.deck>0;
+    return Object.keys(X.bld).some(k=>canExtra(X,m,+k,w))};
+  const bt=(w,label,sub)=>`<button class="bt${mode===w?' on':''}" data-b="${w}" ${can(w)?'':'disabled'}>${pieceSVG(w,P.color||'#e5483f')}<span class="nm2">${label}<small>${sub}</small></span>${costHTML(COST[w])}</button>`;
+  h+=`<h2 class="sec">${ic('hammer')}Construir</h2><div class="builds">${bt('road','Camino','quedan '+P.left.road)}${bt('settle','Pueblo','1 pto · quedan '+P.left.settle)}${bt('city','Ciudad','2 pts · quedan '+P.left.city)}${bt('dev','Carta de progreso','quedan '+X.deck)}`;
+  if(X.extras){const lft=k=>XMAX[k]-countX(X,m,k);h+=`<p class="extras-h">Estructuras extra</p>${bt('wall','Muralla','+2 cartas al 7 · quedan '+lft('wall'))}${bt('lighthouse','Faro','+1 pto · junto al mar'+(lft('lighthouse')?'':' · ya tienes'))}${bt('market','Mercado','banco 3:1'+(lft('market')?'':' · ya tienes'))}`}
+  h+='</div>';
+  if(mode)h+=`<button class="ghost" data-a="cancel">Cancelar</button>`;
+  const canTrade=X.phase==='main'&&rolled&&free;
+  h+=`<button data-a="trade" ${canTrade?'':'disabled'}>${ic('swap')}${mine?'Comerciar':'Ofrecer un cambio a '+esc(X.players[X.turn].name)}</button>`;
+  if(mine&&rolled)h+=`<button class="go big" data-a="end" ${free?'':'disabled'}>Terminar turno</button>`;
+  if(!mine)h+=`<p class="small" style="margin:0">${rolled?'Puedes ofrecerle un cambio a quien juega, o escribir en el chat.':'Espera a que '+esc(X.players[X.turn].name)+' lance los dados.'}</p>`;
+  el.innerHTML=h;renderDock()}
+function renderDock(){const X=V,m=me(),d=$('#dock');let h='';
+  if(X&&X.phase==='main'&&X.turn===m&&!X.pend&&!T.anim){h=!X.rolled?`<button class="pri" data-a="roll">${ic('dice')}Lanzar dados</button>`:`<button data-a="build">${ic('hammer')}Construir</button><button data-a="trade">${ic('swap')}Comerciar</button><button class="go" data-a="end">Terminar</button>`}
+  else if(X&&X.phase==='main'&&X.turn!==m&&X.rolled&&!X.pend)h=`<button data-a="trade">${ic('swap')}Ofrecer cambio a ${esc(X.players[X.turn].name)}</button>`;
+  else if(X&&X.phase==='over')h=`<button class="pri" data-a="over">Ver resultados</button>`;
+  if(!$('#tray').classList.contains('away'))h='';
+  d.innerHTML=h;document.body.classList.toggle('hasdock',!!h)}
+function onActBtn(b){if(!b||b.disabled)return;ac();
+  if(b.dataset.b){const w=b.dataset.b;if(w==='dev'){mode=null;return doAct({k:'buyDev'})}mode=mode===w?null:w;SFX.pop();render();if(mode&&innerWidth<=980)$('#status').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const a=b.dataset.a;if(a==='roll')trayOpenForMe();else if(a==='end'){mode=null;doAct({k:'end'})}else if(a==='cancel'){mode=null;render()}else if(a==='trade')openTrade();else if(a==='over')showOver();else if(a==='build')$('#acts').scrollIntoView({behavior:'smooth',block:'center'})}
+$('#acts').addEventListener('click',e=>onActBtn(e.target.closest('[data-a],[data-b]')));
+$('#dock').addEventListener('click',e=>onActBtn(e.target.closest('[data-a]')));
+
+function renderLog(){const l=$('#log');l.innerHTML=V.log.slice(-14).map(t=>`<p>${esc(t)}</p>`).join('');l.scrollTop=l.scrollHeight}
+
+function renderOffers(){const X=V,m=me(),box=$('#offers');if(X.phase!=='main'){box.innerHTML='';return}let h='';
+  for(const t of X.trades){const from=X.players[t.from].name;
+    if(t.from===m){h+=`<div class="panel"><div class="swap">Ofreces ${miniRes(t.give)} y pides ${miniRes(t.want)}${t.to>=0?' a '+esc(X.players[t.to].name):' a todos'}</div>
+      <div class="row" style="margin-top:8px">${t.acc.map(p=>`<button class="go" data-acc="${t.id}:${p}">Cambiar con ${esc(X.players[p].name)}</button>`).join('')}${t.rej.length?`<span class="small">No: ${t.rej.map(p=>esc(X.players[p].name)).join(', ')}</span>`:''}${!t.acc.length&&!t.rej.length?'<span class="small dots">Esperando respuestas</span>':''}<button class="ghost" data-cancel="${t.id}">Retirar</button></div></div>`;continue}
+    const forMe=t.from===X.turn?(t.to===-1||t.to===m):m===X.turn;if(!forMe||t.acc.includes(m)||t.rej.includes(m))continue;
+    const P=X.players[m],ok=has(P.res,t.want);
+    h+=`<div class="panel"><div class="swap">${pieceSVG('settle',X.players[t.from].color).replace('class="pc"','class="piece"')}${esc(from)} te da ${miniRes(t.give)} y te pide ${miniRes(t.want)}</div>
+      <div class="row" style="margin-top:8px"><button class="go" data-resp="${t.id}:1" ${ok?'':'disabled'}>${ok?'Aceptar':'No te alcanza'}</button><button class="ghost" data-resp="${t.id}:0">No, gracias</button></div></div>`}
+  box.innerHTML=h}
+const miniRes=o=>RES.filter(r=>o[r]).map(r=>`<span class="mini">${o[r]}${ricon(r)}</span>`).join(' ');
+$('#offers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.acc){const[id,p]=b.dataset.acc.split(':').map(Number);doAct({k:'accept',id,p})}
+  else if(b.dataset.cancel)doAct({k:'cancel',id:+b.dataset.cancel});
+  else if(b.dataset.resp){const[id,ok]=b.dataset.resp.split(':').map(Number);doAct({k:'respond',id,ok:!!ok})}});
+
+/* ===================== dados con el dedo ===================== */
+const T={st:'idle',anim:false,dice:[],result:null,raf:0,mine:false,t0:0,last:0,samples:[],hand:null};
+const FACE_ROT={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
+const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const felt=$('#felt');
+function buildDice(){felt.querySelectorAll('.die').forEach(d=>d.remove());T.dice=[0,1].map(k=>{const el=document.createElement('div');el.className='die'+(k?' red':'');
+  el.innerHTML='<div class="cube">'+[1,2,3,4,5,6].map(f=>`<div class="face f${f}">${Array.from({length:9},(_,i)=>PIPS[f].includes(i+1)?`<i style="grid-area:${Math.floor(i/3)+1}/${i%3+1}"></i>`:'').join('')}</div>`).join('')+'</div>';
+  felt.appendChild(el);return{el,cube:el.firstChild,x:0,y:0,vx:0,vy:0,rx:-20+k*30,ry:25-k*40,rz:0}})}
+buildDice();
+function placeDie(d){const D=58;d.el.style.transform=`translate(${(d.x-D/2).toFixed(1)}px,${(d.y-D/2).toFixed(1)}px) rotate(${d.rz.toFixed(1)}deg)`;d.cube.style.transform=`rotateX(${d.rx.toFixed(1)}deg) rotateY(${d.ry.toFixed(1)}deg)`}
+function restDice(){const w=felt.clientWidth||300,h=felt.clientHeight||190;T.dice.forEach((d,k)=>{d.x=w/2+(k?40:-40);d.y=h*.42;d.vx=d.vy=0;d.cube.style.transition='';d.el.style.transition='';d.rx=-20+k*30;d.ry=25-k*40;d.rz=k?8:-6;placeDie(d)})}
+function trayShow(title,interactive){const tr=$('#tray');tr.classList.remove('away');tr.setAttribute('aria-hidden','false');$('#trayTitle').textContent=title;felt.classList.toggle('busy',!interactive);$('#hint').hidden=!interactive;$('#trayBtn').hidden=!interactive;renderDock()}
+function trayHide(){const tr=$('#tray');if(tr.classList.contains('away'))return;tr.classList.add('away');tr.setAttribute('aria-hidden','true');$('#total').className='total';if(V)renderDock()}
+function canThrow(){return V&&V.phase==='main'&&V.turn===me()&&!V.rolled&&!V.pend&&!T.anim}
+function trayOpenForMe(){if(!canThrow())return;T.st='idle';trayShow('Tus dados',true);requestAnimationFrame(restDice)}
+function trayAuto(){if(T.anim)return;if(canThrow()){if($('#tray').classList.contains('away'))trayOpenForMe()}else if(T.st==='idle'||T.st==='done')trayHide()}
+felt.addEventListener('pointerdown',e=>{if(!canThrow()||T.st!=='idle')return;e.preventDefault();ac();try{felt.setPointerCapture(e.pointerId)}catch(_){}T.st='hold';T.samples=[];$('#hint').hidden=true;holdMove(e);holdLoop()});
+felt.addEventListener('pointermove',e=>{if(T.st==='hold')holdMove(e)});
+felt.addEventListener('pointerup',()=>{if(T.st==='hold')release()});
+felt.addEventListener('pointercancel',()=>{if(T.st==='hold'){T.st='idle';cancelAnimationFrame(T.raf);restDice();$('#hint').hidden=false}});
+function feltXY(e){const r=felt.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}}
+function holdMove(e){const p=feltXY(e);T.samples.push(p);while(T.samples.length>2&&p.t-T.samples[0].t>90)T.samples.shift();T.hand=p}
+function holdLoop(){if(T.st!=='hold')return;const p=T.hand,now=performance.now();T.dice.forEach((d,k)=>{const tx=p.x+(k?26:-26)+Math.sin(now/60+k)*3,ty=p.y+Math.cos(now/55+k)*3;d.x+=(tx-d.x)*.35;d.y+=(ty-d.y)*.35;d.rx+=7+k*3;d.ry+=5-k*2;placeDie(d)});
+  if(Math.random()<.07)SFX.knock(.07);T.raf=requestAnimationFrame(holdLoop)}
+function release(){cancelAnimationFrame(T.raf);const s=T.samples,a=s[0],b=s[s.length-1];let vx=0,vy=0;if(a&&b&&b.t>a.t){vx=(b.x-a.x)/(b.t-a.t)*1000;vy=(b.y-a.y)/(b.t-a.t)*1000}
+  let sp=Math.hypot(vx,vy);if(sp<350){const ang=-Math.PI/2+(Math.random()-.5)*1.6;vx=Math.cos(ang)*900;vy=Math.sin(ang)*900;sp=900}if(sp>2600){vx*=2600/sp;vy*=2600/sp}
+  throwDice(vx,vy,true)}
+$('#trayBtn').onclick=()=>{if(!canThrow()||T.st!=='idle')return;ac();restDice();const ang=-Math.PI/2+(Math.random()-.5)*1.4;throwDice(Math.cos(ang)*1300,Math.sin(ang)*1300,true)};
+function throwDice(vx,vy,mine){T.st='fly';T.anim=true;T.mine=mine;T.result=null;T.t0=performance.now();T.last=T.t0;$('#hint').hidden=true;$('#trayBtn').hidden=true;$('#total').className='total';
+  T.dice.forEach((d,k)=>{d.cube.style.transition='';d.el.style.transition='';d.vx=vx*(1+(k?.12:-.08))+(Math.random()-.5)*160;d.vy=vy*(1+(k?-.1:.1))+(Math.random()-.5)*160});
+  if(mine){const err=doAct({k:'roll'});if(err){T.anim=false;T.st='idle';restDice();$('#hint').hidden=false;$('#trayBtn').hidden=false;return}}
+  render();cancelAnimationFrame(T.raf);T.raf=requestAnimationFrame(step)}
+function step(now){const dt=Math.min(.033,Math.max(0,(now-T.last)/1000));T.last=now;const w=felt.clientWidth,h=felt.clientHeight,R=29;let fast=false;
+  for(const d of T.dice){d.x+=d.vx*dt;d.y+=d.vy*dt;const f=Math.exp(-1.9*dt);d.vx*=f;d.vy*=f;
+    if(d.x<R){d.x=R;d.vx=Math.abs(d.vx)*.62;bump(d)}if(d.x>w-R){d.x=w-R;d.vx=-Math.abs(d.vx)*.62;bump(d)}if(d.y<R){d.y=R;d.vy=Math.abs(d.vy)*.62;bump(d)}if(d.y>h-R){d.y=h-R;d.vy=-Math.abs(d.vy)*.62;bump(d)}
+    d.rx+=d.vy*dt*.9;d.ry+=d.vx*dt*.9;d.rz+=d.vx*dt*.12;if(Math.hypot(d.vx,d.vy)>70)fast=true}
+  const[a,b]=T.dice,dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy)||1;if(dd<2*R){const nx=dx/dd,ny=dy/dd,ov=(2*R-dd)/2;a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){a.vx+=rv*nx;a.vy+=rv*ny;b.vx-=rv*nx;b.vy-=rv*ny;SFX.knock(Math.min(.4,-rv/1500))}}
+  T.dice.forEach(placeDie);
+  const el=now-T.t0;
+  if(T.result&&((!fast&&el>700)||el>4200))return settle();
+  if(el>9000&&!T.result){T.anim=false;T.st='idle';restDice();toast('No llegó la respuesta del anfitrión. Intenta de nuevo.');render();return}
+  if(!fast&&!T.result){T.dice.forEach(d=>{d.vx+=(Math.random()-.5)*90;d.vy+=(Math.random()-.5)*90})}
+  T.raf=requestAnimationFrame(step)}
+function bump(d){const v=Math.hypot(d.vx,d.vy);if(v>120)SFX.knock(Math.min(.45,v/2200))}
+function settle(){T.st='settle';T.dice.forEach((d,k)=>{const[bx,by]=FACE_ROT[T.result[k]];d.rx=Math.round((d.rx-bx)/360)*360+bx;d.ry=Math.round((d.ry-by)/360)*360+by;d.rz=Math.round(d.rz/90)*90+(k?7:-5);
+    d.cube.style.transition='transform .5s cubic-bezier(.2,1.3,.4,1)';d.el.style.transition='transform .5s cubic-bezier(.2,1.3,.4,1)';placeDie(d)});
+  SFX.knock(.25);
+  setTimeout(()=>{T.dice.forEach(d=>{d.el.style.transition=''});const n=T.result[0]+T.result[1],tot=$('#total');tot.textContent=n===7?'7: ¡el zorro!':n;tot.className='total show'+(n===7?' seven':'');
+    T.st='done';T.anim=false;hotUntil=Date.now()+2600;render();flyGains();
+    setTimeout(()=>{if(T.st==='done'){T.st='idle';trayHide();render()}},1500)},560)}
+function diceResult(d,roller){if(T.st==='fly'&&T.mine){T.result=d;return}
+  cancelAnimationFrame(T.raf);const name=V.players[roller]?V.players[roller].name:'';trayShow(name+' lanzó',false);
+  T.st='fly';T.anim=true;T.mine=false;T.result=d;
+  requestAnimationFrame(()=>{const w=felt.clientWidth,h=felt.clientHeight;const ang=-Math.PI/2+(Math.random()-.5)*.9;T.t0=performance.now();T.last=T.t0;
+    T.dice.forEach((x,k)=>{x.cube.style.transition='';x.el.style.transition='';x.x=k?w-40:40;x.y=h-40;x.vx=(k?-1:1)*(500+Math.random()*400);x.vy=Math.sin(ang)*1200;placeDie(x)});T.raf=requestAnimationFrame(step)})}
+function flyGains(){const g=pendingGain;pendingGain=null;if(!g||!V)return;const svg=$('#board'),m=me(),r0=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;let delay=0;
+  HX.forEach((h,i)=>{const t=V.board.hexes[i];if(t.n!==g.n||i===V.robber)return;const r=TR[t.t];if(!g.g[r])return;if(!h.v.some(v=>V.bld[v]&&V.bld[v].p===m))return;
+    const sx=r0.left+(h.x*U-vb.x)/vb.width*r0.width,sy=r0.top+(h.y*U-vb.y)/vb.height*r0.height,card=document.querySelector(`[data-rc="${r}"]`);if(!card)return;const cr=card.getBoundingClientRect();
+    const f=document.createElement('div');f.className='fly';f.innerHTML=ricon(r);f.style.left=(sx-17)+'px';f.style.top=(sy-17)+'px';document.body.appendChild(f);
+    setTimeout(()=>{f.style.transform=`translate(${cr.left+cr.width/2-sx}px,${cr.top+cr.height/2-sy}px) scale(.8)`;f.style.opacity='0'},40+delay);setTimeout(()=>{SFX.coin();f.remove()},900+delay);delay+=120})}
+
+/* ===================== ventanas ===================== */
+function openModal(kind,html){modalKind=kind;$('#modalBox').innerHTML=html;$('#modal').hidden=false}
+function closeModal(){modalKind=null;$('#modal').hidden=true;$('#modalBox').innerHTML=''}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&modalKind&&!['discard','steal','over'].includes(modalKind))closeModal()});
+function confirmBox(title,text,yes,cb){openModal('confirm',`<h2>${esc(title)}</h2><p class="small">${esc(text)}</p><div class="row"><button class="pri" id="cYes">${esc(yes)}</button><button class="ghost" id="cNo">Cancelar</button></div>`);$('#cYes').onclick=()=>{closeModal();cb()};$('#cNo').onclick=closeModal}
+function pickRes(title,text,n,cb){const sel=[];
+  const draw=()=>{openModal('pick',`<h2>${esc(title)}</h2><p class="small">${esc(text)}</p><div class="pickres">${RES.map(r=>`<button data-r="${r}" class="${sel.includes(r)?'sel':''}">${ricon(r)}${RN[r]}${sel.filter(x=>x===r).length>1?' ×2':''}</button>`).join('')}</div>
+    <p class="small">Elegiste: ${sel.length?sel.map(r=>RN[r]).join(' y '):'nada'}</p><div class="row"><button class="pri" id="pOk" ${sel.length===n?'':'disabled'}>Listo</button><button class="ghost" id="pClr">Borrar</button><button class="ghost" id="pNo">Cancelar</button></div>`);
+    $('#modalBox').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(sel.length<n)sel.push(b.dataset.r);else if(n===1)sel[0]=b.dataset.r;draw()});
+    $('#pOk').onclick=()=>{closeModal();cb(sel)};$('#pClr').onclick=()=>{sel.length=0;draw()};$('#pNo').onclick=closeModal};draw()}
+function renderPendModals(){const X=V,m=me(),P=X.pend;if(T.anim)return;
+  if(X.phase==='main'&&P&&P.k==='discard'&&P.need[m]){const key=X.rollId+':'+P.need[m];if(discardKey!==key){discardKey=key;discardSel=zero()}drawDiscard();return}
+  if(modalKind==='discard')closeModal();
+  if(X.phase==='main'&&P&&P.k==='steal'&&X.turn===m){if(modalKind!=='steal')openModal('steal',`<h2>¿A quién le robas?</h2><p class="small">El zorro se lleva una carta al azar de su mano.</p><div class="stack">${P.opts.map(j=>`<button data-steal="${j}" class="big">${pieceSVG('settle',X.players[j].color).replace('class="pc"','class="piece"')}${esc(X.players[j].name)} · ${X.players[j].nRes} cartas</button>`).join('')}</div>`);return}
+  if(modalKind==='steal')closeModal()}
+function drawDiscard(){const X=V,m=me(),need=X.pend.need[m],P=X.players[m],n=sum(discardSel),lim=handLimit(X,m);
+  openModal('discard',`<h2>Salió 7: devuelve ${need} cartas</h2><p class="small">Tienes más de ${lim}, así que devuelves la mitad. Elige cuáles.</p>
+    <div class="qty">${RES.map(r=>`<div class="q">${ricon(r)}<b>${discardSel[r]}</b><span class="small">de ${P.res[r]}</span><button data-dp="${r}" ${discardSel[r]<P.res[r]&&n<need?'':'disabled'} aria-label="Una más de ${RN[r]}">+</button><button data-dm="${r}" ${discardSel[r]?'':'disabled'} aria-label="Una menos de ${RN[r]}">−</button></div>`).join('')}</div>
+    <p style="font-weight:600">Elegidas: ${n} de ${need}</p><button class="pri big" id="dOk" ${n===need?'':'disabled'}>Devolver</button>`);
+  $('#modalBox').querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{discardSel[b.dataset.dp]++;drawDiscard()});
+  $('#modalBox').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{discardSel[b.dataset.dm]--;drawDiscard()});
+  $('#dOk').onclick=()=>doAct({k:'discard',r:discardSel})}
+$('#modalBox').addEventListener('click',e=>{const b=e.target.closest('[data-steal]');if(b){doAct({k:'steal',p:+b.dataset.steal})}});
+
+let tr={tab:'p',give:zero(),want:zero(),to:-1,bg:null,br:null};
+function openTrade(){tr={tab:'p',give:zero(),want:zero(),to:-1,bg:null,br:null};drawTrade()}
+function drawTrade(){const X=V,m=me(),P=X.players[m],mine=X.turn===m;
+  const tabs=`<div class="tabs"><button data-tt="p" class="${tr.tab==='p'?'on':''}">Con jugadores</button>${mine?`<button data-tt="b" class="${tr.tab==='b'?'on':''}">Con el banco o puertos</button>`:''}</div>`;
+  let body='';
+  if(tr.tab==='p'){const others=X.players.map((p,j)=>j).filter(j=>j!==m);
+    const qrow=k=>`<div class="qty">${RES.map(r=>`<div class="q">${ricon(r)}<b>${tr[k][r]}</b>${k==='give'?`<span class="small">tienes ${P.res[r]}</span>`:''}<button data-q="${k}:${r}:1" ${(k==='give'?tr.give[r]<P.res[r]:tr.want[r]<9)?'':'disabled'} aria-label="Más ${RN[r]}">+</button><button data-q="${k}:${r}:-1" ${tr[k][r]?'':'disabled'} aria-label="Menos ${RN[r]}">−</button></div>`).join('')}</div>`;
+    body=`<p style="margin:0 0 6px;font-weight:600">Tú das</p>${qrow('give')}<p style="margin:12px 0 6px;font-weight:600">Tú pides</p>${qrow('want')}`+
+      (mine?`<p style="margin:12px 0 6px;font-weight:600">¿A quién?</p><div class="tabs"><button data-to="-1" class="${tr.to===-1?'on':''}">A todos</button>${others.map(j=>`<button data-to="${j}" class="${tr.to===j?'on':''}">${esc(X.players[j].name)}</button>`).join('')}</div>`:`<p class="small">Se lo ofreces a ${esc(X.players[X.turn].name)} (solo se comercia con quien tiene el turno).</p>`)+
+      `<div class="row" style="margin-top:10px"><button class="pri" id="tSend" ${sum(tr.give)&&sum(tr.want)&&!RES.some(r=>tr.give[r]&&tr.want[r])?'':'disabled'}>Enviar oferta</button><button class="ghost" id="tNo">Cerrar</button></div>`}
+  else{const rate=r=>portRate(X,m,r);
+    body=`<p class="small" style="margin:0 0 8px">Normalmente das 4 iguales por 1. Con un puerto 3:1 o un mercado das 3, y con un puerto 2:1 de ese recurso das 2.</p><p style="margin:0 0 6px;font-weight:600">Das</p><div class="pickres">${RES.map(r=>`<button data-bg="${r}" class="${tr.bg===r?'sel':''}" ${P.res[r]>=rate(r)?'':'disabled'}>${ricon(r)}${rate(r)} ${RN[r]}</button>`).join('')}</div>
+      <p style="margin:12px 0 6px;font-weight:600">Recibes 1</p><div class="pickres">${RES.map(r=>`<button data-br="${r}" class="${tr.br===r?'sel':''}" ${r!==tr.bg&&X.bank[r]>0?'':'disabled'}>${ricon(r)}${RN[r]}</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="pri" id="tBank" ${tr.bg&&tr.br&&tr.bg!==tr.br?'':'disabled'}>Cambiar</button><button class="ghost" id="tNo">Cerrar</button></div>`}
+  openModal('trade',`<h2>Comerciar</h2>${tabs}${body}`);
+  const mb=$('#modalBox');
+  mb.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{tr.tab=b.dataset.tt;drawTrade()});
+  mb.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const[k,r,d]=b.dataset.q.split(':');tr[k][r]=Math.max(0,tr[k][r]+ +d);drawTrade()});
+  mb.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{tr.to=+b.dataset.to;drawTrade()});
+  mb.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{tr.bg=b.dataset.bg;if(tr.br===tr.bg)tr.br=null;drawTrade()});
+  mb.querySelectorAll('[data-br]').forEach(b=>b.onclick=()=>{tr.br=b.dataset.br;drawTrade()});
+  if($('#tSend'))$('#tSend').onclick=()=>{doAct({k:'offer',give:tr.give,want:tr.want,to:tr.to});closeModal()};
+  if($('#tBank'))$('#tBank').onclick=()=>{doAct({k:'bank',g:tr.bg,r:tr.br});tr.bg=null;tr.br=null;setTimeout(()=>{if(modalKind==='trade')drawTrade()},400)};
+  $('#tNo').onclick=closeModal}
+
+let overShown='';
+function showOver(){const X=V;if(modalKind==='over'||modalKind==='seen')return;const w=X.winner;const key=X.gameId+':'+w;
+  if(overShown!==key){overShown=key;if(w===me())SFX.win();confetti()}
+  const rows=X.players.map((p,j)=>({p,j,pts:vp(X,j,true)})).sort((a,b)=>b.pts-a.pts);
+  openModal('over',`<p class="small" style="margin:0">Fin de la partida</p><h2 style="font-size:34px">¡Ganó ${esc(X.players[w].name)}!</h2>
+    <div class="stack" style="margin:10px 0">${rows.map((r,i)=>`<div class="lobbyp">${pieceSVG(i?'settle':'city',r.p.color).replace('class="pc"','class="piece"')}<b style="flex:1">${esc(r.p.name)}</b><span>${r.pts} pts</span></div>`).join('')}</div>
+    ${isHost?'<button class="pri big" id="oAgain">Otra partida con los mismos</button>':'<p class="small">El anfitrión puede empezar otra partida.</p>'}
+    <div class="row" style="margin-top:8px"><button class="ghost" id="oSee">Ver el tablero</button><button class="ghost" id="oHome">Salir</button></div>`);
+  if($('#oAgain'))$('#oAgain').onclick=()=>{S=null;V=null;closeModal();pboard=genBoard(cfg);lobbySync()};
+  $('#oSee').onclick=()=>{closeModal();modalKind='seen'};$('#oHome').onclick=()=>{closeModal();leave()}}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cs=['#e5483f','#ffcf3f','#2fb987','#2f6fdc','#f08a1c','#fff'];for(let i=0;i<50;i++){const d=document.createElement('i');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cs[i%cs.length];d.style.animationDuration=(1.8+Math.random()*1.6)+'s';d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3600)}
+
+/* ===================== pantalla completa ===================== */
+function isFull(){return!!(document.fullscreenElement||document.webkitFullscreenElement)}
+function updFull(){$('#btnFull').innerHTML=ic(isFull()?'unfull':'full');$('#btnFull').setAttribute('aria-label',isFull()?'Salir de pantalla completa':'Pantalla completa')}
+$('#btnFull').onclick=async()=>{const el=document.documentElement;try{if(isFull()){await(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else if(el.requestFullscreen||el.webkitRequestFullscreen){await(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'})}else toast('En iPhone: toca Compartir y luego “Agregar a inicio”. Al abrirlo desde ahí se ve en pantalla completa.')}catch(e){toast('Tu navegador no dejó poner pantalla completa.')}};
+document.addEventListener('fullscreenchange',updFull);document.addEventListener('webkitfullscreenchange',updFull);updFull();
+$('#btnMute').onclick=()=>{muted=!muted;store.set('pyc-mute',muted);$('#btnMute').innerHTML=ic(muted?'mute':'sound')};$('#btnMute').innerHTML=ic(muted?'mute':'sound');
+
+/* ===================== el librito ===================== */
+const BOOK=[
+ ['¿De qué trata?',`<p>Cada jugador empieza con 2 pueblos y 2 caminos en una isla. Los terrenos dan recursos cuando sale su número en los dados.</p><p>Con esos recursos construyes más caminos, pueblos y ciudades. <b>Gana el primero que llega a los puntos</b> que eligió el anfitrión (lo normal son 10), y solo se gana en tu propio turno.</p><ul><li>Pueblo: 1 punto</li><li>Ciudad: 2 puntos</li><li>Camino más largo: 2 puntos</li><li>Guardia más grande: 2 puntos</li><li>Carta de punto secreto: 1 punto</li><li>Faro (si hay estructuras extra): 1 punto</li></ul>`],
+ ['Los terrenos',`<p>Cada terreno da un recurso:</p>${['forest','hills','pasture','fields','mountains'].map(t=>`<div class="costrow">${ricon(TR[t])}<span><b>${TN[t]}</b>: ${RN[TR[t]]}</span></div>`).join('')}<p>El desierto no da nada. Los números <b style="color:#c0392b">6 y 8</b> salen más seguido; los puntitos debajo del número te dicen qué tan probable es.</p>`],
+ ['Empezar la partida',`<p>El orden se sortea. Cada uno pone <b>un pueblo y un camino</b> pegado a él. Luego se vuelve al revés: el último pone su segundo pueblo primero.</p><p>Tu <b>segundo pueblo</b> te da una carta de cada terreno que toca.</p><p><b>Regla de distancia:</b> un pueblo no puede estar en la esquina de al lado de otro pueblo; siempre tiene que haber al menos un camino de separación.</p>`],
+ ['Tu turno y los dados',`<p>1. <b>Lanza los dados:</b> arrastra los dados en la bandeja con el dedo y suéltalos con fuerza, como en la mesa. También hay un botón “Lanzar”.</p><p>Todos los que tengan pueblos tocando un terreno con ese número reciben recursos (1 por pueblo, 2 por ciudad).</p><p>2. <b>Comercia</b> con los demás o con el banco.</p><p>3. <b>Construye</b> lo que puedas pagar.</p><p>4. Toca <b>Terminar turno</b>.</p><p class="small">Puedes usar una carta de progreso por turno, incluso antes de lanzar.</p>`],
+ ['Qué cuesta cada cosa',`${['road','settle','city','dev'].map(k=>`<div class="costrow">${pieceSVG(k,'#e5483f')}<b style="min-width:7.5em">${{road:'Camino',settle:'Pueblo',city:'Ciudad',dev:'Carta de progreso'}[k]}</b>${costHTML(COST[k])}</div>`).join('')}<p>Los caminos tienen que salir de tus caminos o pueblos. Los pueblos nuevos van junto a tus caminos. La ciudad reemplaza a uno de tus pueblos.</p><p class="small">Cada jugador tiene 15 caminos, 5 pueblos y 4 ciudades.</p>`],
+ ['El 7 y el zorro',`<p>Si sale <b>7</b>, nadie recibe recursos. Todo el que tenga <b>más de 7 cartas</b> devuelve la mitad (redondeando hacia abajo). Cada muralla te deja guardar 2 más.</p><p>Luego, quien lanzó mueve al <b>zorro</b> a otro terreno: ese terreno deja de dar recursos mientras el zorro esté ahí. Además, le roba una carta al azar a alguien que tenga un pueblo tocando ese terreno.</p>`],
+ ['Comerciar',`<p><b>Con jugadores:</b> toca “Comerciar”, elige lo que das y lo que pides, y a quién (o a todos). Los demás aceptan o dicen que no; tú eliges con quién cerrar el trato. Solo se comercia con quien tiene el turno.</p><p><b>Con el banco:</b> 4 iguales por 1 que quieras.</p><p><b>Puertos:</b> si tienes un pueblo en un puerto, cambias más barato: 3:1 con cualquier recurso, o 2:1 con el recurso del puerto.</p>`],
+ ['Cartas de progreso',`${Object.keys(DEVN).map(k=>`<div class="costrow">${devicon(k)}<span><b>${DEVN[k]}</b>: ${DEVD[k]}</span></div>`).join('')}<p class="small">Una carta que compras hoy se usa desde tu próximo turno.</p>`],
+ ['Los premios de +2',`<p><b>Camino más largo:</b> el primero que tenga 5 caminos seguidos (sin ramas) se lo lleva. Si otro lo supera, se lo quita. Un pueblo de otro jugador en medio corta tu camino.</p><p><b>Guardia más grande:</b> el primero que use 3 Guardianes se lo lleva. Para quitárselo hay que usar más.</p>`],
+ ['Estructuras extra',`<p>Son opcionales: el anfitrión las prende en la sala de espera. No vienen en el juego clásico.</p>${Object.keys(XN).map(k=>`<div class="costrow">${pieceSVG(k,'#e5483f')}<span><b>${XN[k]}</b> ${costHTML(COST[k])}<br>${XD[k]}</span></div>`).join('')}`],
+ ['Mapas',`<p>En la sala de espera el anfitrión elige:</p><ul><li><b>Pequeño</b> (14 terrenos), para 2 o 3.</li><li><b>Normal</b> (19 terrenos), para 3 o 4.</li><li><b>Grande</b> (30 terrenos, más cartas y banco), para 5 o 6.</li></ul><p>Y cómo se reparten los terrenos: <b>al azar</b>, <b>equilibrado</b> (sin dos iguales juntos ni números repetidos tocándose) o con el <b>desierto al centro</b>. Con “Otro mapa” se arma uno nuevo.</p><p class="small">En el tablero puedes acercar con dos dedos o con los botones + y −.</p>`],
+ ['Chat y pantalla',`<p>Toca el globito de chat arriba. La pestaña <b>Todos</b> la ven todos; las del candado son privadas, solo entre dos. Hay frases rápidas para no escribir tanto.</p><p>El botón de las esquinitas pone la <b>pantalla completa</b>. En iPhone no existe ese botón: usa Compartir y “Agregar a inicio”.</p>`],
+ ['Si algo falla (1)',`<p><b>No puedo entrar a la sala:</b> revisa el código. El anfitrión tiene que tener el juego abierto en pantalla, no en segundo plano. Si alguien usa datos móviles, prueben con wifi.</p><p><b>Me salí o se me cerró la página:</b> vuelve a abrir el juego, pon <b>el mismo nombre</b> y <b>el mismo código</b>, y toca “Unirme”. Tu lugar y tus cartas te esperan.</p><p><b>El anfitrión recargó o se salió:</b> que toque “Retomar la partida” en el inicio (o ponga el mismo código). Los demás vuelven a entrar solos o tocan “Reintentar”.</p>`],
+ ['Si algo falla (2)',`<p><b>Alguien se quedó trabado o se fue:</b> el anfitrión ve un botón <b>“Destrabar”</b> junto a esa persona. El juego hace su parte solo: devuelve cartas al azar o lanza los dados y pasa su turno.</p><p><b>No sé qué hacer:</b> mira la franja de arriba del tablero; siempre dice qué toca ahora. Las esquinas y líneas blancas que brillan son donde puedes tocar.</p><p><b>No me deja construir:</b> revisa que tengas los recursos y que hayas lanzado los dados.</p>`]];
+let bookPage=0;
+function openBook(){$('#bookLayer').hidden=false;drawBook()}
+function drawBook(){const wide=innerWidth>720,step=wide?2:1;bookPage=Math.max(0,Math.min(BOOK.length-1,bookPage-(wide?bookPage%2:0)));
+  const pg=i=>BOOK[i]?`<div class="page flip"><h2>${BOOK[i][0]}</h2>${BOOK[i][1]}<span class="pn">${i+1}</span></div>`:'<div class="page"></div>';
+  $('#book').innerHTML=`<div class="pages">${pg(bookPage)}${wide?pg(bookPage+1):''}</div><div class="booknav"><button id="bPrev" ${bookPage?'':'disabled'}>Atrás</button><div class="idx">${BOOK.map((b,i)=>wide&&i%2?'':`<button data-bp="${i}" class="${i===bookPage?'on':''}" title="${esc(b[0])}">${i+1}</button>`).join('')}</div><button id="bNext" ${bookPage+step<BOOK.length?'':'disabled'}>Adelante</button></div><div class="row" style="justify-content:center;margin-top:12px"><button class="pri" id="bClose">Cerrar el librito</button></div>`;
+  $('#bPrev').onclick=()=>{bookPage-=step;SFX.pop();drawBook()};$('#bNext').onclick=()=>{bookPage+=step;SFX.pop();drawBook()};$('#bClose').onclick=()=>{$('#bookLayer').hidden=true};
+  $('#book').querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>{bookPage=+b.dataset.bp;drawBook()})}
+$('#bookLayer').addEventListener('click',e=>{if(e.target.id==='bookLayer')$('#bookLayer').hidden=true});
+$('#btnBook').onclick=$('#btnBookHome').onclick=$('#btnBookLobby').onclick=openBook;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#bookLayer').hidden)$('#bookLayer').hidden=true;else if(mode){mode=null;render()}else if(modalKind&&!['discard','steal','over'].includes(modalKind))closeModal();else $('#chatPanel').hidden=true}});
+
+/* ===================== inicio ===================== */
+function renderResume(){const box=$('#resumeBox'),h=store.get('pyc-host',null),g=store.get('pyc-guest',null);let html='';
+  if(h&&h.code&&Date.now()-h.ts<3*864e5)html+=`<button class="go" id="rHost">Retomar la partida ${esc(h.code)}${h.S?' (en juego)':''}</button>`;
+  if(g&&g.code&&Date.now()-g.ts<2*864e5&&!(h&&h.code===g.code))html+=`<button id="rGuest">Volver a la sala ${esc(g.code)}</button>`;
+  box.innerHTML=html;box.hidden=!html;
+  if($('#rHost'))$('#rHost').onclick=()=>{if(!setName())return;ac();hostRoom(h)};
+  if($('#rGuest'))$('#rGuest').onclick=()=>{if(!setName())return;ac();joinRoom(g.code)}}
+function setName(){const v=$('#myName').value.trim().slice(0,14);if(!v){$('#homeErr').textContent='Primero escribe tu nombre.';$('#myName').focus();return false}myName=v;store.set('pyc-name',v);$('#homeErr').textContent='';return true}
+$('#myName').value=myName;
+$('#btnHost').onclick=()=>{if(!setName())return;ac();hostRoom(null)};
+$('#btnJoin').onclick=()=>{if(!setName())return;const c=$('#joinCode').value.trim().toUpperCase();if(c.length!==4){$('#homeErr').textContent='El código tiene 4 letras o números.';return}ac();
+  const h=store.get('pyc-host',null);if(h&&h.code===c)return hostRoom(h);joinRoom(c)};
+$('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#btnJoin').click()});
+$('#btnExit').onclick=()=>confirmBox('¿Salir de la partida?',isHost?'Eres el anfitrión: si sales, la partida se pausa para todos. Vuelves con “Retomar la partida” o poniendo el mismo código.':'Para volver, pon el mismo código y tu mismo nombre en el inicio.','Salir',()=>{wantRejoin=false;cleanup();$('#chatPanel').hidden=true;V=null;showScreen('home');renderResume();$('#joinCode').value=code});
+$('#btnRetry').onclick=()=>{joinTries=0;joinRoom(code,true)};
+$('#btnLostHome').onclick=()=>{wantRejoin=false;cleanup();$('#lost').hidden=true;V=null;showScreen('home');renderResume();$('#joinCode').value=code};
+const qs=new URLSearchParams(location.search).get('sala');if(qs)$('#joinCode').value=qs.toUpperCase().slice(0,4);
+renderResume();
+window.addEventListener('resize',()=>{if(!$('#bookLayer').hidden)drawBook()});
+if(location.hash==='#test')window.__pyc={get S(){return S},set S(v){S=v},act,apply,viewFor,newGame,genBoard,unstick,sync,useGeo,geo,vp,roadLen,canExtra,get V(){return V},get net(){return{peer:!!peer,open:!!(peer&&peer.open),dis:!!(peer&&peer.disconnected),hc:!!hostConn,hco:!!(hostConn&&hostConn.open),sigTry,joinTries,isHost,code}}};
+}
+</script>
+</body>
+</html>
