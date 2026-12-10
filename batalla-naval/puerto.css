@@ -83,9 +83,6 @@ main .ghost,.layer .ghost{background:var(--campo);color:var(--tinta);border:3px 
 .unirse input{text-transform:uppercase;letter-spacing:.2em;text-align:center;font-weight:700}
 .card.caja{background:repeating-linear-gradient(#0000 0 30px,#00000014 30px 33px),#f3c98b;border-color:#5a3212;--tinta:#3a210b;--tinta2:#5e3d1c;--campo:#fff8ea;--borde:#b98a4e;color:var(--tinta)}
 [data-tema=noche] .card.caja{background:repeating-linear-gradient(#0000 0 30px,#00000026 30px 33px),#5b3c22;border-color:#c99a63;--tinta:#fff1dc;--tinta2:#e3c8a4;--campo:#3a2513;--borde:#9a7044}
-.premios{grid-column:1/-1}
-.premios summary{gap:12px;font-size:20px;min-height:48px}
-.premios summary svg{width:46px;height:46px;flex:none}
 .err{color:#b3261e;font-weight:600;margin:0;min-height:0}
 [data-tema=noche] .err{color:#ffa99b}
 .err:empty{display:none}
@@ -126,9 +123,7 @@ main .ghost,.layer .ghost{background:var(--campo);color:var(--tinta);border:3px 
 /* ventanas y chat */
 .layer .card{background:var(--papel)}
 .layer .small{color:var(--tinta2)}
-.prize{color:#b3261e;font-size:24px}
-.prizes li.win{color:#b3261e}
-[data-tema=noche] :is(.prize,.prizes li.win){color:#ffd75e}
+.copaganador{display:block;width:130px;margin:0 auto 8px}
 .chatpanel{border:4px solid #fff;color:#f4fbff}
 
 @media(max-width:760px){
@@ -165,3 +160,69 @@ main .ghost,.layer .ghost{background:var(--campo);color:var(--tinta);border:3px 
 }
 /* compu: el tablero se ajusta al alto para que la bomba quede a la vista */
 @media(min-width:701px) and (min-height:521px){#enemyBoard{max-width:max(320px,calc(100vh - 330px));margin:0 auto}}
+
+/* ---------- elegir la partida ---------- */
+.rotulo{font-weight:700;margin:0}
+.modos,.tamanos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modos button,.tamanos button{background:var(--campo);color:var(--tinta);border:3px solid var(--borde);box-shadow:none}
+.modos button{display:grid;justify-items:center;align-content:start;gap:2px;padding:8px 4px 10px;line-height:1.15}
+.modos svg{width:54px;height:45px}
+.modos b{font-size:19px}
+.modos small{font-size:12px;color:var(--tinta2);font-weight:600}
+.tamanos button{min-height:48px;padding:0 4px}
+.modos button.on,.tamanos button.on{border-color:#14263f;background:#ffc933;color:#14263f;box-shadow:0 4px 0 #b07d00}
+.modos button.on small{color:#4d3b00}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px}
+.contador{display:flex;align-items:center;gap:10px}
+.contador button{width:48px;padding:0;font-size:26px}
+.contador b{font-size:32px;min-width:1.2ch;text-align:center}
+main input.interruptor{appearance:none;-webkit-appearance:none;width:68px;height:38px;min-height:38px;flex:none;margin:0;padding:0;border-radius:99px;border:3px solid var(--borde);background:radial-gradient(circle at 16px 50%,#8b97a5 0 12px,#0000 13px),var(--campo);cursor:pointer}
+main input.interruptor:checked{border-color:#14263f;background:radial-gradient(circle at 46px 50%,#14263f 0 12px,#0000 13px),#ffc933}
+
+/* ---------- el mar de los tableros: claro de día, oscuro de noche ---------- */
+html{--mar-claro:#7fe3ee;--mar-medio:#35b9dc;--mar-hondo:#1788c0;--espuma:%23ffffff;--casilla:#ffffff14;--raya:#ffffff66}
+html[data-tema=noche]{--mar-claro:#1f3f7a;--mar-medio:#122a5c;--mar-hondo:#081539;--casilla:#8fb4ff0d;--raya:#9dbcff33}
+.board{overflow:hidden;isolation:isolate;animation:none;background:radial-gradient(60% 45% at 78% 16%,#ffffff55,#0000 70%),radial-gradient(75% 60% at 25% 30%,var(--mar-claro),#0000 75%),linear-gradient(165deg,var(--mar-medio),var(--mar-hondo))}
+[data-tema=noche] .board{background:radial-gradient(38% 55% at 80% 12%,#cfe0ff40,#0000 70%),radial-gradient(75% 60% at 25% 35%,var(--mar-claro),#0000 75%),linear-gradient(165deg,var(--mar-medio),var(--mar-hondo))}
+.board::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-120px;right:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='72'%3E%3Cg fill='none' stroke='white' stroke-linecap='round'%3E%3Cpath d='M8 18q9-9 18 0t18 0' stroke-width='2.5' stroke-opacity='.4'/%3E%3Cpath d='M68 52q9-9 18 0t18 0' stroke-width='2.5' stroke-opacity='.28'/%3E%3Cpath d='M82 14q6-5 12 0M22 56q6-5 12 0' stroke-width='2' stroke-opacity='.2'/%3E%3C/g%3E%3C/svg%3E");animation:marea 9s linear infinite;pointer-events:none}
+[data-tema=noche] .board::before{opacity:.5}
+@keyframes marea{to{transform:translateX(120px)}}
+.board>div{grid-template-columns:repeat(var(--n,8),minmax(0,1fr));grid-template-rows:repeat(var(--n,8),minmax(0,1fr))}
+.board .cell{background:var(--casilla);border:1.5px solid var(--raya)}
+.board .cell.aim{background:#ffcf3f77;border-color:#ffcf3f}
+.rocks{pointer-events:none}
+.obst{display:grid;place-items:center;min-height:0}
+.obst svg{width:128%;height:128%;overflow:visible}
+[data-tema=noche] .obst{filter:brightness(.85) saturate(.85) drop-shadow(0 0 4px #b9cdff99)}
+
+/* ---------- luz de los barcos: sol de día, luna y faroles de noche ---------- */
+.luz{display:none}
+.ship{filter:brightness(1.08) saturate(1.15) drop-shadow(0 5px 3px #03466899)}
+[data-tema=noche] .luz{display:inline}
+[data-tema=noche] .ship{filter:brightness(.92) drop-shadow(0 0 5px #ffd36bcc) drop-shadow(0 5px 4px #000a)}
+[data-tema=noche] #hullG stop:first-child,[data-tema=noche] #whiteG stop:first-child{stop-color:#c3d2ff}
+[data-tema=noche] #hullG stop:last-child,[data-tema=noche] #whiteG stop:last-child{stop-color:#5a6ca8}
+[data-tema=noche] #deckG stop:first-child{stop-color:#43507c}
+[data-tema=noche] #deckG stop:last-child{stop-color:#2a3358}
+[data-tema=noche] #woodG stop:first-child{stop-color:#b98a68}
+[data-tema=noche] #woodG stop:last-child{stop-color:#6a4440}
+.ship.sunk{filter:grayscale(.75) brightness(.5) drop-shadow(0 2px 2px #0008)!important}
+.ship.sunk .luz{display:none}
+.ship.drag.bad{filter:drop-shadow(0 0 5px #ff5d5d) drop-shadow(0 0 2px #ff5d5d)!important}
+[data-tema=noche] .nave{filter:brightness(.85) drop-shadow(0 0 14px #ffcf5a99)}
+
+/* ---------- océano del fondo ---------- */
+.agua{background:linear-gradient(#8eeaf0,#35bfdd 30%,#1b93c9)}
+[data-tema=noche] .agua{background:linear-gradient(#34508f,#1a2f68 30%,#0e1d4a)}
+.onda{height:auto;bottom:0;background-size:240px 100%;opacity:1}
+.a1{top:12%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' preserveAspectRatio='none'%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14 V200 H0Z' fill='%232fb2d8'/%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14' fill='none' stroke='white' stroke-opacity='.45' stroke-width='3'/%3E%3C/svg%3E")}
+.a2{top:40%;opacity:1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' preserveAspectRatio='none'%3E%3Cpath d='M0 14 Q30 28 60 14 T120 14 T180 14 T240 14 V200 H0Z' fill='%231c93c6'/%3E%3Cpath d='M0 14 Q30 28 60 14 T120 14 T180 14 T240 14' fill='none' stroke='white' stroke-opacity='.45' stroke-width='3'/%3E%3C/svg%3E")}
+.a3{top:68%;opacity:1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' preserveAspectRatio='none'%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14 V200 H0Z' fill='%231273ab'/%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14' fill='none' stroke='white' stroke-opacity='.45' stroke-width='3'/%3E%3C/svg%3E")}
+[data-tema=noche] .a1{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' preserveAspectRatio='none'%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14 V200 H0Z' fill='%231b3470'/%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14' fill='none' stroke='white' stroke-opacity='.45' stroke-width='3'/%3E%3C/svg%3E")}
+[data-tema=noche] .a2{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' preserveAspectRatio='none'%3E%3Cpath d='M0 14 Q30 28 60 14 T120 14 T180 14 T240 14 V200 H0Z' fill='%23132759'/%3E%3Cpath d='M0 14 Q30 28 60 14 T120 14 T180 14 T240 14' fill='none' stroke='white' stroke-opacity='.45' stroke-width='3'/%3E%3C/svg%3E")}
+[data-tema=noche] .a3{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' preserveAspectRatio='none'%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14 V200 H0Z' fill='%230b1941'/%3E%3Cpath d='M0 14 Q30 2 60 14 T120 14 T180 14 T240 14' fill='none' stroke='white' stroke-opacity='.45' stroke-width='3'/%3E%3C/svg%3E")}
+/* el reflejo del sol o de la luna */
+.agua::after{content:"";position:absolute;top:0;right:calc(7% - 15px);width:120px;height:75%;background:repeating-linear-gradient(#fff2a8cc 0 3px,#0000 3px 15px);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);opacity:.65;animation:titila 2.5s ease-in-out infinite alternate}
+[data-tema=noche] .agua::after{background:repeating-linear-gradient(#e8eeffaa 0 2px,#0000 2px 16px)}
+body:has(#game:not([hidden])) .agua::after,body:has(#game:not([hidden])) .board::before{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.puerto *,.board::before{animation:none!important}}

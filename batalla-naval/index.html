@@ -92,12 +92,6 @@ h2{font-size:26px;line-height:1.1;margin:0 0 6px}
 .layer{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#03162acc;backdrop-filter:blur(6px);overflow-y:auto}
 .layer .card{max-width:520px;width:100%;text-align:center;background:var(--sea);margin:auto}
 .big{font-size:clamp(30px,8vw,46px);line-height:1.05;font-weight:700;margin:4px 0 10px;text-wrap:balance}
-.wheel{position:relative;width:min(260px,70vw);margin:12px auto 6px}
-.wheel svg{width:100%;height:auto;display:block;transition:transform 3.6s cubic-bezier(.12,.75,.15,1)}
-.wheel::before{content:"";position:absolute;left:50%;top:-6px;transform:translateX(-50%);border:12px solid transparent;border-top:20px solid var(--sun);z-index:2;filter:drop-shadow(0 2px 2px #0008)}
-.prizes{text-align:left;margin:8px 0 0;padding-left:1.6em;color:var(--mist);font-size:15px}
-.prizes li.win{color:var(--sun);font-weight:600}
-.prize{font-size:22px;font-weight:600;color:var(--sun);min-height:1.4em;margin:8px 0}
 /* chat y stickers */
 .chatbtn{position:fixed;right:16px;bottom:16px;z-index:22;width:58px;height:58px;min-height:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--sun);color:#3a2a00;box-shadow:0 4px 0 #b48a10,0 8px 20px #0006}
 .badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--coral);color:#fff;font-size:13px;display:grid;place-items:center;padding:0 6px}
@@ -156,10 +150,22 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
         <h1 class="letrero">Batalla <span>Naval</span></h1>
         <span class="pegatina">¡Reta a tu pata!</span>
         <img class="hero" src="../comun/portada-naval.svg" alt="Dos barquitos disparándose en el mar">
-        <p class="sub">Hunde sus barcos antes de que hunda los tuyos. El que gana gira la ruleta y el que pierde paga.</p>
-        <div class="cifras"><div><b>2</b><span>capitanes</span></div><div><b>5</b><span>barcos cada uno</span></div><div><b>1</b><span>bomba en cruz</span></div></div>
+        <p class="sub">Esconde tu flota, busca la suya y hunde todos sus barcos antes de que hunda los tuyos.</p>
+        <div class="cifras"><div><b id="cMar">8×8</b><span>tamaño del mar</span></div><div><b id="cBarcos">5</b><span>barcos cada uno</span></div><div><b>1</b><span>bomba en cruz</span></div></div>
       </div>
       <div class="derecha">
+        <div class="card stack ajustes">
+          <h2 class="titulo">Elige la partida</h2>
+          <div class="modos">
+            <button type="button" data-modo="rapido"><svg viewBox="0 0 48 40" aria-hidden="true"><g transform="translate(12 8) scale(1.1)"><path d="M10 0V14" stroke="#6b3d1a" stroke-width="2.500"/><path d="M11 1L20 12H11Z" fill="#fff" stroke="#14263f" stroke-width="1.500"/><path d="M0 14H22L18 21H5Z" fill="#c9803f" stroke="#14263f" stroke-width="1.500"/></g></svg><b>Rápido</b><small>mar chico, 3 barcos</small></button>
+            <button type="button" data-modo="medio"><svg viewBox="0 0 48 40" aria-hidden="true"><g transform="translate(2 10) scale(1)"><path d="M10 0V14" stroke="#6b3d1a" stroke-width="2.500"/><path d="M11 1L20 12H11Z" fill="#fff" stroke="#14263f" stroke-width="1.500"/><path d="M0 14H22L18 21H5Z" fill="#c9803f" stroke="#14263f" stroke-width="1.500"/></g><g transform="translate(24 8) scale(1)"><path d="M10 0V14" stroke="#6b3d1a" stroke-width="2.500"/><path d="M11 1L20 12H11Z" fill="#fff" stroke="#14263f" stroke-width="1.500"/><path d="M0 14H22L18 21H5Z" fill="#c9803f" stroke="#14263f" stroke-width="1.500"/></g></svg><b>Medio</b><small>mar normal, 5 barcos</small></button>
+            <button type="button" data-modo="dificil"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M22 36L30 14L40 20L46 36Z" fill="#8b97a5" stroke="#14263f" stroke-width="2" stroke-linejoin="round"/><g transform="translate(2 12) scale(1)"><path d="M10 0V14" stroke="#6b3d1a" stroke-width="2.500"/><path d="M11 1L20 12H11Z" fill="#fff" stroke="#14263f" stroke-width="1.500"/><path d="M0 14H22L18 21H5Z" fill="#c9803f" stroke="#14263f" stroke-width="1.500"/></g></svg><b>Difícil</b><small>mar grande, islas y rocas</small></button>
+          </div>
+          <p class="rotulo">Tamaño del mar</p>
+          <div class="tamanos"><button type="button" data-mar="6">Chico</button><button type="button" data-mar="8">Normal</button><button type="button" data-mar="10">Grande</button></div>
+          <div class="fila"><span class="rotulo">Barcos por jugador</span><span class="contador"><button type="button" id="menos" aria-label="Menos barcos">−</button><b id="barcosOut">5</b><button type="button" id="mas" aria-label="Más barcos">+</button></span></div>
+          <label class="fila"><span class="rotulo">Islas y rocas en el mar</span><input type="checkbox" id="islas" class="interruptor"></label>
+        </div>
         <div class="card stack">
           <h2 class="titulo"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M60 8V70" stroke="#6b3d1a" stroke-width="5"/><path d="M30 24Q60 14 90 24Q100 44 90 60Q60 52 30 60Q40 42 30 24Z" fill="#fff3d6" stroke="#14263f" stroke-width="3"/><path d="M8 68H112L96 92H26Z" fill="#c9803f" stroke="#14263f" stroke-width="3" stroke-linejoin="round"/><path d="M15 77H105" stroke="#e5484d" stroke-width="6"/></svg>Cada uno en su cel</h2>
           <input id="myName" maxlength="16" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off">
@@ -174,12 +180,6 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
           <button class="grande" id="btnLocal">Jugar en el mismo cel</button>
         </div>
       </div>
-      <details class="card premios">
-        <summary data-suena><svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#14263f" stroke-width="2"><circle cx="24" cy="24" r="21" fill="#ffcf3f"/><path d="M24 24V3A21 21 0 0 1 42 13.500ZM24 24L42 34.500A21 21 0 0 1 24 45ZM24 24L6 34.500A21 21 0 0 1 6 13.500Z" fill="#e5484d"/><circle cx="24" cy="24" r="5" fill="#fff"/></g></svg>Premios y castigos de la ruleta</summary>
-        <p class="small">Uno por línea (máximo 10). Se guardan en este dispositivo. Cuando juegan online, se usan los premios del que gana.</p>
-        <textarea id="prizeText"></textarea>
-        <div class="row" style="margin-top:10px"><button id="btnPrizeSave">Guardar premios</button><button class="ghost" id="btnPrizeReset">Volver a los de siempre</button></div>
-      </details>
     </div>
   </section>
 
@@ -195,6 +195,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     </div>
     <div class="card">
       <div class="duelo"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M60 8V70" stroke="#6b3d1a" stroke-width="5"/><path d="M30 24Q60 14 90 24Q100 44 90 60Q60 52 30 60Q40 42 30 24Z" fill="#fff3d6" stroke="#14263f" stroke-width="3"/><path d="M8 68H112L96 92H26Z" fill="#c9803f" stroke="#14263f" stroke-width="3" stroke-linejoin="round"/><path d="M15 77H105" stroke="#e5484d" stroke-width="6"/></svg><b>VS</b><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M60 8V70" stroke="#6b3d1a" stroke-width="5"/><path d="M30 24Q60 14 90 24Q100 44 90 60Q60 52 30 60Q40 42 30 24Z" fill="#d9ecff" stroke="#14263f" stroke-width="3"/><path d="M8 68H112L96 92H26Z" fill="#c9803f" stroke="#14263f" stroke-width="3" stroke-linejoin="round"/><path d="M15 77H105" stroke="#2f6fdd" stroke-width="6"/></svg></div>
+      <p id="lobbyCfg" style="margin:10px 0 0;font-weight:600"></p>
       <p class="dots" id="lobbyWait">Esperando</p>
     </div>
   </section>
@@ -251,10 +252,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="card">
     <p class="small" style="margin:0" id="overSub"></p>
     <p class="big" id="overTitle"></p>
-    <div class="wheel"><svg id="wheel" viewBox="-110 -110 220 220"></svg></div>
-    <p class="prize" id="prizeOut" role="status"></p>
-    <button class="pri" id="btnSpin">Girar la ruleta</button>
-    <ol class="prizes" id="prizeList"></ol>
+    <svg class="copaganador" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#14263f" stroke-width="4" stroke-linejoin="round"><path d="M34 18H18Q14 52 44 58M86 18H102Q106 52 76 58" fill="none" stroke-width="7"/><path d="M32 12H88V40Q86 66 60 70Q34 66 32 40Z" fill="#ffcf3f"/><path d="M52 68H68L72 90H48Z" fill="#e0a800"/><rect x="34" y="90" width="52" height="17" rx="5" fill="#b97b3c"/><path d="M60 23L65 34L77 35L68 43L71 55L60 48L49 55L52 43L43 35L55 34Z" fill="#fff"/></g></svg>
     <div class="row" style="justify-content:center;margin-top:14px"><button id="btnAgain">Revancha</button><button class="ghost" id="btnHome">Salir</button></div>
     <p class="small" id="againMsg"></p>
   </div>
@@ -273,10 +271,13 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const N=8;
-const SHIPS=[{n:'portaaviones',l:4},{n:'crucero',l:3},{n:'submarino',l:3},{n:'lancha',l:2},{n:'bote',l:2}];
-const DEFAULT_PRIZES=['El que perdió invita las gaseosas','Tú eliges el próximo juego','El que perdió baila 20 segundos','El que perdió cuenta un chiste malo','El que perdió te llama «Capitán» todo el día','Foto del que perdió con su cara más chistosa','El que perdió manda un audio cantando','El que perdió imita a un animal'];
-const PFX='bnaval-dos-v1-';
+/* la flota se toma en este orden según cuántos barcos se elijan */
+const FLOTA=[{n:'portaaviones',l:4},{n:'crucero',l:3},{n:'lancha',l:2},{n:'submarino',l:3},{n:'bote',l:2},{n:'crucero',l:3},{n:'lancha',l:2}];
+const MODOS={rapido:{n:6,barcos:3,islas:false},medio:{n:8,barcos:5,islas:false},dificil:{n:10,barcos:6,islas:true}};
+const maxBarcos=n=>n===6?5:7;
+let N=8,SHIPS=FLOTA.slice(0,5);
+
+const PFX='bnaval-dos-v2-';
 /* Servidores para cruzar redes (los TURN de PeerJS ya no responden). TURN gratis de ExpressTURN. */
 const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
 const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
@@ -303,13 +304,26 @@ const SFX={
   tick(){tone(1200,.03,'square',.03)}
 };
 
+/* ---------- ajustes de la partida ---------- */
+function limpiaCfg(c){c=c||{};const n=[6,8,10].includes(c.n)?c.n:8;return{n,barcos:Math.max(2,Math.min(maxBarcos(n),c.barcos|0||5)),islas:!!c.islas,semilla:c.semilla|0}}
+let MIO=limpiaCfg(store.get('bn-cfg',MODOS.medio)); /* lo que yo elijo al crear */
+let CFG=MIO;                                        /* lo que se está jugando */
+function usarCfg(c){CFG=c;N=c.n;SHIPS=FLOTA.slice(0,c.barcos);document.documentElement.style.setProperty('--n',N)}
+const resumenCfg=c=>`Mar ${c.n}×${c.n} · ${c.barcos} barcos${c.islas?' · con islas y rocas':''}`;
+/* islas y rocas: salen de una semilla para que los dos vean el mismo mar */
+function obstaculos(semilla){const m=new Map();if(!CFG.islas)return m;let x=(semilla>>>0)||1;const azar=()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296};
+  const islas=N===10?3:N===8?2:1,total=islas+(N===10?5:N===8?3:2);for(let t=0;m.size<total&&t<400;t++){const k=azar()*N*N|0;if(!m.has(k))m.set(k,m.size<islas?'isla':'roca')}return m}
+const ISLA='<svg viewBox="0 0 100 100"><ellipse cx="50" cy="66" rx="47" ry="27" fill="#bdf0f0" opacity=".55"/><ellipse cx="50" cy="63" rx="39" ry="22" fill="#f6d58e" stroke="#9c6b24" stroke-width="3"/><path d="M48 62Q50 42 60 28" fill="none" stroke="#8a5528" stroke-width="7" stroke-linecap="round"/><g fill="#2f9a4c" stroke="#16592a" stroke-width="2.500" stroke-linejoin="round"><path d="M60 28Q38 14 18 30Q42 28 52 36Z"/><path d="M60 28Q54 4 32 6Q48 16 52 32Z"/><path d="M60 28Q74 4 92 12Q74 18 70 34Z"/><path d="M60 28Q86 22 94 46Q76 34 64 36Z"/></g><circle cx="71" cy="66" r="7" fill="#7fbf5a" stroke="#16592a" stroke-width="2"/></svg>';
+const ROCA='<svg viewBox="0 0 100 100"><path d="M6 72Q28 60 50 72T94 72" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/><g stroke="#2b3440" stroke-width="3.500" stroke-linejoin="round"><path d="M18 72L28 38L46 26L60 48L66 72Z" fill="#8b97a5"/><path d="M52 74L64 46L78 42L88 74Z" fill="#6f7b89"/></g><path d="M31 42L45 31L50 44Z" fill="#c3cdd8"/><path d="M10 80Q30 70 50 80T90 80" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/></svg>';
+const rocasHTML=()=>[...G.rocas].map(([k,t])=>`<i class="obst ${t}" style="grid-row:${(k/N|0)+1};grid-column:${k%N+1}">${t==='isla'?ISLA:ROCA}</i>`).join('');
+
 /* ---------- flota ---------- */
 function newFleet(){return{ships:SHIPS.map((s,i)=>({i,n:s.n,l:s.l,cells:null,hits:0})),shot:new Set()}}
 function occ(f,skip){const m=new Map();for(const s of f.ships)if(s.cells&&s.i!==skip)for(const[r,c]of s.cells)m.set(r*N+c,s.i);return m}
 function cellsFor(l,r,c,v){const a=[];for(let k=0;k<l;k++)a.push(v?[r+k,c]:[r,c+k]);return a}
-function fits(f,i,cells){const m=occ(f,i);return cells.every(([r,c])=>r>=0&&c>=0&&r<N&&c<N&&!m.has(r*N+c))}
+function fits(f,i,cells){const m=occ(f,i);return cells.every(([r,c])=>r>=0&&c>=0&&r<N&&c<N&&!m.has(r*N+c)&&!G.rocas.has(r*N+c))}
 function randomize(f){for(const s of f.ships)s.cells=null;for(const s of f.ships){for(let t=0;t<500;t++){const v=Math.random()<.5,cells=cellsFor(s.l,Math.random()*N|0,Math.random()*N|0,v);if(fits(f,s.i,cells)){s.cells=cells;break}}}if(f.ships.some(s=>!s.cells))randomize(f)}
-function resolve(f,cells){const m=occ(f),res=[],sunk=[];for(const[r,c]of cells){if(!(r>=0&&c>=0&&r<N&&c<N))continue;const k=r*N+c;if(f.shot.has(k))continue;f.shot.add(k);const si=m.get(k);if(si===undefined){res.push([r,c,0]);continue}const s=f.ships[si];s.hits++;res.push([r,c,1]);if(s.hits===s.l)sunk.push({n:s.n,cells:s.cells})}return{res,sunk,lost:f.ships.every(s=>s.hits===s.l)}}
+function resolve(f,cells){const m=occ(f),res=[],sunk=[];for(const[r,c]of cells){if(!(r>=0&&c>=0&&r<N&&c<N))continue;const k=r*N+c;if(f.shot.has(k)||G.rocas.has(k))continue;f.shot.add(k);const si=m.get(k);if(si===undefined){res.push([r,c,0]);continue}const s=f.ships[si];s.hits++;res.push([r,c,1]);if(s.hits===s.l)sunk.push({n:s.n,cells:s.cells})}return{res,sunk,lost:f.ships.every(s=>s.hits===s.l)}}
 const isV=cells=>cells.length>1&&cells[1][0]!==cells[0][0];
 /* dibujos de barcos, vistos desde arriba, horizontales con la proa a la derecha (W = largo*100, alto 100) */
 const ART={
@@ -341,12 +355,12 @@ const ART={
     <path d="M72 28 V72 M128 28 V72" stroke="#7a4a22" stroke-width="8" stroke-linecap="round"/>`
 };
 function shipHTML(n,cells,cls){const v=isV(cells),l=cells.length,[r,c]=cells[0],W=l*100,art=Object.prototype.hasOwnProperty.call(ART,n)?ART[n]:ART.bote;
-  return `<div class="ship ${cls||''}" style="grid-row:${r+1}/span ${v?l:1};grid-column:${c+1}/span ${v?1:l}"><svg viewBox="0 0 ${v?100:W} ${v?W:100}"><g${v?' transform="translate(100 0) rotate(90)"':''}>${art(W)}</g></svg></div>`}
+  return `<div class="ship ${cls||''}" style="grid-row:${r+1}/span ${v?l:1};grid-column:${c+1}/span ${v?1:l}"><svg viewBox="0 0 ${v?100:W} ${v?W:100}"><g${v?' transform="translate(100 0) rotate(90)"':''}>${art(W)}<g class="luz"><circle cx="22" cy="50" r="17" fill="#ff9d3f" opacity=".4"/><circle cx="22" cy="50" r="7" fill="#ffd27a"/><circle cx="${W-22}" cy="50" r="20" fill="#ffe27a" opacity=".4"/><circle cx="${W-22}" cy="50" r="8" fill="#fff3b0"/></g></g></svg></div>`}
 
 /* ---------- estado ---------- */
 let G=null,peer=null,conn=null,isHost=false;
-function freshGame(mode,names){G={mode,names,games:0,phase:'place',fleets:[newFleet(),newFleet()],views:[[],[]],sunk:[0,0],bombs:[1,1],turn:0,busy:false,placer:0,sel:null,vert:false,meReady:false,oppReady:false,againMe:false,againOpp:false,armed:false,last:null,rot:0,winner:null}}
-function newRound(){const g=G;g.fleets=[newFleet(),newFleet()];randomize(g.fleets[0]);randomize(g.fleets[1]);g.views=[Array(N*N).fill(0),Array(N*N).fill(0)];g.sunk=[0,0];g.esunk=[[],[]];g.drag=null;g.turned=null;g.bombs=[1,1];$('#placeMsg').textContent='';g.busy=false;g.placer=0;g.sel=null;g.meReady=g.oppReady=false;g.againMe=g.againOpp=false;g.armed=false;g.last=null;g.winner=null;g.phase='place';$('#over').hidden=true;
+function freshGame(mode,names,cfg){usarCfg(cfg);G={mode,names,rocas:new Map(),games:0,phase:'place',fleets:[newFleet(),newFleet()],views:[[],[]],sunk:[0,0],bombs:[1,1],turn:0,busy:false,placer:0,sel:null,vert:false,meReady:false,oppReady:false,againMe:false,againOpp:false,armed:false,last:null,rot:0,winner:null}}
+function newRound(){const g=G;g.rocas=obstaculos(CFG.semilla+g.games*7919);g.fleets=[newFleet(),newFleet()];randomize(g.fleets[0]);randomize(g.fleets[1]);g.views=[Array(N*N).fill(0),Array(N*N).fill(0)];g.sunk=[0,0];g.esunk=[[],[]];g.drag=null;g.turned=null;g.bombs=[1,1];$('#placeMsg').textContent='';g.busy=false;g.placer=0;g.sel=null;g.meReady=g.oppReady=false;g.againMe=g.againOpp=false;g.armed=false;g.last=null;g.winner=null;g.phase='place';$('#over').hidden=true;
   if(g.mode==='local')showPass(g.names[0],'Le toca acomodar sus barcos. Que el otro no mire.',()=>render());else render()}
 
 /* ---------- marcador ---------- */
@@ -372,7 +386,7 @@ function boardHTML(kind,f,view,last,sunkList){
     else if(kind==='mine'&&f.shot.has(k))t=m.has(k)?'hit':'miss';
     cells+=kind==='enemy'?`<button class="cell${t?' done':''}" data-k="${k}" aria-label="Fila ${r+1} columna ${c+1}${t==='hit'?', impacto':t==='miss'?', agua':''}"></button>`:'<div class="cell"></div>';
     if(t)marks+=`<i class="mk ${t}${last&&last.has(k)?' pop':''}" style="grid-row:${r+1};grid-column:${c+1}"></i>`}
-  return `<div class="cells">${cells}</div><div class="ships">${shipsHTML(kind,f,sunkList)}</div><div class="marks">${marks}</div>`}
+  return `<div class="cells">${cells}</div><div class="rocks">${rocasHTML()}</div><div class="ships">${shipsHTML(kind,f,sunkList)}</div><div class="marks">${marks}</div>`}
 
 function placeIdx(){return G.mode==='local'?G.placer:0}
 function renderPlace(){const f=G.fleets[placeIdx()];
@@ -412,7 +426,7 @@ pb.addEventListener('pointermove',e=>{const d=G&&G.drag;if(!d)return;
   if(d.cells&&d.cells[0][0]===r0&&d.cells[0][1]===c0)return;
   d.cells=cellsFor(l,r0,c0,d.v);d.ok=fits(f,d.s.i,d.cells);pb.querySelector('.ships').innerHTML=shipsHTML('place',f)});
 function endDrag(cancel){const d=G&&G.drag;if(!d)return;G.drag=null;const f=G.fleets[placeIdx()];
-  if(!cancel){if(d.moved){if(d.ok&&d.cells){d.s.cells=d.cells;SFX.pop();say('#placeMsg','')}else{SFX.tick();renderPlace();return shake(pb,'Ahí choca con otro barco.')}}else rotateShip(f,d.s,d.off)}
+  if(!cancel){if(d.moved){if(d.ok&&d.cells){d.s.cells=d.cells;SFX.pop();say('#placeMsg','')}else{SFX.tick();renderPlace();return shake(pb,'Ahí no entra: choca con un barco, una isla o una roca.')}}else rotateShip(f,d.s,d.off)}
   renderPlace()}
 pb.addEventListener('pointerup',()=>endDrag(false));
 pb.addEventListener('pointercancel',()=>endDrag(true));
@@ -431,6 +445,7 @@ function pattern(r,c){return G.armed?[[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]]:[[r
 enemyBoard.addEventListener('pointerover',e=>{const b=e.target.closest('[data-k]');enemyBoard.querySelectorAll('.aim').forEach(x=>x.classList.remove('aim'));if(!b||!G.armed)return;const k=+b.dataset.k;for(const[r,c]of pattern(k/N|0,k%N)){if(r>=0&&c>=0&&r<N&&c<N)enemyBoard.querySelector('.cells').children[r*N+c].classList.add('aim')}});
 enemyBoard.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!G||G.phase!=='play')return;const i=meIdx(),k=+b.dataset.k;
   if(G.busy||(G.mode==='online'&&G.turn!==0)){say('#playMsg','Espera tu turno…');enemyBoard.classList.remove('shake');void enemyBoard.offsetWidth;enemyBoard.classList.add('shake');return}
+  if(!G.armed&&G.rocas.has(k)){say('#playMsg',G.rocas.get(k)==='isla'?'Eso es una isla, ahí no hay barcos.':'Eso es una roca, ahí no hay barcos.');return}
   if(!G.armed&&G.views[i][k]){say('#playMsg','Ahí ya disparaste. Elige otra casilla.');return}
   const cells=pattern(k/N|0,k%N);if(G.armed){G.bombs[i]=0;G.armed=false}
   G.busy=true;SFX.shot();
@@ -456,30 +471,14 @@ function onIncoming(out){G.sunk[1]+=out.sunk.length;G.last={who:1,set:lastSet(ou
   if(out.lost){renderPlay();return setTimeout(()=>gameOver(1),900)}
   G.turn=0;G.busy=false;renderPlay()}
 
-/* ---------- fin y ruleta ---------- */
-function prizes(){const p=store.get('bn-prizes',null);return(p&&p.length?p:DEFAULT_PRIZES).slice(0,10)}
+/* ---------- fin ---------- */
 function gameOver(w){G.phase='over';G.winner=w;G.games++;addWin(G.names[w]);renderScore();
-  const iWon=G.mode==='local'||w===0;
   $('#overSub').textContent=G.mode==='online'?(w===0?'¡Ganaste!':'Esta vez no…'):'Fin de la partida';
   $('#overTitle').textContent='¡Ganó '+G.names[w]+'!';
-  G.wheel=prizes();G.rot=0;drawWheel(G.wheel,-1);$('#wheel').style.transition='none';$('#wheel').style.transform='rotate(0deg)';
-  $('#prizeOut').textContent=iWon?'':G.names[w]+' va a girar la ruleta…';
-  $('#btnSpin').hidden=!iWon;$('#btnSpin').disabled=false;$('#againMsg').textContent='';$('#btnAgain').disabled=false;
+  $('#againMsg').textContent='';$('#btnAgain').disabled=false;
   $('#over').hidden=false;
   if(G.mode==='local'||w===0){SFX.win();confetti()}else SFX.lose()}
 const COLORS=['#ff5d5d','#ffcf3f','#5fe0b7','#6fb6ff','#ff8fc7','#b48cff','#ffa24c','#7ee0ff','#c4f06a','#f7f7f7'];
-function drawWheel(list,win){const n=list.length,a=2*Math.PI/n,R=100;let h='';
-  list.forEach((p,j)=>{const a0=j*a-Math.PI/2,a1=a0+a,x0=R*Math.cos(a0),y0=R*Math.sin(a0),x1=R*Math.cos(a1),y1=R*Math.sin(a1),am=a0+a/2;
-    h+=`<path d="M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${a>Math.PI?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${COLORS[j%COLORS.length]}" stroke="#0a3354" stroke-width="2"/>`;
-    h+=`<text x="${(64*Math.cos(am)).toFixed(1)}" y="${(64*Math.sin(am)).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" fill="#0a3354" font-family="Fredoka,sans-serif">${j+1}</text>`});
-  h+='<circle r="14" fill="#0a3354" stroke="#ffcf3f" stroke-width="4"/>';$('#wheel').innerHTML=h;
-  $('#prizeList').innerHTML=list.map((p,j)=>`<li${j===win?' class="win"':''}>${esc(p)}</li>`).join('')}
-function spinTo(list,i){G.wheel=list;drawWheel(list,-1);const seg=360/list.length,w=$('#wheel');
-  G.rot=360*6+(360-(i+.5)*seg);w.style.transition='none';w.style.transform='rotate(0deg)';void w.getBoundingClientRect();w.style.transition='';w.style.transform=`rotate(${G.rot}deg)`;
-  $('#prizeOut').textContent='';$('#btnSpin').disabled=true;
-  let n=0;const tk=setInterval(()=>{SFX.tick();if(++n>22)clearInterval(tk)},150);
-  setTimeout(()=>{drawWheel(list,i);$('#prizeOut').textContent='Premio: '+list[i];SFX.win();confetti()},3700)}
-$('#btnSpin').onclick=()=>{const list=prizes(),i=Math.random()*list.length|0;$('#btnSpin').hidden=true;if(G.mode==='online')send({t:'prize',list,i});spinTo(list,i)};
 $('#btnAgain').onclick=()=>{if(G.mode==='local')return newRound();G.againMe=true;send({t:'again'});$('#btnAgain').disabled=true;if(G.againOpp)newRound();else $('#againMsg').textContent='Esperando que '+G.names[1]+' acepte la revancha…'};
 $('#btnHome').onclick=$('#btnExit').onclick=()=>exitGame();
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<40;i++){const d=document.createElement('i');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=COLORS[i%COLORS.length];d.style.animationDuration=(1.8+Math.random()*1.6)+'s';d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
@@ -542,11 +541,12 @@ function hostRoom(){if(!window.Peer)return homeErr('No se pudo cargar la conexi�
   const code=mkCode();cleanup();isHost=true;peer=new Peer(PFX+code,PEER_OPTS);
   $('#codeOut').textContent='····';$('#lobbyTop').textContent='Creando sala…';show('lobby');$('#lobbyWait').textContent='Esperando';$('#btnCopy').hidden=false;$('#lobbyHint').hidden=false;
   peer.on('open',()=>{$('#codeOut').textContent=code;$('#lobbyTop').textContent='Tu código de sala';G=null;S.code=code});
+  $('#lobbyCfg').textContent=resumenCfg(S.cfg);
   peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>{try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),400)});return}bind(c)});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{if(e.type==='unavailable-id')return hostRoom();if(e.type==='peer-unavailable')return;homeErr(netErr(e))})}
 function joinRoom(code){if(!window.Peer)return homeErr('No se pudo cargar la conexión. Revisa tu internet y recarga la página.');
-  cleanup();isHost=false;peer=new Peer(PEER_OPTS);S.code=code;
+  cleanup();isHost=false;peer=new Peer(PEER_OPTS);S.code=code;$('#lobbyCfg').textContent='';
   $('#codeOut').textContent=code;$('#lobbyTop').textContent='Entrando a la sala';$('#btnCopy').hidden=true;$('#lobbyHint').hidden=true;$('#lobbyWait').textContent='Conectando';show('lobby');
   const me=peer;let tries=0,to=null;
   const attempt=()=>{if(peer!==me||(conn&&conn.open))return;tries++;
@@ -556,7 +556,7 @@ function joinRoom(code){if(!window.Peer)return homeErr('No se pudo cargar la con
   peer.on('open',attempt);
   peer.on('error',e=>{if(peer!==me)return;clearTimeout(to);cleanup();homeErr(e.type==='peer-unavailable'?'No encontré la sala '+code+'. Revisa el código, o que tu amigo vuelva a la página del juego.':netErr(e))})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect()}catch(_){}}});
-function bind(c){conn=c;c.on('open',()=>send({t:'hello',name:S.name}));c.on('data',onMsg);c.on('close',()=>{if(conn===c)onClose()});c.on('error',()=>{})}
+function bind(c){conn=c;c.on('open',()=>send({t:'hello',name:S.name,cfg:isHost?S.cfg:undefined}));c.on('data',onMsg);c.on('close',()=>{if(conn===c)onClose()});c.on('error',()=>{})}
 function onClose(){conn=null;if(!G)return;const who=G.names[1];$('#over').hidden=true;G=null;syncChat();toast(who+' se desconectó.');
   if(isHost&&peer&&!peer.destroyed){$('#lobbyTop').textContent='Se desconectó '+who+'. Puede volver a entrar con el mismo código:';$('#lobbyWait').textContent='Esperando';show('lobby')}
   else{cleanup();$('#joinCode').value=S.code||'';homeErr('Se cortó la conexión. Toca “Unirme” para volver a entrar.')}}
@@ -566,7 +566,7 @@ function startPlay(turn){G.turn=turn;G.phase='play';G.busy=false;say('#playMsg',
 const isCells=a=>Array.isArray(a)&&a.length<=5&&a.every(x=>Array.isArray(x)&&x.length>=2&&Number.isInteger(x[0])&&Number.isInteger(x[1]));
 function onMsg(m){if(!m||typeof m!=='object')return;
   switch(m.t){
-  case'hello':{const nm=String(m.name||'Invitado').slice(0,16);freshGame('online',[S.name,nm===S.name?nm+' 2':nm]);chatLog=[];unread=0;renderBadge();if(isHost)send({t:'tally',w:tally()});SFX.win();toast(G.names[1]+' entró a la sala');newRound();break}
+  case'hello':{const nm=String(m.name||'Invitado').slice(0,16);freshGame('online',[S.name,nm===S.name?nm+' 2':nm],isHost?S.cfg:limpiaCfg(m.cfg));chatLog=[];unread=0;renderBadge();if(isHost)send({t:'tally',w:tally()});SFX.win();toast(G.names[1]+' entró a la sala');newRound();break}
   case'tally':if(G&&m.w&&typeof m.w==='object'){const t={};for(const n of G.names){const v=+m.w[n];if(v>=0)t[n]=v|0}store.set(tKey(),t);renderScore()}break;
   case'ready':if(G){G.oppReady=true;maybeStart()}break;
   case'start':if(G&&!isHost)startPlay(m.hostFirst?1:0);break;
@@ -574,25 +574,34 @@ function onMsg(m){if(!m||typeof m!=='object')return;
   case'res':if(G&&G.phase==='play'&&G.busy&&Array.isArray(m.res)&&Array.isArray(m.sunk)){const out={res:m.res.filter(x=>isCells([x])),sunk:m.sunk.filter(s=>s&&isCells(s.cells)).map(s=>({n:String(s.n).slice(0,20),cells:s.cells})),lost:!!m.lost};onResult(0,out)}break;
   case'chat':if(G&&typeof m.x==='string'){const x=m.x.trim().slice(0,200);if(x)addChat({x})}break;
   case'stk':if(G&&STK.some(s=>s.id===m.s)){addChat({s:m.s});popSticker(m.s,false)}break;
-  case'prize':if(G&&G.phase==='over'&&Array.isArray(m.list)&&m.list.length){const list=m.list.slice(0,10).map(x=>String(x).slice(0,80)),i=(+m.i|0)%list.length;spinTo(list,Math.max(0,i))}break;
+
   case'again':if(G){G.againOpp=true;if(G.againMe)newRound();else $('#againMsg').textContent=G.names[1]+' quiere la revancha.'}break;
   case'full':cleanup();homeErr('Esa sala ya tiene dos jugadores.');break}}
 
 function exitGame(){$('#over').hidden=true;$('#pass').hidden=true;cleanup();G=null;syncChat();show('home')}
 
 /* ---------- inicio ---------- */
-const S={name:'',code:''};
+const S={name:'',code:'',cfg:null};
+const nuevaCfg=()=>({...MIO,semilla:Math.random()*2147483647|0});
 $('#myName').value=store.get('bn-name','');$('#name2').value=store.get('bn-name2','');
-$('#btnHost').onclick=()=>{const n=myName();if(!n)return;S.name=n;ac();hostRoom()};
+$('#btnHost').onclick=()=>{const n=myName();if(!n)return;S.name=n;S.cfg=nuevaCfg();ac();hostRoom()};
 $('#btnJoin').onclick=()=>{const n=myName();if(!n)return;const code=$('#joinCode').value.trim().toUpperCase();if(code.length!==4){$('#homeErr').textContent='El código tiene 4 letras o números.';return}S.name=n;ac();joinRoom(code)};
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#btnJoin').click()});
-$('#btnLocal').onclick=()=>{const a=myName();if(!a)return;let b=$('#name2').value.trim()||'Jugador 2';if(b===a)b+=' 2';store.set('bn-name2',b);cleanup();ac();freshGame('local',[a,b]);newRound()};
+$('#btnLocal').onclick=()=>{const a=myName();if(!a)return;let b=$('#name2').value.trim()||'Jugador 2';if(b===a)b+=' 2';store.set('bn-name2',b);cleanup();ac();freshGame('local',[a,b],nuevaCfg());newRound()};
 $('#btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#codeOut').textContent);$('#btnCopy').textContent='¡Copiado!'}catch(e){$('#btnCopy').textContent='Cópialo a mano'}setTimeout(()=>$('#btnCopy').textContent='Copiar código',1800)};
 $('#btnCancel').onclick=()=>exitGame();
+function pintaCfg(){const c=MIO;
+  for(const b of document.querySelectorAll('[data-modo]')){const m=MODOS[b.dataset.modo],si=m.n===c.n&&m.barcos===c.barcos&&m.islas===c.islas;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si)}
+  for(const b of document.querySelectorAll('[data-mar]')){const si=+b.dataset.mar===c.n;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si)}
+  $('#barcosOut').textContent=c.barcos;$('#menos').disabled=c.barcos<=2;$('#mas').disabled=c.barcos>=maxBarcos(c.n);
+  $('#islas').checked=c.islas;$('#cMar').textContent=c.n+'×'+c.n;$('#cBarcos').textContent=c.barcos}
+function ponCfg(cambio){MIO=limpiaCfg({...MIO,...cambio});store.set('bn-cfg',MIO);SFX.pop();pintaCfg()}
+for(const b of document.querySelectorAll('[data-modo]'))b.onclick=()=>ponCfg(MODOS[b.dataset.modo]);
+for(const b of document.querySelectorAll('[data-mar]'))b.onclick=()=>ponCfg({n:+b.dataset.mar});
+$('#menos').onclick=()=>ponCfg({barcos:MIO.barcos-1});$('#mas').onclick=()=>ponCfg({barcos:MIO.barcos+1});
+$('#islas').onchange=e=>ponCfg({islas:e.target.checked});
+pintaCfg();
 $('#btnMute').onclick=()=>{muted=!muted;store.set('bn-mute',muted);$('#btnMute').style.opacity=muted?.4:1};$('#btnMute').style.opacity=muted?.4:1;
-const pt=$('#prizeText');pt.value=prizes().join('\n');
-$('#btnPrizeSave').onclick=()=>{const l=pt.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,10);if(l.length<2){toast('Pon al menos 2 premios.');return}store.set('bn-prizes',l);pt.value=l.join('\n');toast('Premios guardados')};
-$('#btnPrizeReset').onclick=()=>{store.set('bn-prizes',null);pt.value=DEFAULT_PRIZES.join('\n');toast('Premios de siempre')};
 }
 </script>
 </body>
