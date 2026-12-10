@@ -1,0 +1,167 @@
+/* Puerto de día (claro) y de noche (oscuro). Colores de papel y tinta en ../comun/playa.css */
+html{--puerto-cielo:linear-gradient(#59c3f5 0%,#9fdcfa 30%,#ffd9a0 52%,#ffb877 60%)}
+html[data-tema=noche]{--puerto-cielo:linear-gradient(#080d2a 0%,#152152 34%,#34306a 52%,#5a3f73 60%)}
+body{background:none;color:var(--tinta)}
+html{background:#12608f}
+html[data-tema=noche]{background:#0a1a3c}
+
+/* ---------- escena ---------- */
+.puerto{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--puerto-cielo)}
+.puerto>*{position:absolute}
+.puerto .astro{right:7%;top:9%;width:90px;height:90px}
+.puerto .estrellas{inset:0 0 45%}
+.puerto .nube{width:170px}
+.puerto .n2{top:22%;width:110px;animation-duration:110s;animation-delay:-65s}
+.gaviota{left:0;width:46px;animation:pasa 38s linear infinite}
+.gaviota svg{display:block;width:100%}
+.g1{top:16%;animation-delay:-9s}.g2{top:21%;width:30px;animation-delay:-12s}
+[data-tema=noche] .gaviota{display:none}
+.agua{left:0;right:0;bottom:0;height:44%;background:linear-gradient(#2aa3cf,#12608f 75%)}
+[data-tema=noche] .agua{background:linear-gradient(#1d3a73,#0a1a3c 75%)}
+.agua>*{position:absolute}
+.faro{left:2%;bottom:calc(100% - 12px);width:clamp(140px,22vw,270px)}
+.faro svg,.nave svg,.barril svg,.flotador svg{display:block;width:100%}
+[data-tema=noche] .faro{filter:brightness(.62)}
+.haz{display:none;left:calc(2% + clamp(140px,22vw,270px)*.51);bottom:calc(100% - 12px + clamp(140px,22vw,270px)*.61);width:70vw;height:120px;margin-bottom:-60px;transform-origin:0 50%;background:linear-gradient(90deg,#fff3a8aa,#fff3a800);clip-path:polygon(0 46%,100% 0,100% 100%,0 54%);animation:haz 7s ease-in-out infinite alternate}
+[data-tema=noche] .haz{display:block}
+@keyframes haz{from{transform:rotate(-24deg)}to{transform:rotate(12deg)}}
+.onda{left:0;width:calc(100% + 240px);height:30px;background-repeat:repeat-x;background-size:240px 30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='30'%3E%3Cpath d='M0 18 Q30 3 60 18 T120 18 T180 18 T240 18' fill='none' stroke='white' stroke-opacity='.45' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E");animation:onda 9s linear infinite}
+.a1{top:8%;opacity:.5}.a2{top:44%;animation-duration:7s;animation-direction:reverse;opacity:.6}.a3{top:70%;animation-duration:5.5s;opacity:.4}
+@keyframes onda{to{transform:translateX(-240px)}}
+.nave{top:calc(22% - 70px);width:clamp(96px,13vw,170px);animation:cabecea 3.4s ease-in-out infinite alternate}
+.izq{left:5%}.der{right:5%;animation-delay:-1.7s}
+[data-tema=noche] .nave{filter:brightness(.72)}
+@keyframes cabecea{from{transform:translateY(-4px) rotate(-4deg)}to{transform:translateY(8px) rotate(4deg)}}
+/* la bala de cañón va y viene: una capa mueve de lado y la de adentro sube y baja */
+.bala{left:0;top:22%;animation:va 4s linear infinite alternate}
+.bala i{display:block;width:18px;height:18px;margin-top:-30px;border-radius:50%;background:#14263f;border:3px solid #fff;animation:arco 2s cubic-bezier(.25,.6,.45,1) infinite alternate}
+@keyframes va{from{transform:translateX(calc(5vw + 90px))}to{transform:translateX(calc(95vw - 110px))}}
+@keyframes arco{to{transform:translateY(-120px)}}
+.muelle{left:0;right:0;bottom:0;height:44px;background:repeating-linear-gradient(90deg,#0000 0 76px,#00000040 76px 80px),linear-gradient(#c88a4a 0 8px,#9c6128 8px);border-top:4px solid #5a3212}
+.barril{left:2%;bottom:20px;width:clamp(54px,7vw,90px)}
+.flotador{right:2.500%;bottom:14px;width:clamp(60px,8vw,100px);transform:rotate(14deg)}
+[data-tema=noche] :is(.muelle,.barril,.flotador){filter:brightness(.55)}
+/* durante la partida el fondo se queda quieto y despejado, para que no distraiga ni pese */
+body:has(#game:not([hidden])) .puerto *{animation:none!important}
+body:has(#game:not([hidden])) .puerto :is(.nave,.bala,.gaviota,.barril,.flotador){display:none}
+
+/* ---------- papel sobre la escena ---------- */
+main,.layer{--ink:var(--tinta);--mist:var(--tinta2);color:var(--tinta)}
+main{max-width:980px;padding:calc(10px + env(safe-area-inset-top)) max(3vw,12px) 90px}
+.cabecera .logo{margin:0 auto}
+.grupo{display:flex;gap:7px}
+.pildora{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 16px;border-radius:999px;border:3px solid var(--tinta);background:var(--papel);color:var(--tinta);font-weight:700;text-decoration:none;box-shadow:0 4px 0 var(--sombra)}
+.redondo.callado svg .ondas{display:none}
+.redondo:not(.callado) svg .tacha{display:none}
+.card{background:var(--papel);border:4px solid var(--tinta);border-radius:26px;box-shadow:0 9px 0 var(--sombra);color:var(--tinta)}
+h1.letrero{font-size:clamp(36px,8vw,58px);margin:26px auto 16px}
+main input,main textarea{background:var(--campo);border:3px solid var(--borde);color:var(--tinta);min-height:52px;font-size:18px}
+main textarea{min-height:200px}
+main input::placeholder{color:var(--tinta2)}
+button{box-shadow:0 4px 0 #04182a;color:#f4fbff}
+button.pri{background:#ffc933;color:#14263f;box-shadow:0 5px 0 #b07d00;font-weight:700}
+main .ghost,.layer .ghost{background:var(--campo);color:var(--tinta);border:3px solid var(--borde);box-shadow:none}
+.grande{min-height:60px;font-size:21px;width:100%}
+.rojo{background:#d6363c;color:#fff;box-shadow:0 5px 0 #8f1d22}
+
+/* inicio */
+.inicio{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px;align-items:start}
+.inicio .card{margin:0}
+.derecha{display:grid;gap:20px;padding-top:22px}
+.hero{max-width:100%;margin:0 auto;border-radius:24px;border:6px solid #fff;box-shadow:0 12px 0 var(--sombra);transform:rotate(-1.5deg);aspect-ratio:auto}
+[data-tema=noche] .hero{filter:brightness(.88)}
+.portada{position:relative}
+.pegatina{position:absolute;right:-6px;top:96px;z-index:1;background:#c42d1c;color:#fff;font-weight:700;padding:7px 14px;border-radius:12px;border:3px solid #fff;transform:rotate(9deg);box-shadow:0 4px 0 var(--sombra)}
+.sub{margin:20px auto 12px;max-width:38ch;text-align:center;color:var(--tinta);font-weight:600;background:var(--papel);border:3px solid var(--tinta);border-radius:16px;padding:9px 14px;text-wrap:balance}
+.cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.cifras div{background:var(--papel);border:3px solid var(--tinta);border-radius:16px;padding:6px 4px;text-align:center;line-height:1.1;box-shadow:0 5px 0 var(--sombra)}
+.cifras b{display:block;font-size:30px}
+.cifras span{font-size:13px;color:var(--tinta2);font-weight:600}
+.titulo{display:flex;align-items:center;gap:10px;margin:0;font-size:23px}
+.titulo svg{width:40px;height:40px;flex:none}
+.unirse{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.unirse input{text-transform:uppercase;letter-spacing:.2em;text-align:center;font-weight:700}
+.card.caja{background:repeating-linear-gradient(#0000 0 30px,#00000014 30px 33px),#f3c98b;border-color:#5a3212;--tinta:#3a210b;--tinta2:#5e3d1c;--campo:#fff8ea;--borde:#b98a4e;color:var(--tinta)}
+[data-tema=noche] .card.caja{background:repeating-linear-gradient(#0000 0 30px,#00000026 30px 33px),#5b3c22;border-color:#c99a63;--tinta:#fff1dc;--tinta2:#e3c8a4;--campo:#3a2513;--borde:#9a7044}
+.premios{grid-column:1/-1}
+.premios summary{gap:12px;font-size:20px;min-height:48px}
+.premios summary svg{width:46px;height:46px;flex:none}
+.err{color:#b3261e;font-weight:600;margin:0;min-height:0}
+[data-tema=noche] .err{color:#ffa99b}
+.err:empty{display:none}
+
+/* sala: el código como boleto y el duelo */
+#lobby .card{max-width:520px;margin:20px auto 0;text-align:center}
+#lobby .card.boleto{background:linear-gradient(#ffe27a,#ffc933);--tinta:#14263f;--tinta2:#4d3b00;--campo:#fff;--borde:#14263f;color:#14263f}
+.boleto .code{color:#14263f;background:#fffaf0;border:4px dashed #14263f;border-radius:18px;padding:6px 0 6px .12em;font-size:clamp(54px,15vw,84px)}
+.boleto .small{color:#4d3b00}
+.duelo{display:flex;justify-content:center;align-items:center;gap:14px}
+.duelo svg{width:96px;height:auto}
+.duelo svg:last-child{transform:scaleX(-1)}
+.duelo b{font-size:34px;background:#d6363c;color:#fff;border-radius:50%;width:62px;height:62px;display:grid;place-items:center;border:4px solid #fff;box-shadow:0 5px 0 var(--sombra)}
+#lobbyWait{font-weight:700;font-size:19px;margin:10px 0 0}
+
+/* partida */
+.score{background:repeating-linear-gradient(#0000 0 15px,#00000018 15px 17px),linear-gradient(#a8692b,#845018);border:3px solid #4a2a0c;color:#fff;box-shadow:0 5px 0 var(--sombra);padding:4px 18px;font-size:18px}
+.score b{font-size:34px;color:#ffe16b;text-shadow:0 2px 0 #4a2a0c}
+.score .vs{color:#ffe9c9}
+.top .icon{width:50px;min-height:50px;border-radius:50%;border:3px solid var(--tinta);background:var(--papel);font-size:20px;font-weight:700}
+.banner{width:max-content;max-width:100%;margin:0 auto 8px;background:#ffc933;color:#14263f;border:4px solid #14263f;border-radius:18px;padding:8px 20px;text-align:center;box-shadow:0 6px 0 var(--sombra)}
+.banner.wait{background:var(--papel);color:var(--tinta);border-color:var(--tinta)}
+.msg{width:max-content;max-width:100%;margin:0 auto 14px;background:var(--papel);color:var(--tinta);border-radius:12px;padding:4px 14px;font-weight:700;text-align:center}
+.msg:empty{visibility:hidden}
+#place{max-width:480px;margin:0 auto}
+#place>.small{background:var(--papel);border-radius:12px;padding:6px 12px;color:var(--tinta);text-align:center}
+#place .board{margin:16px auto 8px}
+#place .row{justify-content:center;margin-top:22px!important}
+#place .row button{min-height:56px;flex:1;font-size:19px}
+.board{box-shadow:0 0 0 5px #b97b3c,0 0 0 9px #4a2a0c,0 18px 28px #0006}
+.boards{gap:30px;padding:0 9px}
+.label{background:var(--papel);border:3px solid var(--tinta);border-radius:999px;padding:3px 14px;margin:0 0 16px;color:var(--tinta2);font-weight:600}
+.label b{color:var(--tinta)}
+.tools{justify-content:center;margin-top:22px}
+.tools button{min-height:56px;font-size:18px;padding:0 26px;background:#14263f;color:#fff}
+.tools button.on{background:#d6363c}
+
+/* ventanas y chat */
+.layer .card{background:var(--papel)}
+.layer .small{color:var(--tinta2)}
+.prize{color:#b3261e;font-size:24px}
+.prizes li.win{color:#b3261e}
+[data-tema=noche] :is(.prize,.prizes li.win){color:#ffd75e}
+.chatpanel{border:4px solid #fff;color:#f4fbff}
+
+@media(max-width:760px){
+  .inicio{grid-template-columns:minmax(0,1fr);gap:18px}
+  .derecha{padding-top:4px}
+  .cabecera .logo img{height:48px}
+  .cabecera .redondo{width:44px;height:44px;min-height:44px}
+  .pildora{padding:0 11px;font-size:14px}
+  .pegatina{top:88px;right:0;font-size:14px}
+}
+@media(max-width:700px){.mine{max-width:70%}}
+@media(max-width:390px){.cabecera{gap:6px}.cabecera .logo img{height:40px}.grupo{gap:4px}.cabecera .redondo{width:40px;height:40px;min-height:40px}}
+@media(orientation:landscape) and (max-height:520px){
+  .inicio{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  h1.letrero{font-size:32px;margin-top:20px}
+  .hero{max-width:300px}.sub{display:none}.cifras{margin-top:20px}
+  /* partida: todo el tablero a la vista sin deslizar */
+  main:has(#game:not([hidden])){padding-top:6px;padding-bottom:8px}
+  .top{margin-bottom:4px}.score{padding:0 14px;font-size:15px}.score b{font-size:24px}
+  .top .icon{width:40px;min-height:40px}
+  #play{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
+  .banner{font-size:18px;padding:1px 14px;border-width:3px;margin-bottom:4px}
+  .msg{margin:0 auto 4px;font-size:14px;padding:1px 10px}.msg:empty{display:none}
+  .boards{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;width:100%}
+  .boards>div{justify-self:center;width:calc(100vh - 175px);min-width:190px;max-width:100%}
+  .boards .mine{max-width:100%}
+  .label{margin-bottom:10px;font-size:13px;padding:0 10px;white-space:nowrap;overflow:hidden}
+  .tools{position:fixed;left:8px;bottom:8px;margin:0;max-width:120px}
+  .tools button{min-height:52px;font-size:14px;padding:4px 10px;line-height:1.15}
+  #place:not([hidden]){display:grid;grid-template-columns:auto minmax(0,260px);grid-template-rows:auto auto auto 1fr;column-gap:30px;justify-content:center;align-items:start;max-width:none}
+  #placeBoard{grid-column:1;grid-row:1/5;width:calc(100vh - 80px);max-width:none!important;margin:10px 0}
+  #place>:not(#placeBoard){grid-column:2}
+  #place .row{flex-direction:column;align-items:stretch;margin-top:10px!important}
+}
+/* compu: el tablero se ajusta al alto para que la bomba quede a la vista */
+@media(min-width:701px) and (min-height:521px){#enemyBoard{max-width:max(320px,calc(100vh - 330px));margin:0 auto}}
