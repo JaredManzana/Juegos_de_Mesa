@@ -124,6 +124,28 @@ main.home .seg button.on{background:var(--campo);box-shadow:inset 0 0 0 3px #ffc
 /* celular acostado: la portada y el formulario caben de un vistazo */
 @media(orientation:landscape) and (max-height:520px){.inicio,.sala{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cabecera .logo img{height:48px}.cabecera{min-height:50px}.letrero{font-size:30px;margin-top:20px}.postal{max-width:300px;margin:0 auto}.lead{display:none}.arranque{padding:5px 12px}.empezar .big{min-height:48px}.arranque .meta .rotulo{display:none}main.home{padding-bottom:96px}}
 
+/* 2 contra 2 */
+.eq0{--e:#e5483f}.eq1{--e:#2f6fdc}
+.bandos{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.bando{border:3px solid var(--e);border-radius:20px;padding:6px;background:color-mix(in srgb,var(--e) 14%,transparent)}
+.bando h3{margin:0 0 6px;text-align:center;font-size:16px;color:#fff;background:var(--e);border-radius:12px;padding:3px}
+.bando .asientos{grid-template-columns:minmax(0,1fr)}
+.versus{font-size:20px;background:var(--sun);color:#17304d;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;border:3px solid #17304d}
+main.home button.asiento{display:grid;justify-items:center;background:var(--campo);box-shadow:none;border:3px solid var(--c);min-height:0;gap:2px;padding:10px 6px 8px;font-weight:400}
+.eq.eq0,.eq.eq1{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--e);border:2px solid #fff;margin-right:4px;vertical-align:-1px}
+.tot{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;background:var(--e);color:#fff;font-size:16px;margin-right:3px;padding:0 4px}
+.regalo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.regalo button{display:flex;align-items:center;gap:4px;min-width:62px;min-height:52px}
+.regalo svg{width:30px;height:30px}
+/* aviso de tesoro o suceso */
+.noticia{position:fixed;z-index:34;left:50%;top:18%;transform:translateX(-50%);width:max-content;max-width:min(440px,92vw);display:flex;align-items:center;gap:12px;pointer-events:none;background:linear-gradient(#ffe98f,#ffc933);color:#17304d;border:4px solid #17304d;border-radius:22px;padding:12px 18px;box-shadow:0 12px 28px -6px #000b;animation:aviso 4.8s ease both}
+.noticia svg{width:58px;height:52px;flex:none;fill:currentColor}
+.noticia .cofre *{fill-opacity:1}
+.noticia svg.ic{width:40px;height:40px}
+.noticia b{display:block;font-size:20px;line-height:1.15}
+.noticia span{line-height:1.25;font-weight:600}
+@keyframes aviso{0%{opacity:0;transform:translateX(-50%) scale(.6)}7%{opacity:1;transform:translateX(-50%) scale(1.06)}12%,90%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+
 /* =============== MESA DE JUEGO =============== */
 #game{position:fixed;inset:0;height:100vh;height:100dvh;display:grid;gap:6px;
   padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
@@ -459,6 +481,12 @@ main.home .seg button.on{background:var(--campo);box-shadow:inset 0 0 0 3px #ffc
       </section>
     </div>
     <section class="ficha stack">
+      <h2 class="sec">Cómo juegan</h2>
+      <div class="seg" id="segModo"></div>
+      <p class="small" id="modoHint" style="margin:0"></p>
+      <p class="setlabel">Expansión: tesoros y sucesos</p>
+      <div class="seg" id="segExp"></div>
+      <p class="small" id="expHint" style="margin:0"></p>
       <h2 class="sec">El mapa</h2>
       <div class="preview" id="preview"></div>
       <p class="setlabel">Tamaño</p>
@@ -585,7 +613,8 @@ const SIZES={
   large:{label:'Grande',sub:'5 a 6',rows:[3,4,5,6,5,4,3],max:6,T:{forest:6,pasture:6,fields:6,hills:5,mountains:5,desert:2},N:[2,2,3,3,3,4,4,4,5,5,5,6,6,6,8,8,8,9,9,9,10,10,10,11,11,11,12,12],ports:['any','any','any','any','any','any','wood','brick','sheep','wheat','ore'],bank:24,deck:{knight:20,vp:5,road:3,plenty:3,mono:3}}};
 const DISTS={random:['Al azar','todo mezclado'],balanced:['Equilibrado','nada igual junto'],center:['Desierto al centro','como el clásico']};
 const COLORS=['#e5483f','#2f6fdc','#f08a1c','#f7f4ea','#8e5bd6','#2fae74'];
-const PFX='pueblos-caminos-v1-';
+const EQ=['Rojo','Azul'],TCOL=[['#e5483f','#f08a1c'],['#2f6fdc','#8e5bd6']];
+const PFX='pueblos-caminos-v2-';
 /* TURN gratis de ExpressTURN (igual que batalla naval) */
 const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
 const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
@@ -649,12 +678,32 @@ function genBoard(cfg){const Z=SIZES[cfg.size],g=useGeo(cfg.size),n=g.HX.length;
     if(cfg.dist==='balanced'&&tries<3500&&land.some(i=>g.HX[i].nb.some(j=>N[j]===N[i])))continue;
     return{size:cfg.size,hexes:T.map((t,i)=>({t,n:N[i]})),ports:shuffle([...Z.ports]).map((t,i)=>({e:g.PE[i],t}))}}
   return genBoard({...cfg,dist:'random'})}
+/* --- expansión: tesoros en las esquinas y un suceso por ronda --- */
+function ponerTesoros(size){useGeo(size);const n={small:3,normal:4,large:6}[size]||4,premios=shuffle(['cartas','progreso','corona','cartas','corona','progreso']),m={},puestos=[];
+  for(const v of shuffle(VX.map((_,i)=>i).filter(i=>VX[i].h.length>=2))){if(puestos.length>=n)break;if(puestos.some(w=>w===v||VX[v].adj.includes(w)||VX[v].adj.some(a=>VX[w].adj.includes(a))))continue;m[v]=premios[puestos.length%premios.length];puestos.push(v)}
+  return m}
+function noticia(tipo,titulo,texto){S.news={id:++S.newsN,tipo,titulo,texto};log(titulo+': '+texto)}
+/* reparte cartas al azar de lo que quede en el banco */
+function alAzar(p,n){const dio=[];for(let k=0;k<n;k++){const hay=RES.filter(r=>S.bank[r]>0);if(!hay.length)break;const r=pick(hay);give(p,r,1);dio.push(RN[r])}return dio}
+function abrirTesoro(i,v){let q=S.chests[v];delete S.chests[v];const P=S.players[i];if(q==='progreso'&&!S.deck.length)q='cartas';
+  if(q==='corona'){P.crowns=(P.crowns||0)+1;noticia('tesoro',nm(i)+' abrió un tesoro','¡Una corona! Vale 1 punto.')}
+  else if(q==='progreso'){P.dev.push({k:S.deck.pop(),t:S.turnNo});noticia('tesoro',nm(i)+' abrió un tesoro','Le tocó una carta de progreso gratis.')}
+  else{const d=alAzar(i,3);noticia('tesoro',nm(i)+' abrió un tesoro',d.length?'Le tocaron '+d.length+' cartas gratis.':'Estaba vacío: el banco no tiene cartas.')}}
+const SUCESOS={
+  feria(){S.players.forEach((_,j)=>alAzar(j,1));return['Feria en la isla','Todos reciben 1 carta de regalo.']},
+  cosecha(){const r=pick(RES),quienes=[];S.players.forEach((_,j)=>{if(Object.keys(S.bld).some(v=>S.bld[v].p===j&&VX[v].h.some(h=>TR[S.board.hexes[h].t]===r))&&give(j,r,1))quienes.push(nm(j))});
+    return quienes.length?['Gran cosecha de '+RN[r],'+1 para '+quienes.join(', ')+'.']:null},
+  ayuda(){const t=S.players.map((_,j)=>vp(S,j,false)),min=Math.min(...t),q=t.map((x,j)=>x===min?j:-1).filter(j=>j>=0);if(q.length===S.players.length)return null;q.forEach(j=>alAzar(j,2));return['Barco de ayuda','Quien va último ('+q.map(nm).join(', ')+') recibe 2 cartas.']},
+  gaviotas(){const t=S.players.map(p=>sum(p.res)),max=Math.max(...t);if(max<5)return null;const q=t.map((x,j)=>x===max?j:-1).filter(j=>j>=0);
+    q.forEach(j=>{const P=S.players[j],r=pick(RES.filter(r=>P.res[r]>0));P.res[r]--;S.bank[r]++});return['Gaviotas ladronas','Le quitaron 1 carta a quien más tenía: '+q.map(nm).join(', ')+'.']},
+  siesta(){const d=S.board.hexes.findIndex(h=>h.t==='desert');if(d<0||S.robber===d)return null;S.robber=d;return['El zorro se fue a dormir','Vuelve al desierto: todos los terrenos producen.']}};
+function suceso(){for(const k of shuffle(Object.keys(SUCESOS))){const r=SUCESOS[k]();if(r)return noticia(k,r[0],r[1])}}
 function newGame(list,cfg,board){const n=list.length,Z=SIZES[cfg.size];useGeo(cfg.size);
   const deck=[];for(const k in Z.deck)for(let i=0;i<Z.deck[k];i++)deck.push(k);shuffle(deck);
   const order=[...Array(n).keys(),...[...Array(n).keys()].reverse()];
-  return{size:cfg.size,extras:!!cfg.extras,players:list.map(x=>({name:x.name,color:x.color,on:x.on!==false,res:zero(),dev:[],knights:0,road:0,left:{road:15,settle:5,city:4,wall:3,lighthouse:1,market:1}})),
+  return{size:cfg.size,extras:!!cfg.extras,equipos:!!cfg.equipos,players:list.map(x=>({name:x.name,team:cfg.equipos?x.team:undefined,color:x.color,on:x.on!==false,res:zero(),dev:[],knights:0,road:0,left:{road:15,settle:5,city:4,wall:3,lighthouse:1,market:1}})),
     board,robber:board.hexes.findIndex(h=>h.t==='desert'),bld:{},roads:{},bank:{wood:Z.bank,brick:Z.bank,sheep:Z.bank,wheat:Z.bank,ore:Z.bank},deck,
-    phase:'setup',order,step:0,sub:'settle',lastV:-1,turn:order[0],rolled:false,dice:null,rollId:0,roller:-1,pend:null,devUsed:false,
+    expan:!!cfg.tesoros,chests:cfg.tesoros?ponerTesoros(cfg.size):{},news:null,newsN:0,phase:'setup',order,step:0,sub:'settle',lastV:-1,turn:order[0],rolled:false,dice:null,rollId:0,roller:-1,pend:null,devUsed:false,
     longest:-1,army:-1,trades:[],tid:0,fx:null,fxN:0,vote:null,voteRes:null,voteN:0,turnAt:Date.now(),log:[],target:cfg.target,winner:-1,turnNo:0,gameId:Math.random().toString(36).slice(2,8)}}
 const nm=i=>S.players[i].name;
 function log(t){S.log.push(t);if(S.log.length>60)S.log.shift()}
@@ -662,7 +711,7 @@ function E(m){return new Error(m)}
 function has(res,cost){return RES.every(r=>(res[r]||0)>=(cost[r]||0))}
 function pay(P,cost){if(!has(P.res,cost))throw E('No te alcanzan los recursos.');for(const r of RES){const n=cost[r]||0;P.res[r]-=n;S.bank[r]+=n}}
 function give(p,r,n){n=Math.min(n,S.bank[r]);S.players[p].res[r]+=n;S.bank[r]-=n;return n}
-function canSettle(X,p,v,setup){if(X.bld[v])return false;if(VX[v].adj.some(w=>X.bld[w]))return false;if(setup)return true;return VX[v].e.some(e=>X.roads[e]===p)}
+function canSettle(X,p,v,setup){if(X.bld[v])return false;if(setup&&X.chests&&(X.chests[v]||VX[v].adj.some(w=>X.chests[w])))return false;if(VX[v].adj.some(w=>X.bld[w]))return false;if(setup)return true;return VX[v].e.some(e=>X.roads[e]===p)}
 function canRoad(X,p,e,fromV){if(X.roads[e]!==undefined)return false;const R=ED[e];
   if(fromV!==undefined&&fromV>=0)return R.a===fromV||R.b===fromV;
   return[R.a,R.b].some(v=>{const b=X.bld[v];if(b)return b.p===p;return VX[v].e.some(f=>f!==e&&X.roads[f]===p)})}
@@ -674,14 +723,19 @@ function portRate(X,p,r){let best=4;if(countX(X,p,'market'))best=3;for(const pt 
 function roadLen(X,p){const own=Object.keys(X.roads).map(Number).filter(e=>X.roads[e]===p);if(!own.length)return 0;const used=new Set();
   const dfs=v=>{let m=0;for(const e of VX[v].e){if(X.roads[e]!==p||used.has(e))continue;used.add(e);const R=ED[e],w=R.a===v?R.b:R.a,B=X.bld[w];m=Math.max(m,1+(B&&B.p!==p?0:dfs(w)));used.delete(e)}return m};
   const vs=new Set();own.forEach(e=>{vs.add(ED[e].a);vs.add(ED[e].b)});let best=0;for(const v of vs)best=Math.max(best,dfs(v));return best}
-function vp(X,i,full){let n=0;for(const k in X.bld){const b=X.bld[k];if(b.p===i)n+=(b.c?2:1)+(b.lighthouse?1:0)}if(X.longest===i)n+=2;if(X.army===i)n+=2;
+function vp(X,i,full){let n=X.players[i].crowns||0;for(const k in X.bld){const b=X.bld[k];if(b.p===i)n+=(b.c?2:1)+(b.lighthouse?1:0)}if(X.longest===i)n+=2;if(X.army===i)n+=2;
   if(full&&X.players[i].dev)n+=X.players[i].dev.filter(d=>d.k==='vp').length;return n}
+/* aliados: yo mismo, o mi pareja en 2 contra 2 */
+function aliados(X,i,j){return i===j||!!(X.equipos&&X.players[i]&&X.players[j]&&X.players[i].team===X.players[j].team)}
+/* puntos que cuentan para ganar: los míos, o los del equipo */
+function pts(X,i,full){return X.players.reduce((t,_,j)=>t+(aliados(X,i,j)?vp(X,j,full):0),0)}
+const bando=(X,i)=>'Equipo '+EQ[X.players[i].team];
 function handLimit(X,p){return 7+2*countX(X,p,'wall')}
 function updLongest(){const L=S.players.map((_,p)=>roadLen(S,p));S.players.forEach((P,j)=>P.road=L[j]);const max=Math.max(...L),h=S.longest;
   const tops=L.map((l,j)=>l===max?j:-1).filter(j=>j>=0);let nh;
   if(h>=0&&L[h]>=5&&L[h]===max)nh=h;else nh=(max>=5&&tops.length===1)?tops[0]:-1;
   if(nh!==h){if(nh>=0)log(nm(nh)+' tiene ahora el Camino más largo ('+L[nh]+').');else log('Nadie tiene el Camino más largo por ahora.');S.longest=nh}}
-function checkWin(){if(S.phase!=='main')return;const i=S.turn;if(vp(S,i,true)>=S.target){S.phase='over';S.winner=i;S.trades=[];log('¡'+nm(i)+' ganó con '+vp(S,i,true)+' puntos!')}}
+function checkWin(){if(S.phase!=='main')return;const i=S.turn;if(pts(S,i,true)>=S.target){S.phase='over';S.winner=i;S.trades=[];log('¡'+(S.equipos?'El '+bando(S,i):nm(i))+' ganó con '+pts(S,i,true)+' puntos!')}}
 function pendMsg(){const P=S.pend;if(!P)return'';if(P.k==='discard')return'Primero tienen que devolver cartas los que tienen de más.';if(P.k==='robber')return'Primero hay que mover al zorro.';if(P.k==='steal')return'Primero elige a quién robarle.';if(P.k==='roads')return'Primero pon tus caminos gratis.';return'Hay algo pendiente.'}
 function cleanRes(o,max){const r=zero();if(!o||typeof o!=='object')return r;for(const k of RES){const v=Math.floor(+o[k]||0);r[k]=Math.max(0,Math.min(max||30,v))}return r}
 function setFx(list){if(list.length)S.fx={id:++S.fxN||(S.fxN=1),list}}
@@ -701,9 +755,9 @@ function production(n){const owed={};
 /* --- a quién se está esperando --- */
 function waitingOn(X){if(X.phase==='over')return[];if(X.phase==='setup')return[X.order[X.step]];if(X.pend&&X.pend.k==='discard')return Object.keys(X.pend.need).map(Number);return[X.turn]}
 /* --- votaciones --- */
-const SKIP_WAIT=60000,VOTE_TIME=45000;
+const ESPERA=30000,VOTE_TIME=45000; /* antes de 30 s no se puede apurar ni pedir saltar */
 function startVote(i,a){if(S.vote)throw E('Ya hay una votación abierta.');const kind=a.kind;let q,target=-1;
-  if(kind==='skip'){target=waitingOn(S)[0];if(target===i)throw E('Te están esperando a ti.');if(Date.now()-(S.turnAt||0)<SKIP_WAIT)throw E('Dale un minuto antes de pedir saltar su turno.');q='¿Saltamos el turno de '+nm(target)+'?'}
+  if(kind==='skip'){target=waitingOn(S)[0];if(target===i)throw E('Te están esperando a ti.');if(Date.now()-(S.turnAt||0)<ESPERA)throw E('Dale 30 segundos antes de pedir saltar su turno.');q='¿Saltamos el turno de '+nm(target)+'?'}
   else if(kind==='end')q='¿Terminamos la partida ya? Gana quien tenga más puntos.';
   else if(kind==='pause')q='¿Hacemos una pausa de 5 minutos?';
   else if(kind==='ask'){q=String(a.q||'').trim().slice(0,90);if(!q)throw E('Escribe la pregunta.')}
@@ -716,10 +770,10 @@ function checkVote(){const v=S.vote;if(!v)return;const voters=S.players.map((p,j
 function closeVote(ok){const v=S.vote;if(!v)return;S.vote=null;S.voteRes={id:v.id,q:v.q,ok,yes:v.yes.length,no:v.no.length};log('Votación: '+v.q+' → '+(ok?'SÍ':'NO')+' ('+v.yes.length+' a '+v.no.length+').');
   if(!ok)return;
   if(v.kind==='skip'&&waitingOn(S).includes(v.target))unstick();
-  else if(v.kind==='end'){const pts=S.players.map((_,j)=>vp(S,j,true));S.winner=pts.indexOf(Math.max(...pts));S.phase='over';S.trades=[];S.pend=null;log('La partida terminó por votación.')}}
+  else if(v.kind==='end'){const t=S.players.map((_,j)=>pts(S,j,true));S.winner=t.indexOf(Math.max(...t));S.phase='over';S.trades=[];S.pend=null;log('La partida terminó por votación.')}}
 function stealFrom(i,v){const V=S.players[v],bag=[];for(const r of RES)for(let k=0;k<V.res[r];k++)bag.push(r);if(!bag.length){log(nm(i)+' no pudo robarle nada a '+nm(v)+'.');return}
   const r=pick(bag);V.res[r]--;S.players[i].res[r]++;S.lastSteal={from:v,to:i,r,id:Math.random()};log(nm(i)+' le robó una carta a '+nm(v)+'.')}
-function afterRobber(i){const vs=[...new Set(HX[S.robber].v.map(v=>S.bld[v]).filter(b=>b&&b.p!==i&&sum(S.players[b.p].res)>0).map(b=>b.p))];
+function afterRobber(i){const vs=[...new Set(HX[S.robber].v.map(v=>S.bld[v]).filter(b=>b&&!aliados(S,i,b.p)&&sum(S.players[b.p].res)>0).map(b=>b.p))];
   if(!vs.length){S.pend=null;log('El zorro no tiene a quién robarle ahí.')}else if(vs.length===1){S.pend=null;stealFrom(i,vs[0])}else S.pend={k:'steal',opts:vs}}
 
 function act(i,a){useGeo(S.size);const P=S.players[i];if(!P||!a||typeof a!=='object')throw E('Acción inválida.');
@@ -745,7 +799,7 @@ function act(i,a){useGeo(S.size);const P=S.players[i];if(!P||!a||typeof a!=='obj
       if(free){S.pend.left--;if(S.pend.left<1||P.left.road<1||!anyRoad(S,i))S.pend=null}
       log(nm(i)+' construyó un camino'+(free?' gratis':'')+'.')}
     else if(w==='settle'){const v=+a.id;if(!VX[v]||!canSettle(S,i,v,false))throw E('El pueblo va en una esquina libre, junto a tu camino y lejos de otros pueblos.');if(P.left.settle<1)throw E('Ya usaste tus 5 pueblos. Mejora uno a ciudad.');
-      pay(P,COST.settle);S.bld[v]={p:i,c:0};P.left.settle--;log(nm(i)+' construyó un pueblo.')}
+      pay(P,COST.settle);S.bld[v]={p:i,c:0};P.left.settle--;log(nm(i)+' construyó un pueblo.');if(S.chests&&S.chests[v])abrirTesoro(i,v)}
     else if(w==='city'){const v=+a.id,B=S.bld[v];if(!B||B.p!==i||B.c)throw E('Solo puedes mejorar uno de tus pueblos.');if(P.left.city<1)throw E('Ya usaste tus 4 ciudades.');
       pay(P,COST.city);B.c=1;P.left.city--;P.left.settle++;log(nm(i)+' convirtió un pueblo en ciudad.')}
     else if(XN[w]){const v=+a.id;if(!S.extras)throw E('Las estructuras extra están apagadas en esta partida.');if(!VX[v]||!canExtra(S,i,v,w))throw E(w==='wall'?'La muralla va en una de tus ciudades sin muralla (máximo 3).':w==='lighthouse'?'El faro va en un pueblo o ciudad tuyo junto al mar (solo uno).':'El mercado va en un pueblo o ciudad tuyo (solo uno).');
@@ -771,7 +825,7 @@ function act(i,a){useGeo(S.size);const P=S.players[i];if(!P||!a||typeof a!=='obj
     const idx=P.dev.findIndex(d=>d.k===c&&d.t<S.turnNo);if(idx<0)throw E(P.dev.some(d=>d.k===c)?'Las cartas que compraste en este turno se usan desde tu próximo turno.':'No tienes esa carta.');
     if(c==='road'){if(P.left.road<1||!anyRoad(S,i))throw E('No tienes dónde poner caminos.');S.pend={k:'roads',left:Math.min(2,P.left.road)}}
     else if(c==='plenty'){const rs=Array.isArray(a.r)?a.r.slice(0,2):[];if(rs.length!==2||!rs.every(r=>RES.includes(r)))throw E('Elige 2 recursos.');const need=zero();rs.forEach(r=>need[r]++);if(!has(S.bank,need))throw E('El banco no tiene esos recursos.');rs.forEach(r=>give(i,r,1));log(nm(i)+' usó Buena cosecha: +'+rs.map(r=>RN[r]).join(' y +')+'.')}
-    else if(c==='mono'){const r=a.r;if(!RES.includes(r))throw E('Elige un recurso.');let t=0;S.players.forEach((Q,j)=>{if(j!==i){t+=Q.res[r];P.res[r]+=Q.res[r];Q.res[r]=0}});log(nm(i)+' usó Acaparador: se llevó '+t+' de '+RN[r]+'.')}
+    else if(c==='mono'){const r=a.r;if(!RES.includes(r))throw E('Elige un recurso.');let t=0;S.players.forEach((Q,j)=>{if(!aliados(S,i,j)){t+=Q.res[r];P.res[r]+=Q.res[r];Q.res[r]=0}});log(nm(i)+' usó Acaparador: se llevó '+t+' de '+RN[r]+'.')}
     else if(c!=='knight')throw E('Carta inválida.');
     P.dev.splice(idx,1);S.devUsed=true;
     if(c==='knight'){P.knights++;log(nm(i)+' usó un Guardián.');if(P.knights>=3&&S.army!==i&&(S.army<0||P.knights>S.players[S.army].knights)){S.army=i;log(nm(i)+' tiene ahora la Guardia más grande.')}S.pend={k:'robber'}}
@@ -790,7 +844,9 @@ function act(i,a){useGeo(S.size);const P=S.players[i];if(!P||!a||typeof a!=='obj
     if(a.ok){if(!has(P.res,t.want))throw E('No tienes lo que te piden.');if(t.to!==-1)return doTrade(t,i);t.acc.push(i)}else{t.rej.push(i);if(t.to!==-1){S.trades=S.trades.filter(x=>x!==t);log(nm(i)+' rechazó el cambio de '+nm(t.from)+'.')}}return}
   case'accept':{const t=S.trades.find(t=>t.id===+a.id);if(!t||t.from!==i)throw E('Esa oferta ya no está.');if(!t.acc.includes(+a.p))throw E('Esa persona no aceptó.');return doTrade(t,+a.p)}
   case'cancel':{S.trades=S.trades.filter(t=>!(t.id===+a.id&&t.from===i));return}
-  case'end':{myTurn();noPend();if(!S.rolled)throw E('Primero lanza los dados.');S.trades=[];S.turn=(S.turn+1)%S.players.length;S.rolled=false;S.devUsed=false;S.turnNo++;S.turnAt=Date.now();if(S.vote&&S.vote.kind==='skip')S.vote=null;log('Le toca a '+nm(S.turn)+'.');return}
+  case'end':{myTurn();noPend();if(!S.rolled)throw E('Primero lanza los dados.');S.trades=[];S.turn=(S.turn+1)%S.players.length;S.rolled=false;S.devUsed=false;S.turnNo++;S.turnAt=Date.now();if(S.vote&&S.vote.kind==='skip')S.vote=null;log('Le toca a '+nm(S.turn)+'.');if(S.expan&&(S.turnNo-1)%S.players.length===0)suceso();return}
+  case'gift':{myTurn();noPend();if(!S.rolled)throw E('Primero lanza los dados.');const j=+a.p,r=a.r;if(!S.equipos||j===i||!aliados(S,i,j))throw E('Solo puedes pasarle cartas a tu pareja.');if(!RES.includes(r)||P.res[r]<1)throw E('No tienes esa carta.');
+    P.res[r]--;S.players[j].res[r]++;log(nm(i)+' le pasó 1 '+RN[r]+' a '+nm(j)+'.');return}
   case'vote':return startVote(i,a);
   case'ballot':return ballot(i,a);
   default:throw E('Acción inválida.')}}
@@ -813,13 +869,14 @@ function unstick(){if(!S||S.phase==='over')return;useGeo(S.size);
     if(Q&&Q.k==='discard'){unstick();continue}
     if(!S.rolled){act(i,{k:'roll'});continue}
     act(i,{k:'end'});log('(El anfitrión pasó el turno de '+nm(i)+'.)');return}}
-function viewFor(i){const c=JSON.parse(JSON.stringify(S));c.deck=S.deck.length;c.me=i;
-  c.players.forEach((p,j)=>{p.nRes=sum(p.res);p.nDev=p.dev.length;if(j!==i&&S.phase!=='over'){p.res=null;p.dev=null}});
+function viewFor(i){const c=JSON.parse(JSON.stringify(S));c.deck=S.deck.length;c.me=i;c.lleva=Date.now()-(S.turnAt||0);
+  for(const k in c.chests||{})c.chests[k]=1; /* nadie sabe qué hay dentro */
+  c.players.forEach((p,j)=>{p.nRes=sum(p.res);p.nDev=p.dev.length;if(!aliados(S,i,j)&&S.phase!=='over'){p.res=null;p.dev=null}});
   if(c.lastSteal&&c.lastSteal.from!==i&&c.lastSteal.to!==i)c.lastSteal.r=null;return c}
 
 /* ===================== red ===================== */
 let sigTry=0,peer=null,isHost=false,hostConn=null,L=[],code='',V=null,lobbyV=null,joinTries=0,joinTimer=null,wantRejoin=false;
-let cfg={size:'normal',dist:'random',extras:true,target:10},pboard=null;
+let cfg={size:'normal',dist:'random',extras:true,target:10,equipos:false,tesoros:true},pboard=null;
 const myTok=store.get('pyc-tok',null)||(()=>{const t=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('pyc-tok',t);return t})();
 let myName=store.get('pyc-name','');
 function mkCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.random()*a.length|0];return s}
@@ -827,8 +884,11 @@ function netErr(e){return e&&(e.type==='network'||e.type==='server-error'||e.typ
 function cleanup(){try{hostConn&&hostConn.close()}catch(e){}for(const x of L){try{x.conn&&x.conn.close()}catch(e){}}try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;clearTimeout(joinTimer)}
 function homeErr(t){showScreen('home');$('#homeErr').textContent=t;renderResume()}
 function safeSend(c,m){if(c&&c.open)try{c.send(m)}catch(e){}}
-const pub=()=>L.map(x=>({name:x.name,color:x.color,on:x.on,host:!!x.host}));
-function saveHost(){store.set('pyc-host',{code,cfg,pboard,ts:Date.now(),L:L.map(x=>({name:x.name,tok:x.tok,color:x.color,host:x.host,on:x.host})),S})}
+const pub=()=>L.map(x=>({name:x.name,color:x.color,on:x.on,host:!!x.host,team:x.team}));
+/* en 2 contra 2 cada quien tiene equipo; máximo 2 por lado */
+function fixTeams(){if(!cfg.equipos)return;const c=[0,0];for(const x of L){if((x.team===0||x.team===1)&&c[x.team]<2)c[x.team]++;else x.team=undefined}
+  for(const x of L)if(x.team===undefined){x.team=c[0]<=c[1]?0:1;c[x.team]++}}
+function saveHost(){store.set('pyc-host',{code,cfg,pboard,ts:Date.now(),L:L.map(x=>({name:x.name,tok:x.tok,color:x.color,host:x.host,on:x.host,team:x.team})),S})}
 
 function hostRoom(resume){if(!window.Peer)return homeErr('No se pudo cargar la conexión. Revisa tu internet y recarga la página.');
   cleanup();isHost=true;let tries=0;
@@ -866,9 +926,13 @@ function hostMsg(c,m){if(!m||typeof m!=='object')return;
   if(m.t==='bye'){if(!S){L.splice(idx,1);lobbySync()}try{c.close()}catch(_){}}}
 function hostClose(c){const idx=L.findIndex(x=>x.conn===c);if(idx<0)return;const who=L[idx].name;L[idx].conn=null;
   if(S){L[idx].on=false;S.players[idx].on=false;toast(who+' se desconectó. Puede volver con el mismo código.');sync()}else{L.splice(idx,1);lobbySync()}}
-function lobbySync(){saveHost();const msg={t:'lobby',L:pub(),cfg,board:pboard,code};for(const x of L)if(x.conn)safeSend(x.conn,{...msg,you:x.name});lobbyV=msg;if(!S){V=null;showScreen('lobby')}renderLobby()}
+function lobbySync(){fixTeams();saveHost();const msg={t:'lobby',L:pub(),cfg,board:pboard,code};for(const x of L)if(x.conn)safeSend(x.conn,{...msg,you:x.name});lobbyV=msg;if(!S){V=null;showScreen('lobby')}renderLobby()}
 function sync(){armVote();saveHost();for(let j=0;j<L.length;j++){const x=L[j];if(x.conn)safeSend(x.conn,{t:'state',v:viewFor(j)})}V=viewFor(L.findIndex(x=>x.host));onState()}
-function startGame(){const Z=SIZES[cfg.size];if(L.length<2||L.length>Z.max)return;shuffle(L);S=newGame(L,cfg,pboard);log('Orden: '+L.map(x=>x.name).join(' → ')+'. Cada uno pone un pueblo y un camino, y luego al revés.');sync()}
+function ordenar(){if(!cfg.equipos)return shuffle(L);fixTeams();
+  /* los turnos se alternan entre equipos y cada equipo usa colores parecidos */
+  const b=[0,1].map(t=>shuffle(L.filter(x=>x.team===t))),p=Math.random()<.5?0:1;b.forEach((m,t)=>m.forEach((x,k)=>x.color=TCOL[t][k]));
+  L=[b[p][0],b[1-p][0],b[p][1],b[1-p][1]]}
+function startGame(){const Z=SIZES[cfg.size];if(L.length<2||L.length>Z.max||(cfg.equipos&&L.length!==4))return;ordenar();S=newGame(L,cfg,pboard);log('Orden: '+L.map(x=>x.name).join(' → ')+'. Cada uno pone un pueblo y un camino, y luego al revés.');sync()}
 
 function joinRoom(c,auto){if(!window.Peer)return homeErr('No se pudo cargar la conexión. Revisa tu internet y recarga la página.');
   cleanup();isHost=false;code=c;wantRejoin=true;store.set('pyc-guest',{code,ts:Date.now()});
@@ -953,9 +1017,11 @@ $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 
 /* ===================== apurar ===================== */
 let nudgeUntil=0;const nudged={};
-function routeNudge(i){if(!S||S.phase==='over')return;const now=Date.now();if(now-(nudged[i]||0)<10000)return;const to=waitingOn(S).filter(j=>j!==i);if(!to.length)return;nudged[i]=now;
+function routeNudge(i){if(!S||S.phase==='over')return;const now=Date.now();if(now-(S.turnAt||0)<ESPERA)return;if(now-(nudged[i]||0)<10000)return;const to=waitingOn(S).filter(j=>j!==i);if(!to.length)return;nudged[i]=now;
   const m={t:'nudge',from:S.players[i].name,to:to.map(j=>S.players[j].name)};for(const y of L){if(y.host)gotNudge(m);else if(y.conn)safeSend(y.conn,m)}}
-function sendNudge(){if(Date.now()<nudgeUntil)return;nudgeUntil=Date.now()+12000;if(isHost)routeNudge(L.findIndex(x=>x.host));else sendHost({t:'nudge'});renderDock();setTimeout(()=>{if(V)renderDock()},12100)}
+let turnoDesde=0; /* cuándo empezó el turno, según el reloj de este celular */
+const faltan=()=>Math.max(0,Math.ceil((ESPERA-(Date.now()-turnoDesde))/1000));
+function sendNudge(){if(faltan()||Date.now()<nudgeUntil)return;nudgeUntil=Date.now()+12000;if(isHost)routeNudge(L.findIndex(x=>x.host));else sendHost({t:'nudge'});renderDock();setTimeout(()=>{if(V)renderDock()},12100)}
 function gotNudge(m){if(!Array.isArray(m.to))return;
   if(m.to.includes(myName)){document.querySelectorAll('.nudge').forEach(x=>x.remove());const d=document.createElement('div');d.className='nudge';d.setAttribute('role','alert');d.innerHTML=`¡Apúrate!<small>${esc(m.from)} te está esperando</small>`;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);
     const g=$('#game');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');SFX.hurry();vibrate([150,80,150,80,250])}
@@ -1023,6 +1089,7 @@ const pieceSVG=(k,c)=>{c=c||'#e5483f';const inner=k==='road'?roadG(-14,10,14,-10
 const pips=n=>6-Math.abs(7-n);
 const portT=t=>t==='any'?'3 iguales por 1':'2 de '+RN[t]+' por 1';
 
+const COFRE='<g class="cofre"><circle r="19" fill="#ffe27a" opacity=".55"/><ellipse cy="12" rx="15" ry="3.500" fill="#0004"/><g stroke="#4a2a0c" stroke-width="2" stroke-linejoin="round"><path d="M-13 -2 H13 V11 H-13Z" fill="#b8742f"/><path d="M-13 -2 Q-13 -13 0 -13 Q13 -13 13 -2Z" fill="#d8913f"/><path d="M-7 -11 V11 M7 -11 V11" fill="none" stroke="#ffd23f" stroke-width="3"/><rect x="-4" y="-5" width="8" height="8" rx="2" fill="#ffd23f"/></g></g>';
 /* tablero en dos capas (sirve para la partida y para la vista previa):
    baseSVG = mar, terrenos, números y puertos: se dibuja UNA vez por mapa.
    overSVG = caminos, casas, zorro y lugares para tocar: lo único que cambia. */
@@ -1046,6 +1113,7 @@ function overSVG(X,sp,opts){opts=opts||{};useGeo(X.board.size);let s='';const ho
   for(const k in X.roads){const R=ED[k],A=VX[R.a],B=VX[R.b],c=X.players[X.roads[k]].color,f=.17,x1=(A.x+(B.x-A.x)*f)*U,y1=(A.y+(B.y-A.y)*f)*U,x2=(B.x+(A.x-B.x)*f)*U,y2=(B.y+(A.y-B.y)*f)*U;
     s+=`<g${lb&&!lb.includes('r'+k+',')?' class="newp"':''}>${roadG(x1,y1,x2,y2,c)}</g>`}
   if(X.robber>=0){const rh=HX[X.robber];s+=`<g class="fox" transform="translate(${rh.x*U} ${rh.y*U-8})">${FOX}</g>`}
+  for(const k in X.chests||{}){const P=VX[k];s+=`<g transform="translate(${P.x*U} ${P.y*U}) scale(1.15)">${COFRE}</g>`}
   for(const k in X.bld){const b=X.bld[k],P=VX[k],c=X.players[b.p].color,key='b'+k+(b.c?'c':'')+(b.wall?'w':'')+(b.lighthouse?'l':'')+(b.market?'m':'')+',';
     s+=`<g transform="translate(${P.x*U} ${P.y*U}) scale(1.22)"><g${lb&&!lb.includes(key)?' class="newp"':''}>${b.wall?wallG:''}${b.market?marketG:''}${b.c?city(c):house(c)}${b.lighthouse?lightG:''}</g></g>`}
   if(sp){for(const h of sp.h){const H=HX[h];s+=`<g class="hexpick" data-h="${h}"><polygon points="${hexPts(H.x*U,H.y*U,U*.9)}"/></g>`}
@@ -1062,24 +1130,38 @@ function segHTML(items,on,dis){return items.map(([k,a,b])=>`<button data-k="${k}
 function renderLobby(){const lv=lobbyV,host=isHost,c=cfg;
   $('#lobbyHint').hidden=!host;$('#btnCopy').hidden=!host;$('#btnShare').hidden=!host;
   const list=lv?lv.L:[];const Z=SIZES[c.size];$('#lobbyCount').textContent=list.length?'· '+list.length+' de '+Z.max:'';
-  $('#lobbyList').innerHTML=list.length?list.map(p=>`<div class="asiento" style="--c:${p.color}"><span class="avatar">${pieceSVG('settle',p.color)}</span><b>${esc(p.name)}</b><small>${p.name===myName?'tú':p.host?'anfitrión':p.on?'¡listo!':'se fue'}</small></div>`).join('')+Array.from({length:Math.max(0,Z.max-list.length)},()=>'<div class="asiento libre"><span class="avatar">?</span><b>Libre</b><small>invita a alguien</small></div>').join(''):'<p class="small dots">Conectando</p>';
-  $('#lobbyWait').hidden=list.length>=Z.max;
+  const asiento=p=>`<${host&&c.equipos?'button type="button" data-cambiar="'+esc(p.name)+'"':'div'} class="asiento" style="--c:${c.equipos?TCOL[p.team||0][0]:p.color}"><span class="avatar">${pieceSVG('settle',c.equipos?TCOL[p.team||0][0]:p.color)}</span><b>${esc(p.name)}</b><small>${host&&c.equipos?'tocar: cambiar':p.name===myName?'tú':p.host?'anfitrión':p.on?'¡listo!':'se fue'}</small></${host&&c.equipos?'button':'div'}>`;
+  const libres=n=>Array.from({length:Math.max(0,n)},()=>'<div class="asiento libre"><span class="avatar">?</span><b>Libre</b><small>invita a alguien</small></div>').join('');
+  const seats=c.equipos?4:Z.max;if(c.equipos)$('#lobbyCount').textContent=list.length?'· '+list.length+' de 4':'';
+  const box=$('#lobbyList');box.className=c.equipos?'bandos':'asientos';
+  box.innerHTML=!list.length?'<p class="small dots">Conectando</p>':c.equipos?[0,1].map(t=>{const m=list.filter(p=>p.team===t);return`<div class="bando eq${t}"><h3>Equipo ${EQ[t]}</h3><div class="asientos">${m.map(asiento).join('')}${libres(2-m.length)}</div></div>`}).join('<b class="versus">VS</b>')+list.filter(p=>p.team!==0&&p.team!==1).map(asiento).join(''):list.map(asiento).join('')+libres(Z.max-list.length);
+  $('#lobbyWait').hidden=list.length>=seats;
+  $('#segModo').innerHTML=segHTML([['solo','Cada uno por su lado','2 a 6 jug.'],['duo','2 contra 2','4 jugadores']],c.equipos?'duo':'solo',!host);
+  $('#modoHint').textContent=c.equipos?'Tu equipo suma puntos entre los dos, ven sus cartas y se las pueden pasar.'+(host?' Toca a un jugador para cambiarlo de equipo.':''):'Gana quien llegue primero a los puntos.';
+  $('#segExp').innerHTML=segHTML([['on','Sí','más sorpresas'],['off','No','sin sorpresas']],c.tesoros?'on':'off',!host);
+  $('#expHint').textContent=c.tesoros?'Hay cofres en el mapa: pon un pueblo encima y ábrelo. Y en cada ronda pasa algo en la isla.':'';
   $('#segSize').innerHTML=segHTML(Object.keys(SIZES).map(k=>[k,SIZES[k].label,SIZES[k].sub+' jug.']),c.size,!host);
   $('#segDist').innerHTML=segHTML(Object.keys(DISTS).map(k=>[k,DISTS[k][0],DISTS[k][1]]),c.dist,!host);
   $('#segExtras').innerHTML=segHTML([['on','Sí','muralla, faro, mercado'],['off','No','reglas clásicas']],c.extras?'on':'off',!host);
   $('#extrasHint').textContent=c.extras?'Además de pueblos y ciudades se pueden construir murallas, faros y mercados. Están explicados en el librito.':'Solo lo clásico: caminos, pueblos, ciudades y cartas.';
-  const b=pboard||(lv&&lv.board);if(b){const X={board:b,bld:{},roads:{},players:[],robber:b.hexes.findIndex(h=>h.t==='desert')},vb=useGeo(b.size).vb;$('#preview').innerHTML=`<svg viewBox="${vb.join(' ')}" aria-label="Vista previa del mapa">${baseSVG(X)}${overSVG(X)}</svg>${host?`<button id="btnReroll">${ic('dice')}Otro mapa</button>`:''}`;if(host)$('#btnReroll').onclick=()=>{pboard=genBoard(cfg);SFX.pop();lobbySync()}}
+  const b=pboard||(lv&&lv.board);if(b){const X={board:b,bld:{},roads:{},chests:{},players:[],robber:b.hexes.findIndex(h=>h.t==='desert')},vb=useGeo(b.size).vb;$('#preview').innerHTML=`<svg viewBox="${vb.join(' ')}" aria-label="Vista previa del mapa">${baseSVG(X)}${overSVG(X)}</svg>${host?`<button id="btnReroll">${ic('dice')}Otro mapa</button>`:''}`;if(host)$('#btnReroll').onclick=()=>{pboard=genBoard(cfg);SFX.pop();lobbySync()}}
   else $('#preview').innerHTML='';
-  $('#vpOut').textContent=c.target;$('#vpMinus').hidden=$('#vpPlus').hidden=!host;$('#vpMinus').disabled=c.target<=4;$('#vpPlus').disabled=c.target>=15;
-  $('#vpHint').textContent=host?(c.target===10?'10 es lo normal. Con menos, la partida es más corta.':c.target<10?'Partida corta: '+c.target+' puntos.':'Partida larga: '+c.target+' puntos.'):'El anfitrión elige los puntos.';
-  $('#btnStart').hidden=!host;$('#btnStart').disabled=list.length<2||list.length>Z.max;
-  $('#startHint').textContent=host?(list.length<2?'Se necesitan al menos 2 jugadores.':list.length>Z.max?'Son '+list.length+': elige un mapa más grande (Grande es para 5 o 6).':list.length===2&&c.size!=='small'?'Con 2 se puede, pero el mapa Pequeño queda mejor.':''):'Esperando a que '+((list.find(p=>p.host)||{}).name||'el anfitrión')+' empiece la partida…';
+  $('#vpOut').textContent=c.target;$('#vpMinus').hidden=$('#vpPlus').hidden=!host;$('#vpMinus').disabled=c.target<=4;$('#vpPlus').disabled=c.target>=(c.equipos?24:15);
+  $('#vpHint').textContent=c.equipos?'Puntos sumados del equipo.':host?(c.target===10?'10 es lo normal. Con menos, la partida es más corta.':c.target<10?'Partida corta: '+c.target+' puntos.':'Partida larga: '+c.target+' puntos.'):'El anfitrión elige los puntos.';
+  $('#btnStart').hidden=!host;$('#btnStart').disabled=list.length<2||list.length>Z.max||(c.equipos&&list.length!==4);
+  $('#startHint').textContent=host?(c.equipos&&list.length!==4?'El 2 contra 2 necesita 4 jugadores. Van '+list.length+'.':list.length<2?'Se necesitan al menos 2 jugadores.':list.length>Z.max?'Son '+list.length+': elige un mapa más grande (Grande es para 5 o 6).':list.length===2&&c.size!=='small'?'Con 2 se puede, pero el mapa Pequeño queda mejor.':''):'Esperando a que '+((list.find(p=>p.host)||{}).name||'el anfitrión')+' empiece la partida…';
   if(!$('#chatPanel').hidden)renderChat()}
 $('#segSize').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;cfg.size=b.dataset.k;pboard=genBoard(cfg);SFX.pop();lobbySync()});
 $('#segDist').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;cfg.dist=b.dataset.k;pboard=genBoard(cfg);SFX.pop();lobbySync()});
 $('#segExtras').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;cfg.extras=b.dataset.k==='on';SFX.pop();lobbySync()});
 $('#vpMinus').onclick=()=>{if(cfg.target>4){cfg.target--;lobbySync()}};
-$('#vpPlus').onclick=()=>{if(cfg.target<15){cfg.target++;lobbySync()}};
+$('#vpPlus').onclick=()=>{if(cfg.target<(cfg.equipos?24:15)){cfg.target++;lobbySync()}};
+$('#segModo').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;const duo=b.dataset.k==='duo';if(duo===cfg.equipos)return;cfg.equipos=duo;cfg.target=duo?16:10;
+  if(duo&&cfg.size!=='normal'){cfg.size='normal';pboard=genBoard(cfg)}SFX.pop();lobbySync()});
+$('#segExp').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!isHost)return;cfg.tesoros=b.dataset.k==='on';SFX.pop();lobbySync()});
+$('#lobbyList').addEventListener('click',e=>{const b=e.target.closest('[data-cambiar]');if(!b||!isHost||!cfg.equipos)return;const x=L.find(y=>y.name===b.dataset.cambiar);if(!x)return;
+  /* si el otro equipo está lleno, se intercambian */
+  const destino=1-x.team,alla=L.filter(y=>y.team===destino);if(alla.length>=2)alla[alla.length-1].team=x.team;x.team=destino;SFX.pop();lobbySync()});
 $('#btnStart').onclick=()=>{ac();startGame()};
 $('#btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Código copiado: '+code)}catch(e){toast('Cópialo a mano: '+code)}};
 $('#btnShare').onclick=async()=>{const url=location.href.split('#')[0].split('?')[0]+'?sala='+code;const txt='¡Únete a mi partida de Pueblos y Caminos! Código: '+code;
@@ -1089,7 +1171,10 @@ function leave(){if(!isHost)sendHost({t:'bye'});wantRejoin=false;setTimeout(()=>
 
 /* solo toca la página si el contenido cambió */
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
-function onState(){if(!V)return;useGeo(V.size);const wasHidden=$('#game').hidden;showScreen('game');$('#lost').hidden=true;
+let seenNews=null;
+function verNoticia(n){document.querySelectorAll('.noticia').forEach(x=>x.remove());const d=document.createElement('div');d.className='noticia';d.setAttribute('role','status');
+  d.innerHTML=(n.tipo==='tesoro'?`<svg viewBox="-22 -20 44 38" aria-hidden="true">${COFRE}</svg>`:ic('star'))+`<span><b>${esc(n.titulo)}</b>${esc(n.texto)}</span>`;document.body.appendChild(d);SFX.turn();setTimeout(()=>d.remove(),4800)}
+function onState(){if(!V)return;useGeo(V.size);turnoDesde=Date.now()-(V.lleva||0);const wasHidden=$('#game').hidden;showScreen('game');$('#lost').hidden=true;
   if(wasHidden)fitBoard();
   /* cartas nuevas: se guardan para animarlas antes de sumarlas */
   const fid=V.fx?V.fx.id:0;
@@ -1105,10 +1190,11 @@ function onState(){if(!V)return;useGeo(V.size);const wasHidden=$('#game').hidden
   if(V.voteRes&&V.voteRes.id!==seenVoteRes){if(seenVoteRes!==null){toast('Votación: '+(V.voteRes.ok?'ganó el SÍ':'ganó el NO')+' ('+V.voteRes.yes+' a '+V.voteRes.no+')')}seenVoteRes=V.voteRes.id}
   else if(!V.voteRes)seenVoteRes=0;
   render();
+  const nid=V.news?V.news.id:0;if(V.phase==='over')document.querySelectorAll('.noticia').forEach(x=>x.remove());else if(seenNews!==null&&nid&&nid!==seenNews)verNoticia(V.news);seenNews=nid;
   if(steal)flyCard(plEl(steal.from),plEl(steal.to),null,0);
   if(!rolling&&!T.anim)playFx()}
 function render(){if(!V)return;useGeo(V.size);
-  setHTML($('#barGoal'),ic('star')+V.target);
+  setHTML($('#barGoal'),V.equipos?[0,1].map(t=>{const j=V.players.findIndex(p=>p.team===t);return`<b class="tot eq${t}" title="Equipo ${EQ[t]}">${pts(V,j,aliados(V,me(),j)||V.phase==='over')}</b>`}).join('')+ic('star')+V.target:ic('star')+V.target);
   setHTML($('#barDice'),V.dice&&!T.anim?dieSVG(V.dice[0])+dieSVG(V.dice[1],1):'');
   renderBoard();renderStatus();renderPlayers();renderHand();renderActs();renderDock();renderLog();renderOffers();renderPendModals();trayAuto();
   if(V.phase==='over')showOver();else if(modalKind==='over')closeModal();
@@ -1156,7 +1242,7 @@ $('#zIn').onclick=()=>zoomBy(1.4);$('#zOut').onclick=()=>zoomBy(1/1.4);$('#zFit'
   bd.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15)},{passive:false})}
 
 function renderStatus(){const X=V,m=me(),st=$('#status');let t='',mine=false,who=-1;const n=i=>X.players[i].name;
-  if(X.phase==='over'){t='¡Ganó '+n(X.winner)+'!';who=X.winner}
+  if(X.phase==='over'){t='¡Ganó '+(X.equipos?'el '+bando(X,X.winner):n(X.winner))+'!';who=X.winner}
   else if(X.phase==='setup'){const p=X.order[X.step],second=X.step>=X.players.length;mine=p===m;who=p;
     t=mine?(X.sub==='settle'?'Pon tu '+(second?'segundo':'primer')+' pueblo: toca una esquina blanca'+(second?' (te da recursos)':''):'Ahora pon un camino que salga de ese pueblo'):n(p)+' está poniendo su '+(X.sub==='settle'?'pueblo':'camino')+'…'}
   else{const P=X.pend;mine=X.turn===m;who=X.turn;
@@ -1172,19 +1258,21 @@ function renderStatus(){const X=V,m=me(),st=$('#status');let t='',mine=false,who
 /* --- jugadores: lo grande es cuántas cartas tiene cada uno --- */
 const held=j=>hold[j]?sum(hold[j]):0;
 function renderPlayers(){const X=V,m=me(),wait=waitingOn(X);
-  setHTML($('#players'),X.players.map((p,j)=>{const isTurn=wait.includes(j),pts=vp(X,j,j===m||X.phase==='over'),n=Math.max(0,p.nRes-held(j));
-    return`<button class="pl${isTurn?' turn':''}${p.on?'':' off'}${n>handLimit(X,j)?' over':''}" data-pl="${j}" data-name="${esc(p.name)}" style="--c:${p.color}" aria-label="${esc(p.name)}: ${n} cartas, ${pts} puntos">
-      <span class="plname">${esc(p.name)}${j===m?' (tú)':''}${p.on?'':' · se fue'}</span>
+  setHTML($('#players'),X.players.map((p,j)=>{const isTurn=wait.includes(j),puntos=vp(X,j,aliados(X,m,j)||X.phase==='over'),n=Math.max(0,p.nRes-held(j));
+    return`<button class="pl${isTurn?' turn':''}${p.on?'':' off'}${n>handLimit(X,j)?' over':''}" data-pl="${j}" data-name="${esc(p.name)}" style="--c:${p.color}" aria-label="${esc(p.name)}${X.equipos?', '+bando(X,j):''}: ${n} cartas, ${puntos} puntos">
+      <span class="plname">${X.equipos?`<i class="eq eq${p.team}"></i>`:''}${esc(p.name)}${j===m?' (tú)':''}${p.on?'':' · se fue'}</span>
       <span class="plcards" title="Cartas de recurso"><i class="cardback"></i><b>${n}</b></span>
-      <span class="plvp" title="Puntos">${pts}</span>
+      <span class="plvp" title="Puntos">${puntos}</span>
       <span class="plmini"><span title="Cartas de progreso">${ic('scroll')}${p.nDev}</span><span class="${X.army===j?'win':''}" title="Guardianes usados">${ic('shield')}${p.knights}</span><span class="${X.longest===j?'win':''}" title="Su camino más largo">${ic('road')}${p.road}</span></span></button>`}).join(''))}
 const plEl=j=>document.querySelector(`.pl[data-pl="${j}"] .plcards`);
 $('#players').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b||!V)return;playerBox(+b.dataset.pl)});
-function playerBox(j){const X=V,m=me(),p=X.players[j],wait=waitingOn(X).includes(j),n=p.nRes;
+function playerBox(j){const X=V,m=me(),p=X.players[j],wait=waitingOn(X).includes(j),n=p.nRes,pareja=X.equipos&&j!==m&&aliados(X,m,j),puedoDar=pareja&&X.phase==='main'&&X.turn===m&&X.rolled&&!X.pend,mias=X.players[m].res||{};
   openModal('player',`<h2>${esc(p.name)}${j===m?' (tú)':''}</h2>
-    <p style="margin:0 0 10px">${n} carta${n===1?'':'s'} de recurso · ${p.nDev} de progreso · ${vp(X,j,j===m||X.phase==='over')} puntos<br>Guardianes usados: ${p.knights}${X.army===j?' (Guardia más grande, +2)':''}<br>Camino más largo: ${p.road}${X.longest===j?' (premio, +2)':''}</p>
+    <p style="margin:0 0 10px">${n} carta${n===1?'':'s'} de recurso · ${p.nDev} de progreso · ${vp(X,j,aliados(X,m,j)||X.phase==='over')} puntos${p.crowns?' · '+p.crowns+' corona'+(p.crowns>1?'s':''):''}<br>Guardianes usados: ${p.knights}${X.army===j?' (Guardia más grande, +2)':''}<br>Camino más largo: ${p.road}${X.longest===j?' (premio, +2)':''}</p>
+    ${pareja&&p.res?`<p style="margin:0 0 8px"><b>Tu pareja.</b> Sus cartas: ${RES.filter(r=>p.res[r]).map(r=>`<span class="mini">${p.res[r]}${ricon(r)}</span>`).join(' ')||'ninguna'}</p>${puedoDar?`<p class="small" style="margin:0 0 4px">Toca una de tus cartas para pasársela:</p><div class="regalo">${RES.filter(r=>mias[r]).map(r=>`<button data-dar="${r}" aria-label="Pasar 1 ${RN[r]}">${ricon(r)}<b>${mias[r]}</b></button>`).join('')||'<span class="small">No tienes cartas.</span>'}</div>`:'<p class="small" style="margin:0 0 8px">En tu turno, después de lanzar los dados, puedes pasarle cartas.</p>'}`:''}
     <div class="stack">${j!==m?`<button id="plChat">${ic('lock')}Escribirle en privado</button>`:''}${j!==m&&wait?`<button class="pri" id="plHurry">${ic('clock')}¡Apúrate!</button>`:''}${j!==m&&wait&&isHost?'<button class="ghost" id="plStuck">Destrabar (el juego juega por esta persona)</button>':''}<button class="ghost" id="plNo">Cerrar</button></div>`);
   $('#plNo').onclick=closeModal;
+  $('#modalBox').querySelectorAll('[data-dar]').forEach(b=>b.onclick=()=>{closeModal();doAct({k:'gift',p:j,r:b.dataset.dar});SFX.pop()});
   if($('#plChat'))$('#plChat').onclick=()=>{closeModal();chatTab=p.name;toggleChat(true)};
   if($('#plHurry'))$('#plHurry').onclick=()=>{closeModal();sendNudge()};
   if($('#plStuck'))$('#plStuck').onclick=()=>confirmBox('¿Destrabar a '+p.name+'?','El juego hará su parte automáticamente: si debe devolver cartas, devuelve al azar; si es su turno, lanza, mueve al zorro si hace falta y pasa el turno. Úsalo solo si se quedó trabado o se fue.','Sí, destrabar',()=>{try{unstick()}catch(err){toast(err.message)}sync()})}
@@ -1239,7 +1327,7 @@ function renderDock(){const X=V;if(!X)return;const m=me(),mine=X.phase==='setup'
     else if(!X.rolled){a='roll';txt='Lanzar dados';icon='dice';cls='pri'}
     else if(mode){a='cancel';txt='Cancelar';icon='x';cls='hurry'}
     else{a='end';txt='Terminar turno';cls='go'}}
-  else{const cd=Date.now()<nudgeUntil;a='nudge';txt=cd?'Avisado ✓':'¡Apúrate!';icon='clock';cls='hurry';dis=cd}
+  else{const cd=Date.now()<nudgeUntil,f=faltan();a='nudge';txt=f?'Apurar en '+f+' s':cd?'Avisado ✓':'¡Apúrate!';icon='clock';cls='hurry';dis=cd||f>0}
   mainAct=a;const b=$('#bMain');b.className='ab main '+cls;b.disabled=dis;setHTML(b,(icon?ic(icon):'')+'<span>'+txt+'</span>');
   $('#bTrade').disabled=!(X.phase==='main'&&X.rolled&&!P&&!T.anim);
   $('#buildDot').hidden=!['road','settle','city','dev',...(X.extras?Object.keys(XN):[])].some(canBuild);
@@ -1249,13 +1337,17 @@ $('#bMain').onclick=()=>{ac();const a=mainAct;closeSheets();
   if(a==='roll')trayOpenForMe();else if(a==='end'){mode=null;doAct({k:'end'})}else if(a==='cancel'){mode=null;render()}else if(a==='over'){if(modalKind==='seen')modalKind=null;showOver()}else if(a==='nudge')sendNudge();else if(a==='discard')drawDiscard()};
 $('#bTrade').onclick=()=>{ac();closeSheets();toggleChat(false);openTrade()};
 
+/* el botón de saltar turno cuenta hacia atrás hasta los 30 s */
+function pintaSaltar(){const b=$('#vSkip');if(!b||!V)return;const w=waitingOn(V).find(j=>j!==me());if(w===undefined){b.disabled=true;return}const f=faltan();b.disabled=f>0;b.textContent='Saltar el turno de '+V.players[w].name+(f?' (en '+f+' s)':'')}
+setInterval(()=>{if(!V||$('#game').hidden||V.phase==='over')return;if(modalKind==='vote')pintaSaltar();const h=$('#plHurry');if(h){const f=faltan();h.disabled=f>0;h.innerHTML=ic('clock')+(f?'Apurar en '+f+' s':'¡Apúrate!')}if(!waitingOn(V).includes(me()))renderDock()},1000);
+
 /* --- votar --- */
 $('#bVote').onclick=()=>{ac();closeSheets();toggleChat(false);if(!V)return;
   if(V.vote){toast('Ya hay una votación abierta.');return}
   const w=waitingOn(V).find(j=>j!==me());
-  openModal('vote',`<h2>Abrir una votación</h2><p class="small">Se decide por mayoría. Tu voto cuenta como “Sí”.</p><div class="stack">${w!==undefined?`<button class="big" data-v="skip">Saltar el turno de ${esc(V.players[w].name)}</button>`:''}<button class="big" data-v="pause">Pausa de 5 minutos</button><button class="big" data-v="end">Terminar la partida ya</button>
+  openModal('vote',`<h2>Abrir una votación</h2><p class="small">Se decide por mayoría. Tu voto cuenta como “Sí”.</p><div class="stack">${w!==undefined?`<button class="big" data-v="skip" id="vSkip"></button>`:''}<button class="big" data-v="pause">Pausa de 5 minutos</button><button class="big" data-v="end">Terminar la partida ya</button>
     <div class="row" style="flex-wrap:nowrap"><input id="vq" maxlength="90" placeholder="Tu propia pregunta…"><button class="pri" data-v="ask">Preguntar</button></div><button class="ghost" id="vNo">Cancelar</button></div>`);
-  $('#vNo').onclick=closeModal;
+  $('#vNo').onclick=closeModal;pintaSaltar();
   $('#modalBox').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const k=b.dataset.v,q=$('#vq').value.trim();if(k==='ask'&&!q){$('#vq').focus();return}closeModal();doAct({k:'vote',kind:k,q})})};
 
 function renderLog(){const l=$('#log'),h=V.log.slice(-14).map(t=>`<p>${esc(t)}</p>`).join('');if(l._h!==h){setHTML(l,h);l.scrollTop=l.scrollHeight}}
@@ -1410,9 +1502,9 @@ function drawTrade(){const X=V,m=me(),P=X.players[m],mine=X.turn===m;
 
 let overShown='';
 function showOver(){const X=V;if(modalKind==='over'||modalKind==='seen')return;const w=X.winner;const key=X.gameId+':'+w;
-  if(overShown!==key){overShown=key;if(w===me())SFX.win();confetti()}
-  const rows=X.players.map((p,j)=>({p,j,pts:vp(X,j,true)})).sort((a,b)=>b.pts-a.pts);
-  openModal('over',`<p class="small" style="margin:0">Fin de la partida</p><h2 style="font-size:34px">¡Ganó ${esc(X.players[w].name)}!</h2>
+  if(overShown!==key){overShown=key;if(aliados(X,w,me()))SFX.win();confetti()}
+  const rows=X.players.map((p,j)=>({p,j,pts:vp(X,j,true)})).sort((a,b)=>(X.equipos?(aliados(X,b.j,w)-aliados(X,a.j,w)):0)||b.pts-a.pts);
+  openModal('over',`<p class="small" style="margin:0">Fin de la partida</p><h2 style="font-size:34px">¡Ganó ${X.equipos?'el '+bando(X,w):esc(X.players[w].name)}!</h2>${X.equipos?`<p style="margin:0"><b>${pts(X,w,true)} puntos entre ${X.players.filter((_,j)=>aliados(X,w,j)).map(p=>esc(p.name)).join(' y ')}</b></p>`:''}
     <div class="stack" style="margin:10px 0">${rows.map((r,i)=>`<div class="lobbyp">${pieceSVG(i?'settle':'city',r.p.color).replace('class="pc"','class="piece"')}<b style="flex:1">${esc(r.p.name)}</b><span>${r.pts} pts</span></div>`).join('')}</div>
     ${isHost?'<button class="pri big" id="oAgain">Otra partida con los mismos</button>':'<p class="small">El anfitrión puede empezar otra partida.</p>'}
     <div class="row" style="margin-top:8px"><button class="ghost" id="oSee">Ver el tablero</button><button class="ghost" id="oHome">Salir</button></div>`);
@@ -1446,9 +1538,11 @@ const BOOK=[
  ['Cartas de progreso',`${Object.keys(DEVN).map(k=>`<div class="costrow">${devicon(k)}<span><b>${DEVN[k]}</b>: ${DEVD[k]}</span></div>`).join('')}<p class="small">Una carta que compras hoy se usa desde tu próximo turno.</p>`],
  ['Los premios de +2',`<p><b>Camino más largo:</b> el primero que tenga 5 caminos seguidos (sin ramas) se lo lleva. Si otro lo supera, se lo quita. Un pueblo de otro jugador en medio corta tu camino.</p><p><b>Guardia más grande:</b> el primero que use 3 Guardianes se lo lleva. Para quitárselo hay que usar más.</p>`],
  ['Estructuras extra',`<p>Son opcionales: el anfitrión las prende en la sala de espera. No vienen en el juego clásico.</p>${Object.keys(XN).map(k=>`<div class="costrow">${pieceSVG(k,'#e5483f')}<span><b>${XN[k]}</b> ${costHTML(COST[k])}<br>${XD[k]}</span></div>`).join('')}`],
+ ['2 contra 2',`<p>Para 4 jugadores. El anfitrión elige <b>2 contra 2</b> en la sala y toca a los jugadores para armar los equipos.</p><ul><li>Los puntos del equipo <b>se suman</b>. Gana el equipo que llega primero (lo normal son 16).</li><li>Ves las cartas de tu pareja.</li><li>En tu turno, después de lanzar, toca a tu pareja arriba y <b>pásale cartas</b>.</li><li>El zorro y el Acaparador no le quitan nada a tu pareja.</li></ul>`],
+ ['Tesoros y sucesos',`<p>Es una expansión que el anfitrión puede apagar.</p><p><b>Cofres:</b> hay cofres en algunas esquinas. Llega con tus caminos y pon un pueblo encima para abrirlo. Puede traer <b>3 cartas</b>, una <b>carta de progreso</b> gratis o una <b>corona</b> que vale 1 punto. Al empezar no se puede poner pueblos en un cofre ni pegado a él.</p><p><b>Sucesos:</b> cada vez que todos juegan una vez, pasa algo en la isla: feria con regalos, una gran cosecha, un barco que ayuda a quien va último, gaviotas ladronas o el zorro que se va a dormir.</p>`],
  ['Mapas',`<p>En la sala de espera el anfitrión elige:</p><ul><li><b>Pequeño</b> (14 terrenos), para 2 o 3.</li><li><b>Normal</b> (19 terrenos), para 3 o 4.</li><li><b>Grande</b> (30 terrenos, más cartas y banco), para 5 o 6.</li></ul><p>Y cómo se reparten los terrenos: <b>al azar</b>, <b>equilibrado</b> (sin dos iguales juntos ni números repetidos tocándose) o con el <b>desierto al centro</b>. Con “Otro mapa” se arma uno nuevo.</p><p class="small">En el tablero puedes acercar con dos dedos o con los botones + y −.</p>`],
  ['Chat rápido',`<p>Toca el botón <b>Chat</b>. Arriba eliges si hablas con <b>Todos</b> o en privado (con candado).</p><p>Para no escribir: en la fila <b>Tengo</b> o <b>Me falta</b> toca el dibujo del recurso y listo.</p><p>Cuando alguien pide un recurso, te sale un aviso con el botón <b>“No tengo ese recurso”</b> (o <b>“Yo tengo”</b>). Con las ofertas de cambio pasa lo mismo.</p>`],
- ['Apurar y votar',`<p><b>¡Apúrate!</b> Cuando no es tu turno, el botón grande sirve para avisarle a quien juega: le tiembla la pantalla y le vibra el celular.</p><p><b>Votar:</b> cualquiera puede abrir una votación: saltar un turno (si lleva más de 1 minuto), hacer una pausa, terminar la partida o preguntar lo que quieras. Gana la mayoría; si en 45 segundos no la hay, es “No”.</p>`],
+ ['Apurar y votar',`<p><b>¡Apúrate!</b> Cuando no es tu turno, el botón grande sirve para avisarle a quien juega: le tiembla la pantalla y le vibra el celular. Se activa cuando el turno ya lleva <b>30 segundos</b>.</p><p><b>Votar:</b> cualquiera puede abrir una votación: saltar un turno (si lleva más de 30 segundos), hacer una pausa, terminar la partida o preguntar lo que quieras. Gana la mayoría; si en 45 segundos no la hay, es “No”.</p>`],
  ['La pantalla',`<p>El juego se ve mejor con el celular <b>acostado</b>. En el menú (las tres rayitas) está la <b>pantalla completa</b>.</p><p>Arriba o a la izquierda están los jugadores: el número grande es <b>cuántas cartas tiene</b> cada uno y la estrella, sus puntos. Si el número se pone rojo, perderá cartas cuando salga un 7.</p><p>Abajo están <b>tus cartas</b>. Toca una carta morada para ver qué hace o usarla.</p>`],
  ['Si algo falla (1)',`<p><b>No puedo entrar a la sala:</b> revisa el código. El anfitrión tiene que tener el juego abierto en pantalla, no en segundo plano. Si alguien usa datos móviles, prueben con wifi.</p><p><b>Me salí o se me cerró la página:</b> vuelve a abrir el juego, pon <b>el mismo nombre</b> y <b>el mismo código</b>, y toca “Unirme”. Tu lugar y tus cartas te esperan.</p><p><b>El anfitrión recargó o se salió:</b> que toque “Retomar la partida” en el inicio (o ponga el mismo código). Los demás vuelven a entrar solos o tocan “Reintentar”.</p>`],
  ['Si algo falla (2)',`<p><b>Alguien se quedó trabado o se fue:</b> el anfitrión toca a esa persona en la lista de jugadores y elige <b>“Destrabar”</b>. El juego hace su parte solo: devuelve cartas al azar o lanza los dados y pasa su turno.</p><p><b>No sé qué hacer:</b> mira la franja de arriba; siempre dice qué toca ahora. Las esquinas y líneas blancas que brillan son donde puedes tocar.</p><p><b>No me deja construir:</b> revisa que tengas los recursos y que hayas lanzado los dados.</p>`]];
@@ -1482,7 +1576,7 @@ $('#btnLostHome').onclick=()=>{wantRejoin=false;cleanup();$('#lost').hidden=true
 const qs=new URLSearchParams(location.search).get('sala');if(qs)$('#joinCode').value=qs.toUpperCase().slice(0,4);
 renderResume();
 window.addEventListener('resize',()=>{if(!$('#bookLayer').hidden)drawBook()});
-if(location.hash==='#test')window.__pyc={start(names){isHost=true;myName=names[0];code='TEST';L=names.map((n,i)=>({name:n,color:COLORS[i],host:!i,on:true}));cfg={...cfg,size:names.length>4?'large':'normal'};pboard=genBoard(cfg);S=newGame(L,cfg,pboard);sync()},routeChat,routeNudge,get S(){return S},set S(v){S=v},act,apply,viewFor,newGame,genBoard,unstick,sync,useGeo,geo,vp,roadLen,canExtra,get V(){return V},get net(){return{peer:!!peer,open:!!(peer&&peer.open),dis:!!(peer&&peer.disconnected),hc:!!hostConn,hco:!!(hostConn&&hostConn.open),sigTry,joinTries,isHost,code}}};
+if(location.hash==='#test')window.__pyc={start(names,opc){isHost=true;myName=names[0];code='TEST';L=names.map((n,i)=>({name:n,color:COLORS[i],host:!i,on:true}));cfg={...cfg,size:names.length>4?'large':'normal',...(opc||{})};fixTeams();ordenar();pboard=genBoard(cfg);S=newGame(L,cfg,pboard);sync()},pts,suceso,routeChat,routeNudge,get S(){return S},set S(v){S=v},act,apply,viewFor,newGame,genBoard,unstick,sync,useGeo,geo,vp,roadLen,canExtra,get V(){return V},get net(){return{peer:!!peer,open:!!(peer&&peer.open),dis:!!(peer&&peer.disconnected),hc:!!hostConn,hco:!!(hostConn&&hostConn.open),sigTry,joinTries,isHost,code}}};
 }
 </script>
 </body>
