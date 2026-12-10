@@ -158,8 +158,6 @@ main .ghost,.layer .ghost{background:var(--campo);color:var(--tinta);border:3px 
   #place>:not(#placeBoard){grid-column:2}
   #place .row{flex-direction:column;align-items:stretch;margin-top:10px!important}
 }
-/* compu: el tablero se ajusta al alto para que la bomba quede a la vista */
-@media(min-width:701px) and (min-height:521px){#enemyBoard{max-width:max(320px,calc(100vh - 330px));margin:0 auto}}
 
 /* ---------- elegir la partida ---------- */
 .rotulo{font-weight:700;margin:0}
@@ -226,3 +224,34 @@ html[data-tema=noche]{--mar-claro:#1f3f7a;--mar-medio:#122a5c;--mar-hondo:#08153
 [data-tema=noche] .agua::after{background:repeating-linear-gradient(#e8eeffaa 0 2px,#0000 2px 16px)}
 body:has(#game:not([hidden])) .agua::after,body:has(#game:not([hidden])) .board::before{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.puerto *,.board::before{animation:none!important}}
+
+/* ---------- compu: todo a la vista sin deslizar ---------- */
+@media(min-width:1000px) and (min-height:521px){
+  main:has(#home:not([hidden])){max-width:1260px;padding-bottom:50px}
+  .inicio{grid-template-columns:minmax(0,.9fr) minmax(0,1.75fr);gap:24px}
+  .derecha{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:start;padding-top:20px;gap:18px}
+  .ajustes{grid-row:span 2}
+  .derecha .card{padding:14px}
+  .hero{max-width:340px}
+  h1.letrero{font-size:clamp(34px,3.2vw,48px);white-space:nowrap;padding-left:20px;padding-right:20px}
+}
+@media(min-width:760px) and (min-height:521px){
+  main:has(#game:not([hidden])){max-width:1200px;padding-top:12px;padding-bottom:10px}
+  /* acomodar: tablero grande a la izquierda y botones al lado */
+  #place:not([hidden]){display:grid;grid-template-columns:auto minmax(0,300px);grid-template-rows:auto auto auto 1fr;column-gap:40px;justify-content:center;align-items:start;max-width:none}
+  #placeBoard{grid-column:1;grid-row:1/5;width:min(calc(100vh - 120px),600px,calc(100vw - 400px));max-width:none!important;margin:10px 0}
+  #place>:not(#placeBoard){grid-column:2}
+  #place .banner{width:100%;margin-top:10px;font-size:24px}
+  #place .row{flex-direction:column;align-items:stretch;margin-top:8px!important}
+  #place .row button{flex:none}
+  /* disparar: el aviso sube entre el marcador y los botones */
+  #play{margin-top:-62px}
+  #play .banner{font-size:24px;padding:4px 18px;margin-bottom:4px}
+  #play .msg{margin-bottom:8px}
+  .boards{display:flex;justify-content:center;align-items:flex-start;gap:36px}
+  .boards>div:first-child{width:min(calc(100vh - 190px),600px,56vw)}
+  .boards>div:last-child{width:min(calc((100vh - 190px)*.74),440px,36vw)}
+  #enemyBoard,.boards .mine{max-width:100%;margin:0}
+  .label{margin-bottom:14px}
+  .boards>div:first-child .tools{position:fixed;left:20px;bottom:20px;margin:0;z-index:5}
+}
