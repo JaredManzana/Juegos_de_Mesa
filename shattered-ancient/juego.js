@@ -27,24 +27,37 @@ const salaDe = (x, y) => (y < 86 ? SALAS.find(s => s.top && x > s.x - 6 && x < s
 // lo que pasa en la partida se anota aqui; la pantalla lo convierte en sonidos y efectos
 function emit(ev) { J.ev.push(ev); }
 // ------------------------------------------------------------ objetos (ic = columna, fila en items.png)
+// st = lo que suma; act = objeto con boton propio (mira: "punto" se puede apuntar)
+const obj = (n, ic, precio, st, d, extra) => Object.assign({ n, ic, precio, st, d }, extra);
 const OBJETOS = {
-  pocion:   { n: "Pocion", ic: [0, 23], precio: 90, uso: true, d: "Cura 260 en 5 s" },
-  portal:   { n: "Portal", ic: [0, 19], precio: 60, uso: true, d: "Vuelves a tu base" },
-  espada:   { n: "Espada", ic: [0, 6], precio: 300, st: { dmg: 12 }, d: "+12 ataque" },
-  escudo:   { n: "Escudo", ic: [3, 7], precio: 300, st: { vida: 180 }, d: "+180 vida" },
-  botas:    { n: "Botas", ic: [2, 16], precio: 350, st: { vel: 10 }, d: "+10 velocidad" },
-  anillo:   { n: "Anillo", ic: [0, 14], precio: 250, st: { regenMana: 4 }, d: "+4 mana por s" },
-  malla:    { n: "Malla", ic: [2, 11], precio: 400, st: { armadura: 5 }, d: "+5 armadura" },
-  runa:     { n: "Piedra", ic: [0, 21], precio: 300, st: { mana: 120 }, d: "+120 mana" },
-  varita:   { n: "Varita", ic: [0, 13], precio: 400, st: { poder: .2 }, d: "+20% habilidad" },
-  espadaR:  { n: "Espada runica", ic: [11, 7], de: ["espada", "runa"], receta: 300, st: { dmg: 36, mana: 120 }, d: "+36 ataque +120 mana" },
-  veloces:  { n: "Botas veloces", ic: [3, 16], de: ["botas", "anillo"], receta: 200, st: { vel: 22, regenMana: 6 }, d: "+22 veloc. +6 mana/s" },
-  coraza:   { n: "Coraza", ic: [5, 11], de: ["malla", "escudo"], receta: 350, st: { vida: 420, armadura: 9 }, d: "+420 vida +9 armad." },
-  vampiro:  { n: "Colmillo", ic: [0, 9], de: ["espada", "anillo"], receta: 350, st: { dmg: 22, robo: .25 }, d: "+22 ataque, roba vida" },
-  baculo:   { n: "Baculo", ic: [2, 13], de: ["varita", "runa"], receta: 400, st: { poder: .45, mana: 220 }, d: "+45% habil. +220 mana" },
+  pocion:   obj("Pocion", [0, 23], 110, null, ["Cura 260 en 5 segundos"], { uso: true }),
+  portal:   obj("Portal", [0, 19], 80, null, ["Vuelves a tu base", "Se corta si un heroe te pega"], { uso: true }),
+  espada:   obj("Espada", [0, 6], 380, { dmg: 14 }, ["+14 de ataque"]),
+  escudo:   obj("Escudo", [3, 7], 380, { vida: 220 }, ["+220 de vida"]),
+  botas:    obj("Botas", [2, 16], 420, { vel: 10 }, ["+10 de velocidad"]),
+  anillo:   obj("Anillo", [0, 14], 320, { regenMana: 4 }, ["+4 de mana por segundo"]),
+  malla:    obj("Malla", [2, 11], 460, { armadura: 5 }, ["+5 de armadura"]),
+  runa:     obj("Piedra", [0, 21], 360, { mana: 150 }, ["+150 de mana"]),
+  varita:   obj("Varita", [0, 13], 480, { poder: .2 }, ["Tus habilidades hacen", "20% mas dano y curan mas"]),
+  guante:   obj("Guante", [2, 6], 450, { cad: .15 }, ["Atacas 15% mas rapido"]),
+  diente:   obj("Diente", [8, 17], 500, { crit: .12 }, ["12% de dar un golpe", "critico (dano doble)"]),
+  amuleto:  obj("Amuleto", [6, 17], 420, { regenVida: 5 }, ["+5 de vida por segundo"]),
+  daga:     obj("Daga de salto", [9, 9], 1400, { vel: 6 }, ["Usar: saltas a otro sitio.", "No sirve si te acaban de pegar"], { act: { t: "salto", cd: 14, r: 95, mira: "punto" } }),
+  espadaR:  obj("Espada runica", [11, 7], 0, { dmg: 40, mana: 180 }, ["+40 ataque  +180 mana"], { de: ["espada", "runa"], receta: 360 }),
+  mazo:     obj("Martillo", [1, 8], 0, { dmg: 44, crit: .25 }, ["+44 ataque", "25% de golpe critico"], { de: ["espada", "diente"], receta: 700 }),
+  frenesi:  obj("Garra veloz", [4, 7], 0, { dmg: 20, cad: .45 }, ["+20 ataque", "Atacas 45% mas rapido"], { de: ["guante", "espada"], receta: 520 }),
+  vampiro:  obj("Colmillo", [0, 9], 0, { dmg: 24, robo: .25 }, ["+24 ataque", "Recuperas 25% del dano"], { de: ["espada", "anillo"], receta: 420 }),
+  baculo:   obj("Baculo", [2, 13], 0, { poder: .45, mana: 240 }, ["Habilidades +45%", "+240 de mana"], { de: ["varita", "runa"], receta: 480 }),
+  veloces:  obj("Botas veloces", [3, 16], 0, { vel: 24, regenMana: 7 }, ["+24 velocidad  +7 mana/s"], { de: ["botas", "anillo"], receta: 260 }),
+  coraza:   obj("Coraza", [5, 11], 0, { vida: 450, armadura: 10 }, ["+450 vida  +10 armadura"], { de: ["malla", "escudo"], receta: 420 }),
+  corazon:  obj("Gema de vida", [1, 26], 0, { vida: 600, regenVida: 14 }, ["+600 de vida", "+14 de vida por segundo"], { de: ["escudo", "amuleto"], receta: 750 }),
+  estandarte: obj("Caliz", [13, 15], 0, { vida: 250, regenMana: 4 }, ["Usar: cura 240 a tu", "equipo cercano"], { de: ["escudo", "anillo"], receta: 450, act: { t: "curar", cd: 40, radio: 85, mira: "yo" } }),
+  sello:    obj("Sello sagrado", [12, 3], 0, { armadura: 6, regenVida: 6 }, ["Usar: 4 s sin aturdir ni", "frenar, y mitad de dano"], { de: ["malla", "amuleto"], receta: 600, act: { t: "sello", cd: 50, mira: "yo" } }),
+  cetro:    obj("Cetro helado", [3, 13], 0, { armadura: 7, poder: .2 }, ["Usar: estallido de hielo", "que dana y frena"], { de: ["malla", "varita"], receta: 520, act: { t: "escarcha", cd: 22, radio: 62, mira: "yo" } }),
+  impulso:  obj("Baston impulso", [11, 13], 0, { vel: 14, mana: 150 }, ["Usar: te empuja hacia", "donde apuntes"], { de: ["botas", "runa"], receta: 450, act: { t: "empuje", cd: 16, r: 70, mira: "punto" } }),
 };
-const BASICOS = ["pocion", "portal", "espada", "escudo", "botas", "anillo", "malla", "runa", "varita"];
-const MEJORAS = ["espadaR", "veloces", "coraza", "vampiro", "baculo"];
+const BASICOS = ["pocion", "portal", "espada", "escudo", "botas", "anillo", "malla", "runa", "varita", "guante", "diente", "amuleto", "daga"];
+const MEJORAS = ["espadaR", "mazo", "frenesi", "vampiro", "baculo", "veloces", "coraza", "corazon", "estandarte", "sello", "cetro", "impulso"];
 const precioTotal = id => OBJETOS[id].de ? OBJETOS[id].receta + OBJETOS[id].de.reduce((a, c) => a + precioTotal(c), 0) : OBJETOS[id].precio;
 // cuanto falta pagar y que huecos se consumen
 function cotizar(h, id) {
@@ -94,9 +107,11 @@ function siguientePieza(h) {
   for (const c of o.de) { const i = tengo.indexOf(c); if (i < 0) return c; tengo.splice(i, 1); }
   return h.meta;
 }
-function usar(h, i) {
+function usar(h, i, p) {
   const x = h.inv[i];
-  if (!x || !vivo(h) || h.stun > 0 || !OBJETOS[x.id].uso) return false;
+  if (!x || !vivo(h) || h.stun > 0) return false;
+  if (OBJETOS[x.id].act) return activar(h, x.id, p);
+  if (!OBJETOS[x.id].uso) return false;
   if (x.id === "pocion") {
     if (h.hp >= h.max || h.cura > 0) return false;
     h.cura = 5;
@@ -107,6 +122,32 @@ function usar(h, i) {
     avisar("Canalizando portal, no te muevas", h);
   }
   if (--x.n <= 0) h.inv[i] = null;
+  return true;
+}
+
+// objetos con boton propio
+function activar(h, id, p) {
+  const a = OBJETOS[id].act;
+  if (h.cdo[id] > 0) return false;
+  let dx = p ? p.x - h.x : h.mando.x, dy = p ? p.y - h.y : h.mando.y;
+  if (!dx && !dy) dx = h.dir;
+  if (a.t === "salto") {
+    if (h.tDanado > 0) { avisar("Te acaban de pegar, espera", h); return false; }
+    const d = Math.hypot(dx, dy) || 1, largo = p ? Math.min(a.r, d) : a.r;
+    chispas(h.x, h.y - 8, "#80d0ff", 14);
+    for (let k = largo; k > 0; k -= 4) { const nx = h.x + dx / d * k, ny = h.y + dy / d * k; if (transitable(nx, ny)) { h.x = nx; h.y = ny; break; } }
+    chispas(h.x, h.y - 8, "#80d0ff", 14); h.orden = {}; emit({ e: "sfx", n: "teleport", x: h.x });
+  } else if (a.t === "empuje") {
+    h.dir = dx >= 0 ? 1 : -1; moverRecto(h, dx, dy, Math.round(a.r / 5)); h.orden = {}; emit({ e: "sfx", n: "puff", x: h.x });
+  } else if (a.t === "curar") {
+    for (const o of J.heroes) if (o.team === h.team && vivo(o) && dist(h, o) < a.radio) { o.hp = Math.min(o.max, o.hp + 240); emit({ e: "cura", id: o.id }); }
+    emit({ e: "onda", x: h.x, y: h.y, r: a.radio, c: "#70ff80" }); emit({ e: "sfx", n: "charms", x: h.x });
+  } else if (a.t === "sello") {
+    h.tSello = 4; h.stun = h.raiz = h.tFreno = 0; emit({ e: "sfx", n: "mastery", x: h.x });
+  } else if (a.t === "escarcha") {
+    area(h, h.x, h.y, a.radio, 90, { frena: .45, color: "#90e0ff" }); emit({ e: "onda", x: h.x, y: h.y, r: a.radio, c: "#90e0ff" }); emit({ e: "sfx", n: "shatter", x: h.x });
+  }
+  h.cdo[id] = a.cd;
   return true;
 }
 
@@ -136,14 +177,14 @@ function unidad(o) {
   return u;
 }
 function recalcular(h) {
-  const c = CLASES[h.cls], s = { vida: 0, mana: 0, dmg: 0, vel: 0, regenMana: 0, armadura: 0, poder: 0, robo: 0 };
+  const c = CLASES[h.cls], s = { vida: 0, mana: 0, dmg: 0, vel: 0, regenMana: 0, armadura: 0, poder: 0, robo: 0, cad: 0, crit: 0, regenVida: 0 };
   for (const x of h.inv) if (x && OBJETOS[x.id].st) for (const [k, v] of Object.entries(OBJETOS[x.id].st)) s[k] += v;
   const max = c.hp + c.sube[0] * (h.lv - 1) + s.vida, maxM = c.mana + c.sube[2] * (h.lv - 1) + s.mana;
   h.hp = Math.max(1, h.hp + Math.max(0, max - h.max)); h.mana += Math.max(0, maxM - h.maxMana);
   h.max = max; h.maxMana = maxM; h.hp = Math.min(h.hp, max); h.mana = Math.min(h.mana, maxM);
   h.dmg = c.dmg + c.sube[1] * (h.lv - 1) + s.dmg;
   h.vel = c.vel + s.vel;
-  h.armadura = s.armadura + h.lv * .25; h.poder = s.poder; h.robo = s.robo; h.regenMana = s.regenMana;
+  h.armadura = s.armadura + h.lv * .25; h.poder = s.poder; h.robo = s.robo; h.regenMana = s.regenMana; h.as = s.cad; h.crit = s.crit; h.regenVida = s.regenVida;
 }
 const lado = (team, x) => (team ? MAPW - x : x);
 const casa = h => ({ x: lado(h.team, 100), y: 96 + (h.idx % 5) * 9 });
@@ -152,7 +193,7 @@ function nuevoHeroe(p, idx) {
   const h = unidad({ tipo: "heroe", team: p.team, cls: p.cls, idx, nombre: p.nombre, bot: !!p.bot, x: 0, y: 0, hp: c.hp, max: c.hp, mana: c.mana, maxMana: c.mana, rango: c.rango, cad: c.cad,
     lv: 1, xp: 0, puntos: 1, niv: [0, 0, 0, 0], hab: [0, 0, 0, 0], oro: 600, inv: [null, null, null, null, null, null], meta: null, compra: 0,
     muerto: 0, kills: 0, muertes: 0, last: 0, negados: 0, racha: 0, corazon: false, agresor: 0, cura: 0, portal: 0, habla: "", tHabla: 0, dir: p.team ? -1 : 1,
-    mando: { x: 0, y: 0, atk: false }, orden: {}, fijo: 0, rinde: false });
+    mando: { x: 0, y: 0, atk: false }, orden: {}, fijo: 0, rinde: false, negar: true, cdo: {}, tSello: 0, tDanado: 0, tGoo: 0 });
   Object.assign(h, casa(h));
   recalcular(h);
   return h;
@@ -162,7 +203,7 @@ function nuevoHeroe(p, idx) {
 const TIPOS_NEUTRAL = {
   slime: { spr: "slime", fw: 14, fh: 12, hp: 250, dmg: 13, rango: 16, r: 7 },
   crab:  { spr: "crab", fw: 16, fh: 16, hp: 280, dmg: 16, rango: 16, r: 7 },
-  goo:   { spr: "goo", fw: 20, fh: 14, hp: 2000, dmg: 46, rango: 26, r: 12, jefe: true },
+  goo:   { spr: "goo", fw: 20, fh: 14, hp: 8000, dmg: 95, rango: 28, r: 12, jefe: true, armadura: 8 },
 };
 const zonaCampamento = c => ({ x0: c.s.x - 3, x1: c.s.x + c.s.w + 3, y0: c.s.muro, y1: c.s.top ? c.s.y1 + 3 : 183 });
 function campamentoLibre(c) {
@@ -174,14 +215,15 @@ function poblar(c) {
   const t = TIPOS_NEUTRAL[c.tipo], cuantos = t.jefe ? 1 : 2;
   for (let i = 0; i < cuantos; i++) {
     const x = c.s.x + c.s.w / 2 + (cuantos === 1 ? 0 : i ? 14 : -12), y = t.jefe ? -10 : c.s.top ? 59 + i * 3 : 173 + i * 4;
-    unidad(Object.assign({ tipo: "neutral", team: 2, x, y, hx: x, hy: y, cad: 1.2, vel: 34, odio: null, camp: c, vuelve: false, nace: .5 }, t));
+    const u = unidad(Object.assign({ tipo: "neutral", team: 2, x, y, hx: x, hy: y, cad: 1.2, vel: 34, odio: null, camp: c, vuelve: false, nace: .5, pisoton: 4 }, t));
+    if (t.jefe) { u.hp = u.max = Math.round(t.hp * (1 + J.t / 700)); u.dmg = t.dmg * (1 + J.t / 1500); }
   }
   return true;
 }
 
 // ------------------------------------------------------------ partida nueva: dos torres, dos cuarteles y el cristal por bando
 function nuevaPartida(jugadores) {
-  J = { u: [], balas: [], zonas: [], ev: [], sig: 1, t: 0, oleada: 0, prox: 6, minuto: 30, proxGoo: 120, fin: null, ganador: -1 };
+  J = { u: [], balas: [], zonas: [], ev: [], intro: 0, sig: 1, t: 0, oleada: 0, prox: 6, minuto: 30, proxGoo: 120, fin: null, ganador: -1 };
   const aguante = .75 + .25 * Math.max(1, Math.ceil(jugadores.length / 2));   // mas jugadores, defensas mas duras
   J.est = [0, 1].map(team => {
     const e = (tipo, x, y, hp, extra) => unidad(Object.assign({ tipo, team, x: lado(team, x), y, hp: hp * aguante, r: 10 }, extra));
@@ -235,12 +277,15 @@ function herir(o, dmg, de) {
   if (estructura(o)) dmg *= J.t < 360 ? .35 : J.t < 600 ? .7 : 1 + (J.t - 600) / 90;
   if (o.armadura) dmg *= 100 / (100 + o.armadura * 6);
   if (o.tGuardia > 0) dmg *= 1 - o.guardia;
+  if (o.tSello > 0) dmg *= .5;
   if (o.escudo > 0) { const q = Math.min(o.escudo, dmg); o.escudo -= q; dmg -= q; }
   o.hp -= dmg;
   o.golpe = .14;
+  if (o.jefe && !o.rabia && o.hp < o.max * .5) { o.rabia = true; o.cad = .8; o.dmg *= 1.25; avisar("Goo esta furioso!"); emit({ e: "sfx", n: "challenge" }); emit({ e: "temblor", v: .5 }); }
   if (o.tipo === "neutral" && de) for (const n of J.u) if (n.camp === o.camp && n.tipo === "neutral" && (n === o || !n.odio)) { n.odio = de; n.vuelve = false; }
   if (o.tipo === "heroe") {
     if (de && de.tipo === "heroe") { de.agresor = 2.5; o.ultimoHeroe = de; o.tUltimo = J.t; }
+    if (de && (de.tipo === "heroe" || de.jefe)) o.tDanado = 3;
     if (o.portal > 0 && de && de.tipo === "heroe") { o.portal = 0; avisar("Te cortaron el portal", o); }
   }
   if (o.tipo === "base" && J.t - (o.alerta || -9) > 8) { o.alerta = J.t; for (const h of J.heroes) if (h.team === o.team) avisar("Atacan tu cristal", h); }
@@ -276,14 +321,16 @@ function morir(o, de) {
     if (autor) {
       const botin = 200 + 60 * o.racha;
       autor.kills++; autor.racha++; pagar(autor, botin, o);
-      avisar(autor.nombre + " mato a " + o.nombre);
+      const primera = !J.sangre; J.sangre = true;
+      avisar(primera ? "PRIMERA SANGRE! " + autor.nombre + " mato a " + o.nombre : autor.racha >= 3 ? autor.nombre + " esta imparable (" + autor.racha + ")" : autor.nombre + " mato a " + o.nombre);
+      emit({ e: "sfx", n: primera || autor.racha >= 3 ? "challenge" : "badge" });
     } else avisar(o.nombre + " ha caido");
     repartirXp(1 - o.team, o, 100 + 25 * o.lv, 160);
     o.racha = 0;
     o.oro = Math.max(0, o.oro - 50);
     emit({ e: "sfx", n: "death", x: o.x });
     chispas(o.x, o.y - 8, "#c02020", 14, 60);
-    if (o.corazon) { o.corazon = false; o.hp = o.max * .7; avisar("El Corazon de Goo lo revive"); return; }
+    if (o.corazon > 0) { o.corazon = 0; o.hp = o.max; o.mana = o.maxMana; o.stun = 0; avisar("El Corazon de Goo revive a " + o.nombre); emit({ e: "onda", x: o.x, y: o.y, r: 40, c: "#e03050" }); emit({ e: "sfx", n: "beacon" }); return; }
     caer(o);
     o.muerto = 5 + o.lv * 1.3; o.cura = o.portal = o.escudo = o.tInv = 0; o.orden = {};
     return;
@@ -298,12 +345,17 @@ function morir(o, de) {
     o.odio = null;
     if (de && de.tipo === "heroe") {
       repartirXp(de.team, o, o.jefe ? 320 : 38); de.last++; pagar(de, o.jefe ? 260 : 34, o);
-      if (o.jefe) { de.corazon = true; emit({ e: "sfx", n: "badge" }); avisar(de.nombre + " tiene el Corazon de Goo"); }
+      if (o.jefe) {
+        de.corazon = 300;
+        for (const h of J.heroes) if (h.team === de.team) { h.tGoo = 120; pagar(h, 150); }
+        emit({ e: "sfx", n: "mastery" }); emit({ e: "temblor", v: .8 });
+        avisar(de.nombre + " tiene el Corazon de Goo: equipo " + EQUIPOS[de.team] + " +15% de ataque");
+      }
     } else repartirXp(0, o, 18), repartirXp(1, o, 18);
     if (o.jefe) J.proxGoo = J.t + 180;
     caer(o);
   } else if (estructura(o)) {
-    emit({ e: "sfx", n: "rocks" }); emit({ e: "temblor", v: .5 }); chispas(o.x, o.y - 14, "#9a9c92", 24, 80);
+    emit({ e: "sfx", n: "rocks" }); emit({ e: "sfx", n: "falling" }); emit({ e: "temblor", v: .5 }); chispas(o.x, o.y - 14, "#9a9c92", 24, 80);
     for (const h of J.heroes) if (h.team !== o.team) pagar(h, o.tipo === "torre" ? 150 : 100);
     if (o.tipo === "base") terminar(1 - o.team);
     else avisar((o.tipo === "torre" ? "Cayo una torre " : "Cayo un cuartel ") + EQUIPOS[o.team]);
@@ -343,7 +395,7 @@ function irA(u, x, y, dt) {
 function pegar(u, o) {
   u.quieto = 1;
   if (u.cd > 0 || u.pend) return;
-  u.cd = u.cad / (u.tPrisa > 0 ? 1 + u.prisa : 1);
+  u.cd = u.cad / (1 + (u.as || 0) + (u.tPrisa > 0 ? u.prisa : 0));
   u.dir = o.x >= u.x ? 1 : -1;
   u.pend = { o, t: u.tipo === "torre" ? 0 : Math.min(.2, u.cd * .4) };   // el dano llega a mitad de la animacion
   u.tAtq = .36; u.tInv = 0;
@@ -352,6 +404,8 @@ function pegar(u, o) {
 }
 function disparar(de, o, dmg, color, extra) { J.balas.push(Object.assign({ x: de.x, y: de.y - (de.tipo === "torre" ? 26 : 8), o, dmg, de, c: color, v: 190 }, extra)); }
 function golpear(u, o, dmg) {
+  if (u.tGoo > 0) dmg *= 1.15;
+  if (u.crit && !estructura(o) && Math.random() < u.crit) { dmg *= 2; emit({ e: "txt", x: o.x, y: o.y - 6, s: "CRITICO!", c: "#ffb020", para: u.id }); emit({ e: "sfx", n: "hit_crush", x: o.x }); }
   const hecho = herir(o, dmg, u);
   if (u.robo && !estructura(o)) u.hp = Math.min(u.max, u.hp + hecho * u.robo);
 }
@@ -360,21 +414,24 @@ function impacto(u) {
   u.pend = null;
   if (!atacable(o)) return;
   const bala = u.tipo === "torre" ? (u.team ? "#ff7060" : "#80d0ff") : u.tipo === "heroe" ? CLASES[u.cls].bala : u.bala;
-  if (bala) { disparar(u, o, u.dmg * (.93 + Math.random() * .14), bala); return; }
+  if (bala) { disparar(u, o, u.dmg * (.93 + Math.random() * .14), bala); if (u.tipo === "heroe") emit({ e: "sfx", n: u.cls === "huntress" ? "atk_spiritbow" : "hit_magic", para: u.id }); return; }
   if (dist(u, o) - o.r > u.rango + 14) return;
   golpear(u, o, u.dmg * (.93 + Math.random() * .14));
   emit({ e: "tajo", x: o.x, y: o.y - 8, dir: u.dir, c: u.team === 2 ? "#ffd070" : "#fff" });
   chispas(o.x, o.y - 8, estructura(o) ? "#c8c8b8" : "#d04038", u.tipo === "heroe" ? 6 : 3);
-  emit({ e: "sfx", n: "hit_slash", x: o.x, para: u.tipo === "heroe" ? u.id : o.id });
+  emit({ e: "sfx", n: u.cls === "duelist" || u.cls === "rogue" ? "hit_stab" : u.tipo === "creep" ? "hit" : "hit_slash", x: o.x, para: u.tipo === "heroe" ? u.id : o.id });
 }
 
 // ------------------------------------------------------------ habilidades
 const sinEdificios = e => !estructura(e);
+const inmune = o => o.jefe || o.tSello > 0;
 function area(h, x, y, radio, dmg, extra = {}) {
   for (const o of J.u) if (enemigos(h, o) && !estructura(o) && atacable(o) && Math.hypot(o.x - x, o.y - y) - o.r < radio) {
-    if (extra.aturde) o.stun = Math.max(o.stun, extra.aturde);
-    if (extra.enraiza) o.raiz = extra.enraiza;
-    if (extra.frena) { o.freno = extra.frena; o.tFreno = 2.5; }
+    if (!inmune(o)) {
+      if (extra.aturde) o.stun = Math.max(o.stun, extra.aturde);
+      if (extra.enraiza) o.raiz = extra.enraiza;
+      if (extra.frena) { o.freno = extra.frena; o.tFreno = 2.5; }
+    }
     herir(o, dmg, h);
     chispas(o.x, o.y - 8, extra.color || "#ffd070", 5);
   }
@@ -400,27 +457,50 @@ function moverRecto(h, dx, dy, pasos, cada) {
     if (cada && cada() === false) break;
   }
 }
-function lanzar(h, i) {
+// como se apunta cada habilidad: linea, area, punto, blanco o sobre uno mismo
+const MIRA = { proyectil: "linea", dash: "linea", zona: "area", lluvia: "area", salto: "punto", condena: "blanco", punalada: "blanco", ejecutar: "blanco", rafaga: "blanco", curar: "blanco" };
+const alcanceDe = s => s.t === "dash" ? 75 : s.t === "salto" ? s.v[3] : s.r || 0;
+const radioDe = s => s.t === "giro" ? 36 : s.t === "furia" ? 62 : s.radio || 0;
+// el enemigo (o aliado) mas cercano al punto elegido, dentro del alcance
+function cercaDe(h, p, rango, filtro) {
+  let m = null, md = 45;
+  for (const o of J.u) {
+    if (!filtro(o) || !atacable(o) || estructura(o) || !veEquipo(h.team, o) || dist(h, o) - o.r > rango) continue;
+    const d = Math.hypot(o.x - p.x, o.y - p.y);
+    if (d < md) { md = d; m = o; }
+  }
+  return m;
+}
+function enRango(h, p, rango) {
+  const d = Math.hypot(p.x - h.x, p.y - h.y);
+  return d <= rango ? { x: p.x, y: p.y } : { x: h.x + (p.x - h.x) / d * rango, y: h.y + (p.y - h.y) / d * rango };
+}
+function lanzar(h, i, p) {
   const s = habs(h)[i], n = h.niv[i] - 1;
   if (n < 0 || !vivo(h) || h.stun > 0 || h.hab[i] > 0 || h.mana < s.m[n]) return false;
   const magia = 1 + h.poder, v = s.v[n];
   let o = null;
-  if (["proyectil", "zona", "lluvia", "condena", "punalada", "ejecutar", "rafaga"].includes(s.t)) {
-    o = blanco(h, s.r);
+  const punto = p && (s.t === "zona" || s.t === "lluvia") ? enRango(h, p, s.r) : null, tiro = p && s.t === "proyectil";
+  if (punto) { o = punto; h.dir = o.x >= h.x ? 1 : -1; }
+  else if (tiro) h.dir = p.x >= h.x ? 1 : -1;
+  else if (["proyectil", "zona", "lluvia", "condena", "punalada", "ejecutar", "rafaga"].includes(s.t)) {
+    o = p ? cercaDe(h, p, s.r, u => enemigos(h, u)) : blanco(h, s.r);
     if (!o) { avisar("No hay enemigo al alcance", h); return false; }
     h.dir = o.x >= h.x ? 1 : -1;
   }
   let aliado = null;
   if (s.t === "curar") {
-    aliado = aliadoHerido(h, s.r);
-    if (!aliado || aliado.hp > aliado.max * .9) { o = blanco(h, s.r); if (!o && !aliado) { avisar("Nadie a quien curar", h); return false; } if (o) aliado = null; }
+    aliado = p ? cercaDe(h, p, s.r, u => u.tipo === "heroe" && u.team === h.team) : aliadoHerido(h, s.r);
+    if (p && !aliado) { o = cercaDe(h, p, s.r, u => enemigos(h, u)); if (!o) { avisar("Nadie ahi", h); return false; } }
+    else if (!p && (!aliado || aliado.hp > aliado.max * .9)) { o = blanco(h, s.r); if (!o && !aliado) { avisar("Nadie a quien curar", h); return false; } if (o) aliado = null; }
   }
   h.mana -= s.m[n]; h.hab[i] = s.cd[n]; h.portal = 0; h.pend = null; h.tAtq = .36;
   if (s.t !== "invis" && s.t !== "salto") h.tInv = 0;
   if (s.t === "dash") {
-    const t = blanco(h, 90);
+    const t = p ? null : blanco(h, 90);
     let dx = h.mando.x, dy = h.mando.y;
-    if (t) { dx = t.x - h.x; dy = t.y - h.y; }
+    if (p) { dx = p.x - h.x; dy = p.y - h.y; }
+    else if (t) { dx = t.x - h.x; dy = t.y - h.y; }
     if (!dx && !dy) dx = h.dir;
     h.dir = dx >= 0 ? 1 : -1;
     const dados = new Set();
@@ -430,10 +510,11 @@ function lanzar(h, i) {
     });
     emit({ e: "sfx", n: "hit_strong", x: h.x });
   } else if (s.t === "salto") {
-    let dx = h.mando.x, dy = h.mando.y;
-    if (!dx && !dy) { const m = h.orden.mover; if (m) { dx = m.x - h.x; dy = m.y - h.y; } else dx = h.dir; }
+    let dx = p ? p.x - h.x : h.mando.x, dy = p ? p.y - h.y : h.mando.y;
+    if (!dx && !dy) dx = h.dir;
     chispas(h.x, h.y - 8, "#c080ff", 14);
-    moverRecto(h, dx, dy, Math.round(v / 5));
+    moverRecto(h, dx, dy, Math.round((p ? Math.min(v, Math.hypot(dx, dy)) : v) / 5));
+    emit({ e: "sfx", n: "teleport", x: h.x });
     chispas(h.x, h.y - 8, "#c080ff", 14); h.orden = {};
   } else if (s.t === "escudo") {
     h.escudo = v; h.tEscudo = 4; emit({ e: "sfx", n: "badge", x: h.x });
@@ -443,13 +524,19 @@ function lanzar(h, i) {
     area(h, h.x, h.y, 62, v * magia, { aturde: 1.4 + .3 * n }); emit({ e: "onda", x: h.x, y: h.y, r: 62, c: "#ff7a30" }); emit({ e: "temblor", v: .35 });
     chispas(h.x, h.y, "#ff9030", 30, 90); emit({ e: "sfx", n: "blast", x: h.x });
   } else if (s.t === "proyectil") {
-    disparar(h, o, v * magia, s.color, { v: 220, veneno: s.veneno && s.veneno[n] * magia, gordo: true }); emit({ e: "sfx", n: "hit_stab", x: h.x });
+    const carga = { v: 230, veneno: s.veneno && s.veneno[n] * magia, gordo: true };
+    if (tiro) {   // tiro libre: vuela en linea y golpea al primero que toque
+      const d = Math.hypot(p.x - h.x, p.y - h.y) || 1;
+      J.balas.push(Object.assign({ x: h.x, y: h.y - 8, dx: (p.x - h.x) / d, dy: (p.y - h.y) / d, resta: s.r, dmg: v * magia, de: h, c: s.color }, carga));
+    } else disparar(h, o, v * magia, s.color, carga);
+    emit({ e: "sfx", n: h.cls === "mage" ? "zap" : "atk_crossbow", x: h.x });
   } else if (s.t === "zona" || s.t === "lluvia") {
     const lluvia = s.t === "lluvia";
+    emit({ e: "sfx", n: s.demora ? "chargeup" : "evoke", x: o.x });
     J.zonas.push({ id: J.sig++, x: o.x, y: o.y, r: s.radio, c: s.color, de: h, dmg: v * magia, t: s.demora || (lluvia ? .2 : .35), veces: lluvia ? 6 : 1, lluvia,
       aturde: s.aturde, enraiza: s.enraiza && s.enraiza[n], frena: s.frena && s.frena[n] });
   } else if (s.t === "invis") {
-    h.tInv = v; h.orden = {}; chispas(h.x, h.y - 8, "#909090", 18);
+    h.tInv = v; h.orden = {}; chispas(h.x, h.y - 8, "#909090", 18); emit({ e: "sfx", n: "meld", x: h.x });
   } else if (s.t === "celeridad") {
     h.prisa = v; h.tPrisa = 4; emit({ e: "sfx", n: "badge", x: h.x });
   } else if (s.t === "guardia") {
@@ -467,16 +554,16 @@ function lanzar(h, i) {
   } else if (s.t === "curar") {
     if (aliado) { aliado.hp = Math.min(aliado.max, aliado.hp + v * magia); emit({ e: "cura", id: aliado.id }); emit({ e: "txt", x: aliado.x, y: aliado.y, s: "+" + Math.round(v * magia), c: "#70ff80", para: 0 }); }
     else disparar(h, o, v * magia * .8, "#fff0a0", { v: 240, gordo: true });
-    emit({ e: "sfx", n: "drink", x: h.x });
+    emit({ e: "sfx", n: "charms", x: h.x });
   } else if (s.t === "bendicion") {
     for (const a of J.heroes) if (a.team === h.team && vivo(a) && dist(h, a) < s.radio) { a.escudo = v * magia; a.tEscudo = 5; emit({ e: "cura", id: a.id }); }
     emit({ e: "onda", x: h.x, y: h.y, r: s.radio, c: "#fff0a0" }); emit({ e: "sfx", n: "badge", x: h.x });
   } else if (s.t === "condena") {
-    o.stun = Math.max(o.stun, s.aturde[n]); herir(o, v * magia, h); emit({ e: "onda", x: o.x, y: o.y, r: 16, c: "#fff0a0" }); emit({ e: "sfx", n: "hit_strong", x: h.x });
+    if (!inmune(o)) o.stun = Math.max(o.stun, s.aturde[n]); herir(o, v * magia, h); emit({ e: "onda", x: o.x, y: o.y, r: 16, c: "#fff0a0" }); emit({ e: "sfx", n: "lightning", x: h.x });
   } else if (s.t === "milagro") {
     for (const a of J.heroes) if (a.team === h.team && vivo(a)) { a.hp = Math.min(a.max, a.hp + v * magia); emit({ e: "cura", id: a.id }); }
     area(h, h.x, h.y, s.radio, v * magia * .5);
-    emit({ e: "onda", x: h.x, y: h.y, r: s.radio, c: "#fff0a0" }); avisar(h.nombre + " hizo un Milagro"); emit({ e: "sfx", n: "levelup" });
+    emit({ e: "onda", x: h.x, y: h.y, r: s.radio, c: "#fff0a0" }); avisar(h.nombre + " hizo un Milagro"); emit({ e: "sfx", n: "mastery" });
   }
   return true;
 }
@@ -488,17 +575,18 @@ function objetivoBoton(h) {
   const cerca = J.u.filter(o => o !== h && atacable(o) && dist(h, o) - o.r < radio && veEquipo(h.team, o));
   const malos = cerca.filter(o => enemigos(h, o) && (o.tipo !== "neutral" || dist(h, o) < 70 || o.odio)).sort((a, b) => a.hp - b.hp);
   return malos.find(o => o.tipo === "creep" && o.hp <= h.dmg)
-    || cerca.find(o => negable(h, o) && o.hp <= h.dmg)
+    || (h.negar && cerca.find(o => negable(h, o) && o.hp <= h.dmg))
     || malos.find(o => o.tipo === "heroe") || malos[0] || null;
 }
 // cambiar de blanco: heroes primero y despues por cercania
+// fijar: el enemigo mas cercano; otra vez, el siguiente
 function fijarSiguiente(h) {
-  const l = J.u.filter(o => enemigos(h, o) && atacable(o) && dist(h, o) < 150 && veEquipo(h.team, o))
-    .sort((a, b) => (b.tipo === "heroe") - (a.tipo === "heroe") || dist(h, a) - dist(h, b));
-  if (!l.length) { h.fijo = 0; avisar("No hay a quien fijar", h); return; }
+  const cerca = J.u.filter(o => enemigos(h, o) && atacable(o) && dist(h, o) < 170 && veEquipo(h.team, o)).sort((a, b) => dist(h, a) - dist(h, b));
+  const l = cerca.some(o => !estructura(o)) ? cerca.filter(o => !estructura(o)) : cerca;
+  if (!l.length) { h.fijo = 0; avisar("No hay enemigos cerca", h); return; }
   h.fijo = l[(l.findIndex(o => o.id === h.fijo) + 1) % l.length].id;
 }
-const validoAtacar = (h, o) => o && atacable(o) && (enemigos(h, o) || negable(h, o)) && !oculto(o, h.team);
+const validoAtacar = (h, o) => o && atacable(o) && (enemigos(h, o) || (h.negar && negable(h, o))) && !oculto(o, h.team);
 function humano(h, dt) {
   const { x, y, atk } = h.mando, ord = h.orden;
   if (x || y) { h.portal = 0; ord.mover = ord.atacar = null; caminar(h, x * 10, y * 10, dt); if (!atk) return; }
@@ -522,11 +610,13 @@ function ejecutar(h, c, a) {
   if (c === "mando") { h.mando = { x: Math.max(-1, Math.min(1, +a[0] || 0)), y: Math.max(-1, Math.min(1, +a[1] || 0)), atk: !!a[2] }; if (h.mando.atk) h.orden.mover = null; }
   else if (c === "mover") { h.orden = { mover: { x: +a[0] || 0, y: +a[1] || 0 } }; h.portal = 0; }
   else if (c === "atacar") { const o = J.u.find(u => u.id === a); if (o) { h.orden = { atacar: o }; if (enemigos(h, o)) h.fijo = o.id; h.portal = 0; } }
-  else if (c === "lanzar") lanzar(h, a);
+  else if (c === "blanco") { if (J.u.some(u => u.id === a)) h.fijo = a; }
+  else if (c === "negar") h.negar = !h.negar;
+  else if (c === "lanzar") { if (typeof a === "number") lanzar(h, a); else lanzar(h, a[0], { x: a[1], y: a[2] }); }
   else if (c === "aprender") aprender(h, a);
   else if (c === "comprar") { if (OBJETOS[a] && !comprar(h, a)) avisar(h.oro < cotizar(h, a).precio ? "Todavia no te alcanza" : "No tienes espacio", h); }
   else if (c === "vender") vender(h, a);
-  else if (c === "usar") usar(h, a);
+  else if (c === "usar") { if (typeof a === "number") usar(h, a); else usar(h, a[0], { x: a[1], y: a[2] }); }
   else if (c === "meta") { if (OBJETOS[a]) h.meta = a; }
   else if (c === "fijar") fijarSiguiente(h);
   else if (c === "habla") { h.habla = String(a).slice(0, 24); h.tHabla = 3; }
@@ -541,6 +631,12 @@ function ejecutar(h, c, a) {
 // ------------------------------------------------------------ bots
 function botMejora(h) {
   for (const i of [3, 0, 2, 1]) if (aprender(h, i)) break;
+  h.inv.forEach((x, i) => {
+    const a = x && OBJETOS[x.id].act;
+    if (!a) return;
+    const rival = cercano(h, 70, e => e.tipo === "heroe");
+    if ((a.t === "curar" && J.heroes.some(o => o.team === h.team && vivo(o) && dist(h, o) < a.radio && o.hp < o.max * .5)) || (a.t === "sello" && rival && h.hp < h.max * .5) || (a.t === "escarcha" && rival && dist(h, rival) < 55)) usar(h, i);
+  });
   const lista = CLASES[h.cls].compras, id = lista[h.compra];
   if (id && comprar(h, id)) h.compra++;
 }
@@ -630,6 +726,15 @@ function pensarNeutral(u, dt) {
   if (o && (!vivo(o) || dist(u, o) > 85 || o.tInv > 0)) o = cercano(u, 60, e => e.tipo === "creep") || null;
   if (o && lejos < (u.jefe ? 40 : 135) && !u.vuelve) {     // Goo no se aleja de su guarida
     u.odio = o;
+    if (u.jefe) {   // como Goo en Shattered: se hincha y revienta el suelo
+      if (u.carga > 0) { u.carga -= dt; return; }
+      if ((u.pisoton -= dt) <= 0 && dist(u, o) < 75) {
+        u.pisoton = u.rabia ? 5 : 7.5; u.carga = 1.3;
+        J.zonas.push({ id: J.sig++, x: u.x, y: u.y, r: 46, c: "#80ff40", de: u, dmg: 300 + J.t / 2, t: 1.3, veces: 1, frena: .45, aturde: .8 });
+        emit({ e: "sfx", n: "chargeup", x: u.x });
+        return;
+      }
+    }
     if (enAlcance(u, o)) pegar(u, o); else irA(u, o.x, o.y, dt);
     return;
   }
@@ -644,9 +749,10 @@ function pensarTorre(u) {
   u.o = o;
   if (o) pegar(u, o);
 }
-const RELOJES = ["golpe", "tAtq", "stun", "raiz", "tFreno", "tPrisa", "tGuardia", "tInv", "tEscudo"];
+const RELOJES = ["golpe", "tAtq", "stun", "raiz", "tFreno", "tPrisa", "tGuardia", "tInv", "tEscudo", "tSello", "tDanado", "tGoo"];
 function actualizar(dt) {
   if (J.fin) return;
+  if (J.intro > 0) { J.intro -= dt; return; }   // presentacion antes de empezar
   J.t += dt;
   if ((J.prox -= dt) <= 0) { oleada(); J.prox = 24; }
   if (J.t >= J.minuto) { J.camps.forEach(poblar); J.minuto = J.minuto === 30 ? 60 : J.minuto + 60; }
@@ -671,13 +777,15 @@ function actualizar(dt) {
       u.agresor -= dt; u.tHabla -= dt;
       for (let i = 0; i < 4; i++) u.hab[i] = Math.max(0, u.hab[i] - dt);
       u.oro += 2 * dt;
+      if (u.corazon > 0) u.corazon = Math.max(0, u.corazon - dt);
+      for (const k in u.cdo) u.cdo[k] = Math.max(0, u.cdo[k] - dt);
       if (u.muerto > 0) {
         if (u.bot) botMejora(u);
         if ((u.muerto -= dt) <= 0) { u.muerto = 0; u.hp = u.max; u.mana = u.maxMana; Object.assign(u, casa(u)); u.huye = false; u.orden = {}; }
         continue;
       }
       const enCasa = Math.abs(u.x - J.est[u.team].base.x) < 90;
-      u.hp = Math.min(u.max, u.hp + (enCasa ? u.max * .15 : 3) * dt);
+      u.hp = Math.min(u.max, u.hp + (enCasa ? u.max * .15 : 3 + u.regenVida) * dt);
       u.mana = Math.min(u.maxMana, u.mana + (enCasa ? u.maxMana * .2 : 3.5 + u.regenMana) * dt);
       if (u.cura > 0) { u.cura -= dt; u.hp = Math.min(u.max, u.hp + 52 * dt); }
       if (u.portal > 0 && u.stun > 0) u.portal = 0;
@@ -713,6 +821,14 @@ function actualizar(dt) {
   }
   J.zonas = J.zonas.filter(z => z.veces > 0);
   for (const b of J.balas) {
+    if (b.dx !== undefined) {
+      const paso = b.v * dt;
+      b.x += b.dx * paso; b.y += b.dy * paso; b.resta -= paso;
+      const o = J.u.find(u => u.team !== b.de.team && atacable(u) && !estructura(u) && Math.hypot(u.x - b.x, u.y - 8 - b.y) < u.r + 5);
+      if (o) { golpear(b.de, o, b.dmg); if (b.veneno && vivo(o)) o.ven = { t: 4, acum: 0, dps: b.veneno, de: b.de }; chispas(b.x, b.y, b.c, 10); }
+      if (o || b.resta <= 0) b.fuera = true;
+      continue;
+    }
     if (!vivo(b.o)) { b.fuera = true; continue; }
     const dx = b.o.x - b.x, dy = b.o.y - 8 - b.y, d = Math.hypot(dx, dy);
     if (d < 6) {

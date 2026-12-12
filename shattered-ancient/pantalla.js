@@ -13,9 +13,7 @@ for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES, "rat", "gno
   im.src = "img/" + n + (n === "logo-oscuro" ? ".svg" : ".png");
   IMG[n] = im;
 }
-for (const n of ["click", "hit", "hit_slash", "hit_strong", "hit_stab", "death", "levelup", "drink", "blast", "rocks", "badge", "gold"]) SND[n] = new Audio("audio/" + n + ".mp3");
-const musica = new Audio("audio/sewers_1.ogg");
-musica.loop = true; musica.volume = .35;
+for (const n of ["click", "hit", "hit_slash", "hit_strong", "hit_stab", "hit_magic", "hit_crush", "atk_spiritbow", "atk_crossbow", "zap", "evoke", "teleport", "charms", "shatter", "lightning", "mastery", "falling", "boss", "challenge", "beacon", "health_warn", "puff", "meld", "chargeup", "death", "levelup", "drink", "blast", "rocks", "badge", "gold"]) SND[n] = new Audio("audio/" + n + ".mp3");
 
 // ------------------------------------------------------------ ajustes guardados
 const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["izq", "Izquierda", "KeyA"], ["der", "Derecha", "KeyD"], ["atacar", "Atacar", "Space"],
@@ -23,7 +21,7 @@ const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["iz
   ["o0", "Objeto 1", "KeyZ"], ["o1", "Objeto 2", "KeyX"], ["o2", "Objeto 3", "KeyC"], ["o3", "Objeto 4", "KeyV"], ["o4", "Objeto 5", "KeyF"], ["o5", "Objeto 6", "KeyG"],
   ["tienda", "Tienda", "KeyB"], ["rapida", "Compra rapida", "KeyN"], ["chat", "Chat", "KeyT"], ["fijar", "Cambiar blanco", "KeyR"], ["marcador", "Ver marcador", "Tab"]];
 const teclasDeFabrica = () => Object.fromEntries(ACCIONES.map(a => [a[0], a[2]]));
-const ajustes = { musica: true, sonidos: true, completa: true, nombre: "", teclas: teclasDeFabrica(), pos: {} };
+const ajustes = { volM: .7, volS: 1, completa: true, nombre: "", teclas: teclasDeFabrica(), pos: {} };
 try {
   const g0 = JSON.parse(localStorage.getItem("sa-ajustes") || "{}");
   Object.assign(ajustes, g0, { teclas: Object.assign(teclasDeFabrica(), g0.teclas), pos: g0.pos || {} });
@@ -34,13 +32,13 @@ const nombreTecla = c => c.replace("Key", "").replace("Digit", "").replace("Spac
 const ultimo = {};
 function sonar(n, vol = .5) {
   const t = performance.now();
-  if (!ajustes.sonidos || !SND[n] || t - (ultimo[n] || 0) < 90) return;
+  if (!ajustes.volS || !SND[n] || t - (ultimo[n] || 0) < 90) return;
   ultimo[n] = t;
   const a = SND[n].cloneNode();
-  a.volume = vol;
+  a.volume = Math.min(1, vol * ajustes.volS);
+  if (n.startsWith("hit") || n.startsWith("atk")) { a.preservesPitch = false; a.playbackRate = .9 + Math.random() * .2; }   // que no suene siempre igual
   a.play().catch(() => {});
 }
-function ponerMusica() { if (ajustes.musica) musica.play().catch(() => {}); else musica.pause(); }
 
 // ------------------------------------------------------------ letra del juego
 const tintes = {};
@@ -169,8 +167,8 @@ function medir() {
 addEventListener("resize", medir);
 
 const niebla = document.createElement("canvas"), ng = niebla.getContext("2d");
-let yo = null, marca = null, inspecto = 0, marcador = false;
-const fx = { efectos: [], textos: [], cuerpos: [], temblor: 0, aviso: "", tAviso: 0, camX: null, camY: 0 };
+let yo = null, inspecto = 0, marcador = false;
+const fx = { libre: null, efectos: [], textos: [], cuerpos: [], temblor: 0, aviso: "", tAviso: 0, camX: null, camY: 0 };
 const visible = u => veEquipo(yo.team, u);
 
 function ovalo(x, y, rx, ry, color, relleno, grosor = 1) {
@@ -282,8 +280,10 @@ function dibujarEfecto(e) {
 
 function dibujarMundo() {
   // el heroe del jugador siempre al medio
-  const mx = yo.x - VW / 2, my = yo.y - 8 - VH / 2;
-  if (fx.camX === null || Math.hypot(fx.camX - mx, fx.camY - my) > 90) { fx.camX = mx; fx.camY = my; }
+  // si moviste la camara (arrastrando o por el minimapa) se queda ahi hasta que muevas al heroe
+  const foco = J.intro > 0 && J.est ? camaraIntro() : fx.libre || { x: yo.x, y: yo.y - 8 };
+  const mx = foco.x - VW / 2, my = foco.y - VH / 2;
+  if (fx.camX === null || J.intro > 0 || Math.hypot(fx.camX - mx, fx.camY - my) > 90) { fx.camX = mx; fx.camY = my; }
   else { fx.camX += (mx - fx.camX) * .3; fx.camY += (my - fx.camY) * .3; }
   const t = fx.temblor > 0 ? fx.temblor * 5 : 0;
   const cam = Math.round(fx.camX * kw) / kw, camy = Math.round(fx.camY * kw) / kw, sx = Math.sin(performance.now() / 17) * t, sy = Math.cos(performance.now() / 13) * t;
@@ -320,13 +320,7 @@ function dibujarMundo() {
   for (const u of lista) if (u.tipo === "heroe" && u.quieto < .09) for (let i = 0; i < 3; i++) { const f = (u.pasos / 14 + i / 3) % 1; g.globalAlpha = .5 * (1 - f); caja(u.x - u.dir * (5 + f * 9), u.y - 1 - f * 3 + i, 2, 2, "#b0b0a0"); g.globalAlpha = 1; }
   for (const b of J.balas) { ovalo(b.x, b.y, 3.5, 3.5, b.c, true); caja(b.x - 1, b.y - 1, 2, 2, WHITE); }
   for (const e of fx.efectos) dibujarEfecto(e);
-  if (marca && J.t - marca.t < 1) { const f = (J.t * 3) % 1; ovalo(marca.x, marca.y, 6 - f * 3, 3 - f * 1.5, GOLD); }
-  // el blanco fijado
-  const f = J.u.find(u => u.id === yo.fijo);
-  if (f && vivo(f) && visible(f)) {
-    const r = f.r + 5 + Math.sin(J.t * 8), arr = f.y - 18;
-    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { caja(f.x + dx * r - (dx > 0 ? 3 : 0), arr + 9 + dy * r * .9, 4, 1.5, "#ff5040"); caja(f.x + dx * r - (dx > 0 ? .5 : 0), arr + 9 + dy * r * .9 - (dy > 0 ? 2.5 : 0), 1.5, 4, "#ff5040"); }
-  }
+  if (pantalla === "juego" && !(J.intro > 0)) { dibujarBlanco(); dibujarMira(); }
   // niebla de guerra
   const nw = Math.ceil(VW);
   if (niebla.width !== nw) { niebla.width = nw; niebla.height = VH + 1; }
@@ -378,7 +372,7 @@ const MOVIBLES = {
   atk: () => ({ x: UIW - 40, y: AL - 38, r: 30 }),
   h0: () => ({ x: UIW - 96, y: AL - 24, r: 17 }), h1: () => ({ x: UIW - 90, y: AL - 66, r: 17 }),
   h2: () => ({ x: UIW - 56, y: AL - 92, r: 17 }), h3: () => ({ x: UIW - 19, y: AL - 100, r: 18 }),
-  chat: () => ({ x: 132, y: 18, r: 12 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
+  chat: () => ({ x: 170, y: 18, r: 12 }), negar: () => ({ x: UIW - 52, y: AL - 135, r: 13 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
   fijar: () => ({ x: UIW - 19, y: AL - 137, r: 14 }),
 };
 function lugar(n) {
@@ -390,20 +384,10 @@ function lugar(n) {
 // ------------------------------------------------------------ interfaz de la partida
 function interfaz() {
   const h = yo, cx = UIW / 2, editando = pantalla === "mover";
-  // minimapa
-  const mw = 112, mx = x => 9 + x / MAPW * (mw - 8), my = y => 8 + (y + 36) / 219 * 38;
-  panel(5, 5, mw, 44);
-  caja(9, my(80), mw - 8, my(144) - my(80), "#4a4e4a");
-  for (const s of SALAS) caja(mx(s.x), my(s.top ? s.muro : 144), s.w / MAPW * (mw - 8), 7, "#4a4e4a");
-  g.strokeStyle = "#fff"; g.lineWidth = .7; g.strokeRect(mx(Math.max(0, Math.min(MAPW - VW, fx.camX))), 8, Math.min(MAPW, VW) / MAPW * (mw - 8), 38);
-  for (const u of J.u) {
-    if (!vivo(u) || !visible(u)) continue;
-    const t = u.tipo === "base" ? 6 : estructura(u) || u.tipo === "heroe" ? 4 : 2;
-    caja(mx(u.x) - t / 2, my(u.y) - t / 2, t, t, u === h ? GOLD : u.team === 0 ? ALLY : u.team === 1 ? ENEMY : NEUTRAL);
-  }
-  panel(5, 52, mw, 22);
-  texto(h.kills + " / " + h.muertes + "   tropas " + h.last, 5 + mw / 2, 55, WHITE, true);
-  texto("negados " + h.negados, 5 + mw / 2, 63, GREY, true);
+  minimapa();
+  const mw = MM.w;
+  panel(5, 65, mw, 13);
+  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, 5 + mw / 2, 67, WHITE, true);
   // marcador
   panel(cx - 46, 3, 92, 26);
   const muertes = team => J.heroes.filter(p => p.team !== team).reduce((a, p) => a + p.muertes, 0);
@@ -412,7 +396,13 @@ function interfaz() {
   texto(reloj(J.t), cx, 8, WHITE, true);
   const falta = Math.ceil(J.minuto - J.t);
   texto("monstruos " + falta, cx, 18, GREY, true);
-  if (fx.tAviso > 0) texto(fx.aviso, cx, 33, GOLD, true);
+  const rivales = retratos();
+  if (fx.tAviso > 0) texto(fx.aviso, cx, rivales ? 60 : 33, GOLD, true);
+  const bn = lugar("negar");
+  circulo(bn.x, bn.y, bn.r, h.negar ? "#54d64a" : "#80604a");
+  texto("negar", bn.x, bn.y - 8, h.negar ? WHITE : GREY, true);
+  texto(h.negar ? "si" : "no", bn.x, bn.y + 1, h.negar ? "#80ff70" : "#ff8070", true);
+  zona({ x: bn.x, y: bn.y, r: bn.r, mueve: "negar", accion: () => pedir("negar") });
   // ajustes, oro, siguiente objeto y tienda
   circulo(UIW - 18, 18, 12); engranaje(UIW - 18, 18); zona({ x: UIW - 18, y: 18, r: 14, accion: abrirAjustes });
   panel(UIW - 82, 8, 48, 20);
@@ -471,7 +461,7 @@ function interfaz() {
       g.arc(b.x, b.y, b.r - 1, -1.57, -1.57 + 6.283 * Math.min(1, h.hab[i] / s.cd[n - 1])); g.fill();
       texto(Math.ceil(h.hab[i]), b.x, b.y - 8, WHITE, true, 2);
     }
-    zona({ x: b.x, y: b.y, r: b.r, mueve: "h" + i, accion: () => usarHabilidad(i) });
+    zona({ x: b.x, y: b.y, r: b.r, mueve: "h" + i, apunta: ["h", i] });
     if (puedeAprender(h, i)) {
       const px = b.x - 14, py = b.y - 15, r = 8 + Math.sin(performance.now() / 160);
       circulo(px, py, r, GOLD); caja(px - 4, py - 1, 9, 2, GOLD); caja(px - 1, py - 4, 2, 9, GOLD);
@@ -485,12 +475,15 @@ function interfaz() {
   for (let i = 0; i < 6; i++) {
     const x = x0 + 12 + i * 26, it = h.inv[i];
     panel(x, y0, 24, 24, it && OBJETOS[it.id].uso ? GOLD : "#969c8a", "rgba(18,20,20,.92)");
+    const act = it && OBJETOS[it.id].act;
     if (it) {
+      if (act) { caja(x + 1, y0 + 1, 22, 1, GOLD); caja(x + 1, y0 + 22, 22, 1, GOLD); }
       objeto(it.id, x + 12, y0 + 12);
+      if (act && h.cdo[it.id] > 0) { caja(x + 2, y0 + 2, 20, 20, "rgba(0,0,0,.7)"); texto(Math.ceil(h.cdo[it.id]), x + 12, y0 + 8, WHITE, true); }
       if (it.n > 1) texto(it.n, x + 15, y0 + 14);
       if (it.id === "pocion" && h.cura > 0) caja(x + 2, y0 + 2, 20, 20 * h.cura / 5, "rgba(0,0,0,.6)");
     }
-    zona({ x, y: y0, w: 24, h: 24, accion: () => pedir("usar", i) });
+    zona({ x, y: y0, w: 24, h: 24, apunta: act && act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i) });
   }
   caja(x0 + 12, y0 + 26, 154, 2, "#000"); caja(x0 + 12, y0 + 26, 154 * (h.lv >= NIVEL_MAX ? 1 : h.xp / xpPara(h.lv)), 2, GOLD);
   for (const [y, v, max, c] of [[AL - 39, h.hp, h.max, "#368c30"], [AL - 24, h.mana, h.maxMana, "#3454aa"]]) {
@@ -498,13 +491,12 @@ function interfaz() {
     caja(x0 + 14, y + 2, 150 * Math.max(0, v) / max, 10, c);
     texto(Math.ceil(v) + " / " + Math.round(max), x0 + 89, y + 3, WHITE, true);
   }
+  estadosActivos(y0 - 23);
+  if (apunta && !apunta.tecla && apunta.arrastrado) { const no = cancelando(apunta); circulo(cx + 140, 30, 15, no ? "#ff5040" : "#969c8a"); texto("X", cx + 140, 22, no ? "#ff5040" : WHITE, true, 2); mini("cancelar", cx + 140, 46, GREY); }
+  if (fx.libre) texto("Mueve el joystick para volver a tu heroe", cx, AL - 98, "#c8c8b8", true);
   if (h.muerto > 0) texto("Revives en " + Math.ceil(h.muerto), cx, AL / 2 - 30, WHITE, true, 2);
 }
 function decir(m) { pedir("habla", m); chatAbierto = false; }
-function usarHabilidad(i) {
-  if (!yo.niv[i]) { fx.aviso = "Aprendela primero con el +"; fx.tAviso = 2; return; }
-  pedir("lanzar", i);
-}
 function compraRapida() {
   const p = siguientePieza(yo);
   if (!p) return abrirTienda("mejoras");
@@ -519,9 +511,10 @@ function abrirTienda(pestana) {
 
 // ------------------------------------------------------------ tienda (la partida sigue corriendo)
 function ventanaTienda() {
-  const h = yo, x = Math.round(UIW / 2 - 195), y = 24, lista = vista.pestana === "basicos" ? BASICOS : MEJORAS;
-  panel(x, y, 390, 148, "#969c8a", "rgba(30,32,28,.97)");
-  zona({ x, y, w: 390, h: 148, accion: () => {} });
+  const h = yo, x = Math.round(UIW / 2 - 195), y = 20, lista = vista.pestana === "basicos" ? BASICOS : MEJORAS;
+  zonas = [];
+  panel(x, y, 390, 188, "#969c8a", "rgba(30,32,28,.98)");
+  zona({ x, y, w: 390, h: 188, accion: () => {} });
   texto("TIENDA", x + 8, y + 7, GOLD, false, 2);
   [["basicos", "Basicos"], ["mejoras", "Recetas"]].forEach(([id, n], i) =>
     boton(n, x + 100 + i * 56, y + 5, 52, () => { vista.pestana = id; vista.elegido = id === "basicos" ? "espada" : "espadaR"; }, vista.pestana === id ? GOLD : "#969c8a", "#101210", 16));
@@ -535,7 +528,7 @@ function ventanaTienda() {
   });
   // detalle y receta
   const dx = x + 210, o = OBJETOS[vista.elegido], q = cotizar(h, vista.elegido);
-  panel(dx, y + 24, 174, 118, "#969c8a", "#101210");
+  panel(dx, y + 24, 174, 158, "#969c8a", "#101210");
   const nodo = (cx, cy, id, tengo) => {
     panel(cx - 12, cy - 12, 24, 24, tengo ? "#54d64a" : "#969c8a", "#1e201c"); objeto(id, cx, cy);
     zona({ x: cx - 12, y: cy - 12, w: 24, h: 24, accion: () => { vista.elegido = id; vista.pestana = OBJETOS[id].de ? "mejoras" : "basicos"; } });
@@ -552,16 +545,17 @@ function ventanaTienda() {
       nodo(nx, y + 82, id, k >= 0);
       texto(k >= 0 ? "lista" : precioTotal(id), nx + 24 * (i ? 1 : -1), y + 78, k >= 0 ? "#80ff70" : GOLD, true);
     });
-  } else texto(o.d, dx + 87, y + 70, GREY, true);
-  if (o.de) texto(o.d, dx + 87, y + 98, GREY, true);
-  boton("Comprar " + q.precio, dx + 46, y + 116, 82, () => pedir("comprar", vista.elegido), h.oro >= q.precio ? "#54d64a" : "#80604a", h.oro >= q.precio ? "#245022" : "#2a2420");
-  boton(h.meta === vista.elegido ? "Es tu meta" : "Fijar meta", dx + 132, y + 116, 76, () => { h.meta = vista.elegido; pedir("meta", vista.elegido); }, h.meta === vista.elegido ? GOLD : "#969c8a");
+  }
+  o.d.forEach((l, i) => texto(l, dx + 87, y + (o.de ? 101 : 72) + i * 10, i ? "#c8c8b8" : WHITE, true));
+  if (o.act) texto("Espera " + o.act.cd + " s entre usos", dx + 87, y + 133, GOLD, true);
+  boton("Comprar " + q.precio, dx + 46, y + 154, 82, () => pedir("comprar", vista.elegido), h.oro >= q.precio ? "#54d64a" : "#80604a", h.oro >= q.precio ? "#245022" : "#2a2420");
+  boton(h.meta === vista.elegido ? "Es tu meta" : "Fijar meta", dx + 132, y + 154, 76, () => { h.meta = vista.elegido; pedir("meta", vista.elegido); }, h.meta === vista.elegido ? GOLD : "#969c8a");
   // vender
-  texto("Vender (mitad):", x + 8, y + 112, GREY);
+  texto("Vender (mitad):", x + 8, y + 150, GREY);
   h.inv.forEach((it, i) => {
     const bx = x + 8 + i * 24;
-    panel(bx, y + 121, 22, 22, "#666a5e", "#101210");
-    if (it) { objeto(it.id, bx + 11, y + 132); zona({ x: bx, y: y + 121, w: 22, h: 22, accion: () => pedir("vender", i) }); }
+    panel(bx, y + 159, 22, 22, "#666a5e", "#101210");
+    if (it) { objeto(it.id, bx + 11, y + 170); zona({ x: bx, y: y + 159, w: 22, h: 22, accion: () => pedir("vender", i) }); }
   });
 }
 

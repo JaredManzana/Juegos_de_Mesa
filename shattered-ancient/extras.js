@@ -1,0 +1,233 @@
+// Shattered Ancient: minimapa, apuntar habilidades, efectos activos, presentacion, musica
+"use strict";
+
+// ------------------------------------------------------------ musica: cambia segun lo que pasa
+const PISTAS = {};
+let pista = "", vigilaVida = false;
+function pistaQueToca() {
+  if (pantalla === "fin") return "theme_2";
+  if (!red.sala || red.sala.fase !== "juego" || !yo) return "theme_1";
+  const goo = J.u.find(u => u.jefe && u.hp > 0);
+  if (goo && vivo(yo) && dist(yo, goo) < 170) return "sewers_boss";
+  if (J.t > 780) return "sewers_tense";
+  return Math.floor(J.t / 200) % 2 ? "sewers_2" : "sewers_1";
+}
+function musicaDeFondo(dt) {
+  pista = pistaQueToca();
+  const tope = .45 * ajustes.volM;
+  if (!PISTAS[pista]) { PISTAS[pista] = new Audio("audio/" + pista + ".ogg"); PISTAS[pista].loop = true; PISTAS[pista].volume = 0; }
+  for (const [n, a] of Object.entries(PISTAS)) {
+    const meta = n === pista && !document.hidden ? tope : 0;
+    a.volume = Math.max(0, Math.min(1, a.volume + Math.sign(meta - a.volume) * Math.min(Math.abs(meta - a.volume), dt * .5)));
+    if (meta > 0 && a.paused) a.play().catch(() => {});
+    else if (meta === 0 && a.volume === 0 && !a.paused) a.pause();
+  }
+  const poca = yo && pantalla === "juego" && vivo(yo) && yo.hp < yo.max * .25;
+  if (poca && !vigilaVida) sonar("health_warn", .7);
+  vigilaVida = poca;
+}
+
+// ------------------------------------------------------------ minimapa
+const MM = { x: 5, y: 5, w: 150, h: 58 };
+let miniFondo = null, miniNiebla = null;
+const mmx = x => MM.x + 3 + x / MAPW * (MM.w - 6);
+const mmy = y => MM.y + 3 + (y + 40) / 223 * (MM.h - 6);
+const mundoDeMini = (x, y) => ({ x: Math.max(0, Math.min(MAPW, (x - MM.x - 3) / (MM.w - 6) * MAPW)), y: Math.max(-20, Math.min(180, (y - MM.y - 3) / (MM.h - 6) * 223 - 40)) });
+function cabeza(u, x, y, borde) {
+  ovalo(x, y, 5.2, 5.2, "#0a0b0d", true); ovalo(x, y, 5, 5, borde, false, 1.4);
+  g.drawImage(IMG[u.cls], 1, FILA * 15, 10, 9, x - 4, y - 4, 8, 7.2);
+}
+function minimapa() {
+  const an = MM.w - 6, al = MM.h - 6, x0 = MM.x + 3, y0 = MM.y + 3;
+  if (!miniFondo) {
+    miniFondo = lienzo(an * 3, al * 3);
+    const m = miniFondo.getContext("2d");
+    m.drawImage(fondo, -MX0, -40 - MY0, MAPW, 223, 0, 0, an * 3, al * 3);
+    m.fillStyle = "rgba(255,255,255,.10)";
+    const k = an * 3 / MAPW, ky = al * 3 / 223;
+    m.fillRect(0, 128 * ky, an * 3, 56 * ky);
+    for (const s of SALAS) m.fillRect(s.x * k, (s.muro + 40) * ky, s.w * k, ((s.top ? s.y1 : 183) - s.muro) * ky);
+    miniNiebla = lienzo(an * 2, al * 2);
+  }
+  panel(MM.x, MM.y, MM.w, MM.h);
+  g.drawImage(miniFondo, x0, y0, an, al);
+  const ng2 = miniNiebla.getContext("2d");
+  ng2.setTransform(2, 0, 0, 2, 0, 0);
+  ng2.globalCompositeOperation = "source-over"; ng2.clearRect(0, 0, an, al); ng2.fillStyle = "rgba(2,4,12,.6)"; ng2.fillRect(0, 0, an, al);
+  ng2.globalCompositeOperation = "destination-out"; ng2.fillStyle = "#000";
+  for (const u of J.u) if (u.team === yo.team && vivo(u)) { ng2.beginPath(); ng2.ellipse(mmx(u.x) - x0, mmy(u.y) - y0, RADIO_VISTA[u.tipo] / MAPW * an, RADIO_VISTA[u.tipo] / 223 * al, 0, 0, 7); ng2.fill(); }
+  g.drawImage(miniNiebla, x0, y0, an, al);
+  const col = t => t === 0 ? ALLY : t === 1 ? ENEMY : NEUTRAL;
+  // campamentos: amarillo si ya los viste vivos
+  for (const s of SALAS.slice(0, 4)) {
+    const cx = mmx(s.x + s.w / 2), cy = mmy(s.top ? 54 : 172), vivos = J.u.some(u => u.tipo === "neutral" && !u.jefe && u.hp > 0 && visible(u) && Math.abs(u.x - s.x - s.w / 2) < 60 && (u.y < 90) === s.top);
+    ovalo(cx, cy, 2.5, 2.5, vivos ? NEUTRAL : "#6a6c60", vivos);
+  }
+  for (const u of J.u) {
+    const x = mmx(u.x), y = mmy(u.y);
+    if (u.tipo === "creep") { if (vivo(u) && visible(u)) caja(x - 1, y - 1, 2, 2, col(u.team)); }
+    else if (estructura(u)) {
+      const c = u.hp > 0 ? col(u.team) : "#55584f";
+      if (u.tipo === "base") { g.fillStyle = "#000"; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y); g.lineTo(x, y + 6); g.lineTo(x - 5, y); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + 3, y); g.lineTo(x, y + 4); g.lineTo(x - 3, y); g.fill(); }
+      else if (u.tipo === "torre") { caja(x - 2.5, y - 4, 5, 8, "#000"); caja(x - 1.5, y - 3, 3, 6, c); caja(x - 2.5, y - 4, 5, 2, c); }
+      else { caja(x - 2.5, y - 2.5, 5, 5, "#000"); caja(x - 1.5, y - 1.5, 3, 3, c); }
+    }
+  }
+  const goo = J.u.find(u => u.jefe && u.hp > 0);
+  const gx = mmx(800), gy = mmy(-8);
+  g.globalAlpha = goo ? 1 : .35; g.drawImage(IMG.goo, 0, 0, 20, 14, gx - 6, gy - 4, 12, 8.4); g.globalAlpha = 1;
+  for (const u of J.heroes) if (vivo(u) && visible(u) && u !== yo) cabeza(u, mmx(u.x), mmy(u.y), col(u.team));
+  if (vivo(yo)) cabeza(yo, mmx(yo.x), mmy(yo.y), GOLD);
+  g.save(); g.beginPath(); g.rect(x0, y0, an, al); g.clip();
+  g.strokeStyle = fx.libre ? GOLD : "#e8e8e0"; g.lineWidth = .8;
+  g.strokeRect(mmx(fx.camX), mmy(fx.camY), VW / MAPW * an, VH / 223 * al);
+  g.restore();
+  zona({ x: MM.x, y: MM.y, w: MM.w, h: MM.h, mapa: true });
+}
+
+// ------------------------------------------------------------ apuntar: se arrastra desde el boton
+let apunta = null, raton = null;
+function habilidadDe(a) { return a.clase === "h" ? CLASES[yo.cls].hab[a.i] : yo.inv[a.i] && OBJETOS[yo.inv[a.i].id].act; }
+function datosMira(a) {
+  const s = habilidadDe(a);
+  if (!s) return null;
+  if (a.clase === "o") return { tipo: s.mira === "punto" ? "punto" : "yo", rango: s.r || 0, radio: s.radio || 0, s };
+  return { tipo: MIRA[s.t] || "yo", rango: alcanceDe(s), radio: radioDe(s), s };
+}
+// punto del mundo elegido, o null si es un toque rapido
+function puntoMira(a) {
+  const m = datosMira(a);
+  if (!m || m.tipo === "yo") return null;
+  if (a.tecla) {
+    if (!raton || performance.now() - raton.t > 12000) return null;
+    const p = { x: raton.x * ku / kw + fx.camX, y: raton.y * ku / kw + fx.camY };
+    return enRango(yo, p, m.rango);
+  }
+  if (!a.arrastrado) return null;
+  const k = m.rango / 46;
+  return enRango(yo, { x: yo.x + a.dx * k, y: yo.y + a.dy * k }, m.rango);
+}
+const cancelando = a => !a.tecla && a.arrastrado && (Math.hypot(a.dx, a.dy) < 9 || Math.hypot(a.px - (UIW / 2 + 140), a.py - 30) < 24);
+function soltarMira() {
+  const a = apunta;
+  apunta = null;
+  if (!a || !yo || cancelando(a)) return;
+  const p = puntoMira(a);
+  pedir(a.clase === "h" ? "lanzar" : "usar", p ? [a.i, Math.round(p.x), Math.round(p.y)] : a.i);
+}
+function empezarMira(clase, i, extra) {
+  if (clase === "h" && !yo.niv[i]) { fx.aviso = "Aprendela primero con el +"; fx.tAviso = 2; return; }
+  apunta = Object.assign({ clase, i, dx: 0, dy: 0, px: 0, py: 0, arrastrado: false }, extra);
+  const m = datosMira(apunta);
+  if (!m) apunta = null;
+}
+// en el mundo: alcance, area, linea o blanco elegido
+function dibujarMira() {
+  if (!apunta || !vivo(yo)) return;
+  const m = datosMira(apunta);
+  if (!m) { apunta = null; return; }
+  const no = cancelando(apunta), c = no ? "#ff5040" : "#7fe0ff", p = puntoMira(apunta);
+  const disco = (x, y, r, a) => { g.globalAlpha = a; ovalo(x, y, r, r, c, true); g.globalAlpha = 1; ovalo(x, y, r, r, c, false, 1); };
+  if (m.rango) { g.globalAlpha = .55; ovalo(yo.x, yo.y, m.rango, m.rango, c, false, .8); g.globalAlpha = 1; }
+  if (m.tipo === "yo") { if (m.radio) disco(yo.x, yo.y, m.radio, .14); return; }
+  if (!p) return;
+  if (m.tipo === "area") disco(p.x, p.y, m.radio, .2);
+  else if (m.tipo === "punto") { disco(p.x, p.y, 7, .3); g.globalAlpha = .5; g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); g.moveTo(yo.x, yo.y); g.lineTo(p.x, p.y); g.stroke(); g.globalAlpha = 1; }
+  else if (m.tipo === "linea") {
+    const d = Math.hypot(p.x - yo.x, p.y - yo.y) || 1, ux = (p.x - yo.x) / d, uy = (p.y - yo.y) / d, ex = yo.x + ux * m.rango, ey = yo.y + uy * m.rango - 6;
+    g.strokeStyle = c; g.globalAlpha = .28; g.lineWidth = 10; g.beginPath(); g.moveTo(yo.x, yo.y - 6); g.lineTo(ex, ey); g.stroke();
+    g.globalAlpha = 1; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ex - ux * 8 - uy * 6, ey - uy * 8 + ux * 6); g.lineTo(ex, ey); g.lineTo(ex - ux * 8 + uy * 6, ey - uy * 8 - ux * 6); g.stroke();
+  } else {
+    const t = cercaDe(yo, p, m.rango, u => m.s.t === "curar" ? u !== yo && (u.team !== yo.team || u.tipo === "heroe") : u.team !== yo.team);
+    if (t) disco(t.x, t.y - 6, t.r + 7, .25); else disco(p.x, p.y, 5, .3);
+  }
+}
+
+// ------------------------------------------------------------ mi blanco, siempre marcado
+function corchetes(u, color, a) {
+  const r = u.r + 5 + Math.sin(J.t * 8), cy = u.y - 9;
+  g.globalAlpha = a;
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    caja(u.x + dx * r - (dx > 0 ? 4 : 0), cy + dy * r * .9, 4, 1.4, color);
+    caja(u.x + dx * r - (dx > 0 ? 1.4 : 0), cy + dy * r * .9 - (dy > 0 ? 3 : 0), 1.4, 4, color);
+  }
+  g.globalAlpha = 1;
+}
+function miBlanco() {
+  const f = J.u.find(u => u.id === yo.fijo);
+  if (f && atacable(f) && visible(f)) return { u: f, fijo: true };
+  const auto = vivo(yo) && objetivoBoton(yo);
+  return auto ? { u: auto, fijo: false } : null;
+}
+function dibujarBlanco() {
+  const b = miBlanco();
+  if (!b) return;
+  corchetes(b.u, b.fijo ? "#ff4030" : "#ffd650", b.fijo ? 1 : .75);
+  if (b.fijo) { g.fillStyle = "#ff4030"; const y = b.u.y - (b.u.tipo === "heroe" ? 38 : estructura(b.u) ? 56 : 30) + Math.sin(J.t * 6) * 1.5; g.beginPath(); g.moveTo(b.u.x - 4, y - 5); g.lineTo(b.u.x + 4, y - 5); g.lineTo(b.u.x, y); g.fill(); }
+}
+// retratos de los rivales a la vista: tocar uno lo fija como blanco
+function retratos() {
+  const l = J.heroes.filter(u => u.team !== yo.team && vivo(u) && visible(u));
+  const x0 = UIW / 2 - (l.length - 1) * 13;
+  l.forEach((u, i) => {
+    const x = x0 + i * 26, y = 42;
+    cabeza(u, x, y, ENEMY); ovalo(x, y, 10, 10, "#0a0b0d", true);
+    ovalo(x, y, 9.5, 9.5, yo.fijo === u.id ? GOLD : ENEMY, false, 1.6);
+    g.drawImage(IMG[u.cls], 0, FILA * 15, 12, 11, x - 7, y - 7, 14, 12.8);
+    caja(x - 10, y + 11, 20, 3, "#000"); caja(x - 9, y + 12, 18 * u.hp / u.max, 1, "#de3830");
+    zona({ x, y, r: 12, accion: () => { pedir("blanco", u.id); yo.fijo = u.id; inspecto = u.id; } });
+  });
+  return l.length;
+}
+
+// ------------------------------------------------------------ efectos activos sobre tu heroe, con su contador
+const ESTADOS = [
+  ["stun", "Aturdido", [0, 21], false], ["raiz", "Enraizado", [0, 24], false], ["tFreno", "Frenado", [1, 22], false], ["tVen", "Envenenado", [3, 24], false], ["tDanado", "Daga bloqueada", [9, 9], false],
+  ["tPrisa", "Velocidad de ataque", [4, 7], true], ["tGuardia", "Guardia", [3, 7], true], ["tEscudo", "Escudo magico", [3, 7], true], ["tInv", "Invisible", [0, 15], true],
+  ["tSello", "Sello sagrado", [12, 3], true], ["tGoo", "Bendicion de Goo +15% ataque", [3, 0], true], ["corazon", "Corazon de Goo: revives", [0, 3], true], ["cura", "Curandote", [0, 23], true], ["portal", "Canalizando portal", [0, 19], true],
+];
+function estadosActivos(y) {
+  if (yo.ven) yo.tVen = yo.ven.t;
+  const l = ESTADOS.filter(e => (e[0] === "tEscudo" ? yo.escudo > 0 && yo.tEscudo > 0 : yo[e[0]] > .05) && (vivo(yo) || e[0] === "corazon" || e[0] === "tGoo"));
+  const x0 = UIW / 2 - l.length * 11;
+  l.forEach(([k, n, ic, bueno], i) => {
+    const x = x0 + i * 22, t = yo[k];
+    panel(x, y, 20, 20, bueno ? "#54d64a" : "#e04438", bueno ? "#10240e" : "#2a0e0c");
+    g.drawImage(IMG.items, ic[0] * 16, ic[1] * 16, 16, 16, x + 3, y + 3, 14, 14);
+    texto(t >= 60 ? Math.ceil(t / 60) + "m" : Math.ceil(t), x + 10, y + 13, WHITE, true);
+    zona({ x, y, w: 20, h: 20, accion: () => { fx.aviso = n; fx.tAviso = 2; } });
+  });
+}
+
+// ------------------------------------------------------------ presentacion antes de empezar
+const DURA_INTRO = 6;
+let faseIntro = 0;
+function camaraIntro() {
+  // recorre desde el cristal rival hasta el tuyo
+  const k = Math.max(0, Math.min(1, (1 - J.intro / DURA_INTRO) * 1.35)), s = k * k * (3 - 2 * k);
+  const de = J.est[1 - yo.team].base, a = J.est[yo.team].base;
+  return { x: de.x + (a.x - de.x) * s, y: de.y - 12 };
+}
+function dibujarIntro() {
+  const t = DURA_INTRO - J.intro, cx = UIW / 2, barra = Math.min(1, t * 2) * 44;
+  if (faseIntro === 0) { faseIntro = 1; sonar("challenge", .9); }
+  caja(0, 0, UIW, barra, "#000"); caja(0, AL - barra, UIW, barra, "#000");
+  texto("SHATTERED ANCIENT", cx, barra - 30, GOLD, true, 2);
+  if (t > .5 && J.intro > 1.4) {
+    for (const team of [0, 1]) J.heroes.filter(h => h.team === team).forEach((h, i) => {
+      const entra = Math.min(1, Math.max(0, (t - .5 - i * .18) * 2.5)), suave = 1 - (1 - entra) * (1 - entra);
+      const x = team ? UIW + 60 - suave * (60 + 58 + i * 50) : -60 + suave * (60 + 58 + i * 50);
+      const y = AL / 2 + 14 + (i % 2) * 10;
+      ovalo(x, y, 20, 7, team ? "rgba(240,60,50,.4)" : "rgba(70,170,255,.4)", true);
+      figura(h.cls, 0, 12, 15, FILA, x, y, { k: 3, dir: team ? -1 : 1, borde: team ? ENEMY : ALLY });
+      mini(h.nombre.slice(0, 9), x, y + 5, h === yo ? GOLD : WHITE, true, .75);
+    });
+    if (J.heroes.length <= 6 && t > 1.2) texto("VS", cx, AL / 2 - 12, WHITE, true, 4);
+  }
+  if (J.intro <= 1.4) {
+    if (faseIntro === 1) { faseIntro = 2; sonar("beacon", .9); fx.temblor = .4; }
+    const k = 3 + Math.max(0, J.intro - 1.1) * 8;
+    texto("A LA BATALLA!", cx, AL / 2 - 4 * k, GOLD, true, k);
+  }
+  texto("Destruye el cristal enemigo", cx, AL - barra + 14, GREY, true);
+}
