@@ -6,7 +6,7 @@ const cv = document.getElementById("c"), g = cv.getContext("2d");
 // ------------------------------------------------------------ recursos
 const IMG = {}, SND = {};
 let pendientes = 0;
-for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES, "rat", "gnoll", "shaman", "slime", "crab", "goo", "pylon", "spire", "feat", "bosque", "wfeat", "arboles", "logo-oscuro"]) {
+for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES, "rat", "gnoll", "shaman", "slime", "crab", "goo", "bat", "snake", "skeleton", "spinner", "brute", "scorpio", "golem", "sheep", "pylon", "spire", "feat", "bosque", "wfeat", "arboles", "logo-oscuro"]) {
   const im = new Image();
   pendientes++;
   im.onload = im.onerror = () => { if (--pendientes === 0 && typeof listo === "function") listo(); };
@@ -41,30 +41,43 @@ function sonar(n, vol = .5) {
 }
 
 // ------------------------------------------------------------ letra del juego
-const tintes = {};
 function lienzo(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
-function hojaDeColor(color) {
-  if (!tintes[color]) {
-    const c = lienzo(IMG.font.width, 8), x = c.getContext("2d");
-    x.drawImage(IMG.font, 0, 0);
-    x.globalCompositeOperation = "multiply"; x.fillStyle = color; x.fillRect(0, 0, c.width, 8);
-    x.globalCompositeOperation = "destination-in"; x.drawImage(IMG.font, 0, 0);
-    tintes[color] = c;
+const tintes = {};
+// sitio de cada letra en la hoja agrandada (con un hueco para que no se mezclen)
+const SITIO = []; let anchoHoja = 0;
+LETRA.forEach((l, i) => { if (l) { SITIO[i] = anchoHoja + 1; anchoHoja += l[1] + 2; } });
+function hojaDeColor(color, n) {
+  const clave = color + n;
+  if (!tintes[clave]) {
+    const base = lienzo(IMG.font.width, 8), b = base.getContext("2d");
+    b.drawImage(IMG.font, 0, 0);
+    b.globalCompositeOperation = "multiply"; b.fillStyle = color; b.fillRect(0, 0, base.width, 8);
+    b.globalCompositeOperation = "destination-in"; b.drawImage(IMG.font, 0, 0);
+    const c = lienzo(anchoHoja * n, 8 * n), x = c.getContext("2d");
+    x.imageSmoothingEnabled = false;
+    LETRA.forEach((l, i) => { if (l) x.drawImage(base, l[0], 0, l[1], 8, SITIO[i] * n, 0, l[1] * n, 8 * n); });
+    tintes[clave] = c;
   }
-  return tintes[color];
+  return tintes[clave];
 }
 const anchoTexto = s => [...String(s)].reduce((a, ch) => a + (ch === " " ? 3 : (LETRA[ch.charCodeAt(0) - 33] || [0, 3])[1] - 1), 1);
 function texto(s, x, y, color = WHITE, centro = false, k = 1) {
   s = String(s);
+  const T = g.getTransform(), ex = Math.abs(T.a) || 1;
+  let px = ex * k;                                          // pixeles de pantalla por cada pixel de la letra
+  if (Math.abs(px - Math.round(px)) < .13 && px > .9) { px = Math.round(px); k = px / ex; }
   if (centro) x -= anchoTexto(s) * k / 2;
-  const hoja = hojaDeColor(color);
-  x = Math.round(x);
+  const n = Math.max(1, Math.min(8, Math.ceil(px - .01))), hoja = hojaDeColor(color, n);
+  if (T.a > 0 && T.d > 0) { x = (Math.round(T.a * x + T.e) - T.e) / T.a; y = (Math.round(T.d * y + T.f) - T.f) / T.d; }
+  const antes = g.imageSmoothingEnabled;
+  g.imageSmoothingEnabled = px !== n;
   for (const ch of s) {
-    const l = LETRA[ch.charCodeAt(0) - 33];
+    const i = ch.charCodeAt(0) - 33, l = LETRA[i];
     if (ch === " " || !l) { x += 3 * k; continue; }
-    g.drawImage(hoja, l[0], 0, l[1], 8, x, y, l[1] * k, 8 * k);
+    g.drawImage(hoja, SITIO[i] * n, 0, l[1] * n, 8 * n, x, y, l[1] * k, 8 * k);
     x += (l[1] - 1) * k;
   }
+  g.imageSmoothingEnabled = antes;
 }
 
 // ------------------------------------------------------------ animaciones (los mismos cuadros que usa Shattered)
@@ -76,6 +89,13 @@ const ANIM = {
   slime: { quieto: [3, [0, 1, 1, 0]], correr: [1, [0, 2, 3, 3, 2, 0]], atacar: [1, [2, 3, 4, 6, 5]], morir: [10, [0, 5, 6, 7]] },
   crab: { quieto: [3, [0, 1, 0, 2]], correr: [1, [3, 4, 5, 6]], atacar: [1, [7, 8, 9]], morir: [10, [10, 11, 12, 13]] },
   goo: { quieto: [6, [2, 1, 0, 0, 1]], correr: [1, [3, 2, 1, 2]], atacar: [1, [8, 9, 10]], morir: [8, [5, 6, 7]] },
+  bat: { quieto: [6, [0, 1]], correr: [1, [0, 1]], atacar: [1, [2, 3, 0, 1]], morir: [9, [4, 5, 6]] },
+  snake: { quieto: [3, [0, 0, 1, 1]], correr: [1, [4, 5, 6, 7]], atacar: [1, [8, 9, 10, 9, 0]], morir: [9, [11, 12, 13]] },
+  skeleton: { quieto: [3, [0, 0, 0, 0, 1, 2, 3]], correr: [1, [4, 5, 6, 7, 8, 9]], atacar: [1, [14, 15, 16]], morir: [9, [10, 11, 12, 13]] },
+  spinner: { quieto: [3, [0, 0, 0, 1, 0, 1]], correr: [1, [0, 2, 0, 3]], atacar: [1, [0, 4, 5, 0]], morir: [9, [6, 7, 8, 9]] },
+  brute: { quieto: [2, [0, 0, 0, 1, 0, 0, 1, 1]], correr: [1, [4, 5, 6, 7]], atacar: [1, [2, 3, 0]], morir: [9, [8, 9, 10]] },
+  scorpio: { quieto: [3, [0, 0, 0, 1, 2, 1, 2]], correr: [1, [5, 5, 6, 6]], atacar: [1, [0, 3, 4]], morir: [9, [7, 8, 9, 10]] },
+  golem: { quieto: [2, [0, 0, 1, 1]], correr: [1, [2, 3, 4, 5]], atacar: [1, [6, 7, 8]], morir: [8, [10, 11, 12, 13]] },
 };
 const FILA = 6;   // la armadura propia de cada clase
 function cuadroDe(u, a) {
@@ -96,6 +116,9 @@ function silueta(nombre, color) {
   }
   return siluetas[k];
 }
+// convertido en oveja por la Guadana, o girando en el tornado de Eul
+function oveja(u, x, y, col) { figura("sheep", Math.floor(J.t * 7) % 4, 16, 15, 0, x, y, { dir: u.dir, borde: col }); }
+function tornado(x, y) { for (let i = 0; i < 5; i++) ovalo(x + Math.sin(J.t * 14 + i) * 3, y - 2 - i * 5, 5 + i * 2, 2 + i * .5, "rgba(210,235,255,.75)"); }
 // dibuja un cuadro apoyado en (x, y): x centro, y pies
 function figura(nombre, fr, fw, fh, fila, x, y, o = {}) {
   const k = o.k || 1;
@@ -116,7 +139,7 @@ function figura(nombre, fr, fw, fh, fila, x, y, o = {}) {
 // ------------------------------------------------------------ dibujo del mundo
 let W = 800, H = 366, kw = 2, ku = 1.5, VW = 400, UIW = 534, AL = 244;
 function medir() {
-  const d = Math.min(window.devicePixelRatio || 1, 2);
+  const d = Math.min(window.devicePixelRatio || 1, 3);
   W = cv.width = Math.round(cv.clientWidth * d);
   H = cv.height = Math.round(cv.clientHeight * d);
   kw = H / VH; VW = W / kw;
@@ -126,7 +149,7 @@ addEventListener("resize", medir);
 
 const niebla = document.createElement("canvas"), ng = niebla.getContext("2d");
 let yo = null, inspecto = 0, marcador = false;
-const fx = { libre: null, efectos: [], textos: [], cuerpos: [], temblor: 0, aviso: "", tAviso: 0, camX: null, camY: 0 };
+const fx = { libre: null, chat: [], efectos: [], textos: [], cuerpos: [], temblor: 0, aviso: "", tAviso: 0, camX: null, camY: 0 };
 const visible = u => veEquipo(yo.team, u);
 
 function ovalo(x, y, rx, ry, color, relleno, grosor = 1) {
@@ -142,7 +165,11 @@ function dibujarHeroe(u) {
   const embiste = u.tAtq > 0 ? Math.sin((.36 - u.tAtq) / .36 * Math.PI) * 3 * u.dir : 0;
   const respira = u.quieto > .09 && u.tAtq <= 0 ? 1 + Math.sin(J.t * 3) * .025 : 1;
   const bote = u.quieto < .09 ? Math.abs(Math.sin(u.pasos / 4.2)) * .8 : 0;
-  figura(hoja, cuadroDe(u, ANIM.heroe), 12, 15, FILA, x + embiste, y - bote, { borde: col, dir: u.dir, alto: respira, destello: u.golpe, alfa: u.tInv > 0 ? .4 : 1 });
+  const vuela = u.tAire > 0 ? 14 + Math.sin(J.t * 9) * 2 : 0;
+  if (vuela) tornado(x, y);
+  if (u.tOveja > 0) oveja(u, x, y - vuela, col);
+  else figura(hoja, cuadroDe(u, ANIM.heroe), 12, 15, FILA, x + embiste, y - bote - vuela, { borde: col, dir: vuela ? (Math.floor(J.t * 12) % 2 ? 1 : -1) : u.dir, alto: respira, destello: u.golpe, alfa: u.tInv > 0 ? .4 : 1 });
+  if (u.tBkb > 0) ovalo(x, y - 8, 10, 12, "#ffd040", false, 1.2);
   if (u.escudo > 0) { ovalo(x, y - 7, 10, 11, "rgba(127,200,255,.25)", true); ovalo(x, y - 7, 10 + Math.sin(J.t * 9) * .5, 11, "#7fc8ff"); }
   if (u.cura > 0) for (let i = 0; i < 3; i++) { const f = (J.t * 1.6 + i / 3) % 1; caja(x - 6 + i * 5, y - 4 - f * 14, 1, 3, "#70ff80"); caja(x - 7 + i * 5, y - 3 - f * 14, 3, 1, "#70ff80"); }
   if (u.portal > 0) { const f = 1 - u.portal / 2.5; for (let i = 0; i < 3; i++) ovalo(x, y - 2 - ((J.t * 2 + i / 3) % 1) * 16, 9, 3, "rgba(128,208,255,.8)"); caja(x - 10, y + 4, 20 * f, 2, "#80d0ff"); }
@@ -167,7 +194,10 @@ function dibujarTropa(u) {
   const embiste = u.tAtq > 0 ? Math.sin((.36 - u.tAtq) / .36 * Math.PI) * 3 * u.dir : 0;
   const nace = u.nace > 0 ? 1 - u.nace * 2 : 1;
   const late = u.jefe && u.tAtq <= 0 ? 1 + Math.sin(J.t * 4) * .08 : 1;
-  figura(u.spr, cuadroDe(u, ANIM[u.spr]), u.fw, u.fh, 0, x + embiste, y,
+  const vuela = u.tAire > 0 ? 14 : 0;
+  if (vuela) tornado(x, y);
+  if (u.tOveja > 0) oveja(u, x, y - vuela, col);
+  else figura(u.spr, cuadroDe(u, ANIM[u.spr]), u.fw, u.fh, 0, x + embiste, y - vuela,
     { dir: u.spr === "goo" ? 1 : u.dir, k, alto: late * Math.max(.2, nace), borde: col, destello: u.golpe });
   if (u.stun > 0) for (let i = 0; i < 2; i++) caja(x + Math.cos(J.t * 7 + i * 3.1) * 5, y - u.fh * k - 6, 2, 2, "#ffe060");
   const an = u.jefe ? 36 : 12;
@@ -218,6 +248,11 @@ function dibujarCuerpo(c) {
 function dibujarEfecto(e) {
   if (e.id && !e.u) return;
   if (e.tipo === "chispa") caja(e.x, e.y, 1.5, 1.5, e.c);
+  else if (e.tipo === "rayo") {
+    g.strokeStyle = e.c; g.lineWidth = 1.6; g.beginPath(); g.moveTo(e.x, e.y);
+    for (let i = 1; i < 6; i++) g.lineTo(e.x + (e.x2 - e.x) * i / 6 + (Math.random() - .5) * 9, e.y + (e.y2 - e.y) * i / 6 + (Math.random() - .5) * 9);
+    g.lineTo(e.x2, e.y2); g.stroke();
+  }
   else if (e.tipo === "rastro") { g.globalAlpha = e.t * 6; caja(e.x - 1.5, e.y - 1.5, 3, 3, e.c); g.globalAlpha = 1; }
   else if (e.tipo === "tajo") {
     const f = 1 - e.t / .16, a0 = e.dir > 0 ? -1.4 + f : 4.5 - f;
@@ -298,7 +333,6 @@ function dibujarMundo() {
 
 // ------------------------------------------------------------ piezas de la interfaz
 let pantalla = "carga", zonas = [], confirmar = 0, tienda = null, chatAbierto = false, esperando = null;
-const vista = { pestana: "basicos", elegido: "espadaR" };
 function zona(o) { zonas.push(o); }
 function panel(x, y, w, h, borde = "#969c8a", relleno = "rgba(36,38,34,.93)") {
   caja(x, y, w, h, "#000"); caja(x + 1, y + 1, w - 2, h - 2, borde); caja(x + 2, y + 2, w - 4, h - 4, "#000");
@@ -369,7 +403,7 @@ function interfaz() {
   const x0s = UIW - 116;
   panel(x0s, 32, 76, 48);
   const p = siguientePieza(h);
-  texto("Siguiente", x0s + 5, 36, GREY);
+  texto(h.meta ? "Tu meta" : "Sugerido", x0s + 5, 36, h.meta ? GREY : "#80ff70");
   if (p) {
     const c = cotizar(h, p).precio, listoC = h.oro >= c;
     panel(x0s + 4, 47, 20, 20, listoC ? "#54d64a" : GOLD, "#101214"); objeto(p, x0s + 14, 57);
@@ -379,7 +413,7 @@ function interfaz() {
     zona({ x: x0s, y: 32, w: 76, h: 48, accion: compraRapida });
   } else {
     texto("Elige una", x0s + 38, 52, WHITE, true); texto("meta", x0s + 38, 62, WHITE, true);
-    zona({ x: x0s, y: 32, w: 76, h: 48, accion: () => abrirTienda("mejoras") });
+    zona({ x: x0s, y: 32, w: 76, h: 48, accion: () => abrirTienda("guia") });
   }
   const bt = lugar("tiendaB");
   circulo(bt.x, bt.y, bt.r, GOLD); g.drawImage(IMG.items, 32, 16, 16, 16, bt.x - 8, bt.y - 12, 16, 16);
@@ -395,9 +429,7 @@ function interfaz() {
   circulo(bc.x, bc.y, bc.r - 1);
   caja(bc.x - 6, bc.y - 5, 13, 8, "#dee0d4"); caja(bc.x - 3, bc.y + 3, 3, 3, "#dee0d4"); for (const i of [-4, -1, 2]) caja(bc.x + i, bc.y - 2, 2, 2, "#1c1e1c");
   zona({ x: bc.x, y: bc.y, r: bc.r, mueve: "chat", accion: () => { chatAbierto = !chatAbierto; } });
-  if (chatAbierto) ["Ataquemos", "Vuelvo a base", "Ayuda!", "Bien jugado", "GG"].forEach((m, i) =>
-    boton(m, bc.x + 46, bc.y + 16 + i * 17, 78, () => decir(m), "#969c8a", "rgba(36,38,34,.97)", 16));
-  // joystick
+    // joystick
   const j = lugar("joy"), jx = stick.activo ? stick.cx : j.x, jy = stick.activo ? stick.cy : j.y;
   ovalo(jx, jy, 32, 32, "rgba(200,205,190,.16)", true); ovalo(jx, jy, 32, 32, "rgba(200,205,190,.6)");
   ovalo(jx + stick.x * 20, jy + stick.y * 20, 13, 13, "rgba(200,205,190,.55)", true);
@@ -454,70 +486,36 @@ function interfaz() {
   botonesDeObjetos(h);
   estadosActivos(y0 - 23);
   canalizando();
+  chat(bc);
   if (apunta && !apunta.tecla && apunta.arrastrado) { const no = cancelando(apunta); circulo(cx + 140, 30, 15, no ? "#ff5040" : "#969c8a"); texto("X", cx + 140, 22, no ? "#ff5040" : WHITE, true, 2); mini("cancelar", cx + 140, 46, GREY); }
   if (fx.libre) texto("Mueve el joystick para volver a tu heroe", cx, AL - 98, "#c8c8b8", true);
   if (h.muerto > 0) texto("Revives en " + Math.ceil(h.muerto), cx, AL / 2 - 30, WHITE, true, 2);
 }
-function decir(m) { pedir("habla", m); chatAbierto = false; }
+// ------------------------------------------------------------ chat: frases rapidas o escribir, para el equipo o para todos
+let paraTodos = false;
+function decir(m) { pedir("chat", [paraTodos ? 1 : 0, m]); chatAbierto = false; }
+function escribirChat(todos) {
+  chatAbierto = false; soltarTodo();
+  pedirTexto("", todos ? "para todos" : "para tu equipo", v => pedir("chat", [todos ? 1 : 0, v]), 60);
+}
+function chat(bc) {
+  const lista = fx.chat.filter(m => chatAbierto || m.t > 0).slice(chatAbierto ? -6 : -4);
+  let y = chatAbierto ? bc.y + 90 : 92;
+  for (const m of lista) {
+    const s = (m.todos ? "[Todos] " : "[Equipo] ") + m.n + ": " + m.s;
+    g.globalAlpha = chatAbierto ? 1 : Math.min(1, m.t);
+    caja(6, y - 1, anchoTexto(s) * .8 + 4, 9, "rgba(4,5,9,.6)"); mini(s, 8, y, m.mio ? GOLD : m.rival ? "#ff8070" : "#a0d8ff", false, .8);
+    g.globalAlpha = 1; y += 10;
+  }
+  if (!chatAbierto) return;
+  const x = bc.x + 46, fondo = "rgba(36,38,34,.97)";
+  boton("Para: " + (paraTodos ? "todos" : "equipo"), x, bc.y + 16, 78, () => { paraTodos = !paraTodos; }, paraTodos ? ENEMY : ALLY, fondo, 16);
+  boton("Escribir...", x + 80, bc.y + 16, 78, () => escribirChat(paraTodos), GOLD, fondo, 16);
+  ["Ataquemos", "Vuelvo a base", "Ayuda!", "Bien jugado", "Gracias", "GG"].forEach((m, i) =>
+    boton(m, x + (i % 2) * 80, bc.y + 33 + (i / 2 | 0) * 17, 78, () => decir(m), "#969c8a", fondo, 16));
+}
 function compraRapida() {
   const p = siguientePieza(yo);
-  if (!p) return abrirTienda("mejoras");
+  if (!p) return abrirTienda("guia");
   pedir("comprar", p);
 }
-function abrirTienda(pestana) {
-  if (tienda && !pestana) { tienda = null; return; }
-  tienda = true; chatAbierto = false;
-  if (pestana) vista.pestana = pestana;
-  if (yo.meta) vista.elegido = yo.meta;
-}
-
-// ------------------------------------------------------------ tienda (la partida sigue corriendo)
-function ventanaTienda() {
-  const h = yo, x = Math.round(UIW / 2 - 195), y = 20, lista = vista.pestana === "basicos" ? BASICOS : MEJORAS;
-  zonas = [];
-  panel(x, y, 390, 188, "#969c8a", "rgba(30,32,28,.98)");
-  zona({ x, y, w: 390, h: 188, accion: () => {} });
-  texto("TIENDA", x + 8, y + 7, GOLD, false, 2);
-  [["basicos", "Basicos"], ["mejoras", "Recetas"]].forEach(([id, n], i) =>
-    boton(n, x + 100 + i * 56, y + 5, 52, () => { vista.pestana = id; vista.elegido = id === "basicos" ? "espada" : "espadaR"; }, vista.pestana === id ? GOLD : "#969c8a", "#101210", 16));
-  boton("X", x + 376, y + 5, 18, () => { tienda = null; }, ENEMY, "#101210", 16);
-  lista.forEach((id, i) => {
-    const bx = x + 5 + (i % 6) * 34, by = y + 25 + Math.floor(i / 6) * 31, c = cotizar(h, id).precio;
-    panel(bx, by, 33, 30, vista.elegido === id ? GOLD : h.meta === id ? "#54d64a" : "#969c8a", "#101210");
-    objeto(id, bx + 16.5, by + 11, 1.2);
-    texto(c, bx + 16.5, by + 20, h.oro >= c ? GOLD : "#a08060", true);
-    zona({ x: bx, y: by, w: 33, h: 30, accion: () => { if (vista.elegido === id) pedir("comprar", id); else vista.elegido = id; } });
-  });
-  // detalle y receta
-  const dx = x + 210, o = OBJETOS[vista.elegido], q = cotizar(h, vista.elegido);
-  panel(dx, y + 24, 174, 158, "#969c8a", "#101210");
-  const nodo = (cx, cy, id, tengo) => {
-    panel(cx - 12, cy - 12, 24, 24, tengo ? "#54d64a" : "#969c8a", "#1e201c"); objeto(id, cx, cy);
-    zona({ x: cx - 12, y: cy - 12, w: 24, h: 24, accion: () => { vista.elegido = id; vista.pestana = OBJETOS[id].de ? "mejoras" : "basicos"; } });
-  };
-  texto(o.n, dx + 87, y + 29, WHITE, true);
-  nodo(dx + 87, y + 50, vista.elegido, false);
-  if (o.de) {
-    const tengo = h.inv.filter(Boolean).map(i => i.id);
-    caja(dx + 87, y + 62, 1, 5, GREY); caja(dx + 67, y + 66, 41, 1, GREY);
-    o.de.forEach((id, i) => {
-      const nx = dx + 67 + i * 40, k = tengo.indexOf(id);
-      if (k >= 0) tengo.splice(k, 1);
-      caja(nx, y + 66, 1, 4, GREY);
-      nodo(nx, y + 82, id, k >= 0);
-      texto(k >= 0 ? "lista" : precioTotal(id), nx + 24 * (i ? 1 : -1), y + 78, k >= 0 ? "#80ff70" : GOLD, true);
-    });
-  }
-  o.d.forEach((l, i) => texto(l, dx + 87, y + (o.de ? 101 : 72) + i * 10, i ? "#c8c8b8" : WHITE, true));
-  if (o.act) texto("Espera " + o.act.cd + " s entre usos", dx + 87, y + 133, GOLD, true);
-  boton("Comprar " + q.precio, dx + 46, y + 154, 82, () => pedir("comprar", vista.elegido), h.oro >= q.precio ? "#54d64a" : "#80604a", h.oro >= q.precio ? "#245022" : "#2a2420");
-  boton(h.meta === vista.elegido ? "Es tu meta" : "Fijar meta", dx + 132, y + 154, 76, () => { h.meta = vista.elegido; pedir("meta", vista.elegido); }, h.meta === vista.elegido ? GOLD : "#969c8a");
-  // vender
-  texto("Vender (mitad):", x + 8, y + 150, GREY);
-  h.inv.forEach((it, i) => {
-    const bx = x + 8 + i * 24;
-    panel(bx, y + 159, 22, 22, "#666a5e", "#101210");
-    if (it) { objeto(it.id, bx + 11, y + 170); zona({ x: bx, y: y + 159, w: 22, h: 22, accion: () => pedir("vender", i) }); }
-  });
-}
-

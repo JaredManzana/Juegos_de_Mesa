@@ -34,7 +34,7 @@ let miniFondo = null, miniNiebla = null;
 const MM_ANCHO = MAPW + FONDO * 2;
 const mmx = x => MM.x + 3 + (x + FONDO) / MM_ANCHO * (MM.w - 6);
 const mmy = y => MM.y + 3 + (y - GY0) / (FILAS * T) * (MM.h - 6);
-const mundoDeMini = (x, y) => ({ x: Math.max(-60, Math.min(MAPW + 60, (x - MM.x - 3) / (MM.w - 6) * MM_ANCHO - FONDO)), y: Math.max(-130, Math.min(360, (y - MM.y - 3) / (MM.h - 6) * FILAS * T + GY0)) });
+const mundoDeMini = (x, y) => ({ x: Math.max(-60, Math.min(MAPW + 60, (x - MM.x - 3) / (MM.w - 6) * MM_ANCHO - FONDO)), y: Math.max(GY0 + 14, Math.min(GY0 + FILAS * T - 8, (y - MM.y - 3) / (MM.h - 6) * FILAS * T + GY0)) });
 function cabeza(u, x, y, borde) {
   ovalo(x, y, 5.2, 5.2, "#0a0b0d", true); ovalo(x, y, 5, 5, borde, false, 1.4);
   g.drawImage(IMG[u.cls], 1, FILA * 15, 10, 9, x - 4, y - 4, 8, 7.2);
@@ -211,6 +211,7 @@ const ESTADOS = [
   ["tPrisa", "Velocidad de ataque", [4, 7], true], ["tGuardia", "Guardia", [3, 7], true], ["tEscudo", "Escudo magico", [3, 7], true], ["tInv", "Invisible", [0, 15], true],
   ["tSello", "Sello sagrado", [12, 3], true], ["tGoo", "Bendicion de Goo +15% ataque", [3, 0], true], ["corazon", "Corazon de Goo: revives", [0, 3], true], ["cura", "Curandote", [0, 23], true], ["claro", "Claridad: recuperas mana", [4, 22], true], ["hierba", "Hierba: recuperas vida", [4, 17], true],
   ["tFase", "Botas de fase", [1, 16], true], ["tEspinas", "Devuelves dano", [4, 11], true],
+  ["tOveja", "Eres una oveja", [8, 13], false], ["tCorroe", "Armadura rota", [2, 9], false], ["tBkb", "Inmune", [4, 8], true], ["tSatanico", "Robo de vida total", [2, 3], true], ["tPipa", "Resistes la magia", [1, 15], true],
 ];
 function estadosActivos(y) {
   if (yo.ven) yo.tVen = yo.ven.t;

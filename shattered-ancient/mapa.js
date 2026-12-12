@@ -3,12 +3,12 @@
 
 // ------------------------------------------------------------ rejilla de casillas de 16
 // '#' muro o maleza, 'L' linea, '.' jungla, '^' meseta, '=' rampa, '~' rio, 'g' foso de Goo, 'r' rio que cruza la linea
-const T = 16, GX0 = -96, GY0 = -144, COLS = (MAPW + 192) / T, FILAS = 32;
+const T = 16, GX0 = -96, GY0 = -240, COLS = (MAPW + 192) / T, FILAS = 44;
 const REJA = Array.from({ length: FILAS }, () => Array(COLS).fill("#"));
 // se talla solo un cuarto (arriba a la izquierda, casillas desde x = 0): se refleja a la derecha y hacia abajo
 const MITAD = COLS / 2 - 6;   // casillas desde x = 0 hasta el medio
 function poner(c, f, v, abajo = true) {
-  if (c < 0 || c >= MITAD || f < 0 || f > 17) return;
+  if (c < 0 || c >= MITAD || f < 0 || f > 23) return;
   const k = c + 6;
   for (const fila of abajo ? [f, FILAS - 1 - f] : [f]) REJA[fila][k] = REJA[fila][COLS - 1 - k] = v;
 }
@@ -30,22 +30,24 @@ function meseta(c0, c1, f0, f1, rampa) {
   bloque(rampa, rampa + 1, f1 + 1, f1 + 1, "=");
   bloque(rampa, rampa + 1, f1 + 2, f1 + 2, ".");
 }
-bloque(-6, -1, 14, 17, "L");
-for (let c = -6; c < 0; c++) for (let f = 14; f <= 17; f++) REJA[f][c + 6] = REJA[f][COLS - 7 - c] = "L";   // cuartos de las fuentes
+bloque(-6, -1, 20, 23, "L");
+for (let c = -6; c < 0; c++) for (let f = 20; f <= 23; f++) REJA[f][c + 6] = REJA[f][COLS - 7 - c] = "L";   // cuartos de las fuentes
 
 // la jungla
-sendero([15, 13], [15, 10], [18, 8], [23, 8], [26, 6], [31, 6], [34, 8], [40, 8], [44, 6], [47, 6]);   // el camino grande
-sendero([18, 8], [16, 5], [18, 2], [21, 1], [27, 1], [31, 3], [31, 6]);                             // la vuelta de arriba
-sendero([27, 1], [36, 1], [40, 3], [44, 6]);
-sendero([25, 13], [25, 11], [23, 8]); sendero([41, 13], [41, 11], [40, 8]);                          // entradas desde la linea
-sendero([25, 11], [31, 11]);
-claro(31, 11, 3, 1); claro(34, 2, 3, 2); claro(17, 9, 2, 1);
-meseta(20, 25, 4, 5, 22);
-meseta(36, 39, 5, 5, 37);
-bloque(0, MITAD - 1, 14, 17, "L");                                                                  // la linea
-bloque(47, 49, 1, 13, "~"); bloque(46, 46, 6, 10, "~"); bloque(45, 45, 7, 8, "~");                  // el rio, con orillas irregulares
-bloque(47, 49, 14, 17, "r");
-bloque(43, 49, 1, 4, "g", false); bloque(44, 49, 5, 5, "g", false);                                  // el foso de Goo, arriba en el rio
+sendero([18, 19], [18, 15], [22, 12], [28, 12], [31, 9], [41, 9], [44, 12], [50, 12], [55, 9], [62, 9], [66, 9]);   // el camino grande
+sendero([22, 12], [19, 8], [21, 4], [26, 2], [41, 2], [42, 4], [42, 9]);          // la vuelta de arriba
+sendero([41, 2], [50, 2], [55, 4], [58, 6], [58, 9]);
+sendero([30, 19], [30, 16], [28, 12]); sendero([48, 19], [48, 15], [50, 12]); sendero([62, 19], [62, 14], [62, 9]);   // entradas desde la linea
+sendero([30, 16], [40, 16], [48, 15]); sendero([50, 12], [55, 16], [62, 14]);     // el camino de abajo
+sendero([22, 12], [26, 7]); sendero([44, 12], [47, 7], [42, 4]); sendero([18, 15], [12, 14]);
+claro(38, 16, 3, 1); claro(55, 16, 3, 2); claro(26, 6, 3, 2); claro(47, 7, 3, 2); claro(31, 3, 3, 2); claro(57, 3, 3, 2); claro(12, 13, 3, 2); claro(21, 9, 2, 1);
+meseta(33, 38, 5, 6, 35);
+meseta(21, 26, 15, 16, 23); sendero([19, 18], [25, 18]);
+meseta(52, 57, 6, 7, 54);
+bloque(0, MITAD - 1, 20, 23, "L");                                                   // la linea
+bloque(67, 69, 1, 19, "~"); bloque(66, 66, 8, 14, "~"); bloque(65, 65, 10, 11, "~");   // el rio, con orillas irregulares
+bloque(67, 69, 20, 23, "r");
+bloque(63, 69, 1, 7, "g", false); bloque(64, 69, 8, 8, "g", false);                  // el foso de Goo, arriba en el rio
 
 const celda = (x, y) => {
   const c = Math.floor((x - GX0) / T), f = Math.floor((y - GY0) / T);
@@ -60,11 +62,13 @@ const NIVEL = { "~": 0, g: 0, "^": 2, "=": 1 };
 const nivelDe = u => { const c = NIVEL[celda(u.x, u.y)]; return c === undefined ? 1 : c; };
 const nivelMira = u => celda(u.x, u.y) === "=" ? 2 : nivelDe(u);
 
-// campamentos de monstruos (cuatro espejos de tres) y la guarida de Goo
+// campamentos de monstruos (espejo izquierda/derecha y arriba/abajo, con bichos distintos arriba y abajo) y la guarida de Goo
 const CAMPOS = [];
-for (const [x, y, tipo] of [[500, 46, "slime"], [552, -102, "crab"], [368, -64, "crabR"]])
-  for (const [cx, cy] of [[x, y], [MAPW - x, y], [x, 228 - y], [MAPW - x, 228 - y]]) CAMPOS.push({ x: cx, y: cy, tipo });
-const GUARIDA = { x: 800, y: -84, tipo: "goo" };
+for (const [c, f, arriba, abajo] of [[38, 16, "slime", "serpientes"], [55, 16, "bats", "crab"], [26, 6, "esqueletos", "aranas"], [47, 7, "brutos", "escorpion"], [31, 3, "serpientes", "bats"], [57, 3, "golem", "crabR"]]) {
+  const x = c * T + 8, y = GY0 + f * T + 10;
+  for (const [cx, cy, tipo] of [[x, y, arriba], [MAPW - x, y, arriba], [x, 228 - y, abajo], [MAPW - x, 228 - y, abajo]]) CAMPOS.push({ x: cx, y: cy, tipo });
+}
+const GUARIDA = { x: MAPW / 2, y: GY0 + 68, tipo: "goo" };
 
 // ------------------------------------------------------------ caminos
 function recta(x0, y0, x1, y1) {
@@ -116,7 +120,7 @@ function siguientePunto(u, x, y) {
 
 // ------------------------------------------------------------ dibujo (se pinta una vez)
 let fondo, antorchas;
-const MX0 = -480, MY0 = -300, MANCHO = MAPW + 960, MALTO = 840;
+const MX0 = -480, MY0 = GY0 - 160, MANCHO = MAPW + 960, MALTO = FILAS * T + 320;
 function azar(semilla) { return () => (semilla = (semilla * 16807) % 2147483647) / 2147483647; }
 function pintarMapa() {
   fondo = lienzo(MANCHO, MALTO);
@@ -201,10 +205,12 @@ function pintarMapa() {
     if (linea(x, y)) continue;
   }
   // adornos de la linea
-  for (const [x, y] of [[232, 80], [520, 80], [1040, 80], [150, 130], [1440, 130]]) loseta(160, 64, x, y);
-  for (const [x, y] of [[120, 128], [296, 80], [500, 128], [1150, 80], [1360, 128]]) loseta(32, 64, x, y);
-  antorchas = [[60, 160], [MAPW - 60, 160], [-78, 70], [-24, 70], [MAPW + 22, 70], [MAPW + 76, 70], [748, -130], [850, -130]];
-  for (const x of [150, 300, 520, 700]) antorchas.push([x, 68], [MAPW - x, 68]);
+  for (const x of [232, 520, 1040, MAPW - 520, MAPW - 232]) loseta(160, 64, x, 80);
+  for (const x of [150, MAPW - 150]) loseta(160, 64, x, 130);
+  for (const x of [120, 500, 900, MAPW - 500, MAPW - 120]) loseta(32, 64, x, 128);
+  for (const x of [296, 700, MAPW - 700, MAPW - 296]) loseta(32, 64, x, 80);
+  antorchas = [[60, 160], [MAPW - 60, 160], [-78, 70], [-24, 70], [MAPW + 22, 70], [MAPW + 76, 70], [GUARIDA.x - 52, GUARIDA.y - 40], [GUARIDA.x + 50, GUARIDA.y - 40]];
+  for (const x of [150, 300, 520, 700, 940]) antorchas.push([x, 68], [MAPW - x, 68]);
 }
 // luciernagas que flotan en la jungla
 function luciernagas(cam, camy) {

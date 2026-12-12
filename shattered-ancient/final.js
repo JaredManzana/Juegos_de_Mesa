@@ -7,7 +7,7 @@ function empezarFinal(ganador) {
   const b = J.est && J.est[1 - ganador].base;
   if (!b) { pantalla = "fin"; return; }
   ultimoFin = { t: 0, team: 1 - ganador, x: b.x, y: b.y, estallo: false };
-  pantalla = "final"; fx.libre = null; apunta = null; soltarTodo();
+  cerrarCampo(false); pantalla = "final"; fx.libre = null; apunta = null; soltarTodo();
   sonar("falling", .9); sonar("rocks", .8);
 }
 function saltarFinal() { if (ultimoFin && ultimoFin.t > 2.5) pantalla = "fin"; }

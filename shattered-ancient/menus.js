@@ -8,15 +8,16 @@ function sprite(cls, team, x, y, k) { figura(cls, 0, 12, 15, FILA, x, y, { k, bo
 // ------------------------------------------------------------ cajas de texto (nombre y codigo de sala)
 const campo = document.createElement("input");
 campo.style.cssText = "position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:5;font:20px monospace;padding:10px 14px;width:220px;text-align:center;background:#111;color:#ffd650;border:2px solid #969c8a;display:none";
-campo.maxLength = 12; campo.autocomplete = "off"; campo.spellcheck = false;
+campo.autocomplete = "off"; campo.spellcheck = false;
 document.body.appendChild(campo);
 let alEscribir = null;
-function pedirTexto(valor, pista, listo) {
+function pedirTexto(valor, pista, listo, largo = 12) {
+  campo.maxLength = largo; campo.style.width = largo > 12 ? "min(420px, 80vw)" : "220px";
   campo.value = valor; campo.placeholder = pista; campo.style.display = "block"; alEscribir = listo; campo.focus();
 }
 function cerrarCampo(aceptar) {
   if (!alEscribir) return;
-  const f = alEscribir, v = limpio(campo.value);
+  const f = alEscribir, v = limpio(campo.value, campo.maxLength);
   alEscribir = null; campo.style.display = "none"; campo.blur();
   if (aceptar && v) f(v);
 }
@@ -34,7 +35,7 @@ function decorado() {
   crearPartida([{ team: 0, cls: "warrior", nombre: "a", pid: "h" }, { team: 1, cls: "rogue", nombre: "b", pid: "x" }]);
   J.ev.length = 0; yo = J.heroes[0]; reiniciarFx();
 }
-function reiniciarFx() { limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; faseIntro = 0; inspecto = 0; marcador = false; }
+function reiniciarFx() { limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; faseIntro = 0; inspecto = 0; marcador = false; fx.chat = []; }
 function entrarSala(accion) { accion(); pantalla = "sala"; }
 function seCayo(razon) { const s = razon || "Se perdio la conexion con la sala"; cerrarRed(); decorado(); red.estado = s; pantalla = "inicio"; }
 function comenzarJuego() {
@@ -91,6 +92,13 @@ function procesarEventos() {
     else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, u: J.u.find(u => u.id === e.id), t: .9 });
     else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, u: J.u.find(u => u.id === e.id), t: .35 });
     else if (e.e === "senal") recibirSenal(e);
+    else if (e.e === "chat") {
+      if (e.team >= 0 && e.team !== yo.team) continue;
+      fx.chat.push({ n: e.n, s: e.s, todos: e.team < 0, mio: e.de === yo.id, rival: e.bando !== yo.team, t: 10 });
+      if (fx.chat.length > 12) fx.chat.shift();
+      if (e.de !== yo.id) sonar("click", .6);
+    }
+    else if (e.e === "rayo") fx.efectos.push({ tipo: "rayo", x: e.x, y: e.y, x2: e.x2, y2: e.y2, c: e.c, t: .18 });
     else if (e.e === "tajo") fx.efectos.push({ tipo: "tajo", x: e.x, y: e.y, dir: e.dir, c: e.c, t: .16 });
     else if (e.e === "onda") fx.efectos.push({ tipo: "onda", u: { x: e.x, y: e.y }, r: e.r, c: e.c, t: .5 });
     else if (e.e === "cura") { const u = J.u.find(u => u.id === e.id); if (u) chispa(u.x, u.y - 8, "#70ff80", 10, 40); }
@@ -111,6 +119,7 @@ function avanzarFx(dt) {
     if (e.tipo === "chispa") { e.x += e.vx * dt; e.y += e.vy * dt; e.vy += e.g * dt; }
   }
   fx.efectos = fx.efectos.filter(e => e.t > 0 && (!e.id || e.u));
+  for (const m of fx.chat) m.t -= dt;
   for (const s of fx.textos) { s.t -= dt; s.y -= 16 * dt; }
   fx.textos = fx.textos.filter(s => s.t > 0);
   for (const c of fx.cuerpos) c.t += dt;
@@ -357,6 +366,7 @@ addEventListener("keydown", e => {
   if (e.code === "Space" || e.code === "Tab" || e.code.startsWith("Arrow")) e.preventDefault();
   teclas[e.code] = true;
   if (e.repeat) return;
+  if (e.code === "Enter" || e.code === "NumpadEnter") { e.preventDefault(); escribirChat(e.shiftKey); return; }
   const a = ACCIONES.find(a => ajustes.teclas[a[0]] === e.code);
   if (!a) return;
   const id = a[0];
@@ -437,7 +447,7 @@ cv.addEventListener("pointermove", e => {
     if (paneo.mapa) fx.libre = mundoDeMini(x, y);
     else if (paneo.movido || Math.hypot(x - paneo.x, y - paneo.y) > 7) {
       paneo.movido = true;
-      fx.libre = { x: Math.max(-60, Math.min(MAPW + 60, paneo.cx - (x - paneo.x) * ku / kw)), y: Math.max(-130, Math.min(360, paneo.cy - (y - paneo.y) * ku / kw)) };
+      fx.libre = { x: Math.max(-60, Math.min(MAPW + 60, paneo.cx - (x - paneo.x) * ku / kw)), y: Math.max(GY0 + 14, Math.min(GY0 + FILAS * T - 8, paneo.cy - (y - paneo.y) * ku / kw)) };
     }
     return;
   }
@@ -515,7 +525,7 @@ function unCuadro() {
   avanzar();
   const ahora = performance.now();
   musicaDeFondo(Math.min(.1, (ahora - previo) / 1000)); previo = ahora;
-  if (W !== Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2)) || H !== Math.round(cv.clientHeight * Math.min(devicePixelRatio || 1, 2))) medir();
+  if (W !== Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 3)) || H !== Math.round(cv.clientHeight * Math.min(devicePixelRatio || 1, 3))) medir();
   g.setTransform(1, 0, 0, 1, 0, 0);
   caja(0, 0, W, H, "#0a0b0d");
   if (H > W) {
