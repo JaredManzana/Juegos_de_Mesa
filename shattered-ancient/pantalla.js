@@ -16,14 +16,16 @@ for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES, "rat", "gno
 for (const n of ["click", "hit", "hit_slash", "hit_strong", "hit_stab", "hit_magic", "hit_crush", "atk_spiritbow", "atk_crossbow", "zap", "evoke", "teleport", "charms", "shatter", "lightning", "mastery", "falling", "boss", "challenge", "beacon", "health_warn", "puff", "meld", "chargeup", "death", "levelup", "drink", "blast", "rocks", "badge", "gold"]) SND[n] = new Audio("audio/" + n + ".mp3");
 
 // ------------------------------------------------------------ ajustes guardados
-const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["izq", "Izquierda", "KeyA"], ["der", "Derecha", "KeyD"], ["atacar", "Atacar", "Space"],
-  ["h0", "Habilidad 1", "Digit1"], ["h1", "Habilidad 2", "Digit2"], ["h2", "Habilidad 3", "Digit3"], ["h3", "Definitiva", "Digit4"],
-  ["o0", "Objeto 1", "KeyZ"], ["o1", "Objeto 2", "KeyX"], ["o2", "Objeto 3", "KeyC"], ["o3", "Objeto 4", "KeyV"], ["o4", "Objeto 5", "KeyF"], ["o5", "Objeto 6", "KeyG"],
-  ["tienda", "Tienda", "KeyB"], ["rapida", "Compra rapida", "KeyN"], ["chat", "Chat", "KeyT"], ["fijar", "Cambiar blanco", "KeyR"], ["marcador", "Ver marcador", "Tab"]];
+const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["izq", "Izquierda", "KeyA"], ["der", "Derecha", "KeyD"],
+  ["h0", "Habilidad 1", "KeyQ"], ["h1", "Habilidad 2", "KeyE"], ["h2", "Habilidad 3", "KeyR"], ["h3", "Definitiva", "KeyF"],
+  ["o0", "Objeto 1", "Digit2"], ["o1", "Objeto 2", "Digit3"], ["o2", "Objeto 3", "Digit4"], ["o3", "Objeto 4", "KeyZ"], ["o4", "Objeto 5", "KeyX"], ["o5", "Objeto 6", "KeyC"],
+  ["tienda", "Tienda", "KeyB"], ["rapida", "Compra rapida", "KeyN"], ["chat", "Mensajes", "KeyK"], ["fijar", "Cambiar blanco", "KeyG"], ["centrar", "Ver mi heroe", "Space"], ["marcador", "Ver marcador", "Tab"]];
+const esPC = !!(window.matchMedia && matchMedia("(pointer: fine)").matches);   // con raton y teclado
 const teclasDeFabrica = () => Object.fromEntries(ACCIONES.map(a => [a[0], a[2]]));
-const ajustes = { volM: .7, volS: 1, completa: true, nombre: "", teclas: teclasDeFabrica(), pos: {} };
+const ajustes = { volM: .7, volS: 1, completa: true, nombre: "", teclas: teclasDeFabrica(), pos: {}, v: 2 };
 try {
   const g0 = JSON.parse(localStorage.getItem("sa-ajustes") || "{}");
+  if (g0.v !== 2) { delete g0.teclas; g0.v = 2; }   // las teclas cambiaron: se empieza de las nuevas
   Object.assign(ajustes, g0, { teclas: Object.assign(teclasDeFabrica(), g0.teclas), pos: g0.pos || {} });
 } catch (_) {}
 function guardar() { try { localStorage.setItem("sa-ajustes", JSON.stringify(ajustes)); } catch (_) {} }
@@ -149,6 +151,7 @@ addEventListener("resize", medir);
 
 const niebla = document.createElement("canvas"), ng = niebla.getContext("2d");
 let yo = null, inspecto = 0, marcador = false;
+let marcaAlcance = 0;
 const fx = { libre: null, chat: [], efectos: [], textos: [], cuerpos: [], temblor: 0, aviso: "", tAviso: 0, camX: null, camY: 0 };
 const visible = u => veEquipo(yo.team, u);
 
@@ -157,6 +160,33 @@ function ovalo(x, y, rx, ry, color, relleno, grosor = 1) {
   if (relleno) { g.fillStyle = color; g.fill(); } else { g.strokeStyle = color; g.lineWidth = grosor; g.stroke(); }
 }
 function caja(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+// circulos de pixeles (un cuadrito por pixel del mundo, como los sprites). trazo: rayitas; fase: para que giren
+function anilloPx(x, y, rx, ry, color, grosor = 1, trazo = 0, fase = 0, desde = 0, hasta = 6.2832) {
+  const r = Math.max(rx, ry, 1), n = Math.ceil(r * (hasta - desde) * 1.3);
+  g.fillStyle = color;
+  let antes = "";
+  for (let i = 0; i <= n; i++) {
+    const a = desde + (hasta - desde) * i / n;
+    if (trazo && Math.floor((a * r) / trazo + fase) % 2 !== 0) continue;
+    const px = Math.round(x + Math.cos(a) * rx - grosor / 2), py = Math.round(y + Math.sin(a) * ry - grosor / 2), k = px + "," + py;
+    if (k === antes) continue;
+    antes = k; g.fillRect(px, py, grosor, grosor);
+  }
+}
+function discoPx(x, y, rx, ry, color) {
+  g.fillStyle = color;
+  const cx = Math.round(x), cy = Math.round(y), alto = Math.round(ry);
+  for (let j = -alto; j <= alto; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (alto + .5)) ** 2))); g.fillRect(cx - w, cy + j, 2 * w + 1, 1); }
+}
+// hasta donde llega tu golpe: rayitas que giran y cuatro puntas
+function alcancePx(x, y, r) {
+  discoPx(x, y, r, r, "rgba(255,90,60,.10)");
+  anilloPx(x, y + 1, r, r, "rgba(40,6,4,.75)", 2, 5, J.t * 4);
+  anilloPx(x, y, r, r, "#ff8a50", 2, 5, J.t * 4);
+  const X = Math.round(x), Y = Math.round(y), R = Math.round(r);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 0; i < 3; i++)
+    caja(X + dx * (R - 3 - i) - (dy ? i : 0), Y + dy * (R - 3 - i) - (dx ? i : 0), dy ? 2 * i + 1 : 1, dx ? 2 * i + 1 : 1, "#ffd090");
+}
 
 function dibujarHeroe(u) {
   const col = u.team === 0 ? ALLY : ENEMY, x = u.x, y = u.y, hoja = u.cls;
@@ -166,9 +196,11 @@ function dibujarHeroe(u) {
   const respira = u.quieto > .09 && u.tAtq <= 0 ? 1 + Math.sin(J.t * 3) * .025 : 1;
   const bote = u.quieto < .09 ? Math.abs(Math.sin(u.pasos / 4.2)) * .8 : 0;
   const vuela = u.tAire > 0 ? 14 + Math.sin(J.t * 9) * 2 : 0;
+  const hondo = !vuela && "~gr".includes(celda(x, y)) ? 3 : 0;
   if (vuela) tornado(x, y);
   if (u.tOveja > 0) oveja(u, x, y - vuela, col);
-  else figura(hoja, cuadroDe(u, ANIM.heroe), 12, 15, FILA, x + embiste, y - bote - vuela, { borde: col, dir: vuela ? (Math.floor(J.t * 12) % 2 ? 1 : -1) : u.dir, alto: respira, destello: u.golpe, alfa: u.tInv > 0 ? .4 : 1 });
+  else figura(hoja, cuadroDe(u, ANIM.heroe), 12, 15, FILA, x + embiste, y - bote - vuela + hondo, { borde: col, dir: vuela ? (Math.floor(J.t * 12) % 2 ? 1 : -1) : u.dir, alto: respira, destello: u.golpe, alfa: u.tInv > 0 ? .4 : 1 });
+  if (hondo) { caja(x - 7, y - 2, 14, 4, "rgba(60,150,180,.6)"); ovalo(x, y - 1, 8 + Math.sin(J.t * 5 + x), 2.5, "rgba(230,250,255,.8)"); }
   if (u.tBkb > 0) ovalo(x, y - 8, 10, 12, "#ffd040", false, 1.2);
   if (u.escudo > 0) { ovalo(x, y - 7, 10, 11, "rgba(127,200,255,.25)", true); ovalo(x, y - 7, 10 + Math.sin(J.t * 9) * .5, 11, "#7fc8ff"); }
   if (u.cura > 0) for (let i = 0; i < 3; i++) { const f = (J.t * 1.6 + i / 3) % 1; caja(x - 6 + i * 5, y - 4 - f * 14, 1, 3, "#70ff80"); caja(x - 7 + i * 5, y - 3 - f * 14, 3, 1, "#70ff80"); }
@@ -189,7 +221,7 @@ function dibujarHeroe(u) {
   }
 }
 function dibujarTropa(u) {
-  const col = u.team === 0 ? ALLY : u.team === 1 ? ENEMY : NEUTRAL, x = u.x, y = u.y, k = u.jefe ? 1.5 : u.grande ? 1.25 : 1;
+  const col = u.team === 0 ? ALLY : u.team === 1 ? ENEMY : NEUTRAL, x = u.x, y = u.y, k = u.jefe ? 1.5 : u.grande ? 1.25 : u.spr === "goo" ? .75 : 1;
   ovalo(x, y - 1, 6 * k, 2.5 * k, "rgba(0,0,0,.45)", true);
   const embiste = u.tAtq > 0 ? Math.sin((.36 - u.tAtq) / .36 * Math.PI) * 3 * u.dir : 0;
   const nace = u.nace > 0 ? 1 - u.nace * 2 : 1;
@@ -261,7 +293,8 @@ function dibujarEfecto(e) {
   else if (e.tipo === "giro") {
     const a = (1 - e.t / .35) * 12.5;
     for (let i = 0; i < 3; i++) { g.strokeStyle = i ? "rgba(200,220,255,.6)" : "#fff"; g.lineWidth = 3 - i; g.beginPath(); g.ellipse(e.u.x, e.u.y - 6, 26 + i * 5, 16 + i * 3, 0, a - i * .5, a - i * .5 + 2.4); g.stroke(); }
-  } else if (e.tipo === "onda") { const f = 1 - e.t / .5; for (const m of [1, .7]) ovalo(e.u.x, e.u.y - 3, e.r * f * m + 4, (e.r * f * m + 4) * .65, e.c, false, 3 * (1 - f) + .5); }
+  } else if (e.tipo === "onda") { const f = 1 - e.t / .5; for (const m of [1, .7]) anilloPx(e.u.x, e.u.y - 3, e.r * f * m + 4, (e.r * f * m + 4) * .65, e.c, f < .6 ? 2 : 1); }
+  else if (e.tipo === "clic") { const d = 3 + e.t * 14; for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const px = Math.round(e.x + dx * d), py = Math.round(e.y + dy * d * .6); caja(px - 1, py - 1, 3, 3, "#000"); caja(px, py, 2, 2, e.c); caja(px - dx * 2, py - dy, 2, 2, e.c); } }
   else if (e.tipo === "nivel") {
     const f = 1 - e.t / .9;
     g.globalAlpha = Math.min(1, e.t * 2);
@@ -272,6 +305,26 @@ function dibujarEfecto(e) {
   } else if (e.tipo === "moneda") { g.drawImage(IMG.items, 32, 16, 16, 16, e.x - 4, e.y - 8 - (.5 - e.t) * 22, 9, 9); }
 }
 
+// el corazon de Goo tirado: brilla y sube y baja para que se vea
+function corazonSuelo(s) {
+  const sube = Math.sin(J.t * 4) * 2;
+  ovalo(s.x, s.y, 6, 2.5, "rgba(0,0,0,.45)", true); ovalo(s.x, s.y - 7, 11 + sube, 11 + sube, "rgba(255,60,100,.22)", true);
+  g.drawImage(IMG.items, 0, 48, 16, 16, s.x - 7, s.y - 15 + sube, 14, 14);
+  texto("corazon", s.x, s.y + 3, "#ff90a0", true);
+}
+function escudoEdificio(u) {
+  const alto = u.tipo === "base" ? 46 : u.tipo === "torre" ? 36 : 34, ancho = u.tipo === "torre" ? 14 : 20;
+  // cupula de rayitas, aro en el suelo y escuditos que dan vueltas
+  discoPx(u.x, u.y - 2, ancho + 3, 7, "rgba(255,214,90,.20)");
+  anilloPx(u.x, u.y - 2, ancho + 3, 7, "#ffd650", 2, 4, J.t * 5);
+  anilloPx(u.x, u.y - 2, ancho, alto + 4, "rgba(60,40,0,.55)", 2, 0, 0, Math.PI, 2 * Math.PI);
+  anilloPx(u.x, u.y - 3, ancho, alto + 4, "#ffe890", 1, 6, -J.t * 6, Math.PI, 2 * Math.PI);
+  for (let i = 0; i < 3; i++) {
+    const a = J.t * 2.2 + i * 2.094, x = Math.round(u.x + Math.cos(a) * (ancho + 2)), y = Math.round(u.y - alto / 2 + Math.sin(a) * 6);
+    caja(x - 3, y - 4, 7, 6, "#3a2800"); caja(x - 2, y + 2, 5, 1, "#3a2800"); caja(x - 1, y + 3, 3, 1, "#3a2800");
+    caja(x - 2, y - 3, 5, 5, "#ffd650"); caja(x - 1, y + 2, 3, 1, "#ffd650"); caja(x - 1, y - 2, 1, 3, "#fff6c0");
+  }
+}
 function dibujarMundo() {
   // el heroe del jugador siempre al medio
   // si moviste la camara (arrastrando o por el minimapa) se queda ahi hasta que muevas al heroe
@@ -303,14 +356,17 @@ function dibujarMundo() {
   const vistas = J.u.filter(u => u.team === yo.team && vivo(u)).map(u => [u.x, u.y, RADIO_VISTA[u.tipo] - 6]);
   vistas.push([fuente(yo.team).x, 116, 74]);
   for (const c of fx.cuerpos) if (en(c.x) && (c.team === yo.team || vistas.some(v => Math.hypot(c.x - v[0], c.y - v[1]) < v[2]))) dibujarCuerpo(c);
-  for (const z of J.zonas) if (z.r && z.t > 0) { ovalo(z.x, z.y, z.r, z.r * .65, z.c, false, 1); g.globalAlpha = .15; ovalo(z.x, z.y, z.r, z.r * .65, z.c, true); g.globalAlpha = 1; }
+  for (const z of J.zonas) if (z.r && z.t > 0) { g.globalAlpha = .18; discoPx(z.x, z.y, z.r, z.r * .65, z.c); g.globalAlpha = 1; anilloPx(z.x, z.y, z.r, z.r * .65, z.c, 2, 4, J.t * 3); }
   const lista = J.u.filter(u => (estructura(u) || vivo(u)) && en(u.x) && visible(u)).sort((a, b) => a.y - b.y);
+  for (const s of J.suelo || []) if (en(s.x)) corazonSuelo(s);
   for (const u of lista) (u.tipo === "heroe" ? dibujarHeroe : estructura(u) ? dibujarEstructura : dibujarTropa)(u);
+  for (const u of lista) if (estructura(u) && u.hp > 0 && J.fort && J.fort[u.team] > J.t) escudoEdificio(u);
   // polvo al correr
   for (const u of lista) if (u.tipo === "heroe" && u.quieto < .09) for (let i = 0; i < 3; i++) { const f = (u.pasos / 14 + i / 3) % 1; g.globalAlpha = .5 * (1 - f); caja(u.x - u.dir * (5 + f * 9), u.y - 1 - f * 3 + i, 2, 2, "#b0b0a0"); g.globalAlpha = 1; }
   for (const b of J.balas) { ovalo(b.x, b.y, 3.5, 3.5, b.c, true); caja(b.x - 1, b.y - 1, 2, 2, WHITE); }
   for (const e of fx.efectos) dibujarEfecto(e);
   if (pantalla === "juego" && !(J.intro > 0)) { dibujarBlanco(); dibujarMira(); }
+  if (pantalla === "juego" && (atacando || performance.now() < marcaAlcance) && vivo(yo)) alcancePx(yo.x, yo.y, yo.rango + 6);
   senalesMundo(); finalMundo();
   // niebla de guerra
   const nw = Math.ceil(VW);
@@ -366,6 +422,7 @@ const MOVIBLES = {
   i0: () => ({ x: UIW - 130, y: AL - 46, r: 13 }), i1: () => ({ x: UIW - 124, y: AL - 77, r: 13 }), i2: () => ({ x: UIW - 100, y: AL - 104, r: 13 }),
   i3: () => ({ x: UIW - 132, y: AL - 15, r: 13 }), i4: () => ({ x: UIW - 80, y: AL - 132, r: 13 }), i5: () => ({ x: UIW - 153, y: AL - 101, r: 13 }), negar: () => ({ x: UIW - 52, y: AL - 135, r: 13 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
   fijar: () => ({ x: UIW - 19, y: AL - 137, r: 14 }),
+  fort: () => ({ x: UIW - 132, y: 46, r: 12 }),
 };
 function lugar(n) {
   const b = MOVIBLES[n](), d = ajustes.pos[n];
@@ -373,23 +430,37 @@ function lugar(n) {
   return b;
 }
 
+// la tecla de cada boton, para quien juega con teclado
+function teclaEn(accion, x, y) {
+  const n = nombreTecla(ajustes.teclas[accion]).slice(0, 3), an = Math.max(9, anchoTexto(n) * .7 + 3);
+  caja(x - an / 2, y, an, 9, "#000"); caja(x - an / 2 + 1, y + 1, an - 2, 7, "#3a3c34"); mini(n, x, y + 1.5, WHITE, true, .7);
+}
 // ------------------------------------------------------------ interfaz de la partida
 function interfaz() {
   const h = yo, cx = UIW / 2, editando = pantalla === "mover";
+  // el minimapa baja si los retratos de arriba no le dejan sitio
+  MM.y = cx - 40 - J.heroes.filter(p => !p.team).length * 19 < MM.x + MM.w + 4 ? 30 : 5;
   minimapa();
   const mw = MM.w;
-  panel(MM.x, 65, mw, 13);
-  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, MM.x + mw / 2, 67, WHITE, true);
+  panel(MM.x, MM.y + 60, mw, 13);
+  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, MM.x + mw / 2, MM.y + 62, WHITE, true);
   // marcador
-  panel(cx - 46, 3, 92, 26);
+  panel(cx - 38, 2, 76, 26);
   const muertes = team => J.heroes.filter(p => p.team !== team).reduce((a, p) => a + p.muertes, 0);
-  texto(muertes(0), cx - 30, 9, ALLY, true, 2); texto(muertes(1), cx + 30, 9, ENEMY, true, 2);
-  zona({ x: cx - 46, y: 3, w: 92, h: 26, accion: () => { marcador = !marcador; } });
-  texto(reloj(J.t), cx, 8, WHITE, true);
+  texto(muertes(0), cx - 26, 8, ALLY, true, 2); texto(muertes(1), cx + 26, 8, ENEMY, true, 2);
+  zona({ x: cx - 38, y: 2, w: 76, h: 26, accion: () => { marcador = !marcador; } });
+  texto(reloj(J.t), cx, 7, WHITE, true);
   const falta = Math.ceil(J.minuto - J.t);
-  texto("monstruos " + falta, cx, 18, GREY, true);
-  const rivales = retratos();
-  if (fx.tAviso > 0) texto(fx.aviso, cx, rivales ? 60 : 33, GOLD, true);
+  mini("bichos " + falta, cx, 18, GREY, true, .75);
+  barraHeroes();
+  if (fx.tAviso > 0) texto(fx.aviso, cx, 33, GOLD, true);
+  // fortificar: tus edificios no reciben dano unos segundos
+  const fo = lugar("fort"), espera = Math.ceil((J.glifo ? J.glifo[h.team] : 0) - J.t);
+  circulo(fo.x, fo.y, fo.r, espera > 0 ? "#666a5e" : "#ffe080");
+  g.fillStyle = espera > 0 ? "#6a6c60" : "#ffe080"; g.beginPath(); g.moveTo(fo.x - 6, fo.y - 7); g.lineTo(fo.x + 6, fo.y - 7); g.lineTo(fo.x + 5, fo.y); g.lineTo(fo.x, fo.y + 5); g.lineTo(fo.x - 5, fo.y); g.fill();
+  if (espera > 0) texto(espera, fo.x, fo.y - 5, WHITE, true);
+  mini("fortificar", fo.x, fo.y + fo.r + 1, espera > 0 ? GREY : "#ffe080", true, .65);
+  zona({ x: fo.x, y: fo.y, r: fo.r, mueve: "fort", accion: () => pedir("fortificar") });
   const bn = lugar("negar");
   circulo(bn.x, bn.y, bn.r, h.negar ? "#54d64a" : "#80604a");
   texto("negar", bn.x, bn.y - 8, h.negar ? WHITE : GREY, true);
@@ -452,7 +523,8 @@ function interfaz() {
       g.arc(b.x, b.y, b.r - 1, -1.57, -1.57 + 6.283 * Math.min(1, h.hab[i] / s.cd[n - 1])); g.fill();
       texto(Math.ceil(h.hab[i]), b.x, b.y - 8, WHITE, true, 2);
     }
-    zona({ x: b.x, y: b.y, r: b.r, mueve: "h" + i, apunta: ["h", i] });
+    if (esPC) teclaEn("h" + i, b.x + b.r - 6, b.y - b.r - 1);
+    zona({ x: b.x, y: b.y, r: b.r, mueve: "h" + i, apunta: ["h", i], di: () => diceHabilidad(i) });
     if (puedeAprender(h, i)) {
       const px = b.x - 14, py = b.y - 15, r = 8 + Math.sin(performance.now() / 160);
       circulo(px, py, r, GOLD); caja(px - 4, py - 1, 9, 2, GOLD); caja(px - 1, py - 4, 2, 9, GOLD);
@@ -474,7 +546,8 @@ function interfaz() {
       if (it.n > 1) texto(it.n, x + 15, y0 + 14);
       if (it.id === "pocion" && h.cura > 0) caja(x + 2, y0 + 2, 20, 20 * h.cura / 5, "rgba(0,0,0,.6)");
     }
-    zona({ x, y: y0, w: 24, h: 24, apunta: act && act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i) });
+    if (esPC) teclaEn("o" + i, x + 5, y0 - 6);
+    zona({ x, y: y0, w: 24, h: 24, ranura: i, apunta: act && act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i), di: it ? () => diceObjeto(i) : null });
   }
   caja(x0 + 12, y0 + 26, 154, 2, "#000"); caja(x0 + 12, y0 + 26, 154 * (h.lv >= NIVEL_MAX ? 1 : h.xp / xpPara(h.lv)), 2, GOLD);
   // barras delgadas de vida y mana
@@ -483,16 +556,31 @@ function interfaz() {
     caja(x0 + 13, y + 1, 152 * Math.max(0, v) / max, 8, c);
     mini(Math.ceil(v) + " / " + Math.round(max), x0 + 89, y + 1.5, WHITE, true, .85);
   }
+  // tocar tus barras se lo dice a tu equipo
+  for (const [y, di] of [[AL - 23, diceVida], [AL - 12, diceMana]]) zona({ x: x0 + 12, y: y - 1, w: 154, h: 11, di, accion: () => anunciar(di()) });
   botonesDeObjetos(h);
   estadosActivos(y0 - 23);
   canalizando();
   chat(bc);
-  if (apunta && !apunta.tecla && apunta.arrastrado) { const no = cancelando(apunta); circulo(cx + 140, 30, 15, no ? "#ff5040" : "#969c8a"); texto("X", cx + 140, 22, no ? "#ff5040" : WHITE, true, 2); mini("cancelar", cx + 140, 46, GREY); }
+  senalEnDedo();
+  if (moviendo && moviendo.lejos && h.inv[moviendo.i]) objeto(h.inv[moviendo.i].id, moviendo.x, moviendo.y, 1.3);
+  dibujarRueda();
+  if (apunta && !apunta.tecla && apunta.arrastrado) { const no = cancelando(apunta); circulo(cx + 70, 52, 15, no ? "#ff5040" : "#969c8a"); texto("X", cx + 70, 44, no ? "#ff5040" : WHITE, true, 2); mini("cancelar", cx + 70, 68, GREY); }
   if (fx.libre) texto("Mueve el joystick para volver a tu heroe", cx, AL - 98, "#c8c8b8", true);
-  if (h.muerto > 0) texto("Revives en " + Math.ceil(h.muerto), cx, AL / 2 - 30, WHITE, true, 2);
+  if (h.muerto > 0) {
+    texto("Revives en " + Math.ceil(h.muerto), cx, AL / 2 - 40, WHITE, true, 2);
+    const queda = (h.rescate || 0) - J.t, cuesta = costeRevivir(h);
+    if (queda > 0) texto("Revivir pagando: otra vez en " + reloj(queda), cx, AL / 2 - 16, GREY, true);
+    else boton("Revivir ya por " + cuesta + " de oro", cx, AL / 2 - 20, 160, () => pedir("revivir"), h.oro >= cuesta ? GOLD : "#80604a", h.oro >= cuesta ? "#245022" : "#2a2420", 22);
+  }
+  if (fx.rugido > 0) {   // el grito de Goo
+    g.globalAlpha = Math.min(1, fx.rugido) * .28; caja(0, 0, UIW, AL, "#2a7010"); g.globalAlpha = Math.min(1, fx.rugido * 1.5);
+    texto("GOO RUGE!", cx + Math.sin(performance.now() / 25) * 3, AL / 2 - 62, "#a0ff50", true, 4); g.globalAlpha = 1;
+  }
 }
 // ------------------------------------------------------------ chat: frases rapidas o escribir, para el equipo o para todos
 let paraTodos = false;
+const FRASES = ["Ataquemos", "Vuelvo a base", "Regresa a base", "Ataquemos a Goo", "Ayuda!", "Bien jugado", "Gracias", "GG"];
 function decir(m) { pedir("chat", [paraTodos ? 1 : 0, m]); chatAbierto = false; }
 function escribirChat(todos) {
   chatAbierto = false; soltarTodo();
@@ -500,7 +588,7 @@ function escribirChat(todos) {
 }
 function chat(bc) {
   const lista = fx.chat.filter(m => chatAbierto || m.t > 0).slice(chatAbierto ? -6 : -4);
-  let y = chatAbierto ? bc.y + 90 : 92;
+  let y = chatAbierto ? bc.y + 108 : MM.y + 76;
   for (const m of lista) {
     const s = (m.todos ? "[Todos] " : "[Equipo] ") + m.n + ": " + m.s;
     g.globalAlpha = chatAbierto ? 1 : Math.min(1, m.t);
@@ -511,7 +599,7 @@ function chat(bc) {
   const x = bc.x + 46, fondo = "rgba(36,38,34,.97)";
   boton("Para: " + (paraTodos ? "todos" : "equipo"), x, bc.y + 16, 78, () => { paraTodos = !paraTodos; }, paraTodos ? ENEMY : ALLY, fondo, 16);
   boton("Escribir...", x + 80, bc.y + 16, 78, () => escribirChat(paraTodos), GOLD, fondo, 16);
-  ["Ataquemos", "Vuelvo a base", "Ayuda!", "Bien jugado", "Gracias", "GG"].forEach((m, i) =>
+  FRASES.forEach((m, i) =>
     boton(m, x + (i % 2) * 80, bc.y + 33 + (i / 2 | 0) * 17, 78, () => decir(m), "#969c8a", fondo, 16));
 }
 function compraRapida() {

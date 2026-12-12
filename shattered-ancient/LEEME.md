@@ -40,3 +40,17 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 - Si no eliges meta, el juego sugiere el siguiente objeto de la guía.
 - Letra más nítida (también en celulares de pantalla densa).
 - La experiencia se gana un 25% más despacio.
+
+## Versión 15
+- Arriba salen todos los héroes con vida y maná; al rival que no ves no se le muestra, y a los caídos se les ve la cuenta para volver.
+- Señales como en Dota: un toque avisa donde estás, arrastrando se pone donde quieras, sobre un enemigo (atacar) o un compañero. Sobre tu vida, maná, habilidad u objeto lo dice al equipo. Señal nueva de Retirada y frases «Regresa a base» y «Ataquemos a Goo».
+- Jungla repartida (7 campamentos por cuarto), sin el muro junto a la línea; la base en alto con escalinatas y el río hundido.
+- Torre nueva junto a las barricadas, botón Fortificar, edificios más duros y ya no se derrumban solos. Desde el minuto 20 el equipo que va ganando recibe refuerzos.
+- Reaparecer tarda según cómo vaya la partida; se puede pagar para revivir (una vez cada 5 minutos).
+- Goo: grito, charcos de ácido, embestida y crías; no se cura mientras quede alguien en su cueva; su corazón cae al suelo y lo recoge quien llegue.
+- Se ve el alcance al atacar, tocar varias veces vale como mantener, fija al héroe más herido que no huya y a los neutrales si no hay otra cosa.
+
+## Versión 16
+- Escudo de fortificar, alcance de ataque, áreas de habilidades y zonas en pixel art.
+- PC: habilidades Q E R F (Ctrl + tecla para subirlas), objetos 2 3 4 Z X C (se ordenan arrastrando), lanzado rápido donde está el cursor (mantener muestra el alcance), clic derecho para mover y atacar, rueda para la tienda, K rueda de mensajes, Enter chat, Alt + clic para señales, G cambiar blanco, Espacio volver a tu héroe.
+- Dentro de la partida el navegador no usa sus atajos; en pantalla completa con Chrome o Edge tampoco Ctrl+W.

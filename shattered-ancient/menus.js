@@ -12,7 +12,7 @@ campo.autocomplete = "off"; campo.spellcheck = false;
 document.body.appendChild(campo);
 let alEscribir = null;
 function pedirTexto(valor, pista, listo, largo = 12) {
-  campo.maxLength = largo; campo.style.width = largo > 12 ? "min(420px, 80vw)" : "220px";
+  campo.maxLength = largo; campo.style.width = largo > 12 ? "min(420px, 80vw)" : "220px"; campo.style.top = largo > 12 ? "64%" : "30%";
   campo.value = valor; campo.placeholder = pista; campo.style.display = "block"; alEscribir = listo; campo.focus();
 }
 function cerrarCampo(aceptar) {
@@ -49,7 +49,7 @@ function arrancar() {
   crearPartida(lista);
   J.intro = DURA_INTRO;
   yo = J.heroes.find(h => h.pid === "h");
-  const ids = J.est.map(e => [e.base.id, e.cuartel[0].id, e.cuartel[1].id, e.t2.id, e.t1.id]);
+  const ids = J.est.map(e => [e.base.id, e.cuartel[0].id, e.cuartel[1].id, e.t2.id, e.t1.id, e.t3.id]);
   aTodos({ k: "sala", sala: red.sala }); aTodos({ k: "empieza", ids });
   comenzarJuego();
 }
@@ -92,6 +92,7 @@ function procesarEventos() {
     else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, u: J.u.find(u => u.id === e.id), t: .9 });
     else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, u: J.u.find(u => u.id === e.id), t: .35 });
     else if (e.e === "senal") recibirSenal(e);
+    else if (e.e === "rugido") { fx.rugido = 1.6; if (Math.abs(e.x - yo.x) < 420) rugido(); }
     else if (e.e === "chat") {
       if (e.team >= 0 && e.team !== yo.team) continue;
       fx.chat.push({ n: e.n, s: e.s, todos: e.team < 0, mio: e.de === yo.id, rival: e.bando !== yo.team, t: 10 });
@@ -113,6 +114,7 @@ function avanzarFx(dt) {
   avanzarSenales(dt); avanzarFinal(dt);
   if (J.t && fx.tAviso > 0) fx.tAviso -= dt;
   if (fx.temblor > 0) fx.temblor -= dt;
+  if (fx.rugido > 0) fx.rugido -= dt;
   for (const e of fx.efectos) {
     e.t -= dt;
     if (e.id) e.u = J.u.find(u => u.id === e.id) || e.u;
@@ -301,7 +303,8 @@ function menus() {
       const col = i < 10 ? 0 : 1, x = cx - 82 + col * 164, y = cy - 82 + (i % 10) * 17;
       boton(n + ":  " + (esperando === id ? "..." : nombreTecla(ajustes.teclas[id])), x, y, 156, () => { esperando = id; }, esperando === id ? GOLD : "#666a5e", "#101210", 15);
     });
-    texto("Subir habilidad: Shift + su tecla", cx - 76, cy + 92, GREY, true);
+    mini("Ctrl+tecla sube habilidad. Clic derecho: mover y atacar. Alt+clic: senales.", cx - 72, cy + 89, GREY, true, .6);
+    mini("Rueda: tienda. Enter: chat. Arrastra objetos para ordenarlos.", cx - 72, cy + 97, GREY, true, .6);
     boton("De fabrica", cx + 46, cy + 89, 80, () => { ajustes.teclas = teclasDeFabrica(); guardar(); esperando = null; }, "#969c8a", "#101210", 18);
     boton("Listo", cx + 128, cy + 89, 70, () => { pantalla = volverA; esperando = null; }, GOLD, "#245022", 18);
   } else if (pantalla === "mover") {
@@ -320,12 +323,13 @@ function menus() {
 
 // ------------------------------------------------------------ controles
 const teclas = {}, stick = { x: 0, y: 0, activo: false, id: null, cx: 0, cy: 0 };
-let idAtaque = null, arrastre = null, paneo = null, atacando = false, ultimoMando = "";
+let idAtaque = null, arrastre = null, paneo = null, atacando = false, ultimoMando = "", toqueAtaque = -1e9;
 function leerMando() {
   const T = ajustes.teclas, t = n => teclas[T[n]] ? 1 : 0;
   const x = stick.x + Math.max(t("der"), teclas.ArrowRight ? 1 : 0) - Math.max(t("izq"), teclas.ArrowLeft ? 1 : 0);
   const y = stick.y + Math.max(t("abajo"), teclas.ArrowDown ? 1 : 0) - Math.max(t("arriba"), teclas.ArrowUp ? 1 : 0);
-  atacando = idAtaque !== null || !!teclas[T.atacar];
+  if (idAtaque !== null) toqueAtaque = performance.now();
+  atacando = performance.now() - toqueAtaque < 650;   // tocar seguido vale como dejarlo apretado
   if (x || y) fx.libre = null;   // al moverte la camara vuelve a tu heroe
   return [Math.round(Math.max(-1, Math.min(1, x)) * 20) / 20, Math.round(Math.max(-1, Math.min(1, y)) * 20) / 20, atacando ? 1 : 0];
 }
@@ -336,7 +340,7 @@ function enviarMando() {
   else if (s !== ultimoMando) pedir("mando", m);
   ultimoMando = s;
 }
-function soltarTodo() { for (const k in teclas) teclas[k] = false; stick.activo = false; stick.x = stick.y = 0; stick.id = idAtaque = null; arrastre = null; apunta = null; paneo = null; }
+function soltarTodo() { rueda = null; derecho = null; moviendo = null; toqueAtaque = -1e9; for (const k in teclas) teclas[k] = false; stick.activo = false; stick.x = stick.y = 0; stick.id = idAtaque = null; arrastre = null; apunta = null; paneo = null; jalando = null; }
 function abrirAjustes() {
   if (pantalla === "juego") { pantalla = "ajustes"; confirmar = 0; tienda = null; chatAbierto = false; marcador = false; soltarTodo(); }
   else if (pantalla === "ajustes" || pantalla === "mover") pantalla = "juego";
@@ -350,6 +354,8 @@ function pantallaCompleta() {
 }
 addEventListener("keydown", e => {
   if (e.target === campo) return;
+  // dentro de una partida o sala, el navegador no hace caso a sus atajos (Ctrl+R, Ctrl+F, Alt...)
+  if ((pantalla === "juego" || dentro()) && e.code !== "F11" && e.code !== "F12") e.preventDefault();
   if (e.code !== "Escape") pantallaCompleta();
   if (pantalla === "controles") {
     e.preventDefault();
@@ -361,24 +367,43 @@ addEventListener("keydown", e => {
     }
     return;
   }
-  if (e.code === "Escape") { if (tienda) tienda = null; else if (marcador) marcador = false; else abrirAjustes(); return; }
+  if (e.code === "Escape") { if (rueda) rueda = null; else if (apunta) apunta = null; else if (tienda) tienda = null; else if (marcador) marcador = false; else abrirAjustes(); return; }
   if (pantalla !== "juego") return;
-  if (e.code === "Space" || e.code === "Tab" || e.code.startsWith("Arrow")) e.preventDefault();
   teclas[e.code] = true;
   if (e.repeat) return;
-  if (e.code === "Enter" || e.code === "NumpadEnter") { e.preventDefault(); escribirChat(e.shiftKey); return; }
+  if (e.code === "Enter" || e.code === "NumpadEnter") { rueda = null; escribirChat(e.shiftKey); return; }
   const a = ACCIONES.find(a => ajustes.teclas[a[0]] === e.code);
-  if (!a) return;
+  if (!a || J.intro > 0) return;
   const id = a[0];
-  if (/^h\d$/.test(id)) { const i = +id[1]; if (e.shiftKey) pedir("aprender", i); else empezarMira("h", i, { tecla: e.code }); }
-  else if (/^o\d$/.test(id)) { const i = +id[1], it = yo.inv[i], act = it && OBJETOS[it.id].act; if (act && act.mira === "punto") empezarMira("o", i, { tecla: e.code }); else pedir("usar", i); }
+  if (/^h\d$/.test(id)) {
+    const i = +id[1];
+    if (e.ctrlKey || e.metaKey) pedir("aprender", i);
+    else if (e.altKey) anunciar(diceHabilidad(i));
+    else empezarMira("h", i, { tecla: e.code });   // toque: sale donde esta el cursor; mantenida: muestra el alcance
+  } else if (/^o\d$/.test(id)) {
+    const i = +id[1], it = yo.inv[i], act = it && OBJETOS[it.id].act;
+    if (e.altKey) { if (it) anunciar(diceObjeto(i)); }
+    else if (act && act.mira === "punto") empezarMira("o", i, { tecla: e.code });
+    else pedir("usar", i);
+  }
   else if (id === "tienda") abrirTienda();
   else if (id === "rapida") compraRapida();
-  else if (id === "chat") chatAbierto = !chatAbierto;
+  else if (id === "chat") { if (rueda) rueda = null; else abrirRueda("frases", raton ? raton.x : UIW / 2, raton ? raton.y : AL / 2, null, e.code); }
   else if (id === "fijar") pedir("fijar");
+  else if (id === "centrar") fx.libre = null;
   else if (id === "marcador") marcador = !marcador;
 });
-addEventListener("keyup", e => { teclas[e.code] = false; if (apunta && apunta.tecla === e.code) soltarMira(); });
+addEventListener("keyup", e => {
+  teclas[e.code] = false;
+  if (e.code.startsWith("Alt") && (pantalla === "juego" || dentro())) e.preventDefault();
+  if (apunta && apunta.tecla === e.code) soltarMira();
+  if (rueda && rueda.tecla === e.code && ruedaMovida()) usarRueda(elegidaRueda(raton.x, raton.y));
+});
+// ni zoom con Ctrl+rueda, ni desplazamiento con la rueda apretada, ni atras/adelante con los botones del raton
+addEventListener("wheel", e => e.preventDefault(), { passive: false });
+for (const ev of ["mousedown", "mouseup", "auxclick"]) addEventListener(ev, e => { if (e.button !== 0) e.preventDefault(); });
+// en pantalla completa (Chrome y Edge) tambien se atrapan Ctrl+W, Ctrl+T y compania
+document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock().catch(() => {}); });
 addEventListener("blur", soltarTodo);
 addEventListener("contextmenu", e => e.preventDefault());
 function punto(e) {
@@ -389,6 +414,8 @@ cv.addEventListener("pointerdown", e => {
   e.preventDefault();
   if (alEscribir) { cerrarCampo(true); return; }
   const { x, y } = punto(e);
+  const raton_ = e.pointerType === "mouse", enPartida = pantalla === "juego" && !(J.intro > 0);
+  if (raton_) raton = { x, y, t: performance.now() };
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   let z = null;
   for (let i = zonas.length - 1; i >= 0 && !z; i--) {
@@ -400,13 +427,33 @@ cv.addEventListener("pointerdown", e => {
     else if (z && z.accion && z.w === 100) { sonar("click"); z.accion(); }
     return;
   }
-  // poner una senal: en el minimapa o en el mundo (PC: Ctrl+clic ataca, Alt+clic cuidado)
-  const rapida = e.ctrlKey ? 0 : e.altKey ? 1 : null, t = senalSel !== null ? senalSel : rapida;
-  if (pantalla === "juego" && t !== null && z && z.mapa) { mandarSenal(t, mundoDeMini(x, y)); return; }
-  if (pantalla === "juego" && rapida !== null && !z) { mandarSenal(rapida, { x: x * ku / kw + fx.camX, y: y * ku / kw + fx.camY }); return; }
+  if (raton_ && e.button !== 0) {
+    if (!enPartida) return;
+    if (e.button === 1) abrirTienda();                                 // rueda del raton: tienda
+    else if (e.button === 2) {
+      if (apunta) apunta = null;
+      else if (rueda) rueda = null;
+      else if (z && z.mapa) { const p = mundoDeMini(x, y); pedir("mover", [Math.round(p.x), Math.round(p.y)]); }
+      else if (!z) { derecho = e.pointerId; ordenDerecha(x, y); }
+    }
+    return;
+  }
+  if (enPartida) {
+    if (rueda) { usarRueda(elegidaRueda(x, y)); return; }
+    if (z && z.senal !== undefined) { empezarSenal(z.senal, e.pointerId, x, y); return; }
+    if (e.altKey) {   // Alt+clic: dice o marca lo que toques; en el suelo, abre la rueda
+      const d = destinoSenal(x, y);
+      if (d && d.di) anunciar(d.di);
+      else if (d && d.u && (d.u.team !== yo.team || d.u.tipo === "heroe")) mandarSenal(d.u.team !== yo.team ? 0 : 2, d.u, d.u.id);
+      else if (d && d.p) abrirRueda("senal", x, y, d.p);
+      return;
+    }
+    if (z && z.di && abierto) { anunciar(z.di()); return; }   // con las senales abiertas, tocar tu vida o una habilidad la anuncia
+    if (raton_ && z && z.ranura !== undefined && yo.inv[z.ranura]) { moviendo = { id: e.pointerId, i: z.ranura, x, y, bx: x, by: y, lejos: false }; return; }
+  }
   if (z) {
     if (z.mapa) { paneo = { id: e.pointerId, mapa: true }; fx.libre = mundoDeMini(x, y); }
-    else if (z.ataque) idAtaque = e.pointerId;
+    else if (z.ataque) { idAtaque = e.pointerId; toqueAtaque = performance.now(); }
     else if (z.apunta) empezarMira(z.apunta[0], z.apunta[1], { id: e.pointerId, bx: x, by: y, px: x, py: y });
     else if (z.accion) { if (pantalla !== "juego") sonar("click"); z.accion(); }
     return;
@@ -420,16 +467,30 @@ cv.addEventListener("pointerdown", e => {
     return;
   }
   abierto = false;
-  if (senalSel !== null) { mandarSenal(senalSel, { x: x * ku / kw + fx.camX, y: y * ku / kw + fx.camY }); return; }
   // en el resto de la pantalla: tocar elige, arrastrar mueve la camara
-  paneo = { id: e.pointerId, x, y, cx: fx.camX + VW / 2, cy: fx.camY + VH / 2, movido: false };
+  paneo = { id: e.pointerId, x, y, cx: fx.camX + VW / 2, cy: fx.camY + VH / 2, movido: false, raton: raton_ };
 });
-function tocarMundo(x, y) {
+// clic derecho: atacar lo que hay ahi, o ir hasta alli
+let derecho = null, ultimaOrden = 0, moviendo = null;
+function ordenDerecha(x, y, siguiendo) {
+  const wx = x * ku / kw + fx.camX, wy = y * ku / kw + fx.camY, u = siguiendo ? null : unidadEn(wx, wy);
+  ultimaOrden = performance.now(); fx.libre = null;
+  if (u && atacable(u) && (u.team !== yo.team || (yo.negar && negable(yo, u)))) {
+    if (u.team !== yo.team) yo.fijo = u.id;
+    pedir("atacar", u.id); marcaAlcance = performance.now() + 700; derecho = null;
+    fx.efectos.push({ tipo: "clic", x: u.x, y: u.y - 4, c: "#ff5040", t: .45 });
+  } else {
+    pedir("mover", [Math.round(wx), Math.round(wy)]);
+    if (!siguiendo) fx.efectos.push({ tipo: "clic", x: wx, y: wy, c: "#80ff70", t: .45 });
+  }
+}
+function tocarMundo(x, y, soloMirar) {
   const wx = x * ku / kw + fx.camX, wy = y * ku / kw + fx.camY;
   const toca = (u, m) => u !== yo && vivo(u) && visible(u) && Math.abs(wx - u.x) < u.r + m && wy > u.y - 24 - m && wy < u.y + m;
   // los heroes tienen prioridad y una zona mas grande
   const heroe = J.heroes.find(u => toca(u, 11));
   inspecto = heroe ? heroe.id : 0;
+  if (soloMirar) return;   // con raton, el clic izquierdo solo mira: se ataca con el derecho
   const puede = u => atacable(u) && (u.team !== yo.team || (yo.negar && negable(yo, u)));
   const o = heroe ? (puede(heroe) ? heroe : null) : J.u.filter(u => toca(u, 6) && puede(u)).sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0];
   if (o) { yo.fijo = o.id; pedir("atacar", o.id); }
@@ -437,7 +498,10 @@ function tocarMundo(x, y) {
 cv.addEventListener("pointermove", e => {
   const { x, y } = punto(e);
   if (e.pointerType === "mouse") raton = { x, y, t: performance.now() };
+  if (derecho === e.pointerId) { if (performance.now() - ultimaOrden > 150) ordenDerecha(x, y, true); return; }
+  if (moviendo && e.pointerId === moviendo.id) { Object.assign(moviendo, { x, y }); if (Math.hypot(x - moviendo.bx, y - moviendo.by) > 8) moviendo.lejos = true; return; }
   if (arrastre && e.pointerId === arrastre.id) { ajustes.pos[arrastre.n] = [Math.round(x - arrastre.bx), Math.round(y - arrastre.by)]; return; }
+  if (jalando && e.pointerId === jalando.id) { moverSenal(x, y); return; }
   if (apunta && e.pointerId === apunta.id) {
     Object.assign(apunta, { dx: x - apunta.bx, dy: y - apunta.by, px: x, py: y });
     if (Math.hypot(apunta.dx, apunta.dy) > 12) apunta.arrastrado = true;
@@ -460,8 +524,18 @@ for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, e => {
   if (ev === "pointerup") pantallaCompleta();
   if (e.pointerId === stick.id) Object.assign(stick, { activo: false, id: null, x: 0, y: 0 });
   if (e.pointerId === idAtaque) idAtaque = null;
+  if (jalando && e.pointerId === jalando.id) { if (ev === "pointerup") soltarSenal(); else jalando = null; }
+  if (derecho === e.pointerId) derecho = null;
+  if (rueda && e.pointerType === "mouse" && ev === "pointerup" && ruedaMovida()) { const { x, y } = punto(e), i = elegidaRueda(x, y); if (i >= 0) usarRueda(i); }   // arrastrar y soltar
+  if (moviendo && e.pointerId === moviendo.id) {
+    const m = moviendo; moviendo = null;
+    if (ev === "pointerup") {
+      const z = zonaEn(m.x, m.y, c => c.ranura !== undefined);
+      if (!m.lejos) pedir("usar", m.i); else if (z && z.ranura !== m.i) pedir("ordenar", [m.i, z.ranura]);
+    }
+  }
   if (apunta && e.pointerId === apunta.id) { if (ev === "pointerup") soltarMira(); else apunta = null; }
-  if (paneo && e.pointerId === paneo.id) { if (ev === "pointerup" && !paneo.mapa && !paneo.movido && yo) tocarMundo(paneo.x, paneo.y); paneo = null; }
+  if (paneo && e.pointerId === paneo.id) { if (ev === "pointerup" && !paneo.mapa && !paneo.movido && yo) tocarMundo(paneo.x, paneo.y, paneo.raton); paneo = null; }
   if (arrastre && e.pointerId === arrastre.id) {
     if (ev === "pointerup") { const { x, y } = punto(e); ajustes.pos[arrastre.n] = [Math.round(x - arrastre.bx), Math.round(y - arrastre.by)]; }
     arrastre = null; guardar();

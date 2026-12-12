@@ -57,7 +57,7 @@ function nuevoHeroe(p, idx) {
   const h = unidad({ tipo: "heroe", team: p.team, cls: p.cls, idx, nombre: p.nombre, bot: !!p.bot, x: 0, y: 0, hp: c.hp, max: c.hp, mana: c.mana, maxMana: c.mana, rango: c.rango, cad: c.cad,
     lv: 1, xp: 0, puntos: 1, niv: [0, 0, 0, 0], hab: [0, 0, 0, 0], oro: 600, inv: [null, null, null, null, null, null], meta: null, compra: 0,
     muerto: 0, kills: 0, muertes: 0, last: 0, negados: 0, racha: 0, corazon: false, agresor: 0, cura: 0, portal: 0, habla: "", tHabla: 0, dir: p.team ? -1 : 1,
-    mando: { x: 0, y: 0, atk: false }, orden: {}, dh: 0, dest: 0, cur: 0, claro: 0, hierba: 0, tFase: 0, tEspinas: 0, cargas: 0, ganado: 0, combo: 0, comboDe: 0, fijo: 0, rinde: false, negar: true, cdo: {}, tSello: 0, tDanado: 0, tGoo: 0 });
+    mando: { x: 0, y: 0, atk: false }, orden: {}, dh: 0, dest: 0, cur: 0, claro: 0, hierba: 0, tFase: 0, tEspinas: 0, cargas: 0, ganado: 0, combo: 0, comboDe: 0, fijo: 0, rinde: false, negar: true, cdo: {}, tSello: 0, tDanado: 0, tGoo: 0, rescate: 0, vx: 0, vy: 0 });
   Object.assign(h, casa(h));
   recalcular(h);
   return h;
@@ -97,13 +97,14 @@ function poblar(c) {
 // ------------------------------------------------------------ partida nueva: dos torres, dos cuarteles y el cristal por bando
 const DIFICULTAD = ["Facil", "Normal", "Dificil"];
 function nuevaPartida(jugadores, dif) {
-  J = { u: [], balas: [], zonas: [], ev: [], dif: dif || 0, senal: [null, null], intro: 0, sig: 1, t: 0, oleada: 0, prox: 6, minuto: 30, proxGoo: 120, fin: null, ganador: -1 };
+  J = { glifo: [0, 0], fort: [0, 0], suelo: [], u: [], balas: [], zonas: [], ev: [], dif: dif || 0, senal: [null, null], intro: 0, sig: 1, t: 0, oleada: 0, prox: 6, minuto: 30, proxGoo: 120, fin: null, ganador: -1 };
   const aguante = .75 + .25 * Math.max(1, Math.ceil(jugadores.length / 2));   // mas jugadores, defensas mas duras
   J.est = [0, 1].map(team => {
     const e = (tipo, x, y, hp, extra) => unidad(Object.assign({ tipo, team, x: lado(team, x), y, hp: hp * aguante, r: 10 }, extra));
     return {
       base: e("base", 70, 122, 2800, { r: 14 }),
       cuartel: [e("cuartel", 190, 100, 1200, { clase: 0 }), e("cuartel", 190, 138, 1100, { clase: 1 })],
+      t3: e("torre", 232, 119, 2200, { tier: 3, dmg: 100, rango: 84, cad: 1, r: 8 }),   // la torre que cuida las barricadas
       t2: e("torre", 420, 122, 2200, { tier: 2, dmg: 85, rango: 84, cad: 1.1, r: 8 }),
       t1: e("torre", 760, 122, 1800, { tier: 1, dmg: 68, rango: 84, cad: 1.1, r: 8 }),
     };
@@ -122,9 +123,9 @@ const vivo = u => u && u.hp > 0 && !(u.tipo === "heroe" && u.muerto > 0);
 function protegido(u) {
   const e = J.est[u.team];
   if (!e) return false;
-  if (u.tipo === "torre") return u.tier === 2 && e.t1.hp > 0;
-  if (u.tipo === "cuartel") return e.t2.hp > 0;
-  if (u.tipo === "base") return e.t2.hp > 0 || e.cuartel.some(c => c.hp > 0);   // hay que romper las dos barricadas
+  if (u.tipo === "torre") return u.tier === 2 ? e.t1.hp > 0 : u.tier === 3 && e.t2.hp > 0;
+  if (u.tipo === "cuartel") return e.t3.hp > 0;
+  if (u.tipo === "base") return e.t3.hp > 0 || e.cuartel.some(c => c.hp > 0);   // hay que romper las dos barricadas
   return false;
 }
 const estructura = u => u.tipo === "torre" || u.tipo === "base" || u.tipo === "cuartel";
@@ -150,14 +151,25 @@ const veEquipo = (team, u) => u.team === team || estructura(u) || (!oculto(u, te
   return d < RADIO_VISTA[v.tipo] && (d < 30 || nivelDe(u) <= nivelMira(v));   // desde abajo no se ve lo de arriba
 }));
 
+const ARMADURA_EDIFICIO = { torre: 6, cuartel: 5, base: 8 };
+// como el glifo de Dota: unos segundos sin que les entre dano, y espera larga
+function fortificar(team) {
+  if (J.glifo[team] > J.t) return false;
+  J.glifo[team] = J.t + 300; J.fort[team] = J.t + 6;
+  avisar("Equipo " + EQUIPOS[team] + " fortifico sus edificios"); emit({ e: "sfx", n: "beacon" });
+  return true;
+}
 function herir(o, dmg, de, extra = {}) {
   if (!atacable(o) || o.tAire > 0) return 0;
   if (o.tEspinas > 0 && !extra.rebote && de && de !== o && de.tipo === "heroe") herir(de, dmg * .6, o, { rebote: true });
   if (extra.magia) dmg *= (1 - (o.resmag || 0)) * (o.tPipa > 0 ? .6 : 1) * (o.tBkb > 0 ? .3 : 1);
-  if (de && de.tipo === "creep" && estructura(o)) dmg *= 1.3 + Math.max(0, J.t - 600) / 100;
-  // las defensas aguantan mucho al principio y poco al final, para que la partida dure de 10 a 20 minutos
-  if (estructura(o)) dmg *= J.t < 360 ? .35 : J.t < 600 ? .7 : 1 + (J.t - 600) / 90;
-  const arm = (o.armadura || 0) + (o.auraArm || 0) - (o.tCorroe > 0 ? o.corroeV : 0);
+  if (estructura(o)) {
+    if (J.fort && J.fort[o.team] > J.t) return 0;   // fortificado
+    dmg *= J.t < 360 ? .3 : J.t < 960 ? .42 : .6;      // los edificios aguantan bastante
+    if (de && de.tipo === "creep") dmg *= 1.4 + Math.min(5, Math.max(0, J.t - 600) / 120);   // las tropas si crecen, para que la partida termine
+    if (J.rival && J.rival[o.team] && o.hp < o.max * .5) fortificar(o.team);
+  }
+  const arm = (o.armadura || ARMADURA_EDIFICIO[o.tipo] || 0) + (o.auraArm || 0) - (o.tCorroe > 0 ? o.corroeV : 0);
   if (arm) dmg *= 100 / (100 + Math.max(-9, arm) * 6);
   if (o.cls === "warrior" && o.hp < o.max * .4) dmg *= .8;
   if (o.tGuardia > 0) dmg *= 1 - o.guardia;
@@ -199,6 +211,23 @@ function repartirXp(team, donde, n, radio = 120) {
 }
 function pagar(h, n, donde) { h.oro += n; h.ganado += n; if (donde) emit({ e: "txt", x: donde.x, y: donde.y, s: "+" + n, c: GOLD, para: h.id }); }
 function caer(o) { emit({ e: "cuerpo", c: { tipo: o.tipo, spr: o.spr, cls: o.cls, team: o.team, x: o.x, y: o.y, dir: o.dir, fw: o.fw, fh: o.fh, jefe: o.jefe, grande: o.grande } }); }
+// cuanto tardas en volver: mas cuanto mas nivel, mas tarde y mejor te iba
+function esperaRevivir(h) {
+  const muertes = team => J.heroes.reduce((a, p) => a + (p.team === team ? p.muertes : 0), 0);
+  const delante = muertes(1 - h.team) - muertes(h.team);
+  const s = 6 + h.lv * 1.5 + Math.min(10, J.t / 90) + Math.max(-6, Math.min(8, delante * .6))
+    + Math.max(-4, Math.min(12, (h.kills - h.muertes + 1) * 1.2)) + Math.min(10, h.racha * 2)
+    + Math.max(0, Math.min(30, (J.t - 900) / 15));                 // muy tarde, cada muerte pesa mas
+  return Math.round(Math.max(5, Math.min(75, s)));
+}
+const costeRevivir = h => Math.round(250 + h.lv * 55 + J.t * .6);
+function revivir(h) {
+  const c = costeRevivir(h);
+  if (!(h.muerto > 0) || J.t < h.rescate || h.oro < c) return false;
+  h.oro -= c; h.rescate = J.t + 300; h.muerto = .01;
+  avisar(h.nombre + " pago para revivir"); emit({ e: "sfx", n: "beacon" });
+  return true;
+}
 function morir(o, de) {
   o.hp = 0; o.pend = null;
   if (de && de.cls === "mage") de.mana = Math.min(de.maxMana, de.mana + 25);
@@ -214,13 +243,14 @@ function morir(o, de) {
       emit({ e: "sfx", n: primera || autor.racha >= 3 ? "challenge" : "badge" });
     } else avisar(o.nombre + " ha caido");
     repartirXp(1 - o.team, o, 100 + 25 * o.lv, 160);
+    const espera = esperaRevivir(o);   // antes de perder la racha
     o.racha = 0;
     o.oro = Math.max(0, o.oro - 50);
     emit({ e: "sfx", n: "death", x: o.x });
     chispas(o.x, o.y - 8, "#c02020", 14, 60);
     if (o.corazon > 0) { o.corazon = 0; o.hp = o.max; o.mana = o.maxMana; o.stun = 0; avisar("El Corazon de Goo revive a " + o.nombre); emit({ e: "onda", x: o.x, y: o.y, r: 40, c: "#e03050" }); emit({ e: "sfx", n: "beacon" }); return; }
     caer(o);
-    o.muerto = 5 + o.lv * 1.3; o.cura = o.portal = o.escudo = o.tInv = o.claro = o.hierba = o.tFase = o.tEspinas = o.tOveja = o.tAire = o.tBkb = o.tSatanico = o.tPipa = o.tCorroe = o.tEmbos = 0; o.orden = {};
+    o.muerto = espera; o.cura = o.portal = o.escudo = o.tInv = o.claro = o.hierba = o.tFase = o.tEspinas = o.tOveja = o.tAire = o.tBkb = o.tSatanico = o.tPipa = o.tCorroe = o.tEmbos = 0; o.orden = {};
     return;
   }
   if (o.tipo === "creep") {
@@ -234,10 +264,10 @@ function morir(o, de) {
     if (de && de.tipo === "heroe") {
       repartirXp(de.team, o, o.jefe ? 320 : o.xp); de.last++; pagar(de, o.jefe ? 260 : o.oro, o);
       if (o.jefe) {
-        de.corazon = 300;
+        J.suelo.push({ id: J.sig++, x: o.x, y: o.y, t: 90 });
         for (const h of J.heroes) if (h.team === de.team) { h.tGoo = 120; pagar(h, 150); }
         emit({ e: "sfx", n: "mastery" }); emit({ e: "temblor", v: .8 });
-        avisar(de.nombre + " tiene el Corazon de Goo: equipo " + EQUIPOS[de.team] + " +15% de ataque");
+        avisar("Goo ha muerto! Equipo " + EQUIPOS[de.team] + " +15% de ataque. Recoge su corazon");
       }
     } else repartirXp(0, o, 18), repartirXp(1, o, 18);
     if (o.jefe) J.proxGoo = J.t + 180;
@@ -477,14 +507,23 @@ function lanzar(h, i, p) {
 const pegado = (h, o) => dist(h, o) - o.r < 24;
 const elegible = (h, o) => o.tipo !== "neutral" || pegado(h, o);
 const alcanceAuto = h => h.rango + 26;
-// el boton de ataque prefiere: remate, negar, heroe y el mas cercano; sin nada a tiro, el mas cercano un poco mas lejos
+// el boton de ataque prefiere: remate, negar, el heroe mas herido que no se este escapando, y lo mas cercano
+const huyendo = (h, o) => ((o.vx || 0) * (o.x - h.x) + (o.vy || 0) * (o.y - h.y)) / (dist(h, o) || 1) > 20;
+const porDebil = (h, l) => l.sort((a, b) => huyendo(h, a) - huyendo(h, b) || a.hp - b.hp);
+// los monstruos neutrales solo entran si no hay ningun otro enemigo cerca (Goo nunca, para no despertarlo sin querer)
+function malosDe(h, lista) {
+  const l = lista.filter(o => enemigos(h, o) && elegible(h, o));
+  return l.length ? l : lista.filter(o => o.tipo === "neutral" && !o.jefe);
+}
 function objetivoBoton(h) {
   const radio = Math.max(90, alcanceAuto(h));
   const cerca = J.u.filter(o => o !== h && atacable(o) && dist(h, o) - o.r < radio && veEquipo(h.team, o)).sort((a, b) => dist(h, a) - a.r - dist(h, b) + b.r);
-  const malos = cerca.filter(o => enemigos(h, o) && elegible(h, o)), aTiro = malos.filter(o => dist(h, o) - o.r <= alcanceAuto(h));
+  const malos = malosDe(h, cerca), aTiro = malos.filter(o => dist(h, o) - o.r <= alcanceAuto(h));
+  const heroes = porDebil(h, aTiro.filter(o => o.tipo === "heroe"));
   return aTiro.find(o => o.tipo === "creep" && o.hp <= h.dmg)
     || (h.negar && cerca.find(o => negable(h, o) && o.hp <= h.dmg && dist(h, o) - o.r <= alcanceAuto(h)))
-    || aTiro.find(o => o.tipo === "heroe") || malos[0] || null;
+    || heroes.find(o => !huyendo(h, o)) || aTiro.find(o => o.tipo !== "heroe") || heroes[0]
+    || porDebil(h, malos.filter(o => o.tipo === "heroe")).find(o => !huyendo(h, o)) || malos[0] || null;
 }
 // el blanco fijado se suelta solo si se pierde de vista o se aleja
 function revisarFijo(h) {
@@ -492,10 +531,11 @@ function revisarFijo(h) {
   const f = J.u.find(u => u.id === h.fijo);
   if (!f || !atacable(f) || !veEquipo(h.team, f) || dist(h, f) - f.r > 150) h.fijo = 0;
 }
-// fijar: el enemigo mas cercano; otra vez, el siguiente
+// fijar: primero el heroe mas herido (si no huye), despues lo demas por cercania; otra vez, el siguiente
 function fijarSiguiente(h) {
-  const cerca = J.u.filter(o => enemigos(h, o) && elegible(h, o) && atacable(o) && dist(h, o) - o.r <= 150 && veEquipo(h.team, o)).sort((a, b) => dist(h, a) - dist(h, b));
-  const l = cerca.some(o => !estructura(o)) ? cerca.filter(o => !estructura(o)) : cerca;
+  const cerca = malosDe(h, J.u.filter(o => o !== h && atacable(o) && dist(h, o) - o.r <= 150 && veEquipo(h.team, o)).sort((a, b) => dist(h, a) - dist(h, b)));
+  const sin = cerca.some(o => !estructura(o)) ? cerca.filter(o => !estructura(o)) : cerca;
+  const l = [...porDebil(h, sin.filter(o => o.tipo === "heroe")), ...sin.filter(o => o.tipo !== "heroe")];
   if (!l.length) { h.fijo = 0; avisar("No hay enemigos cerca", h); return; }
   h.fijo = l[(l.findIndex(o => o.id === h.fijo) + 1) % l.length].id;
 }
@@ -530,7 +570,9 @@ function ejecutar(h, c, a) {
       if (x) x.n++; else { const i = h.inv.findIndex(x => !x); if (i >= 0) h.inv[i] = { id: "portal", n: 1 }; else h.oro += OBJETOS.portal.precio; }
     }
   }
-  else if (c === "senal") senalar(h, a[0], a[1], a[2]);
+  else if (c === "senal") senalar(h, a[0], a[1], a[2], a[3]);
+  else if (c === "fortificar") { if (!fortificar(h.team)) avisar("Fortificar aun no esta listo", h); }
+  else if (c === "revivir") { if (!revivir(h)) avisar(J.t < h.rescate ? "Aun no puedes volver a revivir" : "No te alcanza para revivir", h); }
   else if (c === "blanco") { if (J.u.some(u => u.id === a)) h.fijo = a; }
   else if (c === "negar") h.negar = !h.negar;
   else if (c === "lanzar") { if (typeof a === "number") lanzar(h, a); else lanzar(h, a[0], { x: a[1], y: a[2] }); }
@@ -540,6 +582,7 @@ function ejecutar(h, c, a) {
   else if (c === "usar") { if (typeof a === "number") usar(h, a); else usar(h, a[0], { x: a[1], y: a[2] }); }
   else if (c === "meta") { if (OBJETOS[a]) h.meta = a; }
   else if (c === "fijar") fijarSiguiente(h);
+  else if (c === "ordenar") { const [i, j] = a; [h.inv[i], h.inv[j]] = [h.inv[j], h.inv[i]]; }
   else if (c === "chat") decirChat(h, a[0], a[1]);
   else if (c === "rendir") {
     h.rinde = true;
@@ -555,17 +598,29 @@ function decirChat(h, todos, s) {
   if (!s || Date.now() - (h.tDijo || 0) < 500) return;   // reloj real: en la presentacion el de la partida no avanza
   h.tDijo = Date.now();
   if (todos) { h.habla = s.slice(0, 24); h.tHabla = 3; }
+  // las frases de equipo que los bots entienden
+  else if (s === "Ataquemos a Goo") { h.tSen = -9; senalar(h, 0, GUARIDA.x, GUARIDA.y + 34); }
+  else if (s === "Regresa a base") { h.tSen = -9; senalar(h, 3, h.x, h.y); }
   emit({ e: "chat", team: todos ? -1 : h.team, bando: h.team, de: h.id, n: h.nombre, s });
 }
 
 // ------------------------------------------------------------ senales para el equipo
-const SENALES = [["Atacar", "#ff4a3a"], ["Cuidado", "#ffd020"], ["Ayuda", "#40d0ff"]];
-function senalar(h, t, x, y) {
+const SENALES = [["Atacar", "#ff4a3a"], ["Cuidado", "#ffd020"], ["Ayuda", "#40d0ff"], ["Retirada", "#d890ff"]];
+// id: la senal puesta sobre una unidad (atacar a ese enemigo, o marcar a un companero)
+function senalar(h, t, x, y, id) {
   if (!SENALES[t] || !Number.isFinite(x) || !Number.isFinite(y) || J.t - (h.tSen === undefined ? -9 : h.tSen) < 1.2) return;
+  let u = id ? J.u.find(u => u.id === id && vivo(u) && veEquipo(h.team, u)) : null;
+  if (u) { x = u.x; y = u.y; }
+  let dice = SENALES[t][0];
+  if (u && u.team !== h.team) {
+    t = 0; dice = "Ataquen a " + (u.tipo === "heroe" ? u.nombre : u.jefe ? "Goo" : u.tipo === "torre" ? "la torre" : u.tipo === "base" ? "el cristal" : u.tipo === "cuartel" ? "la barricada" : "esa criatura");
+    for (const b of J.heroes) if (b.bot && b.team === h.team) b.fijo = u.id;
+  } else if (u && u.tipo === "heroe") dice = [u.nombre + ": ataca conmigo", "Cuiden a " + u.nombre, "Ayuden a " + u.nombre, u.nombre + ": retirate"][t];
+  else if (u) u = null;
   h.tSen = J.t;
-  J.senal[h.team] = { t, x, y, hasta: J.t + (t === 1 ? 5 : 10), de: h.id };
-  emit({ e: "senal", t, x, y, team: h.team, n: h.nombre });
-  for (const b of J.heroes) if (b.bot && b.team === h.team && vivo(b) && Math.hypot(b.x - x, b.y - y) < [800, 230, 1100][t]) { b.habla = t === 1 ? "Ojo!" : "Voy!"; b.tHabla = 2; }
+  J.senal[h.team] = { t, x, y, hasta: J.t + (t === 1 || t === 3 ? 5 : 10), de: h.id };
+  emit({ e: "senal", t, x, y, id: u ? u.id : 0, team: h.team, n: h.nombre, dice });
+  for (const b of J.heroes) if (b.bot && b.team === h.team && vivo(b) && Math.hypot(b.x - x, b.y - y) < [800, 230, 1100, 700][t]) { b.habla = t === 1 ? "Ojo!" : t === 3 ? "Atras!" : "Voy!"; b.tHabla = 2; }
 }
 
 // ------------------------------------------------------------ bots
@@ -606,8 +661,8 @@ function bot(h, dt) {
   const tropas = J.u.filter(u => u.tipo === "creep" && u.team === h.team && vivo(u));
   // ninguna torre enemiga sin al menos dos tropas delante
   const vivos = team => J.heroes.filter(p => p.team === team && vivo(p)).length;
-  const falta = vivos(h.team) > vivos(1 - h.team) + 1 || J.t > 780 ? 1 : 2;
-  const torreQueMira = p => [rivalEst.t1, rivalEst.t2].find(t => t.hp > 0 && dist(p, t) < t.rango + 14 && tropas.filter(c => dist(c, t) < t.rango).length < falta);
+  const falta = J.t > 1200 && vaGanando() === h.team ? 0 : vivos(h.team) > vivos(1 - h.team) + 1 || J.t > 780 ? 1 : 2;
+  const torreQueMira = p => [rivalEst.t1, rivalEst.t2, rivalEst.t3].find(t => t.hp > 0 && dist(p, t) < t.rango + 14 && tropas.filter(c => dist(c, t) < t.rango).length < falta);
   if (h.hp < h.max * .55) usar(h, h.inv.findIndex(x => x && x.id === "pocion"));
   if (h.hp < h.max * [.27, .3, .33][J.dif]) h.huye = true;
   if (h.hp > h.max * .8) h.huye = false;
@@ -617,11 +672,14 @@ function bot(h, dt) {
     const z = J.zonas.find(z => z.r && z.de.team !== h.team && z.t > .1 && Math.hypot(h.x - z.x, h.y - z.y) < z.r + 4);
     if (z) { caminar(h, (h.x - z.x || -dir) * 10, h.y - z.y, dt); return; }
   }
+  const corazon = J.suelo.find(c => dist(h, c) < 150);
+  if (corazon) { irA(h, corazon.x, corazon.y, dt); return; }
   // lo que pidan los companeros con una senal
   const s = J.senal[h.team];
   if (s && J.t < s.hasta && s.de !== h.id) {
     const d = Math.hypot(h.x - s.x, h.y - s.y);
-    if (s.t === 1) { if (d < 230) { irA(h, Math.max(100, Math.min(MAPW - 100, s.x - dir * 170)), 116, dt); return; } }
+    if (s.t === 3) { if (d < 700) { irA(h, casa(h).x + dir * 260, 116, dt); return; } }
+    else if (s.t === 1) { if (d < 230) { irA(h, Math.max(100, Math.min(MAPW - 100, s.x - dir * 170)), 116, dt); return; } }
     else if (d < (s.t === 2 ? 1100 : 800)) {
       const e = cercano(h, Math.max(95, h.rango + 30), e => Math.hypot(e.x - s.x, e.y - s.y) < 120 && !torreQueMira(e) && !enFuente(e, e.team));
       botHabilidades(h, e, false);
@@ -652,19 +710,26 @@ function bot(h, dt) {
 }
 
 // ------------------------------------------------------------ bucle de la partida
+// quien va ganando: primero por edificios tumbados, despues por bajas
+function vaGanando() {
+  const puntos = t => J.u.filter(u => estructura(u) && u.team !== t && u.hp <= 0).length * 100 + J.heroes.reduce((a, h) => a + (h.team === t ? h.kills : 0), 0);
+  return puntos(0) === puntos(1) ? -1 : puntos(0) > puntos(1) ? 0 : 1;
+}
 function oleada() {
   J.oleada++;
-  const tarde = 1 + Math.max(0, J.t - 660) / 300;   // pasado el minuto 11 las tropas crecen
+  const tarde = 1 + Math.max(0, J.t - 660) / 240;   // pasado el minuto 11 las tropas crecen
   const extra = J.oleada * 6;
   for (const team of [0, 1]) {
     const caidos = J.est[1 - team].cuartel.map(c => c.hp <= 0);   // sin cuartel rival salen super tropas
     const l = [[0], [0], [0], [1]];
     if (J.oleada % 4 === 0) l.push([0, true]);
     if (J.t > 780) l.push([0, true]);
+    if (J.t > 1020) l.push([1, true]);
     if (caidos[0]) l.push([0, true]);
     if (caidos[1]) l.push([1, true]);
+    if (J.t > 1200 && vaGanando() === team) l.push([0, true], [0, true], [1, true]);   // refuerzos para que la partida no se eternice
     l.forEach(([rango, grande], i) => {
-      const x = lado(team, 215 - i * 8), y = [104, 120, 134, 112, 126, 98, 140, 108][i];
+      const x = lado(team, 215 - (i % 9) * 8), y = [104, 120, 134, 112, 126, 98, 140, 108, 130][i % 9];
       const base = rango ? { spr: "shaman", fw: 12, fh: 15, hp: 120, dmg: 20, rango: 62, bala: team ? "#ff9060" : "#90c0ff", cad: 1.3 }
         : { spr: team ? "gnoll" : "rat", fw: team ? 12 : 16, fh: 15, hp: 165, dmg: 12, rango: 14, cad: 1 };
       const hp = (base.hp + extra) * (grande ? 2 : 1) * tarde;
@@ -682,28 +747,80 @@ function pensarTropa(u, dt) {
   const meta = J.est[1 - u.team].base;
   irA(u, u.x + (u.team ? -40 : 40), Math.abs(meta.x - u.x) < 200 ? meta.y : u.carril, dt);
 }
+// la cueva de Goo: mientras quede un heroe dentro, no se cura
+const enCueva = h => celda(h.x, h.y) === "g" || dist(h, GUARIDA) < 100;
 function pensarNeutral(u, dt) {
   u.nace -= dt;
   const lejos = Math.hypot(u.x - u.hx, u.y - u.hy);
   let o = u.odio;
-  if (o && (!vivo(o) || dist(u, o) > 85 || o.tInv > 0)) o = cercano(u, 60, e => e.tipo === "creep") || null;
-  if (o && lejos < (u.jefe ? 40 : 135) && !u.vuelve) {     // Goo no se aleja de su guarida
+  if (o && (!vivo(o) || dist(u, o) > (u.jefe ? 160 : 85) || o.tInv > 0)) o = cercano(u, u.jefe ? 100 : 60, e => e.tipo === "creep" || (u.jefe && e.tipo === "heroe")) || null;
+  if (u.jefe && u.golpeSalto) { saltoGoo(u, dt); return; }
+  if (o && lejos < (u.jefe ? 75 : 135) && !u.vuelve) {     // Goo no se aleja de su guarida
     u.odio = o;
-    if (u.jefe) {   // como Goo en Shattered: se hincha y revienta el suelo
+    if (u.jefe) {
+      if (!u.rugio) rugirGoo(u);
       if (u.carga > 0) { u.carga -= dt; return; }
-      if ((u.pisoton -= dt) <= 0 && dist(u, o) < 75) {
-        u.pisoton = u.rabia ? 5 : 7.5; u.carga = 1.3;
-        J.zonas.push({ id: J.sig++, x: u.x, y: u.y, r: 46, c: "#80ff40", de: u, dmg: 300 + J.t / 2, t: 1.3, veces: 1, frena: .45, aturde: .8 });
-        emit({ e: "sfx", n: "chargeup", x: u.x });
-        return;
-      }
+      if (ataqueGoo(u, o, dt)) return;
     }
     if (enAlcance(u, o)) pegar(u, o); else irA(u, o.x, o.y, dt);
     return;
   }
   u.odio = null;
+  const quedan = u.jefe && J.heroes.some(h => vivo(h) && enCueva(h));
   if (lejos > 1) { u.vuelve = true; const v = u.vel; u.vel = 46; irA(u, u.hx, u.hy, dt); u.vel = v; }
-  else { u.vuelve = false; u.hp = Math.min(u.max, u.hp + u.max * .25 * dt); }
+  else u.vuelve = false;
+  if (quedan) u.vuelve = false;                                  // con intrusos en la cueva sigue peleando
+  else if (!u.vuelve || !u.jefe) {
+    u.hp = Math.min(u.max, u.hp + u.max * .25 * dt);
+    if (u.jefe && u.hp >= u.max) { u.rugio = false; u.crias = 0; if (u.rabia) { u.rabia = false; u.cad = 1.2; u.dmg /= 1.25; } }
+  }
+}
+function rugirGoo(u) {
+  u.rugio = true; u.carga = 1.1; u.especial = 3;
+  avisar("GOO RUGE!  Despertaste al jefe de las cloacas");
+  emit({ e: "rugido", x: u.x, y: u.y }); emit({ e: "temblor", v: 1.1 });
+  for (const r of [40, 75, 110]) emit({ e: "onda", x: u.x, y: u.y, r, c: "#80ff40" });
+}
+const zonaGoo = (u, x, y, r, dmg, t, veces = 1, extra = {}) => J.zonas.push(Object.assign({ id: J.sig++, x, y, r, c: "#80ff40", de: u, dmg, t, veces }, extra));
+// ataques de jefe: reventon, escupitajos de acido, embestida y crias
+function ataqueGoo(u, o, dt) {
+  const fuerte = 1 + J.t / 1400;
+  if ((u.pisoton -= dt) <= 0 && dist(u, o) < 75) {          // como en Shattered: se hincha y revienta el suelo
+    u.pisoton = u.rabia ? 6 : 9; u.carga = 1.3;
+    zonaGoo(u, u.x, u.y, 52, 300 * fuerte, 1.3, 1, { frena: .45, aturde: .8 });
+    emit({ e: "sfx", n: "chargeup", x: u.x });
+    return true;
+  }
+  if ((u.especial -= dt) > 0) return false;
+  u.especial = u.rabia ? 3.6 : 5.5;
+  const blancos = J.heroes.filter(h => vivo(h) && h.tInv <= 0 && dist(u, h) < 165).sort((a, b) => dist(u, a) - dist(u, b));
+  if (!blancos.length) return false;
+  u.turno = ((u.turno || 0) + 1) % 3;
+  if (u.turno === 1) {                                       // escupe charcos que queman un rato
+    for (const h of blancos.slice(0, 3)) zonaGoo(u, h.x, h.y, 24, 62 * fuerte, 1.1, 6);
+    avisar("Goo escupe acido!"); emit({ e: "sfx", n: "puff", x: u.x }); u.carga = .5;
+  } else if (u.turno === 2) {                                // embiste al mas lejano
+    const h = blancos[blancos.length - 1], d = dist(u, h) || 1, largo = Math.min(d, 80);
+    const x = u.x + (h.x - u.x) / d * largo, y = u.y + (h.y - u.y) / d * largo;
+    if (!transitable(x, y)) return false;
+    for (let k = 1; k <= 3; k++) zonaGoo(u, u.x + (x - u.x) * k / 3, u.y + (y - u.y) * k / 3, 22, 190 * fuerte, .9, 1, { aturde: k === 3 ? 1 : 0 });
+    u.golpeSalto = { x, y, t: .9 }; emit({ e: "sfx", n: "chargeup", x: u.x });
+  } else if ((u.crias || 0) < 6) {                           // se parte en crias
+    for (const lado of [-18, 18]) {
+      const x = transitable(u.x + lado, u.y + 6) ? u.x + lado : u.x;
+      unidad({ tipo: "neutral", team: 2, spr: "goo", fw: 20, fh: 14, x, y: u.y + 6, hx: u.x, hy: u.y, hp: 320 * fuerte, max: 320 * fuerte, dmg: 24 * fuerte, rango: 16, r: 6, cad: 1.1, vel: 40, oro: 20, xp: 20, odio: o, camp: u.camp, vuelve: false, nace: .5 });
+      u.crias = (u.crias || 0) + 1;
+    }
+    avisar("Goo se divide!"); emit({ e: "sfx", n: "puff", x: u.x });
+  }
+  return false;
+}
+function saltoGoo(u, dt) {
+  const s = u.golpeSalto;
+  if ((s.t -= dt) > 0) { u.tAtq = .2; return; }
+  chispas(u.x, u.y - 8, "#80ff40", 18, 60);
+  u.x = s.x; u.y = s.y; u.golpeSalto = null;
+  emit({ e: "temblor", v: .5 }); emit({ e: "sfx", n: "blast", x: u.x }); chispas(u.x, u.y - 6, "#80ff40", 26, 90);
 }
 function pensarTorre(u) {
   const bueno = o => o && vivo(o) && o.team !== u.team && enAlcance(u, o) && !oculto(o, u.team);
@@ -720,11 +837,16 @@ function actualizar(dt) {
   if ((J.prox -= dt) <= 0) { oleada(); J.prox = 24; }
   if (J.t >= J.minuto) { J.camps.forEach(poblar); J.minuto = J.minuto === 30 ? 60 : J.minuto + 60; }
   if (J.t >= J.proxGoo && !J.u.some(u => u.jefe && u.hp > 0)) { if (poblar(J.goo)) { avisar("Goo ha aparecido"); J.proxGoo = 1e9; } else J.proxGoo = J.t + 10; }
-  // minuto 20: las cloacas se derrumban, torres y cuarteles caen solos para que nadie se quede atascado
-  if (J.t > 1200) {
-    if (!J.derrumbe) { J.derrumbe = true; avisar("Las cloacas se derrumban!"); emit({ e: "temblor", v: 1 }); }
-    for (const u of J.u) if ((u.tipo === "torre" || u.tipo === "cuartel") && vivo(u) && (u.hp -= u.max * dt / 120) <= 0) morir(u, null);
+  // corazon de Goo en el suelo: el primero que pase se lo lleva
+  for (const s of J.suelo) {
+    s.t -= dt;
+    const h = J.heroes.find(h => vivo(h) && dist(h, s) < 13);
+    if (!h) continue;
+    h.corazon = 300; s.t = 0;
+    emit({ e: "sfx", n: "mastery" }); emit({ e: "onda", x: s.x, y: s.y, r: 30, c: "#e03050" });
+    avisar(h.nombre + " recogio el Corazon de Goo");
   }
+  J.suelo = J.suelo.filter(s => s.t > 0);
   efectosPasivos(dt);
   for (const u of J.u) {
     u.cd -= dt; u.quieto += dt;
@@ -738,6 +860,9 @@ function actualizar(dt) {
     }
     if (u.pend && u.hp > 0 && (u.pend.t -= dt) <= 0) impacto(u);
     if (u.tipo === "heroe") {
+      // hacia donde va (para saber si se esta escapando)
+      if (u.px !== undefined && Math.hypot(u.x - u.px, u.y - u.py) < 12) { u.vx += ((u.x - u.px) / dt - u.vx) * .15; u.vy += ((u.y - u.py) / dt - u.vy) * .15; }
+      u.px = u.x; u.py = u.y;
       u.agresor -= dt; u.tHabla -= dt;
       for (let i = 0; i < 4; i++) u.hab[i] = Math.max(0, u.hab[i] - dt);
       const renta = (2 + [0, 1.2, 3][ventaja(u)]) * dt;
@@ -745,7 +870,7 @@ function actualizar(dt) {
       if (u.corazon > 0) u.corazon = Math.max(0, u.corazon - dt);
       for (const k in u.cdo) u.cdo[k] = Math.max(0, u.cdo[k] - dt);
       if (u.muerto > 0) {
-        if (u.bot) botMejora(u);
+        if (u.bot) { botMejora(u); if (J.dif && J.est[u.team].t2.hp <= 0 && J.est[u.team].base.alerta > J.t - 4) revivir(u); }
         if ((u.muerto -= dt) <= 0) { u.muerto = 0; u.hp = u.max; u.mana = u.maxMana; Object.assign(u, casa(u)); u.huye = false; u.orden = {}; }
         continue;
       }

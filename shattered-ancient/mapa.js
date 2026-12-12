@@ -3,6 +3,7 @@
 
 // ------------------------------------------------------------ rejilla de casillas de 16
 // '#' muro o maleza, 'L' linea, '.' jungla, '^' meseta, '=' rampa, '~' rio, 'g' foso de Goo, 'r' rio que cruza la linea
+// 'A' alto de la base (con las barricadas), 'E' escalinata para subir a el
 const T = 16, GX0 = -96, GY0 = -240, COLS = (MAPW + 192) / T, FILAS = 44;
 const REJA = Array.from({ length: FILAS }, () => Array(COLS).fill("#"));
 // se talla solo un cuarto (arriba a la izquierda, casillas desde x = 0): se refleja a la derecha y hacia abajo
@@ -33,20 +34,25 @@ function meseta(c0, c1, f0, f1, rampa) {
 bloque(-6, -1, 20, 23, "L");
 for (let c = -6; c < 0; c++) for (let f = 20; f <= 23; f++) REJA[f][c + 6] = REJA[f][COLS - 7 - c] = "L";   // cuartos de las fuentes
 
-// la jungla
-sendero([18, 19], [18, 15], [22, 12], [28, 12], [31, 9], [41, 9], [44, 12], [50, 12], [55, 9], [62, 9], [66, 9]);   // el camino grande
-sendero([22, 12], [19, 8], [21, 4], [26, 2], [41, 2], [42, 4], [42, 9]);          // la vuelta de arriba
-sendero([41, 2], [50, 2], [55, 4], [58, 6], [58, 9]);
-sendero([30, 19], [30, 16], [28, 12]); sendero([48, 19], [48, 15], [50, 12]); sendero([62, 19], [62, 14], [62, 9]);   // entradas desde la linea
-sendero([30, 16], [40, 16], [48, 15]); sendero([50, 12], [55, 16], [62, 14]);     // el camino de abajo
-sendero([22, 12], [26, 7]); sendero([44, 12], [47, 7], [42, 4]); sendero([18, 15], [12, 14]);
-claro(38, 16, 3, 1); claro(55, 16, 3, 2); claro(26, 6, 3, 2); claro(47, 7, 3, 2); claro(31, 3, 3, 2); claro(57, 3, 3, 2); claro(12, 13, 3, 2); claro(21, 9, 2, 1);
-meseta(33, 38, 5, 6, 35);
-meseta(21, 26, 15, 16, 23); sendero([19, 18], [25, 18]);
-meseta(52, 57, 6, 7, 54);
-bloque(0, MITAD - 1, 20, 23, "L");                                                   // la linea
+// la jungla: siete campamentos por cuarto, repartidos desde la base hasta el rio
+sendero([15, 19], [15, 13], [20, 10], [24, 11], [32, 12], [39, 10], [47, 12], [54, 10], [64, 10]);   // el camino grande
+sendero([24, 11], [24, 6], [30, 3], [38, 3], [46, 3], [54, 4], [58, 7], [54, 10]);                  // la vuelta de arriba
+sendero([39, 10], [38, 3]); sendero([28, 18], [28, 16], [32, 12]); sendero([39, 19], [39, 10]); sendero([50, 19], [50, 16], [47, 12]); sendero([61, 19], [61, 15], [64, 10]);
+sendero([28, 16], [39, 15], [50, 16]); sendero([50, 16], [56, 13], [54, 10]);
+for (const [c, f, rx, ry] of [[15, 13, 3, 2], [28, 16, 3, 2], [24, 6, 3, 2], [39, 10, 3, 2], [38, 3, 3, 2], [50, 16, 3, 2], [55, 5, 3, 2]]) claro(c, f, rx, ry);
+meseta(30, 34, 6, 7, 31); sendero([31, 10], [31, 12]);
+meseta(20, 23, 15, 16, 21); sendero([17, 18], [23, 18]);
+meseta(44, 48, 7, 8, 45); sendero([45, 11], [45, 13]);
+bloque(MITAD - 8, MITAD - 1, 10, 11, ".");
+// entre la jungla y la linea ya no hay muro: campo abierto con arboles sueltos y algun pared
+bloque(18, 66, 18, 19, ".");
+for (const [c, f] of [[19, 19], [23, 19], [24, 19], [32, 18], [33, 18], [36, 19], [43, 18], [46, 19], [47, 19], [54, 18], [58, 19], [59, 19], [63, 18]]) bloque(c, c, f, f, "#");
+const PAREDES = new Set();   // tramos de pared de piedra (lo demas que no se pasa son arboles)
+for (const [c0, c1, f] of [[34, 35, 17], [44, 45, 17], [56, 57, 18]]) for (let c = c0; c <= c1; c++) { poner(c, f, "#"); for (const fila of [f, FILAS - 1 - f]) PAREDES.add(fila * COLS + c + 6).add(fila * COLS + COLS - 7 - c); }
 bloque(67, 69, 1, 19, "~"); bloque(66, 66, 8, 14, "~"); bloque(65, 65, 10, 11, "~");   // el rio, con orillas irregulares
 bloque(67, 69, 20, 23, "r");
+bloque(0, MITAD - 1, 20, 23, "L");                                                   // la linea
+bloque(-6, 17, 20, 23, "A"); bloque(18, 19, 20, 23, "E");                          // la base esta en alto
 bloque(63, 69, 1, 7, "g", false); bloque(64, 69, 8, 8, "g", false);                  // el foso de Goo, arriba en el rio
 
 const celda = (x, y) => {
@@ -58,13 +64,13 @@ const transitable = (x, y) => libre(x, y) && libre(x, y - 5) && libre(x - 3, y) 
 const enJungla = (x, y) => y < 80 || y > 144;
 
 // alturas: el rio es bajo, la linea y la jungla medias, las mesetas altas
-const NIVEL = { "~": 0, g: 0, "^": 2, "=": 1 };
+const NIVEL = { "~": 0, g: 0, r: 0, "^": 2, "=": 1, A: 2, E: 1 };
 const nivelDe = u => { const c = NIVEL[celda(u.x, u.y)]; return c === undefined ? 1 : c; };
-const nivelMira = u => celda(u.x, u.y) === "=" ? 2 : nivelDe(u);
+const nivelMira = u => "=E".includes(celda(u.x, u.y)) ? 2 : nivelDe(u);
 
 // campamentos de monstruos (espejo izquierda/derecha y arriba/abajo, con bichos distintos arriba y abajo) y la guarida de Goo
 const CAMPOS = [];
-for (const [c, f, arriba, abajo] of [[38, 16, "slime", "serpientes"], [55, 16, "bats", "crab"], [26, 6, "esqueletos", "aranas"], [47, 7, "brutos", "escorpion"], [31, 3, "serpientes", "bats"], [57, 3, "golem", "crabR"]]) {
+for (const [c, f, arriba, abajo] of [[15, 13, "slime", "serpientes"], [28, 16, "crab", "slime"], [24, 6, "esqueletos", "aranas"], [39, 10, "bats", "escorpion"], [38, 3, "brutos", "crabR"], [50, 16, "serpientes", "bats"], [55, 5, "golem", "brutos"]]) {
   const x = c * T + 8, y = GY0 + f * T + 10;
   for (const [cx, cy, tipo] of [[x, y, arriba], [MAPW - x, y, arriba], [x, 228 - y, abajo], [MAPW - x, 228 - y, abajo]]) CAMPOS.push({ x: cx, y: cy, tipo });
 }
@@ -135,32 +141,43 @@ function pintarMapa() {
   const en = (x, y) => celda(x + 8, y + 8), arboles = [];
   const LADOS = [[-16, 0], [16, 0], [0, -16], [0, 16]], agua = c => c === "~" || c === "g";
   const linea = (x, y) => y >= 80 && y < 144;
+  const esPared = (x, y) => PAREDES.has(Math.floor((y + 8 - GY0) / T) * COLS + Math.floor((x + 8 - GX0) / T));
+  const alto = v => v === "^" || v === "A";
 
   for (let y = GY0 - 160; y < MY0 + MALTO; y += 16) for (let x = GX0 - 384; x < MX0 + MANCHO; x += 16) {
     const c = en(x, y);
     if (agua(c)) continue;                       // el agua se dibuja en movimiento
-    if (c === "L" || c === "r") {                // la linea sigue siendo de piedra
+    if ("LrAE".includes(c)) {                    // la linea sigue siendo de piedra
       piso(x, y);
+      if (c === "A") rect(x, y, 16, 16, "rgba(255,222,140,.25)");       // mas clara: esta en alto
+      if (c === "E") {                                                  // escalinata: peldanos que bajan hacia la linea
+        const izq = x < MAPW / 2, primero = en(x + (izq ? -16 : 16), y) === "A";
+        for (let i = 0; i < 16; i += 4) {
+          const n = (primero ? 0 : 4) + (izq ? i / 4 : 3 - i / 4), borde = izq ? x + i + 3 : x + i;
+          rect(x + i, y, 4, 16, "rgba(255,222,140," + (.24 - n * .028) + ")");
+          rect(borde, y, 1, 16, "rgba(255,250,220,.55)"); rect(borde + (izq ? 1 : -1.5), y, 1.5, 16, "rgba(0,0,0,.55)");
+        }
+        if (y === 80) rect(x, y, 16, 3, "#c8c2a0"); if (y === 128) rect(x, y + 13, 16, 3, "#c8c2a0");
+      }
       if (c === "r") { rect(x, y, 16, 16, "rgba(40,130,150,.38)"); if (r() < .3) rect(x + 3, y + 5, 9, 6, "#777a70"); }
       continue;
     }
     // todo lo demas es pasto
     de("bosque", r() < .07 ? 1 : r() < .2 ? 2 : 0, 0, x, y);
     if (c === "#") {
-      const junto = LADOS.some(([dx, dy]) => en(x + dx, y + dy) === "^");
+      if (esPared(x, y)) {                       // pared de piedra
+        loseta(16 * (r() * 4 | 0), 80, x, y); rect(x, y, 16, 2, "rgba(255,255,230,.35)"); rect(x, y + 12, 16, 4, "rgba(0,0,0,.55)");
+        continue;
+      }
+      const arriba = en(x, y - 16), junto = LADOS.some(([dx, dy]) => alto(en(x + dx, y + dy)));
       if (junto) {                               // barranco de piedra
-        const abajo = en(x, y - 16) === "^";
+        const abajo = alto(arriba);
         de("wfeat", 4 + (r() * 3 | 0), 21, x, y);
-        rect(x, y, 16, 16, abajo ? "rgba(20,16,10,.32)" : "rgba(20,16,10,.5)");
-        if (abajo) { rect(x, y, 16, 2, "#c8c2a0"); rect(x, y + 13, 16, 3, "rgba(0,0,0,.55)"); }
+        rect(x, y, 16, 16, abajo ? "rgba(20,16,10,.3)" : "rgba(20,16,10,.5)");
+        if (abajo) { rect(x, y, 16, 2, "#d8d2b0"); rect(x, y + 11, 16, 5, "rgba(0,0,0,.6)"); }
         continue;
       }
-      if (y === 64 && en(x, y + 16) === "L" || y === 144 && en(x, y - 16) === "L") {   // muro bajo junto a la linea
-        rect(x, y, 16, 16, "rgba(6,20,8,.45)");
-        if (y === 64) { loseta(16 * (r() * 4 | 0), 80, x, y); rect(x, y + 13, 16, 3, "rgba(0,0,0,.45)"); }
-        else { de("wfeat", 4 + (r() * 3 | 0), 21, x, y); rect(x, y, 16, 16, "rgba(0,0,0,.3)"); }
-        continue;
-      }
+      if (alto(en(x, y - 32)) && alto(en(x, y - 16)) === false) rect(x, y, 16, 8, "rgba(0,0,0,.45)");   // sombra al pie del barranco
       rect(x, y, 16, 16, "rgba(5,22,8,.62)");
       arboles.push([x + (r() * 6 - 3), y + (r() * 6 - 3), r(), r()]);
       if (r() < .45) arboles.push([x + 8 + (r() * 6 - 3), y + 7 + (r() * 4 - 2), r(), r()]);
@@ -169,7 +186,7 @@ function pintarMapa() {
     // suelo que se pisa: claro, con manchas de tierra, matas y flores
     rect(x, y, 16, 16, "rgba(214,220,120,.09)");
     if (r() < .5) bola(x + 8 + r() * 6 - 3, y + 8 + r() * 6 - 3, 6 + r() * 5, 4 + r() * 3, "rgba(150,112,62,.34)");
-    if (c === "^") rect(x, y, 16, 16, "rgba(255,230,140,.2)");
+    if (c === "^") rect(x, y, 16, 16, "rgba(255,230,140,.26)");
     if (c === "=") { for (let i = 0; i < 16; i += 4) { rect(x, y + i, 16, 3, "#a08a5c"); rect(x, y + i + 3, 16, 1, "#4a3c24"); } rect(x, y, 2, 16, "#6a5836"); rect(x + 14, y, 2, 16, "#6a5836"); continue; }
     const v = r();
     if (v < .2) de("wfeat", 4 + (r() * 2 | 0), 12, x, y);
@@ -192,17 +209,10 @@ function pintarMapa() {
     else de("wfeat", 15, 3, x, y);                                                // roca
     if (!dentro) rect(x - 2, y - 7, 20, 22, "rgba(3,8,6,.45)");
   }
-  // bordes del agua y de las mesetas
+  // bordes de las mesetas y del alto de la base
   for (let y = GY0; y < GY0 + FILAS * T; y += 16) for (let x = GX0; x < GX0 + COLS * T; x += 16) {
     const c = en(x, y);
-    if (agua(c)) for (const [dx, dy] of LADOS) {
-      const v = en(x + dx, y + dy);
-      if (agua(v) || v === "r") continue;
-      rect(x + (dx > 0 ? 13 : 0), y + (dy > 0 ? 13 : 0), dx ? 3 : 16, dy ? 3 : 16, "#4a6a30");
-      for (let i = 1; i < 16; i += 6) bola(x + (dx ? (dx > 0 ? 14 : 2) : i + r() * 3), y + (dy ? (dy > 0 ? 14 : 2) : i + r() * 3), 2 + r(), 1.6 + r(), "#8a8c7c");
-    }
-    if (c === "^") for (const [dx, dy] of LADOS) { const v = en(x + dx, y + dy); if (v !== "^" && v !== "=") rect(x + (dx > 0 ? 14 : 0), y + (dy > 0 ? 14 : 0), dx ? 2 : 16, dy ? 2 : 16, "#d8d2a8"); }
-    if (linea(x, y)) continue;
+    if (alto(c)) for (const [dx, dy] of LADOS) { const v = en(x + dx, y + dy); if (!alto(v) && v !== "=" && v !== "E") rect(x + (dx > 0 ? 14 : 0), y + (dy > 0 ? 14 : 0), dx ? 2 : 16, dy ? 2 : 16, "#d8d2a8"); }
   }
   // adornos de la linea
   for (const x of [232, 520, 1040, MAPW - 520, MAPW - 232]) loseta(160, 64, x, 80);
@@ -232,7 +242,25 @@ function dibujarRio(cam, camy) {
       g.drawImage(IMG.water, ((x % 32) + 32) % 32, sy, 16, alto, x, y, 16, alto);
       if (alto < 16) g.drawImage(IMG.water, ((x % 32) + 32) % 32, 0, 16, 16 - alto, x, y + alto, 16, 16 - alto);
       caja(x, y, 16, 16, c === "g" ? "rgba(90,200,60,.22)" : "rgba(40,120,170,.2)");
+      orillas(x, y);
     }
+  // donde el rio cruza la linea: escalon de bajada a cada lado
+  for (let y = 80; y < 144; y += T) for (const [x, d] of [[MAPW / 2 - 40, 1], [MAPW / 2 + 40, -1]]) {
+    const bx = GX0 + Math.floor((x - GX0) / T) * T + (d > 0 ? 0 : T);
+    for (let i = 0; i < 3; i++) caja(bx + d * i * 3 - (d > 0 ? 0 : 3), y, 3, T, "rgba(10,20,25," + (.45 - i * .13) + ")");
+    caja(bx - 1, y, 2, T, "#b8b4a0");
+  }
+}
+// el rio esta mas abajo que la tierra: barranco de tierra al norte, sombra a los lados y espuma al sur
+function orillas(x, y) {
+  const mojado = (dx, dy) => "~gr".includes(celda(x + 8 + dx, y + 8 + dy));
+  if (!mojado(0, -T)) {
+    caja(x, y, 16, 9, "#4a3422");
+    for (let i = 0; i < 16; i += 5) { caja(x + i + (y / 16 % 2), y + 2, 3, 3, "#6e5436"); caja(x + i + 2, y + 6, 3, 2, "#35251a"); }
+    caja(x, y, 16, 2, "#7d9a48"); caja(x, y + 9, 16, 3, "rgba(0,0,0,.45)"); caja(x, y + 12, 16, 3, "rgba(0,0,0,.2)");
+  }
+  for (const [dx, lx] of [[-T, 0], [T, 11]]) if (!mojado(dx, 0)) { caja(x + lx, y, 5, 16, "#4a3422"); caja(x + (lx ? 11 : 4), y, 1, 16, "#2a1c12"); caja(x + (lx ? 14 : 0), y, 2, 16, "#7d9a48"); caja(x + (lx ? 8 : 5), y, 3, 16, "rgba(0,0,0,.3)"); }
+  if (!mojado(0, T)) { caja(x, y + 13, 16, 3, "#6a7a44"); caja(x + 1 + Math.sin(J.t * 2 + x) * 2, y + 11, 6, 1.5, "rgba(220,245,255,.6)"); }
 }
 // las mesetas donde no tienes a nadie arriba quedan en sombra
 function sombraMesetas(cam, camy) {

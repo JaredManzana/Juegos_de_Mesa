@@ -52,7 +52,7 @@ function tension() {
   if (pantalla !== "juego" || !yo || !J.est || J.intro > 0 || J.fin || !vivo(yo)) return 0;
   const rivales = J.heroes.filter(h => h.team !== yo.team && vivo(h) && veEquipo(yo.team, h) && dist(yo, h) < 130).length;
   const est = J.est[yo.team], otro = J.est[1 - yo.team];
-  const torre = [est.t1, est.t2, est.base, otro.t1, otro.t2, otro.base].some(t => t && t.hp > 0 && t.golpe > 0 && Math.abs(t.x - yo.x) < 170);
+  const torre = [est.t1, est.t2, est.t3, est.base, otro.t1, otro.t2, otro.t3, otro.base].some(t => t && t.hp > 0 && t.golpe > 0 && Math.abs(t.x - yo.x) < 170);
   const goo = J.u.some(u => u.jefe && u.hp > 0 && u.hp < u.max && dist(yo, u) < 130);
   if (rivales >= 2 || (rivales && yo.hp < yo.max * .4) || (rivales && torre) || goo || (est.base.golpe > 0)) return 2;
   return rivales || torre ? 1 : 0;
@@ -75,8 +75,27 @@ function musicaBatalla(dt) {
 function musicaMomentos() {
   if (pantalla !== "juego" || !yo || !J.est) { vistoBajas = vistoTorres = -1; return; }
   const mias = J.heroes.reduce((a, h) => a + (h.team === yo.team ? h.kills : 0), 0);
-  const caidas = [0, 1].reduce((a, t) => a + [J.est[t].t1, J.est[t].t2].filter(u => u.hp <= 0).length, 0);
+  const caidas = [0, 1].reduce((a, t) => a + [J.est[t].t1, J.est[t].t2, J.est[t].t3].filter(u => u.hp <= 0).length, 0);
   if (vistoBajas >= 0 && mias > vistoBajas) fanfarria([12, 19, 24], .11);
   if (vistoTorres >= 0 && caidas > vistoTorres) fanfarria([0, 7, 12, 16], .14, "sawtooth");
   vistoBajas = mias; vistoTorres = caidas;
+}
+// el grito de Goo: un rugido grave que baja, con temblor y burbujeo
+function rugido() {
+  sonar("boss", 1); sonar("challenge", .8);
+  prenderAudio();
+  if (!ac || !ajustes.volS) return;
+  const t = ac.currentTime, v = ac.createGain(), filtro = ac.createBiquadFilter(), tiembla = ac.createOscillator(), cuanto = ac.createGain();
+  filtro.type = "lowpass"; filtro.frequency.setValueAtTime(900, t); filtro.frequency.exponentialRampToValueAtTime(160, t + 1.7);
+  v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.7 * ajustes.volS, t + .18); v.gain.setValueAtTime(.7 * ajustes.volS, t + .9); v.gain.exponentialRampToValueAtTime(.0001, t + 1.8);
+  tiembla.frequency.value = 23; cuanto.gain.value = 16; tiembla.connect(cuanto); tiembla.start(t); tiembla.stop(t + 1.85);
+  for (const f of [88, 61, 44]) {
+    const o = ac.createOscillator(); o.type = "sawtooth";
+    o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f * .6, t + 1.7);
+    cuanto.connect(o.frequency); o.connect(filtro); o.start(t); o.stop(t + 1.85);
+  }
+  const s = ac.createBufferSource(), r = ac.createBiquadFilter(), rv = ac.createGain();
+  s.buffer = ruidoBuf; s.loop = true; r.type = "bandpass"; r.frequency.value = 320; rv.gain.value = .9;
+  s.connect(r); r.connect(rv); rv.connect(v); s.start(t); s.stop(t + 1.8);
+  filtro.connect(v); v.connect(ac.destination);
 }

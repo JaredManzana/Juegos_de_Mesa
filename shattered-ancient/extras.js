@@ -45,7 +45,7 @@ function minimapa() {
     miniFondo = lienzo(an * 3, al * 3);
     const m = miniFondo.getContext("2d");
     // dibujado por casillas para que se entienda de un vistazo
-    const color = { "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c" };
+    const color = { "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c", A: "#a8a488", E: "#8e8c78" };
     const k = an * 3 / COLS, ky = al * 3 / FILAS;
     REJA.forEach((fila, f) => fila.forEach((c, i) => { m.fillStyle = color[c]; m.fillRect(i * k, f * ky, k + 1, ky + 1); }));
     miniNiebla = lienzo(an * 2, al * 2);
@@ -101,7 +101,7 @@ function puntoMira(a) {
   const m = datosMira(a);
   if (!m || m.tipo === "yo") return null;
   if (a.tecla) {
-    if (!raton || performance.now() - raton.t > 12000) return null;
+    if (!raton) return null;
     const p = { x: raton.x * ku / kw + fx.camX, y: raton.y * ku / kw + fx.camY };
     return enRango(yo, p, m.rango);
   }
@@ -109,7 +109,7 @@ function puntoMira(a) {
   const k = m.rango / 46;
   return enRango(yo, { x: yo.x + a.dx * k, y: yo.y + a.dy * k }, m.rango);
 }
-const cancelando = a => !a.tecla && a.arrastrado && (Math.hypot(a.dx, a.dy) < 9 || Math.hypot(a.px - (UIW / 2 + 140), a.py - 30) < 24);
+const cancelando = a => !a.tecla && a.arrastrado && (Math.hypot(a.dx, a.dy) < 9 || Math.hypot(a.px - (UIW / 2 + 70), a.py - 52) < 22);
 function soltarMira() {
   const a = apunta;
   apunta = null;
@@ -129,8 +129,8 @@ function dibujarMira() {
   const m = datosMira(apunta);
   if (!m) { apunta = null; return; }
   const no = cancelando(apunta), c = no ? "#ff5040" : "#7fe0ff", p = puntoMira(apunta);
-  const disco = (x, y, r, a) => { g.globalAlpha = a; ovalo(x, y, r, r, c, true); g.globalAlpha = 1; ovalo(x, y, r, r, c, false, 1); };
-  if (m.rango) { g.globalAlpha = .55; ovalo(yo.x, yo.y, m.rango, m.rango, c, false, .8); g.globalAlpha = 1; }
+  const disco = (x, y, r, a) => { g.globalAlpha = a; discoPx(x, y, r, r, c); g.globalAlpha = 1; anilloPx(x, y, r, r, c, 2, 4, J.t * 4); };
+  if (m.rango) { g.globalAlpha = .75; anilloPx(yo.x, yo.y, m.rango, m.rango, c, 1, 3, -J.t * 3); g.globalAlpha = 1; }
   if (m.tipo === "yo") { if (m.radio) disco(yo.x, yo.y, m.radio, .14); return; }
   if (!p) return;
   if (m.tipo === "area") disco(p.x, p.y, m.radio, .2);
@@ -168,23 +168,30 @@ function dibujarBlanco() {
   corchetes(b.u, b.fijo ? "#ff4030" : "#ffd650", b.fijo ? 1 : .75);
   if (b.fijo) { g.fillStyle = "#ff4030"; const y = b.u.y - (b.u.tipo === "heroe" ? 38 : estructura(b.u) ? 56 : 30) + Math.sin(J.t * 6) * 1.5; g.beginPath(); g.moveTo(b.u.x - 4, y - 5); g.lineTo(b.u.x + 4, y - 5); g.lineTo(b.u.x, y); g.fill(); }
 }
-// retratos de los rivales a la vista: tocar uno lo fija como blanco
-function retratos() {
-  const l = J.heroes.filter(u => u.team !== yo.team && vivo(u) && visible(u));
-  const x0 = UIW / 2 - (l.length - 1) * 13;
-  l.forEach((u, i) => {
-    const x = x0 + i * 26, y = 42;
-    cabeza(u, x, y, ENEMY); ovalo(x, y, 10, 10, "#0a0b0d", true);
-    ovalo(x, y, 9.5, 9.5, yo.fijo === u.id ? GOLD : ENEMY, false, 1.6);
-    g.drawImage(IMG[u.cls], 0, FILA * 15, 12, 11, x - 7, y - 7, 14, 12.8);
-    caja(x - 10, y + 11, 20, 3, "#000"); caja(x - 9, y + 12, 18 * u.hp / u.max, 1, "#de3830");
-    zona({ x, y, r: 12, accion: () => {
+// todos los heroes arriba, como en Dota: azules a la izquierda, rojos a la derecha.
+// Al rival que no ves no se le muestra nada; al que cayo, lo que le falta para volver
+function barraHeroes() {
+  const cx = UIW / 2;
+  for (const team of [0, 1]) J.heroes.filter(u => u.team === team).forEach((u, i) => {
+    const x = team ? cx + 40 + i * 19 : cx - 58 - i * 19, y = 2, muerto = u.muerto > 0;
+    if (u.team !== yo.team && !muerto && !visible(u)) return;
+    const col = u === yo ? GOLD : yo.fijo === u.id ? WHITE : team ? ENEMY : ALLY;
+    caja(x, y, 18, 25, "#000"); caja(x + .5, y + .5, 17, 16, col); caja(x + 1.5, y + 1.5, 15, 14, "#1a1c18");
+    g.globalAlpha = muerto ? .3 : 1; g.drawImage(IMG[u.cls], 0, FILA * 15, 12, 11, x + 2.5, y + 2, 13, 12); g.globalAlpha = 1;
+    if (muerto) texto(Math.ceil(u.muerto), x + 9, y + 5, "#ff9080", true);
+    else {
+      caja(x + 1, y + 18, 16 * Math.max(0, u.hp) / u.max, 3, team ? "#de3830" : "#54d64a");
+      caja(x + 1, y + 22, 16 * Math.max(0, u.mana) / u.maxMana, 2, "#508cf5");
+    }
+    if (u.corazon > 0) caja(x + 13, y + 1, 4, 4, "#ff3060");
+    zona({ x, y, w: 18, h: 25, unidad: u.id, accion: () => {
+      if (u === yo) { fx.libre = null; return; }
       inspecto = u.id;
+      if (u.team === yo.team || muerto) return;
       if (dist(yo, u) > 150) { fx.aviso = "Esta muy lejos para fijarlo"; fx.tAviso = 2; return; }
       pedir("blanco", u.id); yo.fijo = u.id;
     } });
   });
-  return l.length;
 }
 
 // ------------------------------------------------------------ botones de los objetos que se usan, junto a las habilidades
@@ -199,7 +206,7 @@ function botonesDeObjetos(h) {
     if (it.n > 1) texto(it.n, b.x + 5, b.y + 3);
     if (it.id === "bendita") texto(h.cargas || 0, b.x + 4, b.y + 3, "#90e0ff");
     if (espera > 0) { ovalo(b.x, b.y, b.r - 1, b.r - 1, "rgba(0,0,0,.7)", true); texto(Math.ceil(espera), b.x, b.y - 4, WHITE, true); }
-    zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n, apunta: o.act && o.act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i) });
+    zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n, apunta: o.act && o.act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i), di: () => diceObjeto(i) });
     n++;
   });
   if (pantalla === "mover") for (; n < 6; n++) { const b = lugar("i" + n); circulo(b.x, b.y, b.r); texto("obj", b.x, b.y - 4, GREY, true); zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n }); }
