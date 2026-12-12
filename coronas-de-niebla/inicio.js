@@ -137,7 +137,7 @@ async function arrancar() {
   medir();
   pintarMenu();
   $("#carga").hidden = true; $("#menu").hidden = false;
-  $("#bJugar").onclick = () => { iniciarAudio(); if (esTactil && !document.fullscreenElement && document.documentElement.requestFullscreen) pantallaCompleta(); empezar(); };
+  $("#bJugar").onclick = () => { iniciarAudio(); empezar(); };
   $("#bAyuda").onclick = () => abrirVentana("Cómo se juega", AYUDA, false);
   $("#vCerrar").onclick = cerrarVentana;
   $("#bMenu").onclick = () => { iniciarAudio(); menuPausa(); };
