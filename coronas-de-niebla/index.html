@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Coronas de Niebla</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14182a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" id="favicon" href="data:,">
+<link rel="stylesheet" href="piel.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=11">
+</head>
+<body>
+<canvas id="juego"></canvas>
+
+<div id="carga"><div class="rueda"></div>Cargando el reino…</div>
+
+<!-- menu principal -->
+<div id="menu" hidden>
+  <div class="niebla n1"></div><div class="niebla n2"></div>
+  <div class="menu-caja">
+    <a id="volver" class="btn sec" href="../" hidden>← Juegos</a>
+    <header>
+      <canvas id="rey" class="corona" width="16" height="16"></canvas>
+      <h1>Coronas de Niebla</h1>
+      <p>Estrategia en tiempo real · 4 razas · héroes, monstruos y conquista<br><b>Versión alpha</b></p>
+    </header>
+    <section><h2><b>1</b> Elige tu raza</h2><div id="razas"></div><div id="razaInfo"></div></section>
+    <section><h2><b>2</b> Elige el mapa</h2><div id="mapas" class="fila"></div></section>
+    <section><h2><b>3</b> Tus rivales</h2><div id="rivales"></div></section>
+    <div class="botonera"><button id="bJugar" class="btn grande"><i class="ico i-filo"></i> ¡A la batalla!</button><button id="bAyuda" class="btn sec">Cómo se juega</button></div>
+    <footer>Sprites y sonidos de Shattered Pixel Dungeon y Warped Pixel Dungeon (GPLv3) · Ver LEEME.md</footer>
+  </div>
+</div>
+
+<!-- pantalla de juego -->
+<div id="hud" hidden>
+  <div id="arriba">
+    <button id="bMenu" title="Menú"><i class="ico i-menu"></i></button>
+    <div class="recurso" title="Oro"><i class="ico i-oro"></i><b id="oro">0</b></div>
+    <div class="recurso" title="Madera"><i class="ico i-mad"></i><b id="mad">0</b></div>
+    <div class="recurso" id="comida" title="Comida (tamaño del ejército)"><i class="ico i-com"></i><b id="com">0/0</b></div>
+    <span id="mant"></span>
+    <div id="reloj" title="Día y noche"></div>
+  </div>
+  <div id="guia" hidden><em>Consejo</em><span></span><button id="guiaIr">Llévame</button><button id="guiaNo" title="Quitar consejos"><i class="ico i-cerrar"></i></button></div>
+  <div id="mensajes"></div>
+  <div id="lado">
+    <div id="heroes"></div>
+    <button id="bEjercito" class="atajo" title="Elegir todo el ejército (I)"><i class="ico i-espada"></i><span>Ejército</span></button>
+    <button id="bLibre" class="atajo" title="Obrero sin trabajo (.)"><i class="ico i-pico"></i><span>Obrero</span><em></em></button>
+    <button id="bSoltar" class="atajo" title="Soltar selección (Esc)" hidden><i class="ico i-cerrar"></i><span>Soltar</span></button>
+  </div>
+  <div id="modo" hidden><span></span><button id="modoOk">Construir</button><button id="modoNo">Cancelar</button></div>
+  <div id="abajo">
+    <canvas id="mini" width="160" height="160"></canvas>
+    <div id="info" class="panel"></div>
+    <div id="comandos" class="panel"></div>
+  </div>
+</div>
+
+<div id="caja" hidden></div>
+<div id="ficha" hidden></div>
+
+<div id="ventana" hidden><div class="v-caja"><div class="v-cab"><h2 id="vTitulo"></h2><button id="vCerrar" title="Cerrar"><i class="ico i-cerrar"></i></button></div><div id="vCuerpo"></div></div></div>
+
+<div id="fin" hidden><div class="v-caja"><h2 id="finTitulo"></h2><div id="finDatos"></div><div class="fila"><button id="bOtra" class="btn">Otra partida</button><button id="bSalir" class="btn sec">Menú principal</button></div></div></div>
+
+<script src="recursos.js?v=11"></script>
+<script src="sprites.js?v=11"></script>
+<script src="edificios.js?v=11"></script>
+<script src="datos.js?v=11"></script>
+<script src="mapa.js?v=11"></script>
+<script src="juego.js?v=11"></script>
+<script src="bots.js?v=11"></script>
+<script src="dibujo.js?v=11"></script>
+<script src="audio.js?v=11"></script>
+<script src="ui.js?v=11"></script>
+<script src="inicio.js?v=11"></script>
+</body>
+</html>
