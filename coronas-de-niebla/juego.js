@@ -56,7 +56,7 @@ function crearPartida(cfg) {
   const m = crearMapa(cfg.mapa, cfg.semilla);
   G = {
     cfg, mapa: m, N: m.N, t: m.t, occ: new Int32Array(m.N * m.N), lena: new Uint16Array(m.N * m.N),
-    ents: [], porId: new Map(), sig: 1, jug: [], balas: [], zonas: [], cadaveres: [], suelo: [], ojos: [], campos: [], ev: [],
+    ents: [], porId: new Map(), sig: 1, jug: [], balas: [], zonas: [], cadaveres: [], suelo: [], ojos: [], campos: [], ev: [], talados: [],
     t_: 0, r: azar(cfg.semilla * 7 + 3), fin: null, arboles: 0, cambiosMapa: [],
   };
   for (let i = 0; i < G.t.length; i++) if (G.t[i] === T_ARBOL) G.lena[i] = 60;
@@ -417,6 +417,7 @@ function ordenaU(u, ord, encola) {
   if (u.oculto && u.ord.t === "guarecido" && ord.t !== "salir") return;
   if (encola && u.ord.t !== "nada") { if (u.cola.length < 8) u.cola.push(ord); return; }
   u.cola = []; u.ord = ord; u.camino = null; u.objetivo = 0;
+  if (ord.t !== "recoger") u.dentroT = 0;
   if (ord.t !== "recoger" && u.oculto && u.ord.t !== "guarecido") u.oculto = false;
 }
 function terminaOrden(u) { u.ord = u.cola.length ? u.cola.shift() : { t: "nada" }; u.camino = null; }
@@ -451,6 +452,9 @@ function mandarRecoger(u, obj, arbol, encola) {
   ordenaU(u, { t: "recoger", res: "oro", id: obj.id }, encola);
   return true;
 }
+
+function ponReunion(b, r) { b.reunion = r; }
+function ponAuto(u) { u.auto = !u.auto; }
 
 // ---------------------------------------------------------------- construir, entrenar, investigar
 const costoDe = (o) => ({ oro: o.oro || 0, mad: o.mad || 0 });
@@ -1100,7 +1104,7 @@ function pasoRecoger(u, o, dt) {
     if (G.lena[a] === 0) quitarArbol(a);
   } else if (!espiritu && o.seg % .6 < dt) u.atk = .3;
 }
-function quitarArbol(a) { G.t[a] = T_PASTO; G.lena[a] = 0; G.cambiosMapa.push(a); }
+function quitarArbol(a) { G.t[a] = T_PASTO; G.lena[a] = 0; G.cambiosMapa.push(a); G.talados.push(a); }
 function entregar(u, dt, o) {
   const j = jug(u);
   let s = o.deposito && ent(o.deposito);

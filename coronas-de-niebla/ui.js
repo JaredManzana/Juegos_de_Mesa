@@ -68,10 +68,13 @@ function mensaje(txt, tipo, x, y) {
   c.appendChild(m); while (c.children.length > 3) c.firstChild.remove();
   setTimeout(() => m.remove(), 4200);
 }
-function centrar(x, y) { V.x = x - V.w / V.z / 2; V.y = y - V.h / V.z * .52; }
+// centra en lo que queda a la vista, encima de la barra de abajo
+function centrar(x, y) { const barra = $("#abajo").offsetHeight * V.dpr; V.x = x - V.w / V.z / 2; V.y = y - (V.h - barra) / V.z * .55; }
 
 function procesarEventos() {
   const eq = G.jug[V.yo].equipo;
+  // el anfitrion guarda los sucesos para contarselos a los invitados
+  if (red.modo === "host") { red.eventos.push(...G.ev); if (red.eventos.length > 400) red.eventos.splice(0, red.eventos.length - 400); }
   for (const ev of G.ev) {
     efectoDeEvento(ev);
     const vista = ev.x === undefined || (ev.x > V.x - 80 && ev.x < V.x + V.w / V.z + 80 && ev.y > V.y - 80 && ev.y < V.y + V.h / V.z + 80 && veo(ev.x, ev.y));
@@ -98,7 +101,9 @@ function procesarEventos() {
 }
 
 // ---------------------------------------------------------------- seleccion
-const selEnts = () => V.sel.map(ent).filter(e => e && !e.muerto && !e.oculto && e.hp > 0);
+// el que entra un momento a la mina sigue elegido; solo se suelta al que se esconde en una madriguera
+const sigueElegido = e => e && !e.muerto && e.hp > 0 && !(e.oculto && e.ord && e.ord.t === "guarecido");
+const selEnts = () => V.sel.map(ent).filter(sigueElegido);
 const misSel = () => selEnts().filter(e => e.o === V.yo);
 const misSelU = () => misSel().filter(e => e.k === "u");
 function seleccionar(ids, sumar) {
@@ -121,22 +126,37 @@ function elegirHeroe(id) {
   const h = ent(id); if (!h) return;
   if (V.sel.length === 1 && V.sel[0] === id) centrar(h.x, h.y); else seleccionar([id]);
 }
+// recuadro de lo que de verdad se ve dibujado de un edificio, mina o sitio
+function cajaDe(e) {
+  const art = e.k === "b" ? artEdificio(G.jug[e.o].raza, e.tipo, e.tier) : recorteCelda(e.k === "m" ? "mina" : e.tipo);
+  if (!art.caja) {
+    const d = art.getContext("2d").getImageData(0, 0, art.width, art.height).data;
+    let x0 = art.width, x1 = 0, y0 = art.height, y1 = 0;
+    for (let y = 0; y < art.height; y++) for (let x = 0; x < art.width; x++) if (d[(y * art.width + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+    art.caja = [x0, y0, x1, y1];
+  }
+  const t = e.tam * TILE, bx = e.tx * TILE, by = e.ty * TILE, mx = bx + t / 2 - EC_W / 2, my = by + t - EC_PIE, c = art.caja;
+  return { x0: Math.min(bx, mx + c[0]), x1: Math.max(bx + t, mx + c[2]), y0: Math.min(by, my + c[1]), y1: by + t };
+}
 function entidadEn(x, y, dedo) {
-  const extra = dedo ? 9 / Math.max(1, V.z / V.dpr / 2) : 2;
-  let mejor = null, md = 1e9;
+  const porPx = V.dpr / V.z; // cuanto mundo es un pixel de pantalla
+  const extra = dedo ? 10 * porPx : 2, margen = dedo ? 12 * porPx : 1;
+  let unidad = null, md = 1e9, justa = false;
   for (const e of G.ents) {
-    if (e.muerto || e.oculto || !seVe(e)) continue;
-    if (e.k === "u") {
-      const d = Math.hypot(x - e.x, y - (e.y - (e.aire ? 22 : 6)));
-      if (d < e.r + 5 + extra && d < md) { md = d; mejor = e; }
-    }
+    if (e.k !== "u" || e.muerto || e.oculto || !seVe(e)) continue;
+    const d = Math.hypot(x - e.x, y - (e.y - (e.aire ? 22 : 6)));
+    if (d < e.r + 5 + extra && d < md) { md = d; unidad = e; justa = d < e.r + 4; }
   }
-  if (mejor) return mejor;
-  for (const e of G.ents) if (e.k !== "u" && !e.muerto && seVe(e) && !(e.k === "m" && e.pozo)) {
-    const x0 = e.tx * TILE, y0 = e.ty * TILE, t = e.tam * TILE;
-    if (x >= x0 && x < x0 + t && y >= y0 - 12 && y < y0 + t) return e;
+  if (justa) return unidad;
+  let dentroDe = null, cerca = null, frenteD = -1e9, frenteC = -1e9;
+  for (const e of G.ents) {
+    if (e.k === "u" || e.muerto || !seVe(e) || e.k === "m" && e.pozo) continue;
+    const c = cajaDe(e);
+    if (x >= c.x0 && x <= c.x1 && y >= c.y0 && y <= c.y1) { if (c.y1 > frenteD) { frenteD = c.y1; dentroDe = e; } }
+    else if (x >= c.x0 - margen && x <= c.x1 + margen && y >= c.y0 - margen && y <= c.y1 + margen) { if (c.y1 > frenteC) { frenteC = c.y1; cerca = e; } }
   }
-  return null;
+  // tocar de lleno un edificio gana a una tropa que solo esta cerca del dedo
+  return dentroDe || unidad || cerca;
 }
 const sueloEn = (x, y) => G.suelo.find(s => veo(s.x, s.y) && Math.hypot(x - s.x, y - s.y + 5) < 11);
 const arbolEn = (x, y) => { const tx = x / TILE | 0, ty = y / TILE | 0; return dentro(tx, ty) && G.t[ty * G.N + tx] === T_ARBOL && T.expl[ty * G.N + tx] ? ty * G.N + tx : -1; };
@@ -149,7 +169,7 @@ function ordenInteligente(x, y, cola, dedo) {
   const us = sel.filter(s => s.k === "u"), eds = sel.filter(s => s.k === "b");
   const yo = G.jug[V.yo];
   if (!us.length) {
-    for (const b of eds) b.reunion = { x, y, id: e && e !== b ? e.id : 0, arbol: arbol >= 0 ? arbol : undefined };
+    for (const b of eds) ponReunion(b, { x, y, id: e && e !== b ? e.id : 0, arbol: arbol >= 0 ? arbol : undefined });
     marca(x, y, "#ffffff"); mensaje("Punto de reunión puesto: las tropas nuevas irán ahí");
     return true;
   }
@@ -188,7 +208,7 @@ function aplicarModo(x, y, cola, dedo) {
   }
   else if (m.t === "patrulla") { for (const u of us) ordenaU(u, { t: "patrulla", x, y, ox: u.x, oy: u.y }, cola); marca(x, y, "#70c0ff"); }
   else if (m.t === "reparar") { if (e && e.k === "b" && e.o === V.yo) for (const u of us.filter(u => u.rol === "obrero")) ordenaU(u, { t: "obra", id: e.id }, cola); else { mensaje("Toca un edificio tuyo dañado o sin terminar"); fin = false; } }
-  else if (m.t === "reunion") { for (const b of misSel().filter(s => s.k === "b")) b.reunion = { x, y, id: e ? e.id : 0, arbol: arbolEn(x, y) >= 0 ? arbolEn(x, y) : undefined }; marca(x, y, "#fff"); }
+  else if (m.t === "reunion") { for (const b of misSel().filter(s => s.k === "b")) ponReunion(b, { x, y, id: e ? e.id : 0, arbol: arbolEn(x, y) >= 0 ? arbolEn(x, y) : undefined }); marca(x, y, "#fff"); }
   else if (m.t === "hab") {
     const h = ent(m.h);
     if (!h) { U.modo = null; return true; }
@@ -201,7 +221,7 @@ function aplicarModo(x, y, cola, dedo) {
     const tam = ROLES_E[m.tipo].tam, g = fantasma(x, y, m.tipo);
     const o = us.find(u => u.id === m.u && u.rol === "obrero") || us.find(u => u.rol === "obrero");
     if (!o) { U.modo = null; return true; }
-    if (dedo && (!m.pos || Math.abs(m.pos.tx - g.tx) > 0 || Math.abs(m.pos.ty - g.ty) > 0)) { m.pos = g; pintarModo(); return true; } // en celular: primero se muestra, luego se confirma
+    if (dedo) m.pos = g; // si no se puede, queda la sombra roja donde se toco
     fin = construir(o, m.tipo, g.tx, g.ty, cola);
     if (fin) marca((g.tx + tam / 2) * TILE, (g.ty + tam / 2) * TILE, "#6dff7a");
   }
@@ -219,12 +239,11 @@ function pintarModo() {
   const b = $("#modo"), m = U.modo;
   b.hidden = !m;
   if (!m) return;
-  const toca = esTactil ? "Toca" : "Haz clic en";
-  const txt = { mover: toca + " a dónde ir", atacar: toca + " un enemigo o un punto: atacarán todo en el camino", patrulla: toca + " el punto de la ronda", reparar: toca + " el edificio", reunion: toca + " dónde deben juntarse",
-    construir: m.pos ? "Toca otra vez en el mismo sitio (o el botón Construir) para construir" : toca + " dónde construir" , hab: toca + " el objetivo" }[m.t];
-  b.querySelector("span").textContent = txt;
-  b.querySelector("#modoOk").hidden = !(m.t === "construir" && m.pos);
+  const txt = { mover: "Mover", atacar: "Atacar", patrulla: "Patrullar", reparar: "Reparar", reunion: "Punto de reunión" }[m.t]
+    || (m.t === "construir" ? nombreEd(m.tipo) : HEROES[ent(m.h).hero].habs[m.i].n);
+  b.querySelector("span").textContent = txt + (m.t === "construir" ? ": toca el lugar" : ": toca el destino");
 }
+const nombreEd = t => { const n = RAZAS[G.jug[V.yo].raza].e[t]; return Array.isArray(n) ? n[0] : n; };
 
 // ---------------------------------------------------------------- botones de accion
 function comandos() {
@@ -260,7 +279,7 @@ function comandos() {
             else ponerModo({ t: "hab", h: heroe.id, i });
           } });
       });
-      out.push({ ic: icoObj([13, 3]), et: heroe.auto ? "Auto: sí" : "Auto: no", n: "Habilidades automáticas", d: "Si está activado, tu héroe usa sus habilidades y aprende solo. Muy útil en celular.", tecla: "U", activo: heroe.auto, fn: () => { heroe.auto = !heroe.auto; } });
+      out.push({ ic: icoObj([13, 3]), et: heroe.auto ? "Auto: sí" : "Auto: no", n: "Habilidades automáticas", d: "Si está activado, tu héroe usa sus habilidades y aprende solo. Muy útil en celular.", tecla: "U", activo: heroe.auto, fn: () => ponAuto(heroe) });
     }
     out.push({ ic: icoObj([2, 18]), et: "Mover", n: "Mover", d: "Ir sin pelear (sirve para huir)", tecla: "M", fn: () => ponerModo({ t: "mover" }) });
     out.push({ ic: icoObj([0, 7]), et: "Atacar", n: "Atacar y avanzar", d: "Van al punto peleando con todo lo que encuentren", tecla: "A", fn: () => ponerModo({ t: "atacar" }) });
@@ -275,7 +294,7 @@ function comandos() {
     }
     if (us.length === 1 && us[0].rol === "magico") {
       const u = us[0];
-      out.push({ ic: icoObj([13, 3]), et: u.auto ? "Magia: sí" : "Magia: no", n: R.hechizo.n + " automática", d: R.hechizo.d + ` (${R.hechizo.mana} de maná)`, activo: u.auto, tecla: "U", fn: () => { u.auto = !u.auto; } });
+      out.push({ ic: icoObj([13, 3]), et: u.auto ? "Magia: sí" : "Magia: no", n: R.hechizo.n + " automática", d: R.hechizo.d + ` (${R.hechizo.mana} de maná)`, activo: u.auto, tecla: "U", fn: () => ponAuto(u) });
     }
     if (raza === "bastion" && (obreros.length || us.some(u => u.rol === "milicia"))) {
       const hay = us.some(u => u.rol === "milicia");
@@ -392,7 +411,6 @@ function pintarInfo() {
     nombre = e.hero ? `${d.n} <small>${d.titulo} · nivel ${e.lv}</small>` : d.n + (d.lv ? ` <small>nivel ${d.lv}</small>` : "");
     img = icoSpr(d.spr);
     lineas.push(ico("filo") + Math.round(dano_de(e)), ico("escudo") + Math.round(armadura(e) * 10) / 10);
-    if (e.maxm) lineas.push(`<span class="c-mana">✦ ${e.mana | 0}/${e.maxm}</span>`);
     if (e.vidaT) lineas.push(`⏳ ${e.vidaT | 0} s`);
     if (e.hero) extra = e.lv < NIVEL_MAX ? `<div class="xp"><s style="width:${(e.xp - XP_NIVEL[e.lv]) / (XP_NIVEL[e.lv + 1] - XP_NIVEL[e.lv]) * 100}%"></s></div>` : "";
   } else if (e.k === "b") {
@@ -405,18 +423,19 @@ function pintarInfo() {
     nombre = { mercader: "Mercader errante", mercenarios: "Campamento de mercenarios", taberna: "Taberna", fuente: "Fuente de vida" }[e.tipo]; img = icoRecorte(recorteCelda(e.tipo));
     lineas.push({ mercader: "Vende objetos a tus héroes", mercenarios: "Contrata tropas neutrales", taberna: "Héroes neutrales y revivir al instante", fuente: "Cura vida y maná a quien esté cerca" }[e.tipo]);
   }
-  const vida = e.k === "u" || e.k === "b" ? `<div class="vida"><s style="width:${Math.max(0, e.hp / e.max * 100)}%"></s><b>${Math.ceil(e.hp)} / ${Math.round(e.max)}</b></div>` : "";
+  const vida = e.k === "u" || e.k === "b" ? `<div class="vida"><s style="width:${Math.max(0, e.hp / e.max * 100)}%"></s><b>${Math.ceil(e.hp)}/${Math.round(e.max)}</b></div>` : "";
+  const mana = e.k === "u" && e.maxm ? `<div class="vida mana"><s style="width:${e.mana / e.maxm * 100}%"></s><b>${e.mana | 0}/${Math.round(e.maxm)}</b></div>` : "";
   const cola = e.k === "b" && e.o === V.yo && e.cola.length ? e.cola.map((c, i) => {
     const ic = c.clase === "u" ? icoSpr(TIPOS[c.q].spr) : c.clase === "h" ? icoSpr(HEROES[c.q].spr) : c.clase === "r" ? icoObj([0, 3]) : c.clase === "mej" ? icoObj(MEJORAS[c.q].ic) : icoEd(j.raza, "sede", e.tier + 1, j.color);
     return `<button class="q" data-i="${i}" title="Cancelar"><img src="${ic}">${i === 0 ? `<s style="width:${(1 - c.t / c.tt) * 100}%"></s>` : ""}</button>`;
   }).join("") : "";
   const inv = e.hero ? e.inv.map((o, i) => o ? `<button class="obj" data-o="${i}"><img src="${icoObj(OBJETOS[o.k].ic)}">${o.cargas > 1 ? `<em>${o.cargas}</em>` : ""}</button>` : `<span class="obj"></span>`).join("") : "";
-  const firma = [e.id, nombre, lineas.join(), e.hp | 0, extra, cola, inv].join("|");
+  const firma = [e.id, nombre, lineas.join(), e.hp | 0, mana, extra, cola, inv].join("|");
   if (firma === firmaInfo) return;
   // no reconstruir mientras se esta tocando un boton
   if (U.tocando) return;
   firmaInfo = firma;
-  cont.innerHTML = `<div class="ficha-u"><img class="retrato" src="${img}"><div><div class="nom">${nombre}</div><div class="bando">${bando}</div></div></div>${vida}${extra}<div class="nums">${lineas.join("<span></span>")}</div>${cola ? `<div class="cola">${cola}</div>` : ""}${inv ? `<div class="inv">${inv}</div>` : ""}`;
+  cont.innerHTML = `<div class="u"><div class="u-ret"><img class="retrato" src="${img}">${vida}${mana}</div><div class="u-datos"><div class="nom">${nombre}</div><div class="bando">${bando}</div>${extra}<div class="nums">${lineas.join("<span></span>")}</div>${cola ? `<div class="cola">${cola}</div>` : ""}</div>${inv ? `<div class="inv">${inv}</div>` : ""}</div>`;
   cont.querySelectorAll(".q").forEach(b => b.onclick = () => { cancelar(e, +b.dataset.i); firmaInfo = ""; U.firma = ""; });
   cont.querySelectorAll("button.obj").forEach(b => {
     const i = +b.dataset.o, it = e.inv[i], o = OBJETOS[it.k];
@@ -646,8 +665,18 @@ function moverCamara(dt) {
 }
 
 function dibujarAyudas(g) {
+  if (!G) return;
+  // lo que ya se mando construir, y los elegidos que estan dentro de la mina
+  for (const e of misSelU()) {
+    if (e.oculto) { g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.ellipse(e.x, e.y + 6, 13, 7, 0, 0, 6.29); g.stroke(); }
+    for (const o of [e.ord].concat(e.cola || [])) if (o && o.t === "construir") {
+      const tam = ROLES_E[o.tipo].tam;
+      g.globalAlpha = .4; g.drawImage(artEdificio(G.jug[V.yo].raza, o.tipo, 1), (o.tx + tam / 2) * TILE - EC_W / 2, (o.ty + tam) * TILE - EC_PIE); g.globalAlpha = 1;
+      g.strokeStyle = "#7f7"; g.lineWidth = 1; g.strokeRect(o.tx * TILE, o.ty * TILE, tam * TILE, tam * TILE);
+    }
+  }
   // fantasma del edificio y area de la habilidad
-  const m = U.modo; if (!m || !G) return;
+  const m = U.modo; if (!m) return;
   const p = U.raton ? aMundo(U.raton.x, U.raton.y) : null;
   if (m.t === "construir") {
     const gr = m.pos || (p && fantasma(p.x, p.y, m.tipo)); if (!gr) return;
@@ -672,15 +701,17 @@ function menuPausa() {
     <button class="btn sec" id="pMusica">Música: ${AU.musica ? "sí" : "no"}</button>
     <button class="btn sec" id="pSonido">Sonidos: ${AU.sonido ? "sí" : "no"}</button>
     <button class="btn sec" id="pGuia">Consejos: ${U.guia ? "sí" : "no"}</button>
-    <button class="btn sec" id="pVel">Velocidad: ${U.vel === 1 ? "normal" : U.vel > 1 ? "rápida" : "lenta"}</button>
+    ${red.modo === "solo" ? `<button class="btn sec" id="pVel">Velocidad: ${U.vel === 1 ? "normal" : U.vel > 1 ? "rápida" : "lenta"}</button>` : ""}
     <button class="btn sec" id="pFull">Pantalla completa</button>
-    <button class="btn peligro" id="pRendirse">Rendirse</button></div>`);
+    <button class="btn peligro" id="pRendirse">Rendirse</button>
+    ${red.modo === "solo" ? "" : `<button class="btn peligro" id="pSalir">Salir de la partida</button>`}</div>`);
+  if ($("#pSalir")) $("#pSalir").onclick = () => { cerrarVentana(); salirSala(); salirAlMenu(); };
   $("#pSeguir").onclick = cerrarVentana;
   $("#pAyuda").onclick = () => abrirVentana("Cómo se juega", AYUDA);
   $("#pMusica").onclick = () => { AU.musica = !AU.musica; guardarAudio(); menuPausa(); };
   $("#pSonido").onclick = () => { AU.sonido = !AU.sonido; guardarAudio(); menuPausa(); };
   $("#pGuia").onclick = () => { U.guia = !U.guia; menuPausa(); };
-  $("#pVel").onclick = () => { U.vel = U.vel === 1 ? 1.5 : U.vel === 1.5 ? .7 : 1; menuPausa(); };
+  if ($("#pVel")) $("#pVel").onclick = () => { U.vel = U.vel === 1 ? 1.5 : U.vel === 1.5 ? .7 : 1; menuPausa(); };
   $("#pFull").onclick = pantallaCompleta;
   $("#pRendirse").onclick = () => { cerrarVentana(); rendirse(V.yo); };
 }

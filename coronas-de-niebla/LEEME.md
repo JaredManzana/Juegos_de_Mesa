@@ -5,9 +5,12 @@ héroes y mapas propios. No usa nada de Blizzard.
 
 **Para jugar:** https://jaredmanzana.github.io/Juegos_de_Mesa/coronas-de-niebla/ (o doble clic en `index.html`).
 
-Versión **alpha**: por ahora cada quien juega contra bots, todavía no hay partidas entre amigos.
+Versión **alpha**: contra bots o con amigos en línea.
 
 ## Qué tiene
+- **En línea con amigos** (hasta 4): uno crea la sala y comparte el código o el enlace. Bandos a elección, se pueden sumar bots.
+  Se juega desde la página publicada (o un servidor local) y necesita internet. El equipo de quien crea la sala mueve la partida: si lo cierra, se acaba.
+  Si alguien se desconecta, la computadora cuida su reino hasta que vuelva a entrar con el mismo código.
 - 4 razas con su forma de jugar: El Bastión, La Manada, La Cripta y El Bosque.
 - Oro, madera, comida (máximo 100) e impuesto por ejército grande.
 - Edificios, 3 niveles de sede, mejoras, cola de producción, punto de reunión, reparar y cancelar.
@@ -18,10 +21,9 @@ Versión **alpha**: por ahora cada quien juega contra bots, todavía no hay part
 - Bots en 3 niveles; de 1 contra 1 a 4 jugadores, también 2 contra 2. 3 mapas.
 
 ## Todavía no tiene (siguientes etapas)
-1. Jugar en línea con amigos.
-2. Más unidades por raza (WC3 tiene unas 12; aquí hay 7) y más habilidades de tropa.
-3. Cargar tropas en transportes, comercio de recursos entre aliados, objetos cargados por unidades normales.
-4. Campaña con historia y editor de mapas.
+1. Más unidades por raza (WC3 tiene unas 12; aquí hay 7) y más habilidades de tropa.
+2. Cargar tropas en transportes, comercio de recursos entre aliados, objetos cargados por unidades normales.
+3. Campaña con historia y editor de mapas.
 
 ## Créditos y licencia
 Sprites, baldosas, interfaz, letra, pinturas, música y sonidos: Shattered Pixel Dungeon (c) Evan Debenham, Pixel Dungeon (c) Watabou y Warped Pixel Dungeon.
@@ -30,6 +32,6 @@ Los edificios se arman juntando piezas de esos recursos. Regla del proyecto: pri
 
 ## Para cambiarlo
 `datos.js` números de razas, héroes y objetos · `juego.js` reglas · `bots.js` rivales · `dibujo.js` mapa ·
-`ui.js` controles · `inicio.js` menú. Para rehacer imágenes desde los assets: `python3 herramientas/hoja.py` (unidades), `edificios.py`, `piel.py`
+`ui.js` controles · `inicio.js` menú · `red.js` sala y juego en línea. Para rehacer imágenes desde los assets: `python3 herramientas/hoja.py` (unidades), `edificios.py`, `piel.py`
 (suelo, botones, música) y al final `recursos.py`.
 Al publicar en internet, sube el número `?v=` de `index.html` en cada cambio.

@@ -68,19 +68,23 @@ function empezar(opc = {}) {
   const equipos = CFG.equipos && jugadores.length === 4 ? [0, 1, 0, 1] : jugadores.map((_, i) => i);
   jugadores.forEach((j, i) => j.equipo = equipos[i]);
   crearPartida({ mapa: CFG.mapa, jugadores, semilla: opc.semilla || (Math.random() * 1e9 | 0) });
-  V.yo = 0; V.alertas = []; V.ultimaAlerta = null; V.listo = false;
-  U.modo = null; U.submenu = null; U.firma = ""; U.grupos = {}; U.pausa = false; firmaInfo = ""; firmaLado = ""; consejoActual = "";
-  $("#menu").hidden = true; $("#fin").hidden = true; $("#hud").hidden = false; $("#ventana").hidden = true; $("#mensajes").innerHTML = "";
+  entrarEnPartida(0);
+}
+function entrarEnPartida(yo) {
+  V.yo = yo; V.alertas = []; V.ultimaAlerta = null; V.listo = false; V.sel = [];
+  U.modo = null; U.submenu = null; U.firma = ""; U.grupos = {}; U.pausa = false; U.fuera = false; firmaInfo = ""; firmaLado = ""; consejoActual = "";
+  $("#menu").hidden = true; $("#fin").hidden = true; $("#hud").hidden = false; $("#ventana").hidden = true; $("#mensajes").innerHTML = ""; $("#sala").hidden = true; $("#bOtra").hidden = red.modo === "cliente";
   medir(); prepararDibujo(); pintarModo();
-  const s = misEdificios(0, "sede")[0]; centrar(s.x, s.y);
+  const b = G.jug[yo].base; centrar(b.x, b.y);
   seleccionar([]);
   calcularNiebla();
-  mensaje("Juegas con " + RAZAS[CFG.raza].n + ". ¡Suerte!", "bien");
+  mensaje("Juegas con " + RAZAS[G.jug[yo].raza].n + ". ¡Suerte!", "bien");
   acumulado = 0; corriendo = true;
 }
-function salirAlMenu() { corriendo = false; G = null; $("#hud").hidden = true; $("#fin").hidden = true; $("#ventana").hidden = true; $("#menu").hidden = false; U.pausa = false; pintarMenu(); }
+function salirAlMenu(seguirEnSala) { if (seguirEnSala !== true && red.modo !== "solo") salirSala(); corriendo = false; G = null; $("#hud").hidden = true; $("#fin").hidden = true; $("#ventana").hidden = true; $("#menu").hidden = false; U.pausa = false; pintarMenu(); }
 function mostrarFin() {
-  const gane = G.fin.ganador === G.jug[0].equipo;
+  const gane = G.fin.ganador === G.jug[V.yo].equipo;
+  $("#bOtra").textContent = red.modo === "solo" ? "Otra partida" : "Volver a la sala";
   const min = G.fin.t / 60 | 0, seg = String(G.fin.t % 60 | 0).padStart(2, "0");
   $("#fin").hidden = false;
   $("#finTitulo").textContent = gane ? "¡Victoria!" : "Derrota";
@@ -93,7 +97,8 @@ function mostrarFin() {
 // un paso de pantalla: se puede llamar tambien para probar el juego sin esperar
 function avanzar(dt) {
   if (!G || !corriendo) return;
-  if (!U.pausa) {
+  if (red.modo === "cliente") espejoPaso(dt);
+  else if (!U.pausa || red.modo === "host") {
     acumulado += dt * U.vel;
     let n = 0;
     while (acumulado >= .05 && n++ < 6) { paso(.05); acumulado -= .05; }
@@ -101,9 +106,10 @@ function avanzar(dt) {
   }
   moverCamara(dt);
   procesarEventos();
+  difundir(!!G.fin);
   dibujar(gJ, U.pausa ? 0 : dt);
   gJ.setTransform(V.z, 0, 0, V.z, -V.x * V.z, -V.y * V.z); dibujarAyudas(gJ);
-  if (V.sel.some(id => { const e = ent(id); return !e || e.oculto || e.hp <= 0; })) { V.sel = V.sel.filter(id => { const e = ent(id); return e && !e.oculto && e.hp > 0; }); U.firma = ""; }
+  if (V.sel.some(id => !sigueElegido(ent(id)))) { V.sel = V.sel.filter(id => sigueElegido(ent(id))); U.firma = ""; }
   if ((U.hudT -= dt) <= 0) {
     U.hudT = .15;
     pintarArriba(); pintarInfo(); if (!U.tocando) pintarComandos(); pintarGuia();
@@ -111,6 +117,8 @@ function avanzar(dt) {
     if (lado) dibujarMini(gM, m.width);
     $("#bSoltar").hidden = !V.sel.length;
   }
+  // en linea: al que eliminan se le dice que puede quedarse mirando
+  if (red.modo !== "solo" && !G.fin && !U.fuera && !G.jug[V.yo].vivo) { U.fuera = true; abrirVentana("Quedaste fuera", "<p>Puedes quedarte mirando. Para salir usa el menú, arriba a la izquierda.</p>", false); }
   if (G.fin && $("#fin").hidden) { corriendo = false; V.sel = []; calcularNiebla(); dibujar(gJ, 0); mostrarFin(); }
 }
 function bucle(t) {
@@ -133,19 +141,21 @@ async function arrancar() {
   $("#bAyuda").onclick = () => abrirVentana("Cómo se juega", AYUDA, false);
   $("#vCerrar").onclick = cerrarVentana;
   $("#bMenu").onclick = () => { iniciarAudio(); menuPausa(); };
-  $("#bOtra").onclick = () => empezar();
-  $("#bSalir").onclick = salirAlMenu;
+  $("#bOtra").onclick = () => red.modo === "host" ? volverASala() : empezar();
+  $("#bSalir").onclick = () => salirAlMenu();
+  $("#bAmigos").onclick = () => { iniciarAudio(); abrirSala(); };
+  $("#sCerrar").onclick = cerrarPantallaSala;
+  if (new URLSearchParams(location.search).get("sala")) abrirSala();
   $("#bEjercito").onclick = () => { iniciarAudio(); seleccionarEjercito(); };
   $("#bLibre").onclick = () => { iniciarAudio(); obreroLibre(); };
   $("#bSoltar").onclick = () => { seleccionar([]); pintarModo(); };
   $("#modoNo").onclick = () => { U.modo = null; pintarModo(); U.firma = ""; };
-  $("#modoOk").onclick = () => { const m = U.modo; if (m && m.pos) { const tam = ROLES_E[m.tipo].tam; aplicarModo((m.pos.tx + tam / 2) * TILE, (m.pos.ty + tam / 2) * TILE, false, true); } };
   $("#guiaIr").onclick = () => { iniciarAudio(); if (U.consejoIr) U.consejoIr(); U.firma = ""; };
   $("#guiaNo").onclick = () => { U.guia = false; $("#guia").hidden = true; mensaje("Consejos apagados. Puedes encenderlos en el menú (arriba a la izquierda)"); };
   for (const id of ["#comandos", "#info"]) { $(id).addEventListener("pointerdown", () => U.tocando = true); }
   addEventListener("pointerup", () => setTimeout(() => U.tocando = false, 60));
   addEventListener("pointercancel", () => U.tocando = false);
-  document.addEventListener("visibilitychange", () => { if (document.hidden && G && corriendo && !U.pausa) menuPausa(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && G && corriendo && !U.pausa && red.modo === "solo") menuPausa(); });
   requestAnimationFrame(bucle);
 }
 arrancar();
