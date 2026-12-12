@@ -20,7 +20,7 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 - Final con el cristal que se rompe, y resumen de la partida.
 - Música de batalla propia (musica.js) que entra cuando hay pelea.
 
-## Versión 11 (sin publicar)
+## Versiones 11 y 12
 - Mapa (mapa.js): línea central, río que la cruza, junglas arriba y abajo con 12 campamentos, mesetas con rampas y el foso de Goo en el río. Desde abajo no se ve lo que está arriba, y atacar hacia arriba falla 1 de cada 4.
 - Fuente nueva (estanque con estatua).
 - Objetos nuevos: Claridad, Mango, Hierba curativa, Rama de hierro, Lente etérea, Varita mágica, Botas de fase, Botas arcanas y Cota espinada.
