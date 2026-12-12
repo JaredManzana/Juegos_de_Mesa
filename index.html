@@ -9,9 +9,10 @@
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="comun/playa.css?v=3">
-<script src="comun/playa.js?v=3"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comun/mazmorra.css?v=1">
+<script src="comun/sprites.js?v=2"></script>
+<script src="comun/mazmorra.js?v=1"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -44,6 +45,25 @@ a.juego:focus-visible{outline:5px solid #ffcf3f;outline-offset:4px}
 .pasos li:nth-child(3){background:#ffc9bd;color:#4d160c;transform:rotate(-1deg)}
 .pasos li::before{content:counter(p);position:absolute;top:-16px;left:50%;margin-left:-18px;width:36px;height:36px;border-radius:50%;background:#17304d;color:#fff;display:grid;place-items:center;font-size:19px;border:3px solid #fff}
 footer{width:max-content;max-width:100%;margin:26px auto 0;padding:5px 14px;border-radius:999px;background:var(--papel);font-size:14px;font-weight:500;text-align:center}
+/* =============== PIEL DE MAZMORRA =============== */
+h1,h2,.jugar,.sticker,.sub,.pasos li::before{font-family:"Pixelify Sans",Fredoka,system-ui,sans-serif}
+.sub{border-radius:8px;border-color:var(--osc)}
+a.juego{border-radius:10px;border:3px solid var(--osc);box-shadow:inset 0 0 0 3px var(--borde),0 10px 0 var(--sombra),0 22px 34px -16px #000a}
+a.juego:active{box-shadow:inset 0 0 0 3px var(--borde),0 4px 0 var(--sombra)}
+a.juego:focus-visible{outline-color:#ffce45}
+.foto{border-radius:6px;border:3px solid var(--osc);image-rendering:pixelated;aspect-ratio:190/120;background:#1d5a68}
+.cifra{border-radius:6px}
+.jugar{border-radius:8px;background:#ffce45;color:#2b1c12;box-shadow:inset 0 -5px 0 #a8730c,0 0 0 2px var(--osc)}
+.jugar .spr{width:28px;flex:none}
+.sticker{border-radius:6px;border-color:#f1e0ba;background:#b3372a}
+.pasos li,.pasos li:nth-child(2),.pasos li:nth-child(3){background:var(--papel);color:var(--tinta);border:3px solid var(--osc);border-radius:8px;box-shadow:inset 0 0 0 3px var(--borde),0 8px 14px -8px #000a;padding-bottom:10px}
+.pasos li::before{border-radius:6px;background:#ffce45;color:#2b1c12;border-color:var(--osc)}
+.pasos .spr{width:44px;margin:8px auto 0}
+footer{border-radius:8px;line-height:1.4}
+footer small{display:block;color:var(--tinta2)}
+footer a{color:inherit}
+html,body{overflow-x:clip}
+.hoja{max-width:1180px}
 @media(max-width:520px){.pasos{gap:9px}.pasos li{font-size:14px;padding:24px 6px 10px}.logo img{height:56px}}
 @media(prefers-reduced-motion:reduce){.sticker{animation:late 1.2s ease-in-out infinite alternate}a.juego{transition:none}}
 </style>
@@ -51,7 +71,7 @@ footer{width:max-content;max-width:100%;margin:26px auto 0;padding:5px 14px;bord
 <body>
 <div class="hoja">
   <header class="cabecera">
-    <a class="logo" href="https://github.com/JaredStudios" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="marca/logo-oscuro.svg" alt="Jared Manzana"></a>
+    <a class="logo" href="https://github.com/JaredManzana" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="marca/logo-oscuro.svg" alt="Jared Manzana"></a>
     <button class="redondo" data-tema-btn aria-label="Cambiar entre día y noche">
       <svg class="ico-luna" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg>
       <svg class="ico-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg>
@@ -65,32 +85,42 @@ footer{width:max-content;max-width:100%;margin:26px auto 0;padding:5px 14px;bord
     <div class="juegos">
       <a class="juego" href="pueblos/" data-suena>
         <span class="sticker">¡Renovado!</span>
-        <img class="foto" src="comun/portada-pueblos.svg" alt="Una isla con pueblos, caminos y un zorro">
+        <img class="foto" src="pueblos/img/portada.png?v=1" alt="Una isla de mazmorra con héroes, un castillo y un gnoll" style="image-rendering:pixelated;object-fit:cover">
         <div class="datos">
           <h2>Pueblos y Caminos</h2>
           <p>Junta recursos en la isla, haz cambios con los demás y construye antes que nadie.</p>
           <div class="cifras"><span class="cifra"><b>2–6</b><small>jugadores</small></span><span class="cifra"><b>45</b><small>minutos aprox.</small></span><span class="cifra"><b>Chat</b><small>y cambios</small></span></div>
-          <span class="jugar"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Jugar</span>
+          <span class="jugar"><span data-spr="warrior:listo"></span>Jugar</span>
         </div>
       </a>
       <a class="juego" href="batalla-naval/" data-suena>
-        <img class="foto" src="comun/portada-naval.svg" alt="Dos barcos disparándose en el mar">
+        <img class="foto" src="batalla-naval/img/portada.png?v=1" alt="Dos barcos de madera a cañonazos en las alcantarillas">
         <div class="datos">
           <h2>Batalla Naval</h2>
           <p>Esconde tu flota y hunde la del otro. Tres niveles, con islas y rocas en el difícil.</p>
           <div class="cifras"><span class="cifra"><b>2</b><small>jugadores</small></span><span class="cifra"><b>15</b><small>minutos aprox.</small></span><span class="cifra"><b>1 cel</b><small>o cada uno el suyo</small></span></div>
-          <span class="jugar"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Jugar</span>
+          <span class="jugar"><span data-spr="mage:listo"></span>Jugar</span>
+        </div>
+      </a>
+      <a class="juego" href="shattered-ancient/" data-suena>
+        <span class="sticker">Beta</span>
+        <img class="foto" src="comun/img/portada_ancient.png?v=1" alt="Héroes de mazmorra peleando entre dos torres, con un Goo al fondo">
+        <div class="datos">
+          <h2>Shattered Ancient</h2>
+          <p>Elige tu héroe, sube de nivel, compra objetos y derriba la base enemiga. Contra bots o amigos.</p>
+          <div class="cifras"><span class="cifra"><b>1–10</b><small>jugadores</small></span><span class="cifra"><b>10–20</b><small>minutos aprox.</small></span><span class="cifra"><b>Bots</b><small>o amigos</small></span></div>
+          <span class="jugar"><span data-spr="huntress:listo"></span>Jugar</span>
         </div>
       </a>
     </div>
 
     <ol class="pasos">
-      <li>Elige un juego</li>
-      <li>Crea la sala</li>
-      <li>Pásales el código</li>
+      <li>Elige un juego<span data-spr="rogue:vivo"></span></li>
+      <li>Crea la sala<span data-spr="shaman:vivo"></span></li>
+      <li>Pásales el código<span data-spr="duelist:vivo"></span></li>
     </ol>
   </main>
-  <footer>Sin cuentas ni instalar nada</footer>
+  <footer>Sin cuentas ni instalar nada<small>Personajes y baldosas: Shattered Pixel Dungeon (Evan Debenham) y Pixel Dungeon (Watabou). <a href="LICENSE">GPLv3</a></small></footer>
 </div>
 </body>
 </html>

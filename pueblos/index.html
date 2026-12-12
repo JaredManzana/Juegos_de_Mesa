@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b3b5e">
+<meta name="theme-color" content="#1d1512">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,9 +13,10 @@
 <link rel="apple-touch-icon" href="../marca/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/playa.css?v=3">
-<script src="../comun/playa.js?v=3"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comun/mazmorra.css?v=1">
+<script src="../comun/sprites.js?v=2"></script>
+<script src="../comun/mazmorra.js?v=1"></script>
 <style>
 /* MUNDO: una isla de juguete a pantalla completa y, encima, un mando de videojuego: barras oscuras,
    botones gordos para el dedo y cartas de verdad en la mano. Fredoka en todo.
@@ -422,6 +423,108 @@ main.home button.asiento{display:grid;justify-items:center;background:var(--camp
   .minidice svg{width:25px;height:25px}
 }
 @media(max-width:720px){.booknav{flex-wrap:wrap}.booknav .idx{order:-1;width:100%}.booknav>button{flex:1}.page{padding:18px 18px 44px}.pages{grid-template-columns:1fr}.page+.page{display:none}}
+/* =============== PIEL DE MAZMORRA (sprites de Shattered Pixel Dungeon) ===============
+   Todo lo dibujado sale de img/ y se ve en píxeles nítidos. Día: piedra cálida. Noche: alcantarilla con antorchas. */
+svg image,.pix{image-rendering:pixelated}
+:root{--ink:#2b1c12;--ink2:#6a4f38;--paper:#f1e0ba;--paper2:#e2cb9b;--line:#bd9f6d;--sun:#ffce45;--sunD:#a8730c;--hud:#1d1512;--hud2:#382a22;--hudline:#c9a67638;--borde-osc:#120b08}
+html{--papel:#f1e0ba;--papel2:#e2cb9b;--borde:#b69764;--campo:#fdf2d6;--tinta:#2b1c12;--tinta2:#634a35;--sombra:#1a0e0870}
+html[data-tema=noche]{--papel:#2e231e;--papel2:#43332a;--borde:#6e5642;--campo:#1c1411;--tinta:#fbe9c6;--tinta2:#cfb48c;--sombra:#00000090}
+body{background:#1d5a68}
+h1,h2,h3,button,.status,.plname,.rc span,.goal,.nudge,.noticia b,.rotulo,.setlabel,.sec{font-family:"Pixelify Sans",Fredoka,system-ui,sans-serif}
+button{border-radius:8px;background:#fdf2d6;color:var(--ink);box-shadow:inset 0 2px 0 #ffffff55,inset 0 -4px 0 #0000002e,0 0 0 2px var(--borde-osc)}
+input{border-radius:8px;background:#fdf2d6}
+.panel,.sheet,.chatpanel,.ficha{border-radius:10px}
+.panel,.sheet,.chatpanel{background:var(--paper);border:3px solid var(--borde-osc);box-shadow:inset 0 0 0 3px #8a6a44,0 18px 40px -12px #000c}
+.lobbyp,.qty .q,.mini,.cm,.bubble{background:#fdf2d6;border-radius:8px;color:var(--ink)}
+.bt{border-radius:8px}
+.bt:not(:disabled){background:#e9f2c8;border-color:#4d7a2a}
+.bt.on,.pickres button.sel{background:#ffe08a}
+.cost svg{background:#3a2a20;border-color:#120b08;border-radius:4px;padding:2px}
+.cost svg.miss{filter:grayscale(1);opacity:.3}
+.tabs button.on{background:#2b1c12;color:#ffe9b0}
+.quick{background:var(--paper2)}
+.qr.have button{background:#dcecb6}.qr.need button{background:#f6cbb8}
+.pri{background:#ffce45;color:#2b1c12}.go{background:#3f8a3a;color:#fff}
+.offer .no{background:#b3372a;color:#fff}
+
+/* mesa */
+.sea{background:url(img/agua_dia.png?v=1) 0 0/96px 96px;image-rendering:pixelated}
+[data-tema=noche] .sea{background-image:url(img/agua_noche.png?v=1)}
+.hudtop,.pl{border-radius:8px;background:var(--hud);box-shadow:inset 0 0 0 2px #6e5642,0 0 0 2px var(--borde-osc),0 4px 10px -4px #000a}
+.pl{box-shadow:inset 6px 0 0 var(--c),inset 0 0 0 2px #6e5642,0 0 0 2px var(--borde-osc)}
+.pl.turn{background:#4a3424}
+.hudbtn,.zoom button{border-radius:6px;background:var(--hud2);color:#fbe9c6}
+.status{border-radius:6px;color:#fbe9c6}
+.status.me{color:#2b1c12}
+.status .pc{width:30px;height:30px;flex:none}
+.plname{display:flex;align-items:center;gap:3px}
+.plname .cara{width:18px;height:22px;object-fit:contain;flex:none}
+.plname span{overflow:hidden;text-overflow:ellipsis}
+.plmini .ic{width:15px;height:15px}
+.cardback{border:0;border-radius:2px;background:url(img/back.png?v=1) center/100% 100%;image-rendering:pixelated;box-shadow:4px -2px 0 0 #6e241a}
+.plvp{clip-path:none;border-radius:6px;background:#ffce45;color:#2b1c12;box-shadow:inset 0 -3px 0 #a8730c,0 0 0 2px var(--borde-osc);padding:0}
+.ab{border-radius:8px;background:linear-gradient(#5a4436,#33251d);color:#fbe9c6;box-shadow:inset 0 2px 0 #ffffff26,inset 0 -5px 0 #00000055,0 0 0 2px var(--borde-osc),0 4px 8px -4px #000a}
+.ab .ic,.ab.main .ic{filter:drop-shadow(0 2px 0 #0008)}
+.ab.main.pri{background:linear-gradient(#ffdc6a,#f0a91c);color:#2b1c12}
+.ab.main.go{background:linear-gradient(#5aab46,#2f6f2c)}
+.ab.main.hurry{background:linear-gradient(#d9583c,#9c2a1c)}
+.rc{border-radius:6px;background:#2b1c12;padding:3px;box-shadow:inset 0 0 0 2px #8a6a44,0 5px 8px -3px #000c}
+.rc .art{border-radius:2px 2px 0 0;border:0}
+.rc span{border-radius:0 0 2px 2px}
+.rc.n2,.rc.n3{top:0;width:auto} /* comun/playa.css usa .n2/.n3 para las nubes */
+.rc.n2{box-shadow:inset 0 0 0 2px #8a6a44,5px -3px 0 -1px #5a4430,0 5px 8px -3px #000c}
+.rc.n3{box-shadow:inset 0 0 0 2px #8a6a44,4px -3px 0 -1px #6e5642,8px -6px 0 -2px #4a3626,0 5px 8px -3px #000c}
+.rc b{border-radius:6px;background:#2b1c12;border-color:#ffce45}
+.flycard,.flycard.back{border-radius:4px;border-color:#2b1c12;outline-color:#ffce45}
+.flycard.back{background:url(img/back.png?v=1) center/100% 100%;image-rendering:pixelated}
+.felt{border-radius:8px;background:radial-gradient(120% 90% at 50% 30%,#0000,#0009),url(img/piso_noche.png?v=1) 0 0/64px;image-rendering:pixelated}
+.tray .rim{border-radius:10px;background:repeating-linear-gradient(90deg,#6e4a22 0 30px,#5a3b1a 30px 32px);box-shadow:0 0 0 3px var(--borde-osc),0 18px 36px -14px #000c}
+.face{border-radius:6px;background:linear-gradient(145deg,#f7ecd0,#cdb98e);box-shadow:inset 0 0 0 3px #5a4430}
+.face i{border-radius:1px}
+.total,.nudge,.noticia,.toast{border-radius:8px}
+.nudge{border-color:#ffce45}
+.layer{background:#0d0806cc}
+
+/* inicio y sala */
+.redondo,.pildora{border-radius:8px!important}
+main.home .ficha{background:var(--papel);border:3px solid var(--borde-osc);box-shadow:inset 0 0 0 3px var(--borde),0 9px 0 var(--sombra)}
+main.home button:not(.pri):not(.go):not(.redondo):not(.pildora){box-shadow:inset 0 -4px 0 #0000002e,0 0 0 2px var(--borde-osc)}
+main.home .seg button{box-shadow:none!important}
+main.home .seg button.on{box-shadow:inset 0 0 0 3px #e0a21a!important}
+main.home input{border-color:var(--borde);border-radius:8px}
+.seg{border-radius:8px}
+.letrero{border-radius:8px;font-weight:700;text-shadow:3px 3px 0 #2b1c12}
+.postal{border:4px solid var(--borde-osc);border-radius:8px;box-shadow:0 0 0 4px #8a6a44,0 12px 0 4px var(--sombra);image-rendering:pixelated;aspect-ratio:190/120}
+.lead,.arranque{border-radius:8px;border-color:var(--borde-osc)}
+.boleto{border-radius:8px;border-color:var(--borde-osc)}
+.boleto::before,.boleto::after{background:var(--borde-osc)}
+.code{border-radius:8px}
+.asiento{border-radius:8px}
+.asiento .avatar,main.home .asiento .avatar{border-radius:8px;background:url(img/piso_noche.png?v=1) 0 0/48px;image-rendering:pixelated}
+.asiento .avatar img{width:36px;height:44px;object-fit:contain}
+.asiento.libre .avatar{background:var(--paper2)}
+.bando,.bando h3{border-radius:8px}
+.preview{border-radius:8px;border-color:var(--borde-osc);background:url(img/agua_dia.png?v=1) 0 0/96px;image-rendering:pixelated}
+[data-tema=noche] .preview{background-image:url(img/agua_noche.png?v=1)}
+.creditos{grid-column:1/-1;justify-self:center;margin:14px 0 0;max-width:62ch;text-align:center;font-size:13px;line-height:1.35;background:var(--papel);color:var(--tinta2);border-radius:8px;padding:6px 12px}
+.creditos a{color:inherit}
+@media(orientation:landscape) and (max-height:520px){.postal{max-width:250px}}
+/* los personajes: cada uno recorre sus cuadros (--a lo pone comun/sprites.js) */
+.heroe image,.rata image,.fox image{animation:var(--a)}
+.newp .heroe{animation:llega 1.2s steps(12) both}
+.newp .heroe image{animation:var(--a),var(--correr) 540ms step-end 3}
+@keyframes llega{from{transform:translateX(-44px)}}
+.fox .anda{animation:viaja 1.3s steps(16) both}
+.fox .anda image{animation:var(--a),var(--correr) 400ms step-end 4}
+@keyframes viaja{from{transform:translate(var(--dx),var(--dy))}}
+.rata{animation:ronda 8000ms steps(64) infinite}
+@keyframes ronda{0%,25%{transform:translateX(0)}50%,75%{transform:translateX(14px)}100%{transform:translateX(0)}}
+.vuelta{animation:vuelta 8000ms step-end infinite}
+@keyframes vuelta{0%{transform:none}75%{transform:translateX(26px) scaleX(-1)}100%{transform:none}}
+.plname .cara{width:18px;height:22px}
+.asiento .avatar .spr{width:36px}
+.status .spr{width:26px;flex:none}
+body:not(.ingame){background:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.status.me{animation:blink 1.4s ease-in-out 3!important}}
 </style>
 </head>
@@ -432,13 +535,13 @@ main.home button.asiento{display:grid;justify-items:center;background:var(--camp
 <main class="home" id="home">
   <header class="cabecera">
     <a class="pildora" href="../" data-suena><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Juegos</a>
-    <a class="logo" href="https://github.com/JaredStudios" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="../marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="../marca/logo-oscuro.svg" alt="Jared Manzana"></a>
+    <a class="logo" href="https://github.com/JaredManzana" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="../marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="../marca/logo-oscuro.svg" alt="Jared Manzana"></a>
     <button class="redondo" data-tema-btn aria-label="Cambiar entre día y noche"><svg class="ico-luna" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg><svg class="ico-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg></button>
   </header>
   <div class="inicio">
     <div class="portada">
       <h1 class="letrero">Pueblos <span>y Caminos</span></h1>
-      <img class="postal" src="../comun/portada-pueblos.svg" alt="Una isla con pueblos, caminos y un zorro">
+      <img class="postal" src="img/portada.png?v=1" alt="Una isla con pueblos, caminos y un gnoll">
       <p class="lead">Junta recursos, haz cambios con tus amigos y construye hasta llegar a los puntos.</p>
     </div>
     <div class="ficha stack">
@@ -452,6 +555,7 @@ main.home button.asiento{display:grid;justify-items:center;background:var(--camp
       <p class="small" style="margin:0">¿Te saliste? Pon el mismo código y el mismo nombre, y vuelves con tus cartas.</p>
       <button id="btnBookHome"><svg class="ic" viewBox="0 0 24 24"><use href="#i-book"/></svg>El librito: cómo se juega</button>
     </div>
+    <p class="creditos">Dibujos: <b>Shattered Pixel Dungeon</b> (Evan Debenham) y <b>Pixel Dungeon</b> (Watabou). Por usarlos, este juego va con licencia <a href="LICENSE">GPLv3</a>.</p>
   </div>
 </main>
 
@@ -459,7 +563,7 @@ main.home button.asiento{display:grid;justify-items:center;background:var(--camp
 <main class="home" id="lobby" hidden>
   <header class="cabecera">
     <button class="pildora" id="btnLeave"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Salir</button>
-    <a class="logo" href="https://github.com/JaredStudios" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="../marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="../marca/logo-oscuro.svg" alt="Jared Manzana"></a>
+    <a class="logo" href="https://github.com/JaredManzana" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="../marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="../marca/logo-oscuro.svg" alt="Jared Manzana"></a>
     <div class="grupo">
       <button class="redondo" id="btnChatLobby" aria-label="Chat"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg></button>
       <button class="redondo" id="btnBookLobby" aria-label="Librito de ayuda"><svg viewBox="0 0 24 24"><use href="#i-book"/></svg></button>
@@ -557,8 +661,8 @@ main.home button.asiento{display:grid;justify-items:center;background:var(--camp
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5C5.5 4.5 9 4.5 12 6.5c3-2 6.5-2 9-1V19c-2.5-1-6-1-9 1-3-2-6.5-2-9-1z"/><path d="M12 6.5V20"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><image href="img/u_book.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><image href="img/u_chat.png?v=1" width="24" height="24"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
@@ -566,29 +670,18 @@ main.home button.asiento{display:grid;justify-items:center;background:var(--camp
   <symbol id="i-fit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
-  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="6" width="11" height="15" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v12"/></symbol>
-  <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/></symbol>
-  <symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3L4 21M16 3l4 18M12 5v2M12 11v2M12 17v2"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
-  <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M14 6l4 4M3 21l9-9M11 7l3-3 6 6-3 3z"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><image href="img/u_cards.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><image href="img/u_scroll.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><image href="img/u_shield.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><image href="img/u_road.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><image href="img/u_lock.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><image href="img/u_swap.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-hammer" viewBox="0 0 24 24"><image href="img/u_hammer.png?v=1" width="24" height="24"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/></symbol>
-  <symbol id="i-vote" viewBox="0 0 24 24"><path d="M5 12h14v9H5zM8 12V3h8v9M10 7l1.5 1.5L14.5 5.5"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></symbol>
-  <radialGradient id="g-forest" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#63c473"/><stop offset="1" stop-color="#26703a"/></radialGradient>
-  <radialGradient id="g-hills" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#f19463"/><stop offset="1" stop-color="#a84822"/></radialGradient>
-  <radialGradient id="g-pasture" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#c9f294"/><stop offset="1" stop-color="#6fb441"/></radialGradient>
-  <radialGradient id="g-fields" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#ffe485"/><stop offset="1" stop-color="#d99d1f"/></radialGradient>
-  <radialGradient id="g-mountains" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#c0c7d3"/><stop offset="1" stop-color="#646d80"/></radialGradient>
-  <radialGradient id="g-desert" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#fcefc9"/><stop offset="1" stop-color="#d6b875"/></radialGradient>
-  <pattern id="p-forest" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#0d3d1b" opacity=".22"/><circle cx="11" cy="10" r="1.2" fill="#0d3d1b" opacity=".18"/></pattern>
-  <pattern id="p-hills" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M0 9 Q4.5 4 9 9 T18 9" fill="none" stroke="#6e2a10" stroke-opacity=".22" stroke-width="1.5"/></pattern>
-  <pattern id="p-pasture" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M3 9 l1.5 -4 l1.5 4 M8 5 l1 -3 l1 3" fill="none" stroke="#3e7d1e" stroke-opacity=".28" stroke-width="1.2"/></pattern>
-  <pattern id="p-fields" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><path d="M0 5H10" stroke="#9c6b07" stroke-opacity=".2" stroke-width="2"/></pattern>
-  <pattern id="p-mountains" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M2 12 l3 -4 l3 4 M10 6 l2 -3 l2 3" fill="none" stroke="#2c3240" stroke-opacity=".2" stroke-width="1.4"/></pattern>
-  <pattern id="p-desert" width="22" height="12" patternUnits="userSpaceOnUse"><path d="M0 8 Q5.5 4 11 8 T22 8" fill="none" stroke="#9b7a33" stroke-opacity=".25" stroke-width="1.3"/></pattern>
+  <symbol id="i-vote" viewBox="0 0 24 24"><image href="img/u_vote.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><image href="img/u_clock.png?v=1" width="24" height="24"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><image href="img/u_star.png?v=1" width="24" height="24"/></symbol>
+  <pattern id="p-orilla" width="32" height="32" patternUnits="userSpaceOnUse"><image href="img/orilla.png?v=1" width="32" height="32" style="image-rendering:pixelated"/></pattern>
 </defs></svg>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -606,7 +699,7 @@ const XN={wall:'Muralla',lighthouse:'Faro',market:'Mercado'};
 const XD={wall:'Va en una de tus ciudades. Cuando sale 7, puedes guardar 2 cartas más sin devolver (máximo 3 murallas).',lighthouse:'Va en un pueblo o ciudad tuyo junto al mar. Vale 1 punto (solo uno por jugador).',market:'Va en un pueblo o ciudad tuyo. Cambias con el banco 3 por 1 con cualquier recurso (solo uno por jugador).'};
 const XMAX={wall:3,lighthouse:1,market:1};
 const DEVN={knight:'Guardián',vp:'Punto secreto',road:'Constructores',plenty:'Buena cosecha',mono:'Acaparador'};
-const DEVD={knight:'Mueve al zorro y róbale una carta a alguien. Suma para la Guardia más grande.',vp:'Vale 1 punto. Solo tú lo ves; se revela al ganar.',road:'Pon 2 caminos gratis.',plenty:'Toma 2 recursos del banco, los que quieras.',mono:'Elige un recurso: todos te dan los que tengan de ese tipo.'};
+const DEVD={knight:'Mueve al gnoll y róbale una carta a alguien. Suma para la Guardia más grande.',vp:'Vale 1 punto. Solo tú lo ves; se revela al ganar.',road:'Pon 2 caminos gratis.',plenty:'Toma 2 recursos del banco, los que quieras.',mono:'Elige un recurso: todos te dan los que tengan de ese tipo.'};
 const SIZES={
   small:{label:'Pequeño',sub:'2 a 3',rows:[2,3,4,3,2],max:3,T:{forest:3,pasture:3,fields:3,hills:2,mountains:2,desert:1},N:[2,3,4,5,5,6,6,8,8,9,10,11,12],ports:['any','any','wood','brick','sheep','wheat','ore'],bank:19,deck:{knight:14,vp:5,road:2,plenty:2,mono:2}},
   normal:{label:'Normal',sub:'3 a 4',rows:[3,4,5,4,3],max:4,T:{forest:4,pasture:4,fields:4,hills:3,mountains:3,desert:1},N:[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12],ports:['any','any','any','any','wood','brick','sheep','wheat','ore'],bank:19,deck:{knight:14,vp:5,road:2,plenty:2,mono:2}},
@@ -696,7 +789,7 @@ const SUCESOS={
   ayuda(){const t=S.players.map((_,j)=>vp(S,j,false)),min=Math.min(...t),q=t.map((x,j)=>x===min?j:-1).filter(j=>j>=0);if(q.length===S.players.length)return null;q.forEach(j=>alAzar(j,2));return['Barco de ayuda','Quien va último ('+q.map(nm).join(', ')+') recibe 2 cartas.']},
   gaviotas(){const t=S.players.map(p=>sum(p.res)),max=Math.max(...t);if(max<5)return null;const q=t.map((x,j)=>x===max?j:-1).filter(j=>j>=0);
     q.forEach(j=>{const P=S.players[j],r=pick(RES.filter(r=>P.res[r]>0));P.res[r]--;S.bank[r]++});return['Gaviotas ladronas','Le quitaron 1 carta a quien más tenía: '+q.map(nm).join(', ')+'.']},
-  siesta(){const d=S.board.hexes.findIndex(h=>h.t==='desert');if(d<0||S.robber===d)return null;S.robber=d;return['El zorro se fue a dormir','Vuelve al desierto: todos los terrenos producen.']}};
+  siesta(){const d=S.board.hexes.findIndex(h=>h.t==='desert');if(d<0||S.robber===d)return null;S.robber=d;return['El gnoll se fue a dormir','Vuelve al desierto: todos los terrenos producen.']}};
 function suceso(){for(const k of shuffle(Object.keys(SUCESOS))){const r=SUCESOS[k]();if(r)return noticia(k,r[0],r[1])}}
 function newGame(list,cfg,board){const n=list.length,Z=SIZES[cfg.size];useGeo(cfg.size);
   const deck=[];for(const k in Z.deck)for(let i=0;i<Z.deck[k];i++)deck.push(k);shuffle(deck);
@@ -736,7 +829,7 @@ function updLongest(){const L=S.players.map((_,p)=>roadLen(S,p));S.players.forEa
   if(h>=0&&L[h]>=5&&L[h]===max)nh=h;else nh=(max>=5&&tops.length===1)?tops[0]:-1;
   if(nh!==h){if(nh>=0)log(nm(nh)+' tiene ahora el Camino más largo ('+L[nh]+').');else log('Nadie tiene el Camino más largo por ahora.');S.longest=nh}}
 function checkWin(){if(S.phase!=='main')return;const i=S.turn;if(pts(S,i,true)>=S.target){S.phase='over';S.winner=i;S.trades=[];log('¡'+(S.equipos?'El '+bando(S,i):nm(i))+' ganó con '+pts(S,i,true)+' puntos!')}}
-function pendMsg(){const P=S.pend;if(!P)return'';if(P.k==='discard')return'Primero tienen que devolver cartas los que tienen de más.';if(P.k==='robber')return'Primero hay que mover al zorro.';if(P.k==='steal')return'Primero elige a quién robarle.';if(P.k==='roads')return'Primero pon tus caminos gratis.';return'Hay algo pendiente.'}
+function pendMsg(){const P=S.pend;if(!P)return'';if(P.k==='discard')return'Primero tienen que devolver cartas los que tienen de más.';if(P.k==='robber')return'Primero hay que mover al gnoll.';if(P.k==='steal')return'Primero elige a quién robarle.';if(P.k==='roads')return'Primero pon tus caminos gratis.';return'Hay algo pendiente.'}
 function cleanRes(o,max){const r=zero();if(!o||typeof o!=='object')return r;for(const k of RES){const v=Math.floor(+o[k]||0);r[k]=Math.max(0,Math.min(max||30,v))}return r}
 function setFx(list){if(list.length)S.fx={id:++S.fxN||(S.fxN=1),list}}
 function production(n){const owed={};
@@ -774,7 +867,7 @@ function closeVote(ok){const v=S.vote;if(!v)return;S.vote=null;S.voteRes={id:v.i
 function stealFrom(i,v){const V=S.players[v],bag=[];for(const r of RES)for(let k=0;k<V.res[r];k++)bag.push(r);if(!bag.length){log(nm(i)+' no pudo robarle nada a '+nm(v)+'.');return}
   const r=pick(bag);V.res[r]--;S.players[i].res[r]++;S.lastSteal={from:v,to:i,r,id:Math.random()};log(nm(i)+' le robó una carta a '+nm(v)+'.')}
 function afterRobber(i){const vs=[...new Set(HX[S.robber].v.map(v=>S.bld[v]).filter(b=>b&&!aliados(S,i,b.p)&&sum(S.players[b.p].res)>0).map(b=>b.p))];
-  if(!vs.length){S.pend=null;log('El zorro no tiene a quién robarle ahí.')}else if(vs.length===1){S.pend=null;stealFrom(i,vs[0])}else S.pend={k:'steal',opts:vs}}
+  if(!vs.length){S.pend=null;log('El gnoll no tiene a quién robarle ahí.')}else if(vs.length===1){S.pend=null;stealFrom(i,vs[0])}else S.pend={k:'steal',opts:vs}}
 
 function act(i,a){useGeo(S.size);const P=S.players[i];if(!P||!a||typeof a!=='object')throw E('Acción inválida.');
   if(S.phase==='over')throw E('La partida ya terminó.');
@@ -815,8 +908,8 @@ function act(i,a){useGeo(S.size);const P=S.players[i];if(!P||!a||typeof a!=='obj
     if(sum(r)!==p.need[i])throw E('Tienes que devolver exactamente '+p.need[i]+'.');if(!has(P.res,r))throw E('No tienes esas cartas.');
     for(const k of RES){P.res[k]-=r[k];S.bank[k]+=r[k]}delete p.need[i];log(nm(i)+' devolvió '+sum(r)+' cartas.');
     if(!Object.keys(p.need).length)S.pend={k:'robber'};return}
-  case'robber':{myTurn();if(!S.pend||S.pend.k!=='robber')throw E('Ahora no toca mover al zorro.');const h=+a.h;if(!HX[h])throw E('Terreno inválido.');if(h===S.robber)throw E('El zorro tiene que irse a otro terreno.');
-    S.robber=h;log(nm(i)+' mandó al zorro '+{forest:'al bosque',hills:'al cerro',pasture:'a la pradera',fields:'al trigal',mountains:'a la montaña',desert:'al desierto'}[S.board.hexes[h].t]+(S.board.hexes[h].n?' del '+S.board.hexes[h].n:'')+'.');afterRobber(i);checkWin();return}
+  case'robber':{myTurn();if(!S.pend||S.pend.k!=='robber')throw E('Ahora no toca mover al gnoll.');const h=+a.h;if(!HX[h])throw E('Terreno inválido.');if(h===S.robber)throw E('El gnoll tiene que irse a otro terreno.');
+    S.robber=h;log(nm(i)+' mandó al gnoll '+{forest:'al bosque',hills:'al cerro',pasture:'a la pradera',fields:'al trigal',mountains:'a la montaña',desert:'al desierto'}[S.board.hexes[h].t]+(S.board.hexes[h].n?' del '+S.board.hexes[h].n:'')+'.');afterRobber(i);checkWin();return}
   case'steal':{myTurn();const p=S.pend;if(!p||p.k!=='steal'||!p.opts.includes(+a.p))throw E('No puedes robarle a esa persona.');S.pend=null;stealFrom(i,+a.p);return}
   case'buyDev':{myTurn();noPend();if(!S.rolled)throw E('Primero lanza los dados.');if(!S.deck.length)throw E('Ya no quedan cartas de progreso.');
     pay(P,COST.dev);const k=S.deck.pop();P.dev.push({k,t:S.turnNo});log(nm(i)+' compró una carta de progreso.');checkWin();return}
@@ -1007,7 +1100,7 @@ $('#chatTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]
 $('#bChat').onclick=$('#btnChatLobby').onclick=()=>toggleChat();
 $('#chatClose').onclick=()=>toggleChat(false);
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();const x=$('#chatIn').value.trim();if(!x)return;sendChat(x,chatTab==='*'?'':chatTab);$('#chatIn').value=''});
-const PHRASES=['No tengo ese recurso','¿Cambiamos?','No, gracias','Ya voy','¡Buena jugada!','Jajaja','¡Ese zorro!'];
+const PHRASES=['No tengo ese recurso','¿Cambiamos?','No, gracias','Ya voy','¡Buena jugada!','Jajaja','¡Ese gnoll!'];
 /* ricon se define más abajo: los botones se arman al terminar de cargar */
 setTimeout(()=>{const row=(k,label)=>`<div class="qr ${k}"><b>${label}</b>${RES.map(r=>`<button type="button" data-q="${k}:${r}" aria-label="${label} ${RN[r]}">${ricon(r)}</button>`).join('')}</div>`;
   $('#quick').innerHTML=row('have','Tengo')+row('need','Me falta')+`<div class="phr">${PHRASES.map(q=>`<button type="button" data-ph>${q}</button>`).join('')}</div>`},0);
@@ -1030,99 +1123,78 @@ function vibrate(p){if(navigator.vibrate&&navigator.userActivation&&navigator.us
 
 /* ===================== dibujos ===================== */
 /* --- recursos: dibujo propio (40x40), se usa en costos, chat, puertos y cartas --- */
-const log3=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="#8a5126" stroke="#43240c" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="6.4" fill="#f0c88c"/><circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="#b9803f" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="1.2" fill="#9a622c"/>`;
-const brk=(x,y)=>`<g transform="translate(${x} ${y})" stroke="#5e210b" stroke-width="1.4" stroke-linejoin="round"><path d="M0 4 L5 0 H20 L15 4Z" fill="#f59a6c"/><path d="M15 4 L20 0 V8 L15 12Z" fill="#a8421f"/><rect y="4" width="15" height="8" fill="#d9603a"/></g>`;
-const RICON={
-  wood:log3(11.5,28)+log3(28.5,28)+log3(20,14)+'<path d="M27 9 Q36 2 38 7 Q34 13 27 9Z" fill="#4fae4a" stroke="#1f5a24" stroke-width="1.2"/>',
-  brick:brk(1,24)+brk(19,24)+brk(10,13)+brk(11,2),
-  sheep:'<path d="M15 29 V37 M20 30 V37 M28 30 V37 M32 28 V36" stroke="#2b2c40" stroke-width="3" stroke-linecap="round"/><g fill="#6d7a8c"><circle cx="17" cy="19" r="8.6"/><circle cx="26" cy="16" r="9.2"/><circle cx="32" cy="23" r="7.6"/><circle cx="25" cy="26" r="8.6"/><circle cx="16" cy="26" r="7.6"/></g><g fill="#fff"><circle cx="17" cy="19" r="7.2"/><circle cx="26" cy="16" r="7.8"/><circle cx="32" cy="23" r="6.2"/><circle cx="25" cy="26" r="7.2"/><circle cx="16" cy="26" r="6.2"/></g><ellipse cx="10" cy="19" rx="6" ry="7.2" fill="#34354c"/><path d="M5 14 L1 12 Q2 18 6 18Z M14 13 L18 10 Q19 16 14 17Z" fill="#34354c"/><circle cx="8" cy="18" r="1.5" fill="#fff"/><circle cx="12.5" cy="18" r="1.5" fill="#fff"/><circle cx="14" cy="12" r="3.4" fill="#fff"/><circle cx="9.5" cy="11.5" r="3" fill="#fff"/>',
-  wheat:(()=>{const ear=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 -9 Q4.6 -3 0 6 Q-4.6 -3 0 -9Z" fill="#ffd03c" stroke="#8a5a06" stroke-width="1.2"/><path d="M0 -7 V4 M0 -3 L2.5 -5 M0 -3 L-2.5 -5 M0 1 L2.8 -1 M0 1 L-2.8 -1" stroke="#a8730a" stroke-width=".8" fill="none"/></g>`;return'<path d="M20 28 L8 12 M20 28 L14 9 M20 28 V8 M20 28 L26 9 M20 28 L32 12 M20 28 L12 38 M20 28 L17 39 M20 28 L23 39 M20 28 L28 38" stroke="#b27c10" stroke-width="2.2" stroke-linecap="round"/>'+ear(7,12,-38)+ear(33,12,38)+ear(13,9,-19)+ear(27,9,19)+ear(20,8,0)+'<path d="M13 26 Q20 30 27 26 L27 31 Q20 35 13 31Z" fill="#d8432f" stroke="#7c1d10" stroke-width="1.2"/>'})(),
-  ore:'<g stroke="#232a3a" stroke-width="1.5" stroke-linejoin="round"><path d="M2 34 L6 21 L15 15 L22 23 L21 35Z" fill="#7b869e"/><path d="M19 35 L21 22 L30 17 L38 26 L35 36Z" fill="#626c84"/><path d="M11 20 L16 5 L24 3 L29 13 L24 25 L15 25Z" fill="#9aa6bf"/></g><path d="M16 5 L21 13 L15 25 L11 20Z" fill="#c3cde0"/><path d="M21 13 L24 3 L29 13Z" fill="#dfe7f5"/><path d="M6 21 L12 24 L9 33 L2 34Z" fill="#a3adc4"/><path d="M30 17 L31 26 L38 26Z" fill="#8c97b0"/><path d="M33 6 l1.4 3.6 L38 11 l-3.6 1.4 L33 16 l-1.4 -3.6 L28 11 l3.6 -1.4Z" fill="#fff"/>'};
+const IMG=(n,x,y,w,h)=>`<image href="img/${n}.png?v=1" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+const RICON={wood:IMG('r_wood',0,0,40,40),brick:IMG('r_brick',0,0,40,40),sheep:IMG('r_sheep',0,0,40,40),wheat:IMG('r_wheat',0,0,40,40),ore:IMG('r_ore',0,0,40,40)};
 const ricon=(r,cls)=>`<svg viewBox="0 0 40 40" class="${cls||''}" aria-hidden="true">${RICON[r]}</svg>`;
 /* --- cara de las cartas: el recurso sobre su paisaje --- */
-const rays='<g fill="#fff" opacity=".16">'+[0,45,90,135,180,225,270,315].map(a=>`<path d="M30 30 L24 -22 H36Z" transform="rotate(${a} 30 30)"/>`).join('')+'</g>';
-const CARDBG={
-  wood:['#8fd98a','<path d="M-2 52 L6 30 L14 52Z M8 52 L17 36 L26 52Z M38 52 L47 33 L56 52Z M48 52 L55 40 L64 52Z" fill="#2f8a45"/><path d="M0 50 Q30 42 60 50 V70 H0Z" fill="#1f6b33"/>'],
-  brick:['#ffc08f','<path d="M0 46 Q14 28 30 44 Q44 32 60 44 V70 H0Z" fill="#d2663a"/><path d="M0 56 Q30 46 60 56 V70 H0Z" fill="#9c3f1d"/>'],
-  sheep:['#a9e4ff','<circle cx="48" cy="13" r="7" fill="#fff" opacity=".85"/><path d="M0 46 Q16 34 34 46 Q48 38 60 44 V70 H0Z" fill="#8fd05a"/><path d="M0 56 Q30 48 60 56 V70 H0Z" fill="#5ba836"/>'],
-  wheat:['#ffe9a0','<circle cx="47" cy="13" r="8" fill="#fff6cf"/><path d="M0 48 Q30 38 60 48 V70 H0Z" fill="#f0b429"/><path d="M8 70 L24 47 M26 70 L32 46 M44 70 L40 47 M60 68 L47 48" stroke="#c4860c" stroke-width="3"/>'],
-  ore:['#b9c9ea','<path d="M-6 52 L14 22 L28 44 L42 18 L66 52Z" fill="#7482a6"/><path d="M14 22 L9 30 L14 28 L19 30Z M42 18 L36 28 L42 25 L48 28Z" fill="#fff"/><path d="M0 52 Q30 44 60 52 V70 H0Z" fill="#4b5675"/>']};
-const cardArt=r=>`<svg viewBox="0 0 60 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-10" y="-10" width="80" height="90" fill="${CARDBG[r][0]}"/>${rays}${CARDBG[r][1]}<ellipse cx="30" cy="53" rx="19" ry="4" fill="#0004"/><g transform="translate(8 11) scale(1.1)">${RICON[r]}</g></svg>`;
-const devArt=k=>`<svg viewBox="0 0 60 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-10" y="-10" width="80" height="90" fill="#7a55c7"/>${rays}<path d="M0 50 Q30 40 60 50 V70 H0Z" fill="#4c2f8f"/><ellipse cx="30" cy="53" rx="18" ry="4" fill="#0005"/><g transform="translate(8 10) scale(1.1)">${DEVICON[k]}</g></svg>`;
+const cardArt=r=>`<svg viewBox="0 0 30 32" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${IMG('c_'+r,0,0,30,32)}</svg>`;
+const devArt=k=>`<svg viewBox="0 0 30 32" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${IMG('d_'+k,0,0,30,32)}</svg>`;
 /* --- terrenos: una escena por hexágono (centro 0,0; el número tapa abajo al medio) --- */
-const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="16" rx="14" ry="4" fill="#0004"/><rect x="-3" y="8" width="6" height="8" fill="#6b3d1a"/><path d="M0 -6 L16 11 Q0 16 -16 11Z" fill="#1d6a31" stroke="#0f4420" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -15 L13 1 Q0 6 -13 1Z" fill="#27813c" stroke="#0f4420" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -24 L10 -8 Q0 -4 -10 -8Z" fill="#329648" stroke="#0f4420" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -22 L-7 -10 L-2 -10 L-9 0 L-3 0 L-11 9 L-3 8Z" fill="#8fe08f" opacity=".5"/></g>`;
-const sheep=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="17" rx="16" ry="3.5" fill="#0003"/><g transform="translate(-20 -20)">${RICON.sheep}</g></g>`;
-const peak=(x,y,w,h)=>`<g transform="translate(${x} ${y})" stroke-linejoin="round"><path d="M${-w} 0 L0 ${-h} L${w} 0Z" fill="#7d879d" stroke="#363d50" stroke-width="1.8"/><path d="M0 ${-h} L${w} 0 L${w*.15} 0 L${w*.22} ${-h*.38}Z" fill="#545d73"/><path d="M0 ${-h} L${w*.36} ${-h*.64} L${w*.15} ${-h*.7} L0 ${-h*.54} L${-w*.17} ${-h*.7} L${-w*.36} ${-h*.64}Z" fill="#fff"/></g>`;
-const sheaf=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="15" rx="13" ry="3" fill="#0003"/><g transform="translate(-20 -24)">${RICON.wheat}</g></g>`;
-const stack=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="14" rx="18" ry="3.5" fill="#0003"/><g transform="translate(-20 -24)">${RICON.brick}</g></g>`;
-const tuft=(x,y,c)=>`<path d="M${x-5} ${y} l2 -6 l2 5 l2 -8 l2 8 l2 -5 l1 6" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`;
-const SCENE={
-  forest:'<path d="M-44 6 Q-20 -8 2 4 Q26 -10 44 4 L44 24 L0 50 L-44 24Z" fill="#1f5e2d" opacity=".45"/>'+tree(-13,-31,.58)+tree(13,-33,.52)+tree(-29,-13,.68)+tree(29,-14,.66)+tree(0,-15,.9)+tree(-33,11,.62)+tree(33,12,.58)+tree(-21,29,.46)+tree(22,29,.44),
-  pasture:'<path d="M-47 2 Q-22 -16 4 -2 Q26 -16 47 -4 L47 26 L0 52 L-47 26Z" fill="#5da934" opacity=".55"/><path d="M-30 -27 H30 M-30 -32 H30" stroke="#8a5a2c" stroke-width="2"/><path d="M-30 -36 V-23 M-15 -36 V-23 M0 -36 V-23 M15 -36 V-23 M30 -36 V-23" stroke="#6d4320" stroke-width="3.2" stroke-linecap="round"/>'+sheep(-15,-12,.85)+sheep(19,-7,.68)+sheep(-33,12,.5)+tuft(33,16,'#2f6f16')+tuft(-22,31,'#2f6f16')+tuft(22,32,'#2f6f16')+'<g fill="#fff"><circle cx="2" cy="-41" r="2"/><circle cx="36" cy="4" r="2"/><circle cx="30" cy="26" r="1.7"/></g>',
-  fields:'<path d="M-47 -6 Q0 -22 47 -6 L47 26 L0 54 L-47 26Z" fill="#e9ac1f" opacity=".7"/><path d="M-40 -2 Q-26 16 -30 34 M-24 -10 Q-8 12 -12 44 M26 -10 Q12 12 14 44 M42 -2 Q28 16 30 34" stroke="#b9790a" stroke-width="2.4" fill="none" stroke-dasharray="5 3"/><g transform="translate(17 -24)"><path d="M-8 18 L-5 -6 H5 L8 18Z" fill="#fff3d8" stroke="#6d4320" stroke-width="1.6"/><path d="M-7 -5 L0 -13 L7 -5Z" fill="#c0392b" stroke="#6d4320" stroke-width="1.4"/><rect x="-2.5" y="9" width="5" height="9" fill="#6d4320"/><path d="M-14 -19 L14 7 M14 -19 L-14 7" stroke="#6d4320" stroke-width="2"/><path d="M-14 -19 l7 2 l-5 5Z M14 -19 l-2 7 l-5 -5Z M14 7 l-7 -2 l5 -5Z M-14 7 l2 -7 l5 5Z" fill="#fff" stroke="#6d4320"/><circle cy="-6" r="2.2" fill="#6d4320"/></g>'+sheaf(-17,-17,.85)+sheaf(-32,12,.55)+sheaf(32,13,.55),
-  hills:'<path d="M-47 -2 Q-28 -38 -4 -8 Q14 -46 46 -4 L47 26 L0 52 L-47 26Z" fill="#b8512a" stroke="#7a2c10" stroke-width="1.6"/><path d="M-37 -10 Q-27 -18 -17 -12 M8 -20 Q18 -30 32 -17 M-40 8 Q-30 3 -22 8 M22 4 Q32 -1 41 6" stroke="#f29a6a" stroke-width="2.4" fill="none" stroke-linecap="round"/><g transform="translate(15 -15)"><path d="M-12 12 V0 Q-12 -13 0 -13 Q12 -13 12 0 V12Z" fill="#e8855a" stroke="#5e210b" stroke-width="1.6"/><path d="M-5 12 V4 Q0 -3 5 4 V12Z" fill="#2c1208"/><path d="M-2 11 Q0 3 3 11Z" fill="#ffb52e"/><rect x="3" y="-21" width="6" height="10" fill="#a8421f" stroke="#5e210b" stroke-width="1.4"/><g fill="#fff" opacity=".75"><circle cx="9" cy="-26" r="3.5"/><circle cx="15" cy="-31" r="4.5"/></g></g>'+stack(-17,-11,.75)+stack(-32,14,.45)+stack(31,15,.45),
-  mountains:'<path d="M-47 8 Q0 -12 47 8 L47 26 L0 52 L-47 26Z" fill="#59627a" opacity=".55"/>'+peak(-21,0,22,31)+peak(23,-1,21,29)+peak(1,4,27,47)+peak(-34,18,12,17)+peak(34,19,12,16)+'<g fill="#fff" opacity=".85"><ellipse cx="-24" cy="-33" rx="9" ry="4"/><ellipse cx="-17" cy="-36" rx="7" ry="5"/></g><g fill="#a7b1c6" stroke="#363d50" stroke-width="1.2"><path d="M-23 33 l4 -7 l7 3 l1 5Z"/><path d="M13 35 l3 -8 l7 2 l3 6Z"/></g>',
-  desert:'<path d="M-47 6 Q-22 -14 4 4 Q24 -10 47 2 L47 26 L0 52 L-47 26Z" fill="#e3c177"/><path d="M-47 22 Q-14 6 14 24 Q30 14 46 22 L47 26 L0 52 L-47 26Z" fill="#cfa655"/><circle cx="-21" cy="-24" r="9" fill="#ffd84d" stroke="#fff3b0" stroke-width="3"/><g fill="#5fa84a" stroke="#2c5e20" stroke-width="1.6" stroke-linejoin="round"><path d="M10 14 V-24 a5 5 0 0 1 10 0 V14Z"/><path d="M10 -2 H5 Q0 -2 0 -8 V-14 a3 3 0 0 1 6 0 V-8 H10Z"/><path d="M20 -8 H24 V-17 a3 3 0 0 1 6 0 V-8 Q30 -2 24 -2 H20Z"/></g><path d="M-30 20 l5 -8 l8 2 l3 7Z" fill="#a98a52"/>'+tuft(30,22,'#7a6a2a')+tuft(-6,30,'#7a6a2a')};
-const FOX='<g><ellipse cx="0" cy="18" rx="17" ry="4.5" fill="#0005"/><path d="M-15 -6 L-12 -22 L-3 -11 H3 L12 -22 L15 -6 Q15 9 0 15 Q-15 9 -15 -6Z" fill="#f07a2a" stroke="#22304a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-12 -19 L-5 -11 L-10 -9Z M12 -19 L5 -11 L10 -9Z" fill="#ffd0a8"/><path d="M-15 -4 Q-9 9 0 15 Q-4 3 -15 -4Z M15 -4 Q9 9 0 15 Q4 3 15 -4Z" fill="#fff"/><path d="M-13 -5 Q0 -11 13 -5 Q12 1 6 -1 Q0 -4 -6 -1 Q-12 1 -13 -5Z" fill="#22304a"/><circle cx="-6" cy="-4" r="1.8" fill="#fff"/><circle cx="6" cy="-4" r="1.8" fill="#fff"/><ellipse cx="0" cy="7" rx="3" ry="2.2" fill="#22304a"/></g>';
-const DEVICON={knight:'<path d="M20 4 L33 9 V19 Q33 31 20 37 Q7 31 7 19 V9Z" fill="#6b8de0" stroke="#22304a" stroke-width="2.5"/><path d="M20 11 V30 M13 18 H27" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
-  vp:'<path d="M20 4 L24.5 14.5 L36 15.5 L27 23 L30 35 L20 28.5 L10 35 L13 23 L4 15.5 L15.5 14.5Z" fill="#ffcf3f" stroke="#22304a" stroke-width="2.5" stroke-linejoin="round"/>',
-  road:'<path d="M6 34 L34 6" stroke="#22304a" stroke-width="9" stroke-linecap="round"/><path d="M6 34 L34 6" stroke="#d29b5a" stroke-width="5" stroke-linecap="round"/>',
-  plenty:'<path d="M8 16 H32 L28 36 H12Z" fill="#c7863f" stroke="#22304a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="14" cy="13" r="5" fill="#e5483f"/><circle cx="22" cy="11" r="5" fill="#ffcf3f"/><circle cx="28" cy="14" r="4.5" fill="#3c9a4f"/>',
-  mono:'<circle cx="20" cy="20" r="15" fill="#ffcf3f" stroke="#22304a" stroke-width="2.5"/><path d="M14 26 V14 L20 21 L26 14 V26" fill="none" stroke="#22304a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'};
+const SCENE=Object.fromEntries(['forest','pasture','fields','hills','mountains','desert'].map(t=>[t,IMG('t_'+t,-49,-56,98,112)]));
+const FOX=()=>'<ellipse cx="0" cy="19" rx="21" ry="8" fill="#b3271b" opacity=".6"/>'+SPR.svg('ladron','vivo',-19,-26,38);
+const DEVICON=Object.fromEntries(['knight','vp','road','plenty','mono'].map(k=>[k,IMG('i_'+k,3,3,34,34)]));
 const devicon=k=>`<svg viewBox="0 0 40 40" class="di" aria-hidden="true">${DEVICON[k]}</svg>`;
 const DIE=[[],[[50,50]],[[28,28],[72,72]],[[28,28],[50,50],[72,72]],[[28,28],[72,28],[28,72],[72,72]],[[28,28],[72,28],[50,50],[28,72],[72,72]],[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]];
-const dieSVG=(n,red)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="88" height="88" rx="22" fill="#fffdf7" stroke="#d6c49c" stroke-width="5"/>${DIE[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${n===1||red?'#d8432f':'#22304a'}"/>`).join('')}</svg>`;
+const dieSVG=(n,red)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="88" height="88" rx="10" fill="#f1e0ba" stroke="#2b1c12" stroke-width="7"/>${DIE[n].map(([x,y])=>`<rect x="${x-9}" y="${y-9}" width="18" height="18" fill="${n===1||red?'#b3372a':'#2b1c12'}"/>`).join('')}</svg>`;
 function hexPts(cx,cy,r){let s='';for(let k=0;k<6;k++){const a=(60*k-30)*Math.PI/180;s+=(cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)+' '}return s}
 const shade=(c,f)=>{const n=parseInt(c.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f);return'#'+((1<<24)|(Math.min(255,r)<<16)|(Math.min(255,g)<<8)|Math.min(255,b)).toString(16).slice(1)};
-/* --- edificios: con volumen (frente claro, costado en sombra) y el color del jugador --- */
-const OL='stroke="#16203a" stroke-width="1.8" stroke-linejoin="round"';
-const house=c=>`<ellipse cx="2" cy="11" rx="17" ry="4.5" fill="#0005"/><g ${OL}><path d="M4 11 L15 5 V-6 L4 -1Z" fill="${shade(c,.68)}"/><path d="M-12 11 V-2 L-4 -12 L4 -1 V11Z" fill="${c}"/><path d="M-4 -12 L7 -18 L17 -6 L4 -1Z" fill="${shade(c,.82)}"/><path d="M-14 -1 L-4 -13 L6 0" fill="none" stroke-width="3"/><path d="M8 -13 V-20 H12 V-12" fill="#d8cdb8"/><path d="M-7 11 V3 Q-4 -1 -1 3 V11Z" fill="#6b3d1a" stroke-width="1.4"/><rect x="-6.5" y="-6" width="5" height="4.5" rx="1" fill="#ffe27a" stroke-width="1.2"/><path d="M8 1 L12 -1 V3.5 L8 5.5Z" fill="#ffe27a" stroke-width="1.2"/></g>`;
-const city=c=>`<ellipse cx="1" cy="13" rx="23" ry="5" fill="#0005"/><g ${OL}><path d="M-20 12 V-1 H2 V12Z" fill="${c}"/><path d="M-22 -1 L-15 -11 H-3 L4 -1Z" fill="${shade(c,.76)}"/><path d="M1 12 V-15 H14 V12Z" fill="${c}"/><path d="M14 12 L20 8 V-18 L14 -15Z" fill="${shade(c,.66)}"/><path d="M-1 -15 L9 -28 L16 -15Z" fill="${shade(c,.82)}"/><path d="M9 -28 L22 -18 L16 -15Z" fill="${shade(c,.6)}"/><path d="M9 -28 V-36" fill="none"/><path d="M9 -36 L19 -33.5 L9 -31Z" fill="#ffcf3f" stroke-width="1.2"/><path d="M-13 12 V5 Q-9.5 0 -6 5 V12Z" fill="#6b3d1a" stroke-width="1.4"/><g fill="#ffe27a" stroke-width="1.1"><rect x="-18" y="2" width="4" height="4.5"/><rect x="-3.5" y="2" width="4" height="4.5"/><rect x="5" y="-10" width="5" height="5.5"/><rect x="5" y="0" width="5" height="5.5"/></g></g>`;
-const wallG=(()=>{let m='';for(let k=0;k<12;k++){const a=k*Math.PI/6,x=Math.cos(a)*27,y=4+Math.sin(a)*17;m+=`<rect x="${(x-3).toFixed(1)}" y="${(y-8).toFixed(1)}" width="6" height="8" rx="1" fill="#c3c8d3" stroke="#3d4455" stroke-width="1.3"/>`}return'<ellipse cx="0" cy="4" rx="27" ry="17" fill="#0002" stroke="#3d4455" stroke-width="8"/><ellipse cx="0" cy="4" rx="27" ry="17" fill="none" stroke="#9aa1b0" stroke-width="5"/>'+m})();
-const lighthouseBody=`<ellipse cx="1" cy="13" rx="11" ry="3.5" fill="#0004"/><g ${OL}><path d="M-9 13 Q-8 7 0 8 Q8 7 9 13Z" fill="#8d93a3"/><path d="M-6 10 L-3.5 -14 H3.5 L6 10Z" fill="#fff"/><path d="M-4.3 -6 H4.3 L4.8 -1 H-4.8Z M-5.2 4 H5.2 L5.7 9 H-5.7Z" fill="#d8432f" stroke-width="1"/><rect x="-5.5" y="-16" width="11" height="2.5" fill="#16203a"/><rect x="-3.5" y="-22" width="7" height="6" fill="#ffe27a"/><path d="M-6 -22 L0 -28 L6 -22Z" fill="#d8432f"/></g>`;
-const lightG=`<g transform="translate(18 -10)"><path d="M0 -19 L34 -30 V-10Z" fill="#fff6b0" opacity=".5"/>${lighthouseBody}</g>`;
-const marketBody=`<ellipse cx="0" cy="10" rx="13" ry="3" fill="#0004"/><g ${OL}><path d="M-9 -3 V9 M9 -3 V9" fill="none" stroke-width="2.4"/><rect x="-10" y="2" width="20" height="8" rx="1" fill="#c58d52"/><path d="M-12 -2 L-8 -11 H8 L12 -2Z" fill="#fff"/><path d="M-12 -2 L-8 -11 H-4 L-6 -2Z M0 -11 H-0 L4 -11 L6 -2 H0Z" fill="#d8432f" stroke-width="1"/><path d="M-12 -2 q3 4 6 0 q3 4 6 0 q3 4 6 0 q3 4 6 0" fill="#d8432f" stroke-width="1.2"/><circle cx="-4" cy="3" r="2.4" fill="#ffcf3f" stroke-width="1"/><circle cx="1" cy="3" r="2.4" fill="#3fa557" stroke-width="1"/><circle cx="6" cy="3" r="2.4" fill="#e5483f" stroke-width="1"/></g>`;
-const marketG=`<g transform="translate(-21 -6)">${marketBody}</g>`;
+/* --- edificios: un héroe por color (pueblo) y su castillo (ciudad) --- */
+const skin=c=>Math.max(0,COLORS.indexOf(c));
+const HEROES=['mage','warrior','rogue','cleric','duelist','huntress'];
+/* correr se prepara aparte: se usa al llegar un pueblo nuevo */
+const correr=n=>{const k=SPR.anim(n,'correr',true,0,true);return k.split(' ')[0]};
+const heroe=(c,x,y,w,a,seed)=>{const n=HEROES[skin(c)];return`<g class="heroe" style="--correr:${correr(n)}">${SPR.svg(n,a||'vivo',x,y,w,{semilla:seed})}</g>`};
+const house=(c,a,seed)=>IMG('b_settle'+skin(c),-22,-31,44,46)+heroe(c,-16,-27,28,a,seed);
+const city=(c,a,seed)=>IMG('b_city'+skin(c),-29,-38,58,54.6)+heroe(c,3.4,-17.5,23.9,a,seed);
+const wallG=IMG('x_wall',-35,-23,70,52.5);
+const lighthouseBody=IMG('x_lighthouse',-12,-28,24,42);
+const lightG=`<g transform="translate(21 -10)">${lighthouseBody}</g>`;
+const marketBody=IMG('x_market',-13,-13,26,26);
+const marketG=`<g transform="translate(-22 -2)">${marketBody}</g>`;
 const roadG=(x1,y1,x2,y2,c)=>{const L=(w,s,dy,extra)=>`<line x1="${x1}" y1="${y1+dy}" x2="${x2}" y2="${y2+dy}" stroke="${s}" stroke-width="${w}" ${extra||'stroke-linecap="round"'}/>`;return L(13,'#0005',4)+L(13,'#16203a',0)+L(9.5,shade(c,.7),1)+L(7,c,-.8)+L(7,'#16203a',-.8,'stroke-dasharray="1.2 8" stroke-linecap="butt" opacity=".45"')};
-const pieceSVG=(k,c)=>{c=c||'#e5483f';const inner=k==='road'?roadG(-14,10,14,-10,c):k==='settle'?house(c):k==='city'?`<g transform="translate(0 4) scale(.78)">${city(c)}</g>`:k==='dev'?`<g transform="translate(-17 -17) scale(.85)">${DEVICON.vp}</g>`:k==='wall'?`<g transform="translate(0 3) scale(.68)">${wallG}${city(c)}</g>`:k==='lighthouse'?`<g transform="translate(0 5) scale(1.05)">${lighthouseBody}</g>`:`<g transform="translate(0 -1) scale(1.5)">${marketBody}</g>`;
+const pieceSVG=(k,c)=>{c=c||'#e5483f';const i=skin(c),inner=k==='road'?roadG(-14,10,14,-10,c):k==='settle'?IMG('p_settle'+i,-21,-22,42,44):k==='city'?IMG('p_city'+i,-22,-21,44,41.4):k==='dev'?IMG('i_vp',-16,-16,32,32):k==='wall'?IMG('x_wall',-22,-10,44,33)+IMG('p_city'+i,-15,-18,30,28):k==='lighthouse'?IMG('x_lighthouse',-12,-21,24,42):IMG('x_market',-18,-18,36,36);
   return`<svg viewBox="-22 -22 44 44" class="pc" aria-hidden="true">${inner}</svg>`};
 const pips=n=>6-Math.abs(7-n);
 const portT=t=>t==='any'?'3 iguales por 1':'2 de '+RN[t]+' por 1';
 
-const COFRE='<g class="cofre"><circle r="19" fill="#ffe27a" opacity=".55"/><ellipse cy="12" rx="15" ry="3.500" fill="#0004"/><g stroke="#4a2a0c" stroke-width="2" stroke-linejoin="round"><path d="M-13 -2 H13 V11 H-13Z" fill="#b8742f"/><path d="M-13 -2 Q-13 -13 0 -13 Q13 -13 13 -2Z" fill="#d8913f"/><path d="M-7 -11 V11 M7 -11 V11" fill="none" stroke="#ffd23f" stroke-width="3"/><rect x="-4" y="-5" width="8" height="8" rx="2" fill="#ffd23f"/></g></g>';
+const COFRE='<g class="cofre"><circle r="20" fill="#ffd84d" opacity=".4"/>'+IMG('chest',-18,-18,36,36)+'</g>';
 /* tablero en dos capas (sirve para la partida y para la vista previa):
    baseSVG = mar, terrenos, números y puertos: se dibuja UNA vez por mapa.
    overSVG = caminos, casas, zorro y lugares para tocar: lo único que cambia. */
 function baseSVG(X){useGeo(X.board.size);let s='';
-  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.3)}" fill="#fff" opacity=".16"/>`;
-  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.2)}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="14 10"/>`;
-  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.12)}" fill="#f1d995"/>`;
-  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U+6,U*.97)}" fill="#8a6a2c" opacity=".55"/>`;
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.3)}" fill="#bfeee6" opacity=".16"/>`;
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.2)}" fill="none" stroke="#d7fbf4" stroke-opacity=".4" stroke-width="3" stroke-dasharray="14 10"/>`;
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.12)}" fill="url(#p-orilla)" stroke="#2b1c12" stroke-width="3"/>`;
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U,U*1.09)}" fill="url(#p-orilla)"/>`;
+  for(const h of HX)s+=`<polygon points="${hexPts(h.x*U,h.y*U+6,U*.97)}" fill="#000" opacity=".45"/>`;
   for(const pt of X.board.ports){const R=ED[pt.e],A=VX[R.a],B=VX[R.b],hc=HX[R.h[0]],mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=mx-hc.x,dy=my-hc.y,dl=Math.hypot(dx,dy),px=(mx+dx/dl*.66)*U,py=(my+dy/dl*.66)*U;
-    s+=`<g><path d="M${A.x*U} ${A.y*U} L${px} ${py} M${B.x*U} ${B.y*U} L${px} ${py}" stroke="#6b4220" stroke-width="9" stroke-linecap="round"/><path d="M${A.x*U} ${A.y*U} L${px} ${py} M${B.x*U} ${B.y*U} L${px} ${py}" stroke="#c58d52" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 3"/><circle cx="${px}" cy="${py+3}" r="21" fill="#0003"/><circle cx="${px}" cy="${py}" r="21" fill="#fffaf0" stroke="#22304a" stroke-width="2.5"/>`+
-      (pt.t==='any'?`<text x="${px}" y="${py+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#22304a" font-family="Fredoka">3:1</text>`:`<g transform="translate(${px-11} ${py-18}) scale(.55)">${RICON[pt.t]}</g><text x="${px}" y="${py+16}" text-anchor="middle" font-size="11" font-weight="700" fill="#22304a" font-family="Fredoka">2:1</text>`)+`<title>Puerto: ${portT(pt.t)}</title></g>`}
+    const M=`M${A.x*U} ${A.y*U} L${px} ${py} M${B.x*U} ${B.y*U} L${px} ${py}`;
+    s+=`<g><path d="${M}" stroke="#2b1c12" stroke-width="11"/><path d="${M}" stroke="#8a5a26" stroke-width="7" stroke-dasharray="6 2"/><rect x="${px-22}" y="${py-22}" width="44" height="44" rx="5" fill="#f1e0ba" stroke="#2b1c12" stroke-width="4"/>`+
+      (pt.t==='any'?`<text x="${px}" y="${py+6}" text-anchor="middle" font-size="18" font-weight="700" fill="#2b1c12" font-family="Pixelify Sans">3:1</text>`:IMG('r_'+pt.t,px-14,py-21,28,28)+`<text x="${px}" y="${py+18}" text-anchor="middle" font-size="12" font-weight="700" fill="#2b1c12" font-family="Pixelify Sans">2:1</text>`)+`<title>Puerto: ${portT(pt.t)}</title></g>`}
   HX.forEach((h,i)=>{const t=X.board.hexes[i],cx=h.x*U,cy=h.y*U;
-    s+=`<g><polygon points="${hexPts(cx,cy,U*.97)}" fill="url(#g-${t.t})" stroke="${t.t==='desert'?'#b8924a':'#00000040'}" stroke-width="2"/><polygon points="${hexPts(cx,cy,U*.97)}" fill="url(#p-${t.t})"/><polygon points="${hexPts(cx,cy,U*.88)}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/><g transform="translate(${cx} ${cy})">${SCENE[t.t]}</g>`;
-    if(t.n){const red=t.n===6||t.n===8,p=pips(t.n),col=red?'#c0392b':'#22304a';s+=`<circle cx="${cx}" cy="${cy+24}" r="18" fill="#00000040"/><circle cx="${cx}" cy="${cy+21}" r="18" fill="#fbf3dc" stroke="#b9a274" stroke-width="2"/><text x="${cx}" y="${cy+27}" text-anchor="middle" font-size="${red?21:18}" font-weight="700" fill="${col}" font-family="Fredoka">${t.n}</text>`;
-      for(let k=0;k<p;k++)s+=`<circle cx="${cx+(k-(p-1)/2)*4.4}" cy="${cy+33}" r="1.5" fill="${col}"/>`}
+    s+=`<g><g transform="translate(${cx} ${cy})">${SCENE[t.t]}</g><polygon points="${hexPts(cx,cy,U*.97)}" fill="none" stroke="#1d120c" stroke-width="2.5"/>`;
+    if(t.n){const red=t.n===6||t.n===8,p=pips(t.n),col=red?'#b02a1d':'#2b1c12';s+=`<circle cx="${cx}" cy="${cy+25}" r="19" fill="#00000070"/><circle cx="${cx}" cy="${cy+21}" r="19" fill="#f5e6c0" stroke="#2b1c12" stroke-width="3.5"/><text x="${cx}" y="${cy+27}" text-anchor="middle" font-size="${red?23:20}" font-weight="700" fill="${col}" font-family="Pixelify Sans">${t.n}</text>`;
+      for(let k=0;k<p;k++)s+=`<rect x="${cx+(k-(p-1)/2)*4.6-1.6}" y="${cy+31}" width="3.2" height="3.2" fill="${col}"/>`}
     s+=`<title>${TN[t.t]}${t.n?' '+t.n:''}</title></g>`});
   return s}
 function overSVG(X,sp,opts){opts=opts||{};useGeo(X.board.size);let s='';const hot=opts.hot||0;
   if(hot)HX.forEach((h,i)=>{if(X.board.hexes[i].n===hot&&i!==X.robber)s+=`<polygon class="hotring" points="${hexPts(h.x*U,h.y*U,U*.92)}"/>`});
   const lb=opts.lastBld||'';
+  HX.forEach((h,i)=>{if(X.board.hexes[i].t!=='pasture')return;[[-34,-30,0],[0,-4,3]].forEach(([dx,dy,d],j)=>{const seed=i*3+j,t=(seed*1777)%8000;
+    s+=`<g transform="translate(${h.x*U+dx} ${h.y*U+dy})" style="pointer-events:none"><g class="rata" style="animation-delay:-${t}ms"><g class="vuelta" style="animation-delay:-${t}ms">${SPR.svg('rat','ronda',0,0,26,{semilla:0,sinDesfase:1}).replace('infinite"',`infinite;animation-delay:-${t}ms"`)}</g></g></g>`})});
   for(const k in X.roads){const R=ED[k],A=VX[R.a],B=VX[R.b],c=X.players[X.roads[k]].color,f=.17,x1=(A.x+(B.x-A.x)*f)*U,y1=(A.y+(B.y-A.y)*f)*U,x2=(B.x+(A.x-B.x)*f)*U,y2=(B.y+(A.y-B.y)*f)*U;
     s+=`<g${lb&&!lb.includes('r'+k+',')?' class="newp"':''}>${roadG(x1,y1,x2,y2,c)}</g>`}
-  if(X.robber>=0){const rh=HX[X.robber];s+=`<g class="fox" transform="translate(${rh.x*U} ${rh.y*U-8})">${FOX}</g>`}
+  if(X.robber>=0){const rh=HX[X.robber];const from=opts.anda!=null&&HX[opts.anda];s+=`<g class="fox" transform="translate(${rh.x*U} ${rh.y*U-8})"><g${from?` class="anda" style="--dx:${((from.x-rh.x)*U).toFixed(1)}px;--dy:${((from.y-rh.y)*U).toFixed(1)}px"`:''}><g style="--correr:${correr('ladron')}">${FOX()}</g></g></g>`}
   for(const k in X.chests||{}){const P=VX[k];s+=`<g transform="translate(${P.x*U} ${P.y*U}) scale(1.15)">${COFRE}</g>`}
   for(const k in X.bld){const b=X.bld[k],P=VX[k],c=X.players[b.p].color,key='b'+k+(b.c?'c':'')+(b.wall?'w':'')+(b.lighthouse?'l':'')+(b.market?'m':'')+',';
-    s+=`<g transform="translate(${P.x*U} ${P.y*U}) scale(1.22)"><g${lb&&!lb.includes(key)?' class="newp"':''}>${b.wall?wallG:''}${b.market?marketG:''}${b.c?city(c):house(c)}${b.lighthouse?lightG:''}</g></g>`}
+    s+=`<g transform="translate(${P.x*U} ${P.y*U}) scale(1.22)"><g${lb&&!lb.includes(key)?' class="newp"':''}>${b.wall?wallG:''}${b.market?marketG:''}${(b.c?city:house)(c,HX.some((h,i)=>hot&&i!==X.robber&&X.board.hexes[i].n===hot&&h.v.includes(+k))?'operar':b.p===opts.turno?'listo':'vivo',+k+1)}${b.lighthouse?lightG:''}</g></g>`}
   if(sp){for(const h of sp.h){const H=HX[h];s+=`<g class="hexpick" data-h="${h}"><polygon points="${hexPts(H.x*U,H.y*U,U*.9)}"/></g>`}
     for(const e of sp.e){const R=ED[e],A=VX[R.a],B=VX[R.b];s+=`<g class="spot" data-e="${e}"><line x1="${A.x*U}" y1="${A.y*U}" x2="${B.x*U}" y2="${B.y*U}" stroke="transparent" stroke-width="34"/><line class="ring" x1="${(A.x*.75+B.x*.25)*U}" y1="${(A.y*.75+B.y*.25)*U}" x2="${(B.x*.75+A.x*.25)*U}" y2="${(B.y*.75+A.y*.25)*U}" stroke="#fff" stroke-width="11" stroke-linecap="round"/></g>`}
     for(const v of sp.v){const P=VX[v];s+=`<g class="spot" data-v="${v}"><circle cx="${P.x*U}" cy="${P.y*U}" r="27" fill="transparent"/><circle class="ring" cx="${P.x*U}" cy="${P.y*U}" r="13" fill="#fff" stroke="#22304a" stroke-width="3"/></g>`}}
   return s}
 
 /* ===================== pantalla ===================== */
-let mode=null,seenRoll=0,hotUntil=0,lastBld='',lastRes=null,lastTurnKey='',seenSteal=null,discardSel=null,discardKey='',modalKind=null,hold={},fxWait=null,seenFx=null,seenVoteRes=null;
+let mode=null,seenRoll=0,hotUntil=0,lastRob=null,lastBld='',lastRes=null,lastTurnKey='',seenSteal=null,discardSel=null,discardKey='',modalKind=null,hold={},fxWait=null,seenFx=null,seenVoteRes=null;
 function showScreen(id){for(const s of['home','lobby','game'])$('#'+s).hidden=s!==id;document.body.classList.toggle('ingame',id==='game');if(id!=='game'){setHTML($('#offers'),'');closeSheets();asks=[];hold={};fxWait=null;seenFx=null;trayHide()}}
 const me=()=>V?V.me:-1;
 
@@ -1130,7 +1202,7 @@ function segHTML(items,on,dis){return items.map(([k,a,b])=>`<button data-k="${k}
 function renderLobby(){const lv=lobbyV,host=isHost,c=cfg;
   $('#lobbyHint').hidden=!host;$('#btnCopy').hidden=!host;$('#btnShare').hidden=!host;
   const list=lv?lv.L:[];const Z=SIZES[c.size];$('#lobbyCount').textContent=list.length?'· '+list.length+' de '+Z.max:'';
-  const asiento=p=>`<${host&&c.equipos?'button type="button" data-cambiar="'+esc(p.name)+'"':'div'} class="asiento" style="--c:${c.equipos?TCOL[p.team||0][0]:p.color}"><span class="avatar">${pieceSVG('settle',c.equipos?TCOL[p.team||0][0]:p.color)}</span><b>${esc(p.name)}</b><small>${host&&c.equipos?'tocar: cambiar':p.name===myName?'tú':p.host?'anfitrión':p.on?'¡listo!':'se fue'}</small></${host&&c.equipos?'button':'div'}>`;
+  const asiento=p=>`<${host&&c.equipos?'button type="button" data-cambiar="'+esc(p.name)+'"':'div'} class="asiento" style="--c:${c.equipos?TCOL[p.team||0][0]:p.color}"><span class="avatar">${SPR.html(HEROES[skin(p.color)],'vivo',{semilla:skin(p.color)+1})}</span><b>${esc(p.name)}</b><small>${host&&c.equipos?'tocar: cambiar':p.name===myName?'tú':p.host?'anfitrión':p.on?'¡listo!':'se fue'}</small></${host&&c.equipos?'button':'div'}>`;
   const libres=n=>Array.from({length:Math.max(0,n)},()=>'<div class="asiento libre"><span class="avatar">?</span><b>Libre</b><small>invita a alguien</small></div>').join('');
   const seats=c.equipos?4:Z.max;if(c.equipos)$('#lobbyCount').textContent=list.length?'· '+list.length+' de 4':'';
   const box=$('#lobbyList');box.className=c.equipos?'bandos':'asientos';
@@ -1211,10 +1283,11 @@ function spots(){const r={v:new Set,e:new Set,h:new Set};if(!V||V.phase==='over'
   return r}
 let baseKey='';
 function renderBoard(){const hot=Date.now()<hotUntil&&V.dice?V.dice[0]+V.dice[1]:0,g=geo(V.size),key=V.gameId+V.size;
-  if(key!==baseKey){baseKey=key;lastBld='';const vb=g.vb.join(' ');$('#boardBase').setAttribute('viewBox',vb);$('#board').setAttribute('viewBox',vb);$('#boardBase').innerHTML=baseSVG(V);fitBoard()}
-  const sp=spots(),h=overSVG(V,sp,{hot,lastBld}),el=$('#board');
+  if(key!==baseKey){baseKey=key;lastBld='';lastRob=null;const vb=g.vb.join(' ');$('#boardBase').setAttribute('viewBox',vb);$('#board').setAttribute('viewBox',vb);$('#boardBase').innerHTML=baseSVG(V);fitBoard()}
+  const turno=V.phase==='setup'?V.order[V.step]:V.phase==='main'?V.turn:-1,anda=lastRob!=null&&lastRob!==V.robber?lastRob:null;lastRob=V.robber;
+  const sp=spots(),h=overSVG(V,sp,{hot,lastBld,turno,anda}),el=$('#board');
   /* la comparación ignora la animación de "recién puesto" para no repintar de más */
-  const plain=h.replaceAll(' class="newp"','');if(el._p!==plain){el._p=plain;el.innerHTML=h}
+  const plain=h.replace(/ class="newp"| class="anda" style="[^"]*"/g,'');if(el._p!==plain){el._p=plain;el.innerHTML=h}
   lastBld=Object.keys(V.roads).map(k=>'r'+k+',').join('')+Object.keys(V.bld).map(k=>{const b=V.bld[k];return'b'+k+(b.c?'c':'')+(b.wall?'w':'')+(b.lighthouse?'l':'')+(b.market?'m':'')+','}).join('')}
 $('#board').addEventListener('click',e=>{if(!V||Date.now()-Zm.dragged<300)return;const t=e.target.closest('[data-v],[data-e],[data-h]');if(!t)return;ac();
   if(t.dataset.h!==undefined)return doAct({k:'robber',h:+t.dataset.h});
@@ -1248,7 +1321,7 @@ function renderStatus(){const X=V,m=me(),st=$('#status');let t='',mine=false,who
   else{const P=X.pend;mine=X.turn===m;who=X.turn;
     if(T.anim)t=mine?'¡Rodando!':n(X.turn)+' lanzó los dados…';
     else if(P&&P.k==='discard'){const w=Object.keys(P.need).map(Number);mine=w.includes(m);t=mine?'Salió 7: tienes que devolver '+P.need[m]+' cartas':'Esperando que '+w.map(n).join(' y ')+' devuelva'+(w.length>1?'n':'')+' cartas…'}
-    else if(P&&P.k==='robber')t=mine?'Mueve al zorro: toca un terreno':n(X.turn)+' está moviendo al zorro';
+    else if(P&&P.k==='robber')t=mine?'Mueve al gnoll: toca un terreno':n(X.turn)+' está moviendo al gnoll';
     else if(P&&P.k==='steal')t=mine?'Elige a quién robarle una carta':n(X.turn)+' está eligiendo a quién robarle…';
     else if(P&&P.k==='roads')t=mine?'Pon '+P.left+' camino'+(P.left>1?'s':'')+' gratis: toca una línea blanca':n(X.turn)+' está poniendo caminos gratis…';
     else if(mine)t=!X.rolled?'¡Tu turno! Lanza los dados':mode?{road:'Toca dónde va tu camino',settle:'Toca la esquina para tu pueblo',city:'Toca el pueblo que quieres mejorar',wall:'Toca la ciudad para la muralla',lighthouse:'Toca un pueblo o ciudad junto al mar',market:'Toca dónde va tu mercado'}[mode]:'Construye, comercia o termina tu turno';
@@ -1260,7 +1333,7 @@ const held=j=>hold[j]?sum(hold[j]):0;
 function renderPlayers(){const X=V,m=me(),wait=waitingOn(X);
   setHTML($('#players'),X.players.map((p,j)=>{const isTurn=wait.includes(j),puntos=vp(X,j,aliados(X,m,j)||X.phase==='over'),n=Math.max(0,p.nRes-held(j));
     return`<button class="pl${isTurn?' turn':''}${p.on?'':' off'}${n>handLimit(X,j)?' over':''}" data-pl="${j}" data-name="${esc(p.name)}" style="--c:${p.color}" aria-label="${esc(p.name)}${X.equipos?', '+bando(X,j):''}: ${n} cartas, ${puntos} puntos">
-      <span class="plname">${X.equipos?`<i class="eq eq${p.team}"></i>`:''}${esc(p.name)}${j===m?' (tú)':''}${p.on?'':' · se fue'}</span>
+      <span class="plname">${SPR.html(HEROES[skin(p.color)],isTurn?'listo':'quieto',{semilla:j+1,cls:'cara'})}${X.equipos?`<i class="eq eq${p.team}"></i>`:''}<span>${esc(p.name)}${j===m?' (tú)':''}${p.on?'':' · se fue'}</span></span>
       <span class="plcards" title="Cartas de recurso"><i class="cardback"></i><b>${n}</b></span>
       <span class="plvp" title="Puntos">${puntos}</span>
       <span class="plmini"><span title="Cartas de progreso">${ic('scroll')}${p.nDev}</span><span class="${X.army===j?'win':''}" title="Guardianes usados">${ic('shield')}${p.knights}</span><span class="${X.longest===j?'win':''}" title="Su camino más largo">${ic('road')}${p.road}</span></span></button>`}).join(''))}
@@ -1275,7 +1348,7 @@ function playerBox(j){const X=V,m=me(),p=X.players[j],wait=waitingOn(X).includes
   $('#modalBox').querySelectorAll('[data-dar]').forEach(b=>b.onclick=()=>{closeModal();doAct({k:'gift',p:j,r:b.dataset.dar});SFX.pop()});
   if($('#plChat'))$('#plChat').onclick=()=>{closeModal();chatTab=p.name;toggleChat(true)};
   if($('#plHurry'))$('#plHurry').onclick=()=>{closeModal();sendNudge()};
-  if($('#plStuck'))$('#plStuck').onclick=()=>confirmBox('¿Destrabar a '+p.name+'?','El juego hará su parte automáticamente: si debe devolver cartas, devuelve al azar; si es su turno, lanza, mueve al zorro si hace falta y pasa el turno. Úsalo solo si se quedó trabado o se fue.','Sí, destrabar',()=>{try{unstick()}catch(err){toast(err.message)}sync()})}
+  if($('#plStuck'))$('#plStuck').onclick=()=>confirmBox('¿Destrabar a '+p.name+'?','El juego hará su parte automáticamente: si debe devolver cartas, devuelve al azar; si es su turno, lanza, mueve al gnoll si hace falta y pasa el turno. Úsalo solo si se quedó trabado o se fue.','Sí, destrabar',()=>{try{unstick()}catch(err){toast(err.message)}sync()})}
 
 /* --- tu mano, en cartas --- */
 const cardCount=r=>{const P=V.players[me()];return Math.max(0,P.res[r]-(hold[me()]?hold[me()][r]:0))};
@@ -1422,7 +1495,7 @@ function bump(d){const v=Math.hypot(d.vx,d.vy);if(v>120)SFX.knock(Math.min(.45,v
 function settle(){T.st='settle';T.dice.forEach((d,k)=>{const[bx,by]=FACE_ROT[T.result[k]];d.rx=Math.round((d.rx-bx)/360)*360+bx;d.ry=Math.round((d.ry-by)/360)*360+by;d.rz=Math.round(d.rz/90)*90+(k?7:-5);
     d.cube.style.transition='transform .5s cubic-bezier(.2,1.3,.4,1)';d.el.style.transition='transform .5s cubic-bezier(.2,1.3,.4,1)';placeDie(d)});
   SFX.knock(.25);
-  setTimeout(()=>{T.dice.forEach(d=>{d.el.style.transition=''});const n=T.result[0]+T.result[1],tot=$('#total');tot.textContent=n===7?'7: ¡el zorro!':n;tot.className='total show'+(n===7?' seven':'');
+  setTimeout(()=>{T.dice.forEach(d=>{d.el.style.transition=''});const n=T.result[0]+T.result[1],tot=$('#total');tot.textContent=n===7?'7: ¡el gnoll!':n;tot.className='total show'+(n===7?' seven':'');
     T.st='done';T.anim=false;hotUntil=Date.now()+2600;render();playFx();setTimeout(()=>{if(V)renderBoard()},2700);
     setTimeout(()=>{if(T.st==='done'){T.st='idle';trayHide();render()}},1500)},560)}
 function diceResult(d,roller){if(T.st==='fly'&&T.mine){T.result=d;return}
@@ -1464,7 +1537,7 @@ function pickRes(title,text,n,cb){const sel=[];
 function renderPendModals(){const X=V,m=me(),P=X.pend;if(T.anim)return;
   if(X.phase==='main'&&P&&P.k==='discard'&&P.need[m]){const key=X.rollId+':'+P.need[m];if(discardKey!==key){discardKey=key;discardSel=zero()}drawDiscard();return}
   if(modalKind==='discard')closeModal();
-  if(X.phase==='main'&&P&&P.k==='steal'&&X.turn===m){if(modalKind!=='steal')openModal('steal',`<h2>¿A quién le robas?</h2><p class="small">El zorro se lleva una carta al azar de su mano.</p><div class="stack">${P.opts.map(j=>`<button data-steal="${j}" class="big">${pieceSVG('settle',X.players[j].color).replace('class="pc"','class="piece"')}${esc(X.players[j].name)} · ${X.players[j].nRes} cartas</button>`).join('')}</div>`);return}
+  if(X.phase==='main'&&P&&P.k==='steal'&&X.turn===m){if(modalKind!=='steal')openModal('steal',`<h2>¿A quién le robas?</h2><p class="small">El gnoll se lleva una carta al azar de su mano.</p><div class="stack">${P.opts.map(j=>`<button data-steal="${j}" class="big">${pieceSVG('settle',X.players[j].color).replace('class="pc"','class="piece"')}${esc(X.players[j].name)} · ${X.players[j].nRes} cartas</button>`).join('')}</div>`);return}
   if(modalKind==='steal')closeModal()}
 function drawDiscard(){const X=V,m=me(),need=X.pend.need[m],P=X.players[m],n=sum(discardSel),lim=handLimit(X,m);
   openModal('discard',`<h2>Salió 7: devuelve ${need} cartas</h2><p class="small">Tienes más de ${lim}, así que devuelves la mitad. Elige cuáles.</p>
@@ -1533,13 +1606,13 @@ const BOOK=[
  ['Empezar la partida',`<p>El orden se sortea. Cada uno pone <b>un pueblo y un camino</b> pegado a él. Luego se vuelve al revés: el último pone su segundo pueblo primero.</p><p>Tu <b>segundo pueblo</b> te da una carta de cada terreno que toca.</p><p><b>Regla de distancia:</b> un pueblo no puede estar en la esquina de al lado de otro pueblo; siempre tiene que haber al menos un camino de separación.</p>`],
  ['Tu turno y los dados',`<p>1. <b>Lanza los dados:</b> arrastra los dados en la bandeja con el dedo y suéltalos con fuerza, como en la mesa. También hay un botón “Lanzar”.</p><p>Todos los que tengan pueblos tocando un terreno con ese número reciben recursos (1 por pueblo, 2 por ciudad).</p><p>2. <b>Comercia</b> con los demás o con el banco.</p><p>3. <b>Construye</b> lo que puedas pagar.</p><p>4. Toca <b>Terminar turno</b>.</p><p class="small">Puedes usar una carta de progreso por turno, incluso antes de lanzar.</p>`],
  ['Qué cuesta cada cosa',`${['road','settle','city','dev'].map(k=>`<div class="costrow">${pieceSVG(k,'#e5483f')}<b style="min-width:7.5em">${{road:'Camino',settle:'Pueblo',city:'Ciudad',dev:'Carta de progreso'}[k]}</b>${costHTML(COST[k])}</div>`).join('')}<p>Los caminos tienen que salir de tus caminos o pueblos. Los pueblos nuevos van junto a tus caminos. La ciudad reemplaza a uno de tus pueblos.</p><p class="small">Cada jugador tiene 15 caminos, 5 pueblos y 4 ciudades.</p>`],
- ['El 7 y el zorro',`<p>Si sale <b>7</b>, nadie recibe recursos. Todo el que tenga <b>más de 7 cartas</b> devuelve la mitad (redondeando hacia abajo). Cada muralla te deja guardar 2 más.</p><p>Luego, quien lanzó mueve al <b>zorro</b> a otro terreno: ese terreno deja de dar recursos mientras el zorro esté ahí. Además, le roba una carta al azar a alguien que tenga un pueblo tocando ese terreno.</p>`],
+ ['El 7 y el gnoll',`<p>Si sale <b>7</b>, nadie recibe recursos. Todo el que tenga <b>más de 7 cartas</b> devuelve la mitad (redondeando hacia abajo). Cada muralla te deja guardar 2 más.</p><p>Luego, quien lanzó mueve al <b>zorro</b> a otro terreno: ese terreno deja de dar recursos mientras el gnoll esté ahí. Además, le roba una carta al azar a alguien que tenga un pueblo tocando ese terreno.</p>`],
  ['Comerciar',`<p><b>Con jugadores:</b> toca “Comerciar”, elige lo que das y lo que pides, y a quién (o a todos). Los demás aceptan o dicen que no; tú eliges con quién cerrar el trato. Solo se comercia con quien tiene el turno.</p><p><b>Con el banco:</b> 4 iguales por 1 que quieras.</p><p><b>Puertos:</b> si tienes un pueblo en un puerto, cambias más barato: 3:1 con cualquier recurso, o 2:1 con el recurso del puerto.</p>`],
  ['Cartas de progreso',`${Object.keys(DEVN).map(k=>`<div class="costrow">${devicon(k)}<span><b>${DEVN[k]}</b>: ${DEVD[k]}</span></div>`).join('')}<p class="small">Una carta que compras hoy se usa desde tu próximo turno.</p>`],
  ['Los premios de +2',`<p><b>Camino más largo:</b> el primero que tenga 5 caminos seguidos (sin ramas) se lo lleva. Si otro lo supera, se lo quita. Un pueblo de otro jugador en medio corta tu camino.</p><p><b>Guardia más grande:</b> el primero que use 3 Guardianes se lo lleva. Para quitárselo hay que usar más.</p>`],
  ['Estructuras extra',`<p>Son opcionales: el anfitrión las prende en la sala de espera. No vienen en el juego clásico.</p>${Object.keys(XN).map(k=>`<div class="costrow">${pieceSVG(k,'#e5483f')}<span><b>${XN[k]}</b> ${costHTML(COST[k])}<br>${XD[k]}</span></div>`).join('')}`],
- ['2 contra 2',`<p>Para 4 jugadores. El anfitrión elige <b>2 contra 2</b> en la sala y toca a los jugadores para armar los equipos.</p><ul><li>Los puntos del equipo <b>se suman</b>. Gana el equipo que llega primero (lo normal son 16).</li><li>Ves las cartas de tu pareja.</li><li>En tu turno, después de lanzar, toca a tu pareja arriba y <b>pásale cartas</b>.</li><li>El zorro y el Acaparador no le quitan nada a tu pareja.</li></ul>`],
- ['Tesoros y sucesos',`<p>Es una expansión que el anfitrión puede apagar.</p><p><b>Cofres:</b> hay cofres en algunas esquinas. Llega con tus caminos y pon un pueblo encima para abrirlo. Puede traer <b>3 cartas</b>, una <b>carta de progreso</b> gratis o una <b>corona</b> que vale 1 punto. Al empezar no se puede poner pueblos en un cofre ni pegado a él.</p><p><b>Sucesos:</b> cada vez que todos juegan una vez, pasa algo en la isla: feria con regalos, una gran cosecha, un barco que ayuda a quien va último, gaviotas ladronas o el zorro que se va a dormir.</p>`],
+ ['2 contra 2',`<p>Para 4 jugadores. El anfitrión elige <b>2 contra 2</b> en la sala y toca a los jugadores para armar los equipos.</p><ul><li>Los puntos del equipo <b>se suman</b>. Gana el equipo que llega primero (lo normal son 16).</li><li>Ves las cartas de tu pareja.</li><li>En tu turno, después de lanzar, toca a tu pareja arriba y <b>pásale cartas</b>.</li><li>El gnoll y el Acaparador no le quitan nada a tu pareja.</li></ul>`],
+ ['Tesoros y sucesos',`<p>Es una expansión que el anfitrión puede apagar.</p><p><b>Cofres:</b> hay cofres en algunas esquinas. Llega con tus caminos y pon un pueblo encima para abrirlo. Puede traer <b>3 cartas</b>, una <b>carta de progreso</b> gratis o una <b>corona</b> que vale 1 punto. Al empezar no se puede poner pueblos en un cofre ni pegado a él.</p><p><b>Sucesos:</b> cada vez que todos juegan una vez, pasa algo en la isla: feria con regalos, una gran cosecha, un barco que ayuda a quien va último, gaviotas ladronas o el gnoll que se va a dormir.</p>`],
  ['Mapas',`<p>En la sala de espera el anfitrión elige:</p><ul><li><b>Pequeño</b> (14 terrenos), para 2 o 3.</li><li><b>Normal</b> (19 terrenos), para 3 o 4.</li><li><b>Grande</b> (30 terrenos, más cartas y banco), para 5 o 6.</li></ul><p>Y cómo se reparten los terrenos: <b>al azar</b>, <b>equilibrado</b> (sin dos iguales juntos ni números repetidos tocándose) o con el <b>desierto al centro</b>. Con “Otro mapa” se arma uno nuevo.</p><p class="small">En el tablero puedes acercar con dos dedos o con los botones + y −.</p>`],
  ['Chat rápido',`<p>Toca el botón <b>Chat</b>. Arriba eliges si hablas con <b>Todos</b> o en privado (con candado).</p><p>Para no escribir: en la fila <b>Tengo</b> o <b>Me falta</b> toca el dibujo del recurso y listo.</p><p>Cuando alguien pide un recurso, te sale un aviso con el botón <b>“No tengo ese recurso”</b> (o <b>“Yo tengo”</b>). Con las ofertas de cambio pasa lo mismo.</p>`],
  ['Apurar y votar',`<p><b>¡Apúrate!</b> Cuando no es tu turno, el botón grande sirve para avisarle a quien juega: le tiembla la pantalla y le vibra el celular. Se activa cuando el turno ya lleva <b>30 segundos</b>.</p><p><b>Votar:</b> cualquiera puede abrir una votación: saltar un turno (si lleva más de 30 segundos), hacer una pausa, terminar la partida o preguntar lo que quieras. Gana la mayoría; si en 45 segundos no la hay, es “No”.</p>`],

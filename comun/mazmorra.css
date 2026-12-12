@@ -1,0 +1,59 @@
+/* La mazmorra de Juegos Amigos, con los sprites de Shattered Pixel Dungeon (GPLv3).
+   Día: piedra cálida. Noche: alcantarilla con antorchas. Lo que se mueve va a saltos, para que no pese. */
+html{--tinta:#2b1c12;--tinta2:#634a35;--papel:#f1e0ba;--papel2:#e2cb9b;--borde:#b69764;--campo:#fdf2d6;--sombra:#1a0e0870;--osc:#120b08;background:#3a2a20}
+html[data-tema=noche]{--tinta:#fbe9c6;--tinta2:#cfb48c;--papel:#2e231e;--papel2:#43332a;--borde:#6e5642;--campo:#1c1411;--sombra:#00000090;background:#140e0c;color-scheme:dark}
+img.pix,.spr img,.mazmorra img{image-rendering:pixelated}
+.spr{display:block;overflow:hidden;width:100%}
+.spr img{display:block;height:100%;max-width:none}
+
+.mazmorra{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:url(img/piso_dia.png?v=1) 0 0/64px 64px;image-rendering:pixelated}
+[data-tema=noche] .mazmorra{background-image:url(img/piso_noche.png?v=1)}
+body.ingame .mazmorra{display:none}
+.mazmorra>*{position:absolute}
+.muro{left:0;right:0;height:64px;background:url(img/muro_dia.png?v=1) 0 0/64px 64px;box-shadow:0 8px 14px #0007}
+[data-tema=noche] .muro{background-image:url(img/muro_noche.png?v=1)}
+.muro.arriba{top:0}.muro.abajo{bottom:0;height:30px;box-shadow:0 -8px 14px #0007}
+.luz{inset:0;background:radial-gradient(120% 90% at 50% 40%,#0000 55%,#2a160655)}
+[data-tema=noche] .luz{background:radial-gradient(120% 90% at 50% 40%,#0000 40%,#000a)}
+.antorcha{top:14px;width:42px;height:42px}
+.antorcha img{width:100%;height:100%;object-fit:contain;position:relative}
+.antorcha::before{content:"";position:absolute;left:50%;top:6px;width:180px;height:180px;margin:-90px 0 0 -90px;border-radius:50%;background:radial-gradient(closest-side,#ffb13c80,#ff7a1a00);animation:fuego .9s steps(4) infinite alternate}
+@keyframes fuego{to{transform:scale(.86);opacity:.65}}
+.a1{left:4%}.a2{left:27%}.a3{right:27%}.a4{right:4%}
+.actor{left:0;width:42px;animation:paseo var(--t) steps(160) infinite}
+@keyframes paseo{0%{transform:translateX(var(--de)) scaleX(var(--mira,1))}49.9%{transform:translateX(var(--a)) scaleX(var(--mira,1))}50%{transform:translateX(var(--a)) scaleX(calc(var(--mira,1)*-1))}99.9%{transform:translateX(var(--de)) scaleX(calc(var(--mira,1)*-1))}100%{transform:translateX(var(--de)) scaleX(var(--mira,1))}}
+.actor[style*="--de:9"],.actor[style*="--de:7"]{--mira:-1}
+.fijo{width:46px}
+.canal{left:0;right:0;bottom:30px;height:118px;overflow:hidden;border-top:6px solid #2b1c12;box-shadow:inset 0 10px 16px #0008}
+.corriente{position:absolute;inset:0 0 0 -96px;background:url(img/agua_dia.png?v=1) 0 0/96px 96px;animation:corre 6s steps(24) infinite}
+[data-tema=noche] .corriente{background-image:url(img/agua_noche.png?v=1)}
+@keyframes corre{to{transform:translateX(96px)}}
+.nave{left:0;width:clamp(150px,17vw,240px);animation:navega var(--t) linear infinite}
+.nave img{display:block;width:100%;animation:mece 1.2s steps(2) infinite alternate}
+[data-tema=noche] .nave img{filter:brightness(.8) drop-shadow(0 0 10px #ffcf5a88)}
+@keyframes navega{from{transform:translateX(-260px)}to{transform:translateX(calc(100vw + 40px))}}
+@keyframes mece{to{transform:translateY(3px)}}
+
+/* barra de arriba: logo (una sola vez) y botón de día/noche */
+.cabecera{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px}
+.logo{display:flex;align-items:center}
+.logo img{height:60px;width:auto;display:block}
+.logo .de-noche{display:none}
+[data-tema=noche] .logo .de-noche{display:block}
+[data-tema=noche] .logo .de-dia{display:none}
+.redondo{width:52px;height:52px;min-height:52px;padding:0;flex:none;border-radius:50%;border:3px solid var(--tinta);background:var(--papel);color:var(--tinta);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 var(--sombra)}
+.redondo svg{width:26px;height:26px;grid-area:1/1;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.redondo .ico-sol,[data-tema=noche] .redondo .ico-luna{display:none}
+[data-tema=noche] .redondo .ico-sol{display:block}
+
+/* letrero de madera colgado */
+.letrero{position:relative;width:max-content;max-width:100%;margin:22px auto 12px;padding:10px 30px 14px;border-radius:20px;border:4px solid #5a3212;background:repeating-linear-gradient(#0000 0 21px,#00000018 21px 23px),linear-gradient(#b0702f,#87501e);box-shadow:0 8px 0 var(--sombra);color:#fff;text-align:center;line-height:1;font-weight:700;text-shadow:0 3px 0 #5a3212;transform:rotate(-1.2deg)}
+.letrero::before,.letrero::after{content:"";position:absolute;top:-24px;width:6px;height:24px;background:#5a3212;border-radius:3px}
+.letrero::before{left:16%}.letrero::after{right:16%}
+.letrero span{color:#ffe16b}
+
+
+.redondo,.pildora{border-radius:8px!important}
+.letrero{font-family:"Pixelify Sans",Fredoka,sans-serif;border-radius:8px;text-shadow:3px 3px 0 #2b1c12}
+@media(max-width:760px){.muro.arriba{display:none}.antorcha{display:none}.mazmorra.sala .actor,.mazmorra .fijo{display:none}}
+@media(prefers-reduced-motion:reduce){.mazmorra *,.mazmorra *::before,.spr img{animation:none!important}}
