@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Siesta de Cangrejos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c7f8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="img/icono.png?v=1">
+<link rel="stylesheet" href="piel.css?v=1">
+<link rel="stylesheet" href="estilo.css?v=1">
+</head>
+<body>
+<canvas id="juego" aria-label="Playa con casillas"></canvas>
+
+<div id="hud" hidden>
+  <div id="cuenta" title="Cangrejos sin banderita"><i class="ico i-cangrejo"></i><b id="faltan">10</b></div>
+  <div id="botones">
+    <button id="bModo" title="Poner banderitas (F)"><i class="ico i-bandera"></i><span>Marcar</span></button>
+    <button id="bPista" title="Una gaviota señala una casilla segura"><i class="ico i-gaviota"></i><span>Pista</span></button>
+    <button id="bNueva" title="Playa nueva (R)"><i class="ico i-nueva"></i><span>Nueva</span></button>
+    <button id="bMenu" title="Menú"><i class="ico i-menu"></i><span>Menú</span></button>
+  </div>
+</div>
+<div id="aviso" hidden></div>
+
+<div id="menu" class="capa">
+  <div class="caja">
+    <a id="volver" class="chico" href="../" hidden>← Juegos</a>
+    <header>
+      <h1>Siesta de Cangrejos</h1>
+      <p>Destapa la arena sin despertarlos. <br>Sin reloj, sin apuro.</p>
+    </header>
+    <div id="niveles">
+      <button data-n="0"><b>Charquito</b><small>9 × 9 · 10 cangrejos</small></button>
+      <button data-n="1"><b>Bahía</b><small>14 × 10 · 24 cangrejos</small></button>
+      <button data-n="2"><b>Mar abierto</b><small>18 × 12 · 40 cangrejos</small></button>
+    </div>
+    <div class="fila">
+      <button id="bMusica" class="chico">Música: sí</button>
+      <button id="bSonido" class="chico">Sonidos: sí</button>
+      <button id="bAyuda" class="chico">Cómo se juega</button>
+    </div>
+    <div id="ayuda" hidden>
+      <ul>
+        <li><b>Toca</b> una casilla para destaparla. La primera siempre es segura.</li>
+        <li>El número dice cuántos cangrejos duermen alrededor.</li>
+        <li><b>Deja el dedo</b> (o clic derecho) para poner una banderita.</li>
+        <li>Toca un número que ya tiene sus banderitas para destapar el resto.</li>
+        <li>Si despiertas uno, puedes arrullarlo y seguir.</li>
+      </ul>
+      <p class="nota">¿Se ve raro o no suena? Recarga la página (en PC: Ctrl + Shift + R) y toca una vez la pantalla.</p>
+    </div>
+    <button id="bVolver" class="chico" hidden>Seguir en mi playa</button>
+    <footer>Dibujos, letra, música y sonidos: Shattered Pixel Dungeon, Pixel Dungeon y Warped Pixel Dungeon (GPLv3)</footer>
+  </div>
+</div>
+
+<div id="panel" class="capa suave" hidden>
+  <div class="caja corta">
+    <h2 id="pTitulo"></h2>
+    <p id="pTexto"></p>
+    <div class="fila"><button id="pUno" class="boton verde"></button><button id="pDos" class="boton"></button></div>
+  </div>
+</div>
+
+<script src="horizontal.js?v=1"></script>
+<script src="sonidos.js?v=1"></script>
+<script src="audio.js?v=1"></script>
+<script src="juego.js?v=1"></script>
+</body>
+</html>
