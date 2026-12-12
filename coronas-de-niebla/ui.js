@@ -503,7 +503,7 @@ function consejo() {
   if (libres.length) return { t: `Tienes ${libres.length} obrero${libres.length > 1 ? "s" : ""} sin trabajo. Elígelo y toca la mina de oro o un árbol.`, ir: obreroLibre };
   if (!tiene("altar")) return { t: `Construye tu ${nom("altar")}: de ahí sale tu héroe (el primero es gratis).`, ir: irConstruir };
   if (!tiene("cuartel")) return { t: `Construye ${nom("cuartel")} para entrenar soldados.`, ir: irConstruir };
-  if (c.tope < COMIDA_MAX && c.tope - c.usada <= 3 && !eds.some(e => e.tipo === "granja" && e.obra < 1)) return { t: `Se te acaba la comida: construye ${nom("granja")}.`, ir: irConstruir };
+  if (c.tope < G.comidaMax && c.tope - c.usada <= 3 && !eds.some(e => e.tipo === "granja" && e.obra < 1)) return { t: `Se te acaba la comida: construye ${nom("granja")}.`, ir: irConstruir };
   if (listo("altar") && !heroes.length && !j.caidos.length && !eds.some(e => e.cola.some(q => q.clase === "h"))) return { t: "Llama a tu héroe en el altar.", ir: irEd("altar") };
   if (j.caidos.length && !eds.some(e => e.cola.some(q => q.clase === "r"))) return { t: "Tu héroe cayó: revívelo en el altar.", ir: irEd("altar") };
   const h = heroes.find(h => h.pts > 0 && !h.auto);

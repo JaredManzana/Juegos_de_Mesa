@@ -2,8 +2,8 @@
 "use strict";
 
 const TILE = 16, COMIDA_MAX = 100, COLA_MAX = 5, NIVEL_MAX = 10, DIA = 180, NOCHE = 180;
-const COLORES = ["#4aa8ff", "#ff5a4a", "#3fd6a0", "#f2c14e"];
-const NOMBRE_COLOR = ["Azul", "Rojo", "Verde", "Amarillo"];
+const COLORES = ["#4aa8ff", "#ff5a4a", "#3fd6a0", "#f2c14e", "#b06cff", "#ff8c2a", "#ff6fc0", "#35e0e8", "#9be03c", "#b07c50", "#e8e8f4", "#6a6ae8"];
+const NOMBRE_COLOR = ["Azul", "Rojo", "Verde", "Amarillo", "Morado", "Naranja", "Rosa", "Celeste", "Lima", "Marrón", "Blanco", "Índigo"];
 // experiencia acumulada para llegar a cada nivel
 const XP_NIVEL = [0, 0, 200, 500, 900, 1400, 2000, 2700, 3500, 4400, 5400];
 // los monstruos dan cada vez menos: desde nivel 5 ya no dan nada

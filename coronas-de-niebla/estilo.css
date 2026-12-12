@@ -412,3 +412,13 @@ footer { text-shadow: 0 1px 3px #000; color: #c6c9e4; }
 #guiaNo { padding: 1px; } #guiaNo .ico { width: 14px; height: 14px; }
 #mensajes { left: auto; right: 4px; transform: none; align-items: flex-end; gap: 3px; width: auto; max-width: min(250px, 60%); top: calc(92px + env(safe-area-inset-top, 0px)); font-size: 11px; }
 .msg { padding: 2px 7px; text-align: right; }
+
+/* mapas por cantidad de jugadores */
+#mapas .cats { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; flex-basis: 100%; grid-column: 1 / -1; }
+#mapas .cat { flex: 1 1 130px; text-align: center; min-width: 0; padding: 2px 4px; }
+#mapas .chip.mapa { display: flex; gap: 8px; align-items: center; text-align: left; }
+#mapas .mapa img { width: 62px; height: 62px; image-rendering: pixelated; flex: none; }
+#mapas .mapa span { min-width: 0; }
+.fila-botones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0; }
+.rival em { font-style: normal; font-weight: 800; font-size: 12px; min-width: 46px; color: #ff9a80; }
+.rival em.amigo { color: #9fe890; }

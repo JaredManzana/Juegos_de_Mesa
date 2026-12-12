@@ -42,7 +42,7 @@ function comidaDe(p) {
       for (const q of e.cola) if (q.clase === "u") usada += TIPOS[q.q].comida; else if (q.clase === "h" || q.clase === "r") usada += 5;
     }
   }
-  return { usada, tope: Math.min(tope, COMIDA_MAX) };
+  return { usada, tope: Math.min(tope, G.comidaMax) };
 }
 const mantenimiento = usada => usada > 80 ? .4 : usada > 50 ? .7 : 1;
 function ganarOro(p, n) {
@@ -61,7 +61,10 @@ function crearPartida(cfg) {
   };
   for (let i = 0; i < G.t.length; i++) if (G.t[i] === T_ARBOL) G.lena[i] = 60;
   // lugares de inicio
-  const orden = m.bases.length === 2 ? [0, 1] : [0, 2, 1, 3];
+  const n = cfg.jugadores.length, orden = [];
+  cfg.jugadores.map((c, i) => [c.equipo ?? i, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, i], k) => orden[i] = Math.round(k * m.bases.length / n));
+  // con mucha gente cada ejercito es mas chico, para que el celular aguante
+  G.comidaMax = n <= 4 ? COMIDA_MAX : n <= 6 ? 80 : n <= 8 ? 70 : 55;
   cfg.jugadores.forEach((c, i) => {
     const base = m.bases[orden[i]];
     G.jug.push({
@@ -99,7 +102,7 @@ function crearEdificio(p, tipo, tx, ty, listo) {
   return e;
 }
 function crearUnidad(p, tipo, x, y) {
-  const d = TIPOS[tipo], equipo = p >= 0 ? G.jug[p].equipo : 9;
+  const d = TIPOS[tipo], equipo = p >= 0 ? G.jug[p].equipo : 99;
   const u = agrega({ k: "u", tipo, rol: d.rol, o: p, equipo, x, y, r: d.rol === "asedio" || d.rol === "pesado" || d.hp > 700 ? 7 : 5,
     max: d.hp, hp: d.hp, maxm: d.mana || 0, mana: (d.mana || 0) / 2, comida: d.comida || 0, aire: !!d.aire,
     ord: { t: "nada" }, cola: [], camino: null, cdA: 0, buffs: [], aura: {}, cds: {}, anim: 0, mira: 1, golpe: 0, carga: null, auto: true });
@@ -172,7 +175,8 @@ function buscaCamino(x0, y0, meta) {
   };
   ag[s] = 0; apadre[s] = -1; amarca[s] = asello; mete(s, h(sx, sy));
   let mejor = s, mh = h(sx, sy), pasos = 0;
-  while (hn.length && pasos < 3500) {
+  const tope = Math.max(3500, N * N / 5 | 0);
+  while (hn.length && pasos < tope) {
     const p = saca(); if (acerrado[p] === asello) continue; acerrado[p] = asello; pasos++;
     const x = p % N, y = (p / N) | 0, hh = h(x, y);
     if (hh < mh) { mh = hh; mejor = p; }
@@ -525,7 +529,7 @@ function encolar(e, clase, q) {
     if (e.cola.some(c => c.clase === "tier") || e.tier >= 3) return false;
     const s = SUBIR_SEDE[e.tier + 1]; oro = s.oro; mad = s.mad; t = s.t;
   }
-  if (comida) { const c = comidaDe(p); if (c.usada + comida > c.tope) { aviso(p, c.tope >= COMIDA_MAX ? "Ya tienes el ejército máximo" : "Falta comida: construye " + RAZAS[j.raza].e.granja); return false; } }
+  if (comida) { const c = comidaDe(p); if (c.usada + comida > c.tope) { aviso(p, c.tope >= G.comidaMax ? "Ya tienes el ejército máximo" : "Falta comida: construye " + RAZAS[j.raza].e.granja); return false; } }
   if (!puedePagar(p, oro, mad)) return false;
   paga(p, oro, mad);
   if (clase === "h") j.primerHeroe = true;

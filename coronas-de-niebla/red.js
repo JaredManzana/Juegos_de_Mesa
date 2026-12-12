@@ -6,7 +6,7 @@
 const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
 const PEER_OPTS = { config: { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }, ...TURN] } };
 if (location.hash === "#relay") PEER_OPTS.config.iceTransportPolicy = "relay"; // para probar que el repetidor funciona
-const PREFIJO = "coronas-niebla-", VERSION = 1;
+const PREFIJO = "coronas-niebla-", VERSION = 2;
 
 const red = {
   modo: "solo", peer: null, conn: null, conns: new Map(), sala: null, pid: "h", jugando: false,
@@ -115,7 +115,8 @@ function terminarEnLinea(txt) {
 }
 
 // ------------------------------------------------------------ anfitrion: sala
-const bandoLibre = () => [0, 1, 2, 3].find(b => !red.sala.puestos.some(s => s && s.bando === b)) ?? 0;
+const bandos = () => red.sala.puestos.length;
+const bandoLibre = () => [...red.sala.puestos.keys()].find(b => !red.sala.puestos.some(s => s && s.bando === b)) ?? 0;
 function publicarSala() {
   for (const c of red.conns.values()) if (c.open) c.send({ k: "sala", sala: red.sala, tu: c.peer });
   pintarSala();
@@ -158,7 +159,7 @@ function alHost(c, d) {
   if (d.k === "c") { if (sala.fase === "juego" && G && !G.fin) ejecutar(s.jugador, d.c, d.a); }
   else if (sala.fase === "sala") {
     if (d.k === "raza" && (d.v in RAZAS || d.v === "azar")) s.raza = d.v;
-    else if (d.k === "bando") s.bando = (s.bando + 1) % 4;
+    else if (d.k === "bando") s.bando = (s.bando + 1) % bandos();
     publicarSala();
   }
 }
@@ -323,7 +324,7 @@ function foto() {
 function difundir(ya) {
   if (red.modo !== "host" || !red.jugando || !G) return;
   const ahora = performance.now();
-  if (!ya && ahora - red.envio < 100) return;
+  if (!ya && ahora - red.envio < (G.jug.length > 8 ? 250 : G.jug.length > 4 ? 160 : 100)) return;
   const abiertas = [...red.conns.values()].filter(c => c.open);
   // si a alguien se le acumulan datos se espera: los cambios viajan en la siguiente foto
   if (!ya && abiertas.some(c => c.dataChannel && c.dataChannel.bufferedAmount > 400000)) return;
@@ -463,11 +464,12 @@ function pintarSala() {
     return `<div class="puesto${yo ? " yo" : ""}"><i style="background:${COLORES[color++]}"></i><span>${s.bot ? "Bot" : s.nombre}${yo ? " (tú)" : ""}</span>
       <select data-raza="${i}" ${puede ? "" : "disabled"}><option value="azar">Raza al azar</option>${ORDEN_RAZAS.map(k => `<option value="${k}">${RAZAS[k].n}</option>`).join("")}</select>
       ${s.bot ? `<select data-nivel="${i}" ${host ? "" : "disabled"}><option value="0">Fácil</option><option value="1">Normal</option><option value="2">Difícil</option></select>` : ""}
-      <button class="btn sec" data-bando="${i}" ${yo || host ? "" : "disabled"}>Bando ${"ABCD"[s.bando]}</button>
+      <button class="btn sec" data-bando="${i}" ${yo || host ? "" : "disabled"}>Bando ${"ABCDEFGHIJKL"[s.bando]}</button>
       ${host && !yo ? `<button class="btn peligro" data-quitar="${i}">✖</button>` : ""}</div>`;
   }).join("");
   c.innerHTML = `<div class="sala-codigo">Código <b>${sala.code}</b><button class="btn sec" id="sCopiar">Copiar enlace</button></div>
-    <label class="sala-mapa">Mapa <select id="sMapa" ${host ? "" : "disabled"}>${Object.keys(MAPAS).map(k => `<option value="${k}">${MAPAS[k].n} (hasta ${MAPAS[k].jug})</option>`).join("")}</select></label>
+    <label class="sala-mapa">Mapa <select id="sMapa" ${host ? "" : "disabled"}>${CATEGORIAS.map(([n, nombre]) => `<optgroup label="${nombre}">${Object.keys(MAPAS).filter(k => MAPAS[k].jug === n).map(k => `<option value="${k}">${MAPAS[k].n} (hasta ${n})</option>`).join("")}</optgroup>`).join("")}</select></label>
+    ${host && P.length > 2 ? `<div class="fila-botones"><button class="btn sec" id="sLlenar">Llenar con bots</button><button class="btn sec" id="sDos">Dos equipos</button><button class="btn sec" id="sLibre">Todos contra todos</button></div>` : ""}
     ${filas}
     <p class="sala-nota">Los del mismo bando son aliados. ${host ? "Tu equipo mueve la partida: no cierres ni minimices el juego." : "Espera a que el anfitrión empiece."}</p>
     ${host ? `<button class="btn grande" id="sEmpezar">¡A la batalla!</button>` : ""}`;
@@ -483,12 +485,17 @@ function pintarSala() {
     const q = gente.concat(bots).slice(0, n);
     sala.mapa = CFG.mapa = mapa.value; sala.puestos = Array.from({ length: n }, (_, i) => q[i] || null); publicarSala();
   };
+  if ($("#sLlenar")) {
+    $("#sLlenar").onclick = () => { P.forEach((s, i) => { if (!s) P[i] = { pid: "bot" + i, raza: "azar", bot: true, nivel: 0, bando: bandoLibre() }; }); publicarSala(); };
+    $("#sDos").onclick = () => { const q = P.filter(Boolean); q.forEach((s, i) => s.bando = i < q.length / 2 ? 0 : 1); publicarSala(); };
+    $("#sLibre").onclick = () => { P.forEach((s, i) => { if (s) s.bando = i; }); publicarSala(); };
+  }
   c.querySelectorAll("[data-raza]").forEach(el_ => {
     const s = P[+el_.dataset.raza]; el_.value = s.raza;
     el_.onchange = () => { if (s.pid === red.pid) CFG.raza = el_.value === "azar" ? CFG.raza : el_.value; if (host) { s.raza = el_.value; publicarSala(); } else red.conn.send({ k: "raza", v: el_.value }); };
   });
   c.querySelectorAll("[data-nivel]").forEach(el_ => { const s = P[+el_.dataset.nivel]; el_.value = s.nivel; el_.onchange = () => { s.nivel = +el_.value; publicarSala(); }; });
-  c.querySelectorAll("[data-bando]").forEach(b => b.onclick = () => { if (host) { const s = P[+b.dataset.bando]; s.bando = (s.bando + 1) % 4; publicarSala(); } else red.conn.send({ k: "bando" }); });
+  c.querySelectorAll("[data-bando]").forEach(b => b.onclick = () => { if (host) { const s = P[+b.dataset.bando]; s.bando = (s.bando + 1) % bandos(); publicarSala(); } else red.conn.send({ k: "bando" }); });
   c.querySelectorAll("[data-bot]").forEach(b => b.onclick = () => { P[+b.dataset.bot] = { pid: "bot" + b.dataset.bot, raza: "azar", bot: true, nivel: 0, bando: bandoLibre() }; publicarSala(); });
   c.querySelectorAll("[data-quitar]").forEach(b => b.onclick = () => {
     const i = +b.dataset.quitar, s = P[i], con = red.conns.get(s.pid);

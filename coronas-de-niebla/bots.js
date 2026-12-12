@@ -91,7 +91,7 @@ function pensarBot(j, c) {
     const s = buscaSitio(j, tipo, centro);
     return !!(o && s && construir(o, tipo, s.tx, s.ty));
   };
-  const faltaComida = comida.tope < COMIDA_MAX && comida.tope - comida.usada <= 6 && !enObra.some(e => e.tipo === "granja") && !obreros.some(o => o.ord.tipo === "granja");
+  const faltaComida = comida.tope < G.comidaMax && comida.tope - comida.usada <= 6 && !enObra.some(e => e.tipo === "granja") && !obreros.some(o => o.ord.tipo === "granja");
   if (faltaComida) haz("granja");
   else if (!tengo("altar").length) haz("altar");
   else if (!tengo("cuartel").length) haz("cuartel");
@@ -168,7 +168,7 @@ function pensarBot(j, c) {
       if (dist(u, dest) > 40) ordenaU(u, { t: "amover", x: dest.x, y: dest.y });
     }
   };
-  const atacar = G.t_ > c.primerAtaque && fuerza >= c.ataque || comida.usada >= 70 || G.t_ > c.primerAtaque * 2.2 && fuerza >= 14;
+  const atacar = G.t_ > c.primerAtaque && fuerza >= c.ataque || comida.usada >= Math.min(70, G.comidaMax - 8) || G.t_ > c.primerAtaque * 2.2 && fuerza >= 14;
   if (ia.fase === "atacar" && fuerza < 10) ia.fase = "reunir";
   if (atacar) ia.fase = "atacar";
   if (ia.fase === "atacar") {
