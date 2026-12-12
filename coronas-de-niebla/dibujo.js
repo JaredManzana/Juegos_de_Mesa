@@ -18,7 +18,7 @@ let T = null; // datos de dibujo de la partida
 function prepararDibujo() {
   const N = G.N, tema = TEMAS[G.mapa.tema];
   T = { tema, suelo: lienzo(N * TILE, N * TILE), niebla: lienzo(N, N), vis: new Uint8Array(N * N), expl: new Uint8Array(N * N), nieblaT: 0, mini: lienzo(N, N) };
-  T.ng = T.niebla.getContext("2d"); T.sg = T.suelo.getContext("2d");
+  PINTA.clear(); V.foco = null; T.ng = T.niebla.getContext("2d"); T.sg = T.suelo.getContext("2d");
   T.imgNiebla = T.ng.createImageData(N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) pintarCasilla(x, y);
   // arboles con nieve encima
@@ -126,7 +126,7 @@ function chispas(x, y, color, n, v, dur) { for (let i = 0; i < n; i++) { const a
 function efectoDeEvento(ev) {
   if (ev.x !== undefined && T && !veo(ev.x, ev.y)) return;
   switch (ev.e) {
-    case "impacto": chispas(ev.x, ev.y - 6, "#fff0c0", ev.area ? 10 : 3, 36, .25); if (ev.area) efecto({ n: "aro", x: ev.x, y: ev.y, r: ev.area, color: "#ffc070", dur: .3 }); break;
+    case "impacto": efecto({ n: "choque", x: ev.x + (Math.random() - .5) * 6, y: ev.y - 7 + (Math.random() - .5) * 5, a: Math.random() * 3.14, dur: .18 }); chispas(ev.x, ev.y - 6, "#fff0c0", ev.area ? 10 : 4, 42, .28); if (ev.area) efecto({ n: "aro", x: ev.x, y: ev.y, r: ev.area, color: "#ffc070", dur: .3 }); break;
     case "muere": efecto({ n: "cadaver", x: ev.x, y: ev.y, spr: ev.spr, mira: ev.mira, dur: .9 }); chispas(ev.x, ev.y - 6, "#c04030", 6, 34); break;
     case "derrumbe": for (let i = 0; i < 5; i++) efecto({ n: "humo", x: ev.x + (Math.random() - .5) * ev.tam * 14, y: ev.y + (Math.random() - .5) * ev.tam * 10, dur: .9 + Math.random() }); chispas(ev.x, ev.y, "#a89070", 24, 70, .9); V.sacude = .35; break;
     case "texto": if (ev.p === undefined || ev.p === V.yo) efecto({ n: "texto", x: ev.x, y: ev.y, txt: ev.txt, color: ev.color, dur: .9 }); break;
@@ -158,14 +158,27 @@ function efectoDeEvento(ev) {
 }
 
 // ---------------------------------------------------------------- dibujo de la partida
-function sprite(g, clave, cuadro, x, y, mira, escala) {
+function sprite(g, clave, cuadro, x, y, mira, escala, giro, alto) {
   const s = SPRITES[clave]; if (!s) return;
-  const e = escala || 1;
-  g.save(); g.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); g.scale(mira < 0 ? -e : e, e);
+  const e = escala || 1, a = alto || 1;
+  g.save(); g.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); if (giro) g.rotate(giro); g.scale((mira < 0 ? -e : e) * (2 - a), e * a);
   g.drawImage(IMG.unidades, cuadro * 24, s[0] * 24, 24, 24, -12, -23, 24, 24);
   g.restore();
 }
-function dibujarUnidad(g, u) {
+const PINTA = new Map(); // memoria solo para dibujar: posicion suave, vida que baja, polvo
+function pintaDe(u) {
+  let p = PINTA.get(u.id);
+  if (!p || p.u !== u || V.t - p.t > .3 || Math.hypot(u.x - p.x, u.y - p.y) > 30) PINTA.set(u.id, p = { u, x: u.x, y: u.y, t: V.t, hp: u.hp, paso: 0 });
+  const dt = Math.max(0, Math.min(.1, V.t - p.t)), k = 1 - Math.exp(-dt * 22);
+  p.x += (u.x - p.x) * k; p.y += (u.y - p.y) * k; p.t = V.t;
+  p.hp = p.hp > u.hp ? Math.max(u.hp, p.hp - u.max * .7 * dt) : u.hp;
+  if (u.anda > 0 && !u.aire && dt && (p.paso += dt) > .26) { p.paso = 0; efecto({ n: "polvo", x: p.x - u.mira * 3, y: p.y + 1, dur: .4 }); }
+  return p;
+}
+function dibujarUnidad(g, real) {
+  const p = pintaDe(real);
+  // misma unidad, pero en la posicion suavizada
+  const u = Object.create(real, { x: { value: p.x }, y: { value: p.y } });
   const d = defDe(u), t = V.t, yo = G.jug[V.yo];
   const vuela = u.aire ? 16 + Math.sin(t * 3 + u.id) * 2 : 0;
   const color = u.o >= 0 ? G.jug[u.o].color : "#d8b040";
@@ -175,26 +188,39 @@ function dibujarUnidad(g, u) {
   g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(u.x, u.y + 1, u.r * 1.1, u.r * .5, 0, 0, 6.29); g.fill();
   // aro del bando; el elegido brilla
   g.strokeStyle = color; g.lineWidth = sel ? 1.8 : 1; g.beginPath(); g.ellipse(u.x, u.y + 1, u.r * 1.25, u.r * .62, 0, 0, 6.29); g.stroke();
-  if (sel) { g.strokeStyle = "#fff"; g.lineWidth = .8; g.beginPath(); g.ellipse(u.x, u.y + 1, u.r * 1.55, u.r * .82, 0, 0, 6.29); g.stroke(); }
+  if (sel) { const l = 1 + Math.sin(t * 6) * .05; g.strokeStyle = "#fff"; g.lineWidth = .9; g.setLineDash([5, 3]); g.lineDashOffset = -t * 14; g.beginPath(); g.ellipse(u.x, u.y + 1, u.r * 1.55 * l, u.r * .82 * l, 0, 0, 6.29); g.stroke(); g.setLineDash([]); }
+  if (V.foco && V.foco.id === u.id && t - V.foco.t < .7) { const k = (t - V.foco.t) / .7; g.strokeStyle = "#7fe0ff"; g.lineWidth = 2; g.globalAlpha = 1 - k; g.beginPath(); g.ellipse(u.x, u.y + 1, u.r * (4.5 - 3 * k), u.r * (2.4 - 1.6 * k), 0, 0, 6.29); g.stroke(); g.globalAlpha = 1; }
   let cuadro;
   const quieto = u.ord.t === "nada" && u.o < 0 && u.dormidoNoche;
   if (u.atk > 0) cuadro = 6 + Math.min(2, (.35 - Math.min(.35, u.atk)) / .12 | 0);
   else if (u.anda > 0 || u.aire) cuadro = 2 + ((t * 9 + u.id) % 4 | 0);
   else cuadro = (t * 1.6 + u.id * .37) % 2 | 0;
   if (quieto || buff(u, "dormido")) cuadro = 0;
-  let salto = 0, empujeX = 0;
-  if (u.atk > .12 && alcance(u) < 30) empujeX = u.mira * 2.5 * Math.sin((.35 - u.atk) / .23 * 3.14);
-  if (u.anda > 0 && !u.aire) salto = Math.abs(Math.sin(t * 12 + u.id)) * 1.2;
+  let salto = 0, empujeX = 0, giro = 0, alto = 1;
+  const golpeando = u.atk > 0 && u.atk <= .36, fase = golpeando ? 1 - u.atk / .36 : 0, cuerpo = alcance(u) < 30;
+  if (golpeando) {
+    const imp = fase < .3 ? -fase / .3 * .5 : Math.sin((fase - .3) / .7 * 3.14); // toma impulso y se lanza
+    empujeX = u.mira * imp * (cuerpo ? 5 : -2.2); giro = u.mira * imp * (cuerpo ? .2 : -.09); alto = 1 - Math.max(0, imp) * .1;
+  } else if (u.anda > 0 && !u.aire) {
+    const paso = Math.sin(t * 13 + u.id);
+    salto = Math.abs(paso) * 2; giro = paso * .09; alto = 1 + (Math.abs(paso) - .5) * .1;
+  } else if (!quieto) alto = 1 + Math.sin(t * 2.4 + u.id) * .025; // respira
+  if (u.golpe > 0) { empujeX += Math.sin(t * 70) * 1.3; alto -= .08; }
   const x = u.x + empujeX, y = u.y + 2 - vuela - salto;
   g.save();
   if (buff(u, "invis")) g.globalAlpha = .4;
   if (buff(u, "torbellino")) { sprite(g, d.spr, cuadro, x, y, Math.sin(t * 30) > 0 ? 1 : -1, escala); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.beginPath(); g.arc(u.x, u.y - 7, 18, t * 18, t * 18 + 4); g.stroke(); }
   else {
     if (u.copia && u.o === V.yo) g.globalAlpha = .75;
-    sprite(g, u.copia ? HEROES[u.copia].spr : d.spr, cuadro, x, y, u.mira, escala);
-    if (u.golpe > 0) { g.globalCompositeOperation = "lighter"; g.globalAlpha = .7; sprite(g, d.spr, cuadro, x, y, u.mira, escala); }
+    sprite(g, u.copia ? HEROES[u.copia].spr : d.spr, cuadro, x, y, u.mira, escala, giro, alto);
+    if (u.golpe > 0) { g.globalCompositeOperation = "lighter"; g.globalAlpha = .7; sprite(g, d.spr, cuadro, x, y, u.mira, escala, giro, alto); }
   }
   g.restore();
+  // estela del golpe
+  if (golpeando && cuerpo && fase > .3 && fase < .85) {
+    const k = (fase - .3) / .55, r = 8 * escala, a = -1.3 + k * 2.2;
+    g.save(); g.translate(x + u.mira * 6, y - 8); g.scale(u.mira, 1); g.strokeStyle = "rgba(255,250,220," + (.9 - k * .6) + ")"; g.lineWidth = 2.2 * (1 - k) + .6; g.beginPath(); g.arc(0, 0, r, a - .9, a + .5); g.stroke(); g.restore();
+  }
   // estados
   if (u.carga) { const ic = u.carga.res === "oro" ? [2, 1] : [1, 33]; g.drawImage(IMG.objetos, ic[0] * 16, ic[1] * 16, 16, 16, u.x - 4 - u.mira * 5, y - 13, 8, 8); }
   if (buff(u, "aturdido")) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; g.fillStyle = "#ffe060"; g.fillRect(u.x + Math.cos(a) * 6, y - 19 + Math.sin(a) * 2, 2, 2); }
@@ -209,6 +235,7 @@ function dibujarUnidad(g, u) {
   if (u.hero || sel || u.hp < u.max - 1) {
     const w = u.hero ? 18 : 12, by = y - (u.hero ? 22 : 19) * (av ? 1.35 : 1);
     g.fillStyle = "#14100c"; g.fillRect(u.x - w / 2 - .5, by - .5, w + 1, u.hero || u.maxm && sel ? 5 : 3);
+    if (p.hp > u.hp) { g.fillStyle = "#fff6d0"; g.fillRect(u.x - w / 2, by, w * limita(p.hp / u.max, 0, 1), 2); }
     g.fillStyle = u.o < 0 ? "#e8c040" : propia ? "#5ee06a" : "#ff5040"; g.fillRect(u.x - w / 2, by, w * limita(u.hp / u.max, 0, 1), 2);
     if (u.maxm && (u.hero || sel)) { g.fillStyle = "#4aa0ff"; g.fillRect(u.x - w / 2, by + 2.5, w * u.mana / u.maxm, 1.5); }
     if (u.hero) { g.fillStyle = color; g.fillRect(u.x - w / 2 - 7, by - 2, 7, 7); g.fillStyle = "#fff"; g.font = "bold 6px system-ui"; g.textAlign = "center"; g.fillText(u.lv, u.x - w / 2 - 3.5, by + 3.6); g.textAlign = "left"; if (u.pts && u.o === V.yo) { g.fillStyle = "#ffe060"; g.font = "bold 9px system-ui"; g.fillText("+", u.x + w / 2 + 1, by + 4); } }
@@ -288,7 +315,10 @@ function dibujar(g, dt) {
   // marcas en el suelo
   for (let i = V.marcas.length - 1; i >= 0; i--) {
     const m = V.marcas[i]; if ((m.t += dt) > .7) { V.marcas.splice(i, 1); continue; }
-    g.strokeStyle = m.color; g.lineWidth = 1.5; g.globalAlpha = 1 - m.t / .7; g.beginPath(); g.ellipse(m.x, m.y, 10 - m.t * 10, 6 - m.t * 6, 0, 0, 6.29); g.stroke(); g.globalAlpha = 1;
+    const k = m.t / .7, r = 4 + 11 * Math.max(0, 1 - k * 2.2);
+    g.fillStyle = m.color; g.globalAlpha = 1 - k * k;
+    for (let q = 0; q < 4; q++) { const a = q * 1.57 + .785 + V.t * 2, c = Math.cos(a), s = Math.sin(a) * .65; g.beginPath(); g.moveTo(m.x + c * r, m.y + s * r); g.lineTo(m.x + c * (r + 6) - s * 4, m.y + s * (r + 6) + c * 2.5); g.lineTo(m.x + c * (r + 6) + s * 4, m.y + s * (r + 6) - c * 2.5); g.fill(); }
+    g.strokeStyle = m.color; g.lineWidth = 1.2; g.beginPath(); g.ellipse(m.x, m.y, 3 + k * 9, 2 + k * 6, 0, 0, 6.29); g.stroke(); g.globalAlpha = 1;
   }
   // punto de reunion
   for (const id of V.sel) { const e = ent(id); if (e && e.k === "b" && e.o === V.yo && e.reunion) { const r = e.reunion; g.strokeStyle = "rgba(255,255,255,.4)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(r.x, r.y); g.stroke(); g.setLineDash([]); g.fillStyle = "#4a3418"; g.fillRect(r.x, r.y - 14, 1.5, 15); g.fillStyle = G.jug[V.yo].color; g.fillRect(r.x + 1.5, r.y - 14, 8, 5); } }
@@ -329,7 +359,7 @@ function dibujar(g, dt) {
     if (!veo(b.x, b.y)) continue;
     const dx = (b.tx || b.x) - b.x, dy = (b.ty || b.y) - b.y, l = Math.hypot(dx, dy) || 1;
     const alto = b.arco ? Math.sin(Math.min(1, l / 100) * 3.14) * 18 : 0;
-    g.strokeStyle = b.color; g.globalAlpha = .45; g.lineWidth = b.gordo ? 3 : 1.2; g.beginPath(); g.moveTo(b.x - dx / l * 8, b.y - dy / l * 8 - alto); g.lineTo(b.x, b.y - alto); g.stroke(); g.globalAlpha = 1;
+    g.strokeStyle = b.color; g.globalAlpha = .45; g.lineWidth = b.gordo ? 3 : 1.2; g.beginPath(); g.moveTo(b.x - dx / l * 14, b.y - dy / l * 14 - alto); g.lineTo(b.x, b.y - alto); g.stroke(); g.globalAlpha = .9; g.lineWidth = b.gordo ? 2 : .9; g.beginPath(); g.moveTo(b.x - dx / l * 6, b.y - dy / l * 6 - alto); g.lineTo(b.x, b.y - alto); g.stroke(); g.globalAlpha = 1;
     g.fillStyle = b.color; const s = b.gordo ? 4 : 2.4; g.fillRect(b.x - s / 2, b.y - s / 2 - alto, s, s);
   }
   // efectos
@@ -339,6 +369,8 @@ function dibujar(g, dt) {
     const k = f.t / f.dur;
     g.globalAlpha = 1 - k * k;
     switch (f.n) {
+      case "polvo": g.fillStyle = "rgba(190,170,130,.55)"; g.beginPath(); g.ellipse(f.x, f.y - k * 3, 2 + k * 3, 1 + k * 1.6, 0, 0, 6.29); g.fill(); break;
+      case "choque": g.strokeStyle = "#fffbe0"; g.lineWidth = 1.6 * (1 - k); for (let q = 0; q < 3; q++) { const a = f.a + q * 2.09, r = 2 + k * 7; g.beginPath(); g.moveTo(f.x + Math.cos(a) * r * .4, f.y + Math.sin(a) * r * .4); g.lineTo(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r); g.stroke(); } break;
       case "p": f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 90 * dt; g.fillStyle = f.color; g.fillRect(f.x, f.y, 2, 2); break;
       case "aro": g.strokeStyle = f.color; g.lineWidth = 2.5 * (1 - k) + .5; g.beginPath(); g.ellipse(f.x, f.y, f.r * (.3 + .7 * k), f.r * (.3 + .7 * k) * .7, 0, 0, 6.29); g.stroke(); break;
       case "cruz": g.fillStyle = f.color; g.fillRect(f.x - 1, f.y - 3 - k * 10, 2, 6); g.fillRect(f.x - 3, f.y - 1 - k * 10, 6, 2); break;
@@ -346,7 +378,14 @@ function dibujar(g, dt) {
       case "pilar": g.fillStyle = f.color; g.globalAlpha = .6 * (1 - k); g.fillRect(f.x - 7 * (1 - k * .5), f.y - 60, 14 * (1 - k * .5), 62); break;
       case "gota": g.strokeStyle = f.color; g.lineWidth = 2; g.beginPath(); g.moveTo(f.x + 8 * (1 - k), f.y - 34 * (1 - k)); g.lineTo(f.x + 11 * (1 - k), f.y - 44 * (1 - k) - 3); g.stroke(); if (k > .75) g.strokeRect(f.x - 3, f.y - 1, 6, 2); break;
       case "rayo": { g.strokeStyle = f.color; g.lineWidth = 2; g.beginPath(); g.moveTo(f.x, f.y); for (let q = 1; q < 6; q++) g.lineTo(f.x + (f.x2 - f.x) * q / 6 + (Math.random() - .5) * 9, f.y + (f.y2 - f.y) * q / 6 + (Math.random() - .5) * 9); g.lineTo(f.x2, f.y2); g.stroke(); g.strokeStyle = "#fff"; g.lineWidth = .8; g.stroke(); break; }
-      case "cadaver": { g.save(); g.translate(f.x, f.y); g.rotate(-f.mira * Math.min(1, k * 3) * 1.45); g.globalAlpha = 1 - Math.max(0, k - .5) * 2; sprite(g, f.spr, 0, 0, 2, f.mira); g.restore(); break; }
+      case "cadaver": {
+        const c = Math.min(1, k * 3.2), atras = -f.mira * c * 6, brinco = Math.sin(c * 3.14) * 5;
+        g.save(); g.translate(f.x + atras, f.y - brinco); g.rotate(-f.mira * c * 1.5); g.globalAlpha = 1 - Math.max(0, k - .55) / .45; sprite(g, f.spr, 0, 0, 2, f.mira);
+        if (k < .2) { g.globalCompositeOperation = "lighter"; sprite(g, f.spr, 0, 0, 2, f.mira); }
+        g.restore();
+        if (k > .3) { g.globalAlpha = (1 - k) * .9; g.fillStyle = "#cfe6ff"; g.beginPath(); g.arc(f.x + atras + Math.sin(k * 14) * 2, f.y - 6 - (k - .3) * 34, 2.2, 0, 6.29); g.fill(); }
+        break;
+      }
       case "texto": g.font = "bold 8px system-ui"; g.textAlign = "center"; g.lineWidth = 2; g.strokeStyle = "#000"; g.strokeText(f.txt, f.x, f.y - k * 12); g.fillStyle = f.color; g.fillText(f.txt, f.x, f.y - k * 12); g.textAlign = "left"; break;
     }
     g.globalAlpha = 1;

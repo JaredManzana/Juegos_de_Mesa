@@ -71,6 +71,7 @@ function empezar(opc = {}) {
   entrarEnPartida(0);
 }
 function entrarEnPartida(yo) {
+  U.vistos = {};
   V.yo = yo; V.alertas = []; V.ultimaAlerta = null; V.listo = false; V.sel = [];
   U.modo = null; U.submenu = null; U.firma = ""; U.grupos = {}; U.pausa = false; U.fuera = false; firmaInfo = ""; firmaLado = ""; consejoActual = "";
   $("#menu").hidden = true; $("#fin").hidden = true; $("#hud").hidden = false; $("#ventana").hidden = true; $("#mensajes").innerHTML = ""; $("#sala").hidden = true; $("#bOtra").hidden = red.modo === "cliente";
@@ -148,6 +149,8 @@ async function arrancar() {
   if (new URLSearchParams(location.search).get("sala")) abrirSala();
   $("#bEjercito").onclick = () => { iniciarAudio(); seleccionarEjercito(); };
   $("#bLibre").onclick = () => { iniciarAudio(); obreroLibre(); };
+  $("#bCuadro").hidden = !esTactil;
+  $("#bCuadro").onclick = () => { iniciarAudio(); ponerCuadro(!U.cuadro); if (U.cuadro) mensaje("Arrastra el dedo para encerrar tropas"); };
   $("#bSoltar").onclick = () => { seleccionar([]); pintarModo(); };
   $("#modoNo").onclick = () => { U.modo = null; pintarModo(); U.firma = ""; };
   $("#guiaIr").onclick = () => { iniciarAudio(); if (U.consejoIr) U.consejoIr(); U.firma = ""; };

@@ -365,3 +365,50 @@ footer { text-shadow: 0 1px 3px #000; color: #c6c9e4; }
   .u .inv { grid-template-columns: repeat(2, 24px); } .u .inv .obj { width: 24px; height: 24px; }
   .u .nums { gap: 1px 6px; } .u-datos .bando { display: none; }
 }
+
+/* ---------- barra compacta: tres piezas sueltas y el mapa se ve entre ellas */
+.i-cuadro { border: 2px dashed currentColor; border-radius: 2px; box-sizing: border-box; }
+.atajo.activo { border-image-source: var(--verde); border-image-slice: 6 fill; }
+.atajo[hidden] { display: none; }
+.multi { max-width: 250px; }
+.mini-u { width: 38px; height: 42px; padding: 0; }
+.mini-u img { width: 28px; height: 28px; vertical-align: top; }
+.mini-u s { bottom: 3px; height: 4px; }
+.mini-u u { position: absolute; left: 0; bottom: 0; height: 3px; background: #4aa0ff; }
+.mini-u.lider { border-color: #ffd050; }
+.mini-u.herido { background: #4a1a10; }
+#info.apunta .mini-u, #info.apunta .retrato { outline: 2px solid #7fd0ff; outline-offset: -2px; animation: apunta .7s ease-in-out infinite alternate; }
+@keyframes apunta { to { filter: brightness(1.6); } }
+.retrato { cursor: pointer; }
+@media (orientation: landscape), (min-width: 761px) {
+  :root { --c: 46px; --alto: calc(var(--c) * 3 + 14px); }
+  #abajo { display: flex; align-items: flex-end; gap: 5px; padding: 0 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: none; border: 0; box-shadow: none; pointer-events: none; }
+  #abajo > * { pointer-events: auto; }
+  #mini { flex: none; }
+  #info.panel { flex: 0 1 auto; min-width: 190px; max-width: 290px; height: auto; max-height: var(--alto); }
+  #info.panel:has(.vacio) { display: none; }
+  #comandos.panel { flex: none; margin-left: auto; height: auto; max-height: var(--alto); }
+  #comandos.panel:empty { display: none; }
+  .u { height: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --c: 36px; --alto: calc(var(--c) * 2 + 16px); }
+  #comandos.panel.muchos { grid-template-columns: repeat(6, var(--c)); }
+  #info.panel { min-width: 160px; max-width: 262px; }
+  .multi { max-width: 234px; }
+  .mini-u { width: 36px; height: 37px; }
+  .mini-u img { width: 25px; height: 25px; }
+  .u .inv { grid-template-columns: repeat(3, 24px); }
+  .u .inv .obj { width: 24px; height: 24px; }
+  .u-ret .retrato { height: 40px; }
+  .u-datos .bando { display: none; }
+}
+
+/* consejos y avisos: chiquitos y a un lado, sin tapar el centro */
+#guia, #hud #guia { left: auto; right: 4px; transform: none; animation: none; top: calc(38px + env(safe-area-inset-top, 0px)); width: auto; max-width: 250px; gap: 5px; font-size: 10.5px; line-height: 1.2; border-width: 5px 7px; border-image-width: 5px 7px; padding: 0 1px; opacity: .93; }
+#guia[hidden] { display: none; }
+#guia em { display: none; }
+#guiaIr { font-size: 10px; padding: 0 5px; border-width: 4px; border-image-width: 4px; }
+#guiaNo { padding: 1px; } #guiaNo .ico { width: 14px; height: 14px; }
+#mensajes { left: auto; right: 4px; transform: none; align-items: flex-end; gap: 3px; width: auto; max-width: min(250px, 60%); top: calc(92px + env(safe-area-inset-top, 0px)); font-size: 11px; }
+.msg { padding: 2px 7px; text-align: right; }

@@ -431,7 +431,11 @@ function mover(ids, x, y, atacando, encola) {
     const f = Math.floor(i / col), c = i % col - (Math.min(col, us.length - f * col) - 1) / 2;
     let px = x - Math.cos(ang) * f * 13 - Math.sin(ang) * c * 13, py = y - Math.sin(ang) * f * 13 + Math.cos(ang) * c * 13;
     if (!u.aire && !libre(px / TILE | 0, py / TILE | 0)) { px = x; py = y; }
-    ordenaU(u, { t: atacando ? "amover" : "mover", x: px, y: py }, encola);
+    if (!atacando) return ordenaU(u, { t: "mover", x: px, y: py }, encola);
+    // el que ya esta pegandose con alguien no lo suelta; luego sigue hasta el punto
+    const act = ent(u.ord.t === "atacar" ? u.ord.id : u.ord.obj);
+    const peleando = act && puedeAtacar(u, act) && enemigos(u, act) && distA(u, act) <= alcance(u) + 24;
+    ordenaU(u, { t: "amover", x: px, y: py, zx: x, zy: y, obj: peleando ? act.id : 0 }, encola);
   });
 }
 // recoger oro o madera con el obrero adecuado
@@ -861,11 +865,12 @@ function puedeAtacar(u, e) {
   if (e.aire && u.rol === "asedio") return false;
   return true;
 }
-function buscaObjetivo(u, radio) {
+// "tambien" deja elegir monstruos, que de normal solo se atacan a proposito
+function buscaObjetivo(u, radio, tambien) {
   let mejor = null, mv = 1e9;
   for (const e of G.lista) {
     if (!enemigos(u, e) || !puedeAtacar(u, e) || !visibleA(u, e)) continue;
-    if (e.campo !== undefined && u.o >= 0) continue; // a los monstruos solo se les pega a proposito
+    if (e.campo !== undefined && u.o >= 0 && !(tambien && tambien(e))) continue; // a los monstruos solo se les pega a proposito
     const d = distA(u, e);
     if (d > radio) continue;
     const v = d + (e.k === "b" ? (e.tipo === "torre" ? 30 : 140) : e.rol === "obrero" ? 40 : 0);
@@ -952,13 +957,27 @@ function pasoUnidad(u, dt) {
     case "amover": {
       let t = o.obj ? ent(o.obj) : null;
       if (t && (!puedeAtacar(u, t) || distA(u, t) > 190 || !visibleA(u, t))) { t = null; o.obj = 0; }
-      if (!t && buscaTic && u.rol !== "obrero") { t = buscaObjetivo(u, Math.max(AUTO, alcance(u) + 10)); if (t) o.obj = t.id; }
+      if (!t && buscaTic && u.rol !== "obrero") {
+        // cerca del punto donde se toco "atacar" tambien se les pega a los monstruos
+        const zona = o.zx !== undefined && Math.hypot(u.x - o.zx, u.y - o.zy) < 190;
+        const junto = e => Math.hypot(e.x - o.zx, e.y - o.zy) < 110;
+        t = buscaObjetivo(u, Math.max(AUTO, alcance(u) + 10), zona ? junto : null) || zona && buscaObjetivo(u, 190, junto) || null;
+        if (t && zona && !junto(t) && t.campo !== undefined) t = null;
+        if (t) o.obj = t.id;
+      }
       if (t) pegar(u, t, dt);
       else { u.objetivo = 0; if (acercar(u, o, 3, dt)) { if (o.t === "patrulla") { const ax = o.x, ay = o.y; o.x = o.ox; o.y = o.oy; o.ox = ax; o.oy = ay; } else terminaOrden(u); } }
       break;
     }
     case "atacar": {
-      const t = ent(o.id);
+      let t = ent(o.id);
+      // cayo el que atacaban: siguen con el enemigo mas cercano
+      if (!vivo(t) && u.o >= 0 && u.rol !== "obrero" && !u.cola.length) {
+        const campo = o.campo;
+        const n = buscaObjetivo(u, Math.max(AUTO + 30, alcance(u) + 10), campo !== undefined ? e => e.campo === campo : null);
+        if (n) { t = n; o.id = n.id; }
+      }
+      if (vivo(t)) o.campo = t.campo;
       const lejos = o.auto && u.o >= 0 && o.volver && Math.hypot(u.x - o.volver.x, u.y - o.volver.y) > 170;
       const sueltaCreep = u.o < 0 && Math.hypot(u.x - u.casa.x, u.y - u.casa.y) > 130;
       if (!puedeAtacar(u, t) || lejos || sueltaCreep || !visibleA(u, t) || (o.auto && distA(u, t) > 200)) {
@@ -1020,7 +1039,7 @@ function pasoUnidad(u, dt) {
     case "objeto": {
       const s = G.suelo.find(s => s.id === o.id);
       if (!s) { terminaOrden(u); break; }
-      if (acercar(u, s, 10, dt)) { if (darObjeto(u, s.k)) { if (s.cargas && u.inv.some(x => x && x.k === s.k)) [...u.inv].reverse().find(x => x && x.k === s.k).cargas = s.cargas; G.suelo.splice(G.suelo.indexOf(s), 1); emit({ e: "sfx", n: "objeto", p: u.o }); } else aviso(u.o, "Mochila llena"); terminaOrden(u); }
+      if (acercar(u, { x: s.x, y: s.y }, 10, dt)) { if (darObjeto(u, s.k)) { if (s.cargas && u.inv.some(x => x && x.k === s.k)) [...u.inv].reverse().find(x => x && x.k === s.k).cargas = s.cargas; G.suelo.splice(G.suelo.indexOf(s), 1); emit({ e: "sfx", n: "objeto", p: u.o }); } else aviso(u.o, "Mochila llena"); terminaOrden(u); }
       break;
     }
     case "portal": {

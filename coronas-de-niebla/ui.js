@@ -158,14 +158,15 @@ function entidadEn(x, y, dedo) {
   // tocar de lleno un edificio gana a una tropa que solo esta cerca del dedo
   return dentroDe || unidad || cerca;
 }
-const sueloEn = (x, y) => G.suelo.find(s => veo(s.x, s.y) && Math.hypot(x - s.x, y - s.y + 5) < 11);
+// con el dedo el objeto se acierta aunque se toque un poco al lado
+const sueloEn = (x, y, dedo) => { const r = dedo ? Math.max(13, 20 * V.dpr / V.z) : 11; return G.suelo.filter(s => veo(s.x, s.y) && Math.hypot(x - s.x, y - s.y + 5) < r).sort((a, b) => Math.hypot(x - a.x, y - a.y) - Math.hypot(x - b.x, y - b.y))[0]; };
 const arbolEn = (x, y) => { const tx = x / TILE | 0, ty = y / TILE | 0; return dentro(tx, ty) && G.t[ty * G.N + tx] === T_ARBOL && T.expl[ty * G.N + tx] ? ty * G.N + tx : -1; };
 const marca = (x, y, color) => V.marcas.push({ x, y, t: 0, color });
 
 // ---------------------------------------------------------------- ordenes desde el mapa
 function ordenInteligente(x, y, cola, dedo) {
   const sel = misSel(); if (!sel.length) return false;
-  const e = entidadEn(x, y, dedo), suelo = sueloEn(x, y), arbol = e ? -1 : arbolEn(x, y);
+  const e = entidadEn(x, y, dedo), suelo = sueloEn(x, y, dedo), arbol = e ? -1 : arbolEn(x, y);
   const us = sel.filter(s => s.k === "u"), eds = sel.filter(s => s.k === "b");
   const yo = G.jug[V.yo];
   if (!us.length) {
@@ -197,9 +198,9 @@ function ordenInteligente(x, y, cola, dedo) {
   sonar("click", .4);
   return true;
 }
-function aplicarModo(x, y, cola, dedo) {
+function aplicarModo(x, y, cola, dedo, elegido) {
   const m = U.modo; if (!m) return false;
-  const us = misSelU(), e = entidadEn(x, y, dedo);
+  const us = misSelU(), e = elegido || entidadEn(x, y, dedo);
   let fin = true;
   if (m.t === "mover") { mover(us.map(u => u.id), x, y, false, cola); marca(x, y, "#6dff7a"); }
   else if (m.t === "atacar") {
@@ -238,10 +239,11 @@ function ponerModo(m) { U.modo = m; pintarModo(); }
 function pintarModo() {
   const b = $("#modo"), m = U.modo;
   b.hidden = !m;
+  $("#info").classList.toggle("apunta", !!m && m.t === "hab");
   if (!m) return;
   const txt = { mover: "Mover", atacar: "Atacar", patrulla: "Patrullar", reparar: "Reparar", reunion: "Punto de reunión" }[m.t]
     || (m.t === "construir" ? nombreEd(m.tipo) : HEROES[ent(m.h).hero].habs[m.i].n);
-  b.querySelector("span").textContent = txt + (m.t === "construir" ? ": toca el lugar" : ": toca el destino");
+  b.querySelector("span").textContent = txt + (m.t === "construir" ? ": toca el lugar" : m.t === "hab" ? ": toca a quién o su tarjeta" : ": toca el destino");
 }
 const nombreEd = t => { const n = RAZAS[G.jug[V.yo].raza].e[t]; return Array.isArray(n) ? n[0] : n; };
 
@@ -393,14 +395,22 @@ function pintarInfo() {
   const s = selEnts(), cont = $("#info"), j = G.jug[V.yo];
   if (!s.length) { if (firmaInfo !== "-") { cont.innerHTML = `<div class="vacio">${esTactil ? "Toca algo para elegirlo.<br>Arrastra para mover la cámara." : "Clic para elegir, clic derecho para ordenar.<br>Arrastra para elegir varios."}</div>`; firmaInfo = "-"; } return; }
   if (s.length > 1) {
-    const firma = "m" + s.map(e => e.id + ":" + (e.hp / e.max * 12 | 0)).join();
-    if (firma === firmaInfo) return; firmaInfo = firma;
-    cont.innerHTML = ""; const g = el("div", "multi");
-    for (const e of s.slice(0, 24)) {
-      const b = el("button", "mini-u", `<img src="${e.k === "u" ? icoSpr(defDe(e).spr) : icoEd(j.raza, e.tipo, e.tier, j.color)}"><s style="width:${e.hp / e.max * 100}%"></s>`);
-      b.onclick = () => seleccionar([e.id]); g.appendChild(b);
+    const lista = s.slice(0, 40), firma = "m" + lista.map(e => e.id).join();
+    if (firma !== firmaInfo) {
+      firmaInfo = firma; cont.innerHTML = ""; const g = el("div", "multi");
+      for (const e of lista) {
+        const b = el("button", "mini-u" + (e.hero ? " lider" : ""), `<img src="${e.k === "u" ? icoSpr(defDe(e).spr) : icoEd(j.raza, e.tipo, e.tier, j.color)}"><s></s>${e.maxm ? "<u></u>" : ""}`);
+        b.dataset.id = e.id; b.onclick = () => tocarTarjeta(e.id); g.appendChild(b);
+      }
+      cont.appendChild(g);
     }
-    cont.appendChild(g); cont.appendChild(el("div", "cuantos", s.length + " elegidos"));
+    cont.querySelectorAll(".mini-u").forEach(b => {
+      const e = ent(+b.dataset.id); if (!e) return;
+      const f = Math.max(0, e.hp / e.max), v = b.querySelector("s"), m = b.querySelector("u");
+      v.style.width = f * 100 + "%"; v.style.background = f > .6 ? "#5ee06a" : f > .3 ? "#e8c040" : "#ff5040";
+      if (m) m.style.width = e.mana / e.maxm * 100 + "%";
+      b.classList.toggle("herido", f < .5);
+    });
     return;
   }
   const e = s[0];
@@ -436,6 +446,7 @@ function pintarInfo() {
   if (U.tocando) return;
   firmaInfo = firma;
   cont.innerHTML = `<div class="u"><div class="u-ret"><img class="retrato" src="${img}">${vida}${mana}</div><div class="u-datos"><div class="nom">${nombre}</div><div class="bando">${bando}</div>${extra}<div class="nums">${lineas.join("<span></span>")}</div>${cola ? `<div class="cola">${cola}</div>` : ""}</div>${inv ? `<div class="inv">${inv}</div>` : ""}</div>`;
+  const r = cont.querySelector(".retrato"); if (r && e.k === "u") r.onclick = () => tocarTarjeta(e.id);
   cont.querySelectorAll(".q").forEach(b => b.onclick = () => { cancelar(e, +b.dataset.i); firmaInfo = ""; U.firma = ""; });
   cont.querySelectorAll("button.obj").forEach(b => {
     const i = +b.dataset.o, it = e.inv[i], o = OBJETOS[it.k];
@@ -508,7 +519,14 @@ function consejo() {
 let consejoActual = "";
 function pintarGuia() {
   const g = $("#guia");
-  const c = U.guia && !U.modo ? consejo() : null;
+  let c = U.guia && !U.modo ? consejo() : null;
+  // cada consejo se asoma unos segundos y se va; el mismo no vuelve hasta pasado un buen rato
+  if (c) {
+    const clave = c.t.replace(/[0-9]+/g, ""), ahora = performance.now();
+    U.vistos = U.vistos || {};
+    if (!U.vistos[clave] || ahora - U.vistos[clave] > 120000) U.vistos[clave] = ahora;
+    if (ahora - U.vistos[clave] > 7000) c = null;
+  }
   if (!c) { g.hidden = true; consejoActual = ""; return; }
   g.hidden = false;
   if (c.t !== consejoActual) { consejoActual = c.t; g.querySelector("span").textContent = c.t; }
@@ -531,7 +549,7 @@ function zoom(f, px, py) {
 }
 function seleccionCaja(x0, y0, x1, y1, sumar) {
   const a = aMundo(Math.min(x0, x1), Math.min(y0, y1)), b = aMundo(Math.max(x0, x1), Math.max(y0, y1));
-  const dentroC = G.ents.filter(e => e.o === V.yo && !e.oculto && e.k === "u" && e.x >= a.x && e.x <= b.x && e.y - (e.aire ? 16 : 0) >= a.y - 4 && e.y - (e.aire ? 16 : 0) <= b.y + 12);
+  const dentroC = G.ents.filter(e => e.o === V.yo && !e.oculto && e.k === "u" && e.x >= a.x - e.r && e.x <= b.x + e.r && e.y - (e.aire ? 16 : 0) >= a.y - 4 && e.y - (e.aire ? 16 : 0) <= b.y + 14);
   let lista = dentroC.filter(u => u.rol !== "obrero");
   if (!lista.length) lista = dentroC;
   if (!lista.length) { const ed = G.ents.filter(e => e.o === V.yo && e.k === "b" && e.x >= a.x && e.x <= b.x && e.y >= a.y && e.y <= b.y); if (ed.length) lista = [ed[0]]; }
@@ -549,6 +567,13 @@ function clic(px, py, ev) {
   U.ultimoClic = performance.now(); U.ultimoId = e && e.id;
   if (dedo) {
     const sel = misSel(), us = sel.filter(s => s.k === "u");
+    // un objeto en el piso gana a la tropa propia que este encima
+    const obj = sueloEn(w.x, w.y, true);
+    if (obj && !(e && enemigos(G.jug[V.yo], e))) {
+      if (us.some(u => u.hero)) return void ordenInteligente(obj.x, obj.y - 5, false, true);
+      const h = misHeroes(V.yo).filter(h => !h.oculto && dist(h, obj) < 260).sort((a, b) => dist(a, obj) - dist(b, obj))[0];
+      if (h && !us.length) { seleccionar([h.id]); ordenInteligente(obj.x, obj.y - 5, false, true); return; }
+    }
     if (e && e.o === V.yo) {
       if (doble) return seleccionar(mismosEnPantalla(e));
       const obreros = us.filter(u => u.rol === "obrero");
@@ -559,7 +584,6 @@ function clic(px, py, ev) {
       if (e && e.k === "n") { ordenInteligente(w.x, w.y, false, true); U.verSitio = e.id; return seleccionar([e.id]); }
       return void ordenInteligente(w.x, w.y, false, true);
     }
-    if (sueloEn(w.x, w.y) && misHeroes(V.yo).length) return;
     if (e) return seleccionar([e.id]);
     if (sel.length && !us.length) return void ordenInteligente(w.x, w.y, false, true);
     return seleccionar([]);
@@ -568,6 +592,18 @@ function clic(px, py, ev) {
   if ((doble || ev.ctrlKey) && e.o === V.yo) return seleccionar(mismosEnPantalla(e), ev.shiftKey);
   if (ev.shiftKey && e.o === V.yo && V.sel.includes(e.id)) { V.sel = V.sel.filter(i => i !== e.id); U.firma = ""; return; }
   seleccionar([e.id], ev.shiftKey && e.o === V.yo);
+}
+
+function ponerCuadro(v) { U.cuadro = v; $("#bCuadro").classList.toggle("activo", v); }
+// tocar una tarjeta de abajo: lanza la habilidad sobre esa tropa, o lleva la camara hasta ella
+function tocarTarjeta(id) {
+  const e = ent(id); if (!e) return;
+  iniciarAudio(); sonar("click", .4);
+  if (U.modo && U.modo.t === "hab") return void aplicarModo(e.x, e.y, false, false, e);
+  const doble = performance.now() - (U.tarjetaT || 0) < 350 && U.tarjeta === id;
+  U.tarjetaT = performance.now(); U.tarjeta = id;
+  if (doble) seleccionar([id]);
+  centrar(e.x, e.y); V.foco = { id, t: V.t };
 }
 
 function conectarEntrada() {
@@ -583,7 +619,9 @@ function conectarEntrada() {
     if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinza = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; clearTimeout(largo); caja = null; pintaCaja(); ini = null; return; }
     if (e.pointerType === "mouse" && e.button === 2) { const w = aMundo(e.clientX, e.clientY); if (U.modo) { U.modo = null; pintarModo(); } else ordenInteligente(w.x, w.y, e.shiftKey, false); U.firma = ""; return; }
     ini = { x: e.clientX, y: e.clientY, cx: V.x, cy: V.y, medio: e.button === 1 }; arrastro = false;
-    if (e.pointerType !== "mouse") largo = setTimeout(() => { if (ini && !arrastro && !U.modo) { caja = { x0: ini.x, y0: ini.y, x1: ini.x, y1: ini.y }; if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(25); pintaCaja(); } }, 330);
+    // con el boton "Cuadro" el primer arrastre encierra tropas en vez de mover la camara
+    if (U.cuadro && e.pointerType !== "mouse" && !U.modo) { caja = { x0: ini.x, y0: ini.y, x1: ini.x, y1: ini.y }; return; }
+    if (e.pointerType !== "mouse") largo = setTimeout(() => { if (ini && !arrastro && !U.modo) { caja = { x0: ini.x, y0: ini.y, x1: ini.x, y1: ini.y }; if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(25); pintaCaja(); } }, 260);
   });
   cv.addEventListener("pointermove", e => {
     if (!G) return;
@@ -609,7 +647,11 @@ function conectarEntrada() {
     clearTimeout(largo); dedos.delete(e.pointerId);
     if (pinza) { if (!dedos.size) pinza = null; ini = null; return; }
     if (!ini || !G) return;
-    if (caja) { if (arrastro) seleccionCaja(caja.x0, caja.y0, caja.x1, caja.y1, e.shiftKey); caja = null; pintaCaja(); }
+    if (caja) {
+      if (arrastro) { seleccionCaja(caja.x0, caja.y0, caja.x1, caja.y1, e.shiftKey); ponerCuadro(false); }
+      else if (U.cuadro && e.type === "pointerup") clic(e.clientX, e.clientY, e);
+      caja = null; pintaCaja();
+    }
     else if (!arrastro && !ini.medio && e.type === "pointerup") clic(e.clientX, e.clientY, e);
     ini = null; U.firma = "";
   };
@@ -724,7 +766,7 @@ function pantallaCompleta() {
 
 const AYUDA = `<div class="ayuda">
 <h3>El objetivo</h3><p>Destruye todos los edificios enemigos antes de que destruyan los tuyos.</p>
-<h3>Controles en celular</h3><ul><li><b>Toca</b> una unidad o edificio tuyo para elegirlo. Dos toques eligen todos los iguales.</li><li>Con tropas elegidas, <b>toca el suelo</b> para moverlas, <b>un enemigo</b> para atacarlo, <b>la mina o un árbol</b> para que un obrero trabaje.</li><li><b>Arrastra</b> para mover la cámara y pellizca para acercar.</li><li><b>Mantén el dedo y arrastra</b> para encerrar varias tropas en un cuadro.</li><li><b>Mantén un botón</b> para leer qué hace.</li></ul>
+<h3>Controles en celular</h3><ul><li><b>Toca</b> una unidad o edificio tuyo para elegirlo. Dos toques eligen todos los iguales.</li><li>Con tropas elegidas, <b>toca el suelo</b> para moverlas, <b>un enemigo</b> para atacarlo, <b>la mina o un árbol</b> para que un obrero trabaje.</li><li><b>Arrastra</b> para mover la cámara y pellizca para acercar.</li><li>Para elegir varias: toca el botón <b>Cuadro</b> y arrastra (o mantén el dedo y arrastra).</li><li><b>Toca una tarjeta de abajo</b> para ir hasta esa tropa; dos toques la dejan sola. Con una habilidad lista, tocar la tarjeta la usa sobre ella.</li><li><b>Mantén un botón</b> para leer qué hace.</li></ul>
 <h3>Controles en computadora</h3><ul><li>Clic izquierdo elige, arrastrar elige varios, <b>clic derecho ordena</b>.</li><li>Flechas mueven la cámara, rueda acerca.</li><li>Ctrl + número guarda un grupo; el número lo recupera. F1–F3 héroes, I ejército, punto obrero libre, Espacio va a la última alerta.</li><li>Mayús + orden encadena órdenes.</li></ul>
 <h3>Recursos</h3><ul><li><b>Oro</b>: de las minas (máximo 5 obreros por mina). <b>Madera</b>: de los árboles.</li><li><b>Comida</b>: límite de tu ejército; sube con granjas, hasta 100.</li><li><b>Impuesto</b>: con más de 50 de comida ganas solo el 70% del oro; con más de 80, el 40%.</li></ul>
 <h3>Héroes y monstruos</h3><ul><li>Los héroes suben hasta nivel 10, tienen 4 habilidades (la definitiva en nivel 6) y 6 espacios para objetos.</li><li>Los campamentos de monstruos dan experiencia, oro y objetos. Desde el nivel 5 ya no dan experiencia: pelea contra el rival.</li><li>De noche los monstruos duermen y se ve menos.</li></ul>
