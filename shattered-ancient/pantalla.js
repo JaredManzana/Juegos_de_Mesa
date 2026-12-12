@@ -6,7 +6,7 @@ const cv = document.getElementById("c"), g = cv.getContext("2d");
 // ------------------------------------------------------------ recursos
 const IMG = {}, SND = {};
 let pendientes = 0;
-for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES, "rat", "gnoll", "shaman", "slime", "crab", "goo", "pylon", "spire", "logo-oscuro"]) {
+for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES, "rat", "gnoll", "shaman", "slime", "crab", "goo", "pylon", "spire", "feat", "bosque", "wfeat", "arboles", "logo-oscuro"]) {
   const im = new Image();
   pendientes++;
   im.onload = im.onerror = () => { if (--pendientes === 0 && typeof listo === "function") listo(); };
@@ -113,48 +113,6 @@ function figura(nombre, fr, fw, fh, fila, x, y, o = {}) {
   g.restore();
 }
 
-// ------------------------------------------------------------ mapa (con margen para que la camara siga siempre al heroe)
-let fondo, antorchas;
-const MX0 = -480, MY0 = -150, MANCHO = MAPW + 960, MALTO = 480;
-function azar(semilla) { return () => (semilla = (semilla * 16807) % 2147483647) / 2147483647; }
-function pintarMapa() {
-  fondo = lienzo(MANCHO, MALTO);
-  const m = fondo.getContext("2d"), r = azar(11);
-  m.translate(-MX0, -MY0);
-  const loseta = (cx, cy, x, y) => m.drawImage(IMG.tiles, cx, cy, 16, 16, x, y, 16, 16);
-  const rect = (x, y, w, h, c) => { m.fillStyle = c; m.fillRect(x, y, w, h); };
-  const piso = (x, y) => { const v = r(); loseta(v < .09 ? 16 : v < .16 ? 32 : 0, 0, x, y); };
-  for (let x = MX0; x < MX0 + MANCHO; x += 16) for (let y = -160; y < MY0 + MALTO; y += 16) loseta(r() < .25 ? 16 : 0, 80, x, y);
-  rect(MX0, MY0, MANCHO, 48 - MY0, "rgba(6,7,10,.65)");
-  rect(MX0, 183, MANCHO, MY0 + MALTO - 183, "rgba(6,7,10,.65)");
-  rect(MX0, 40, -MX0, 143, "rgba(6,7,10,.65)"); rect(MAPW, 40, -MX0, 143, "rgba(6,7,10,.65)");
-  for (let x = 0; x < MAPW; x += 16) {
-    m.drawImage(IMG.water, 0, 0, 16, 16, x, 64, 16, 16);
-    m.drawImage(IMG.water, 16, 0, 16, 16, x, 144, 16, 16);
-    for (let y = 80; y < 144; y += 16) piso(x, y);
-  }
-  for (const y of [79, 144]) for (let x = 0; x < MAPW; x += 8) rect(x, y - 1, 7, 3, "#80827a");
-  rect(0, 81, MAPW, 4, "rgba(0,0,0,.3)");
-  const losa = (x, y, w, h) => { for (let i = 0; i < w; i += 16) for (let j = 0; j < h; j += 16) { m.save(); m.beginPath(); m.rect(x + i, y + j, Math.min(16, w - i), Math.min(16, h - j)); m.clip(); piso(x + i, y + j); m.restore(); } };
-  const pretil = (x, y0, y1) => { for (let y = y0; y < y1; y += 7) { rect(x, y, 5, 6, "#282a26"); rect(x + 1, y + 1, 3, 4, "#70726a"); } };
-  for (const s of SALAS) {
-    const lejos = s.muro < 0, y0 = s.muro, y1 = s.top ? s.y1 : 183, b = puente(s), a = s.top ? 64 : 144;
-    if (lejos) { losa(b, s.y1, 26, 64 - s.y1); pretil(b - 4, s.y1, 64); pretil(b + 25, s.y1, 64); }
-    losa(s.x, y0, s.w, y1 - y0);
-    if (s.top) for (let x = s.x; x < s.x + s.w; x += 16) loseta(0, 80, x, y0 - 16);
-    pretil(s.x - 5, y0 - (s.top ? 16 : 0), y1); pretil(s.x + s.w, y0 - (s.top ? 16 : 0), y1);
-    for (let y = a; y < a + 16; y += 4) { rect(b, y, 26, 4, "#3e2c1a"); rect(b + 1, y + 1, 24, 2, "#705230"); }
-    rect(b - 2, a, 2, 16, "#4e3820"); rect(b + 26, a, 2, 16, "#4e3820");
-    for (const [hx, hy] of [[s.x + 2, s.top ? y0 + 10 : 166], [s.x + s.w - 12, s.top ? y0 + 1 : 162]]) m.drawImage(IMG.items, 0, 32, 16, 16, hx, hy, 11, 11);
-  }
-  for (let x = 80; x < MAPW - 40; x += 112) if (!SALAS.some(s => x > s.x - 20 && x < s.x + s.w + 20)) loseta(64, 80, x, 48);
-  for (const [x, y] of [[0, 80], [232, 80], [520, 80], [736, 80], [1040, 80], [1584, 80], [150, 130], [1440, 130]]) loseta(160, 64, x, y);
-  for (const [x, y] of [[120, 128], [296, 80], [500, 128], [724, 80], [930, 128], [1150, 80], [1360, 128]]) loseta(32, 64, x, y);
-  antorchas = [[60, 166], [MAPW - 60, 166], [774, -10], [824, -10]];
-  for (let x = 52; x < MAPW; x += 104) if (!SALAS.some(s => x > s.x - 12 && x < s.x + s.w + 12)) antorchas.push([x, 56]);
-  for (const s of SALAS.slice(0, 4)) antorchas.push([s.x + s.w / 2 + 14, s.top ? 52 : 176]);
-}
-
 // ------------------------------------------------------------ dibujo del mundo
 let W = 800, H = 366, kw = 2, ku = 1.5, VW = 400, UIW = 534, AL = 244;
 function medir() {
@@ -258,6 +216,7 @@ function dibujarCuerpo(c) {
     { dir: c.dir, k: c.jefe ? 1.5 : c.grande ? 1.25 : 1, alfa: Math.min(1, (1.3 - c.t) * 2) });
 }
 function dibujarEfecto(e) {
+  if (e.id && !e.u) return;
   if (e.tipo === "chispa") caja(e.x, e.y, 1.5, 1.5, e.c);
   else if (e.tipo === "rastro") { g.globalAlpha = e.t * 6; caja(e.x - 1.5, e.y - 1.5, 3, 3, e.c); g.globalAlpha = 1; }
   else if (e.tipo === "tajo") {
@@ -281,7 +240,7 @@ function dibujarEfecto(e) {
 function dibujarMundo() {
   // el heroe del jugador siempre al medio
   // si moviste la camara (arrastrando o por el minimapa) se queda ahi hasta que muevas al heroe
-  const foco = J.intro > 0 && J.est ? camaraIntro() : fx.libre || { x: yo.x, y: yo.y - 8 };
+  const foco = pantalla === "final" ? { x: ultimoFin.x, y: ultimoFin.y - 26 } : J.intro > 0 && J.est ? camaraIntro() : fx.libre || { x: yo.x, y: yo.y - 8 };
   const mx = foco.x - VW / 2, my = foco.y - VH / 2;
   if (fx.camX === null || J.intro > 0 || Math.hypot(fx.camX - mx, fx.camY - my) > 90) { fx.camX = mx; fx.camY = my; }
   else { fx.camX += (mx - fx.camX) * .3; fx.camY += (my - fx.camY) * .3; }
@@ -290,15 +249,9 @@ function dibujarMundo() {
   g.setTransform(kw, 0, 0, kw, (-cam + sx) * kw, (-camy + sy) * kw);
   g.imageSmoothingEnabled = false;
   g.drawImage(fondo, MX0, MY0);
+  dibujarRio(cam, camy);
+  luciernagas(cam, camy);
   const en = x => x > cam - 40 && x < cam + VW + 40;
-  // agua que corre y goteo de los desagues
-  for (let x = Math.floor(cam / 23) * 23; x < cam + VW; x += 23) {
-    const f = (J.t * 9 + x * .37) % 23;
-    caja(x + f, 68 + (x % 7), 4, .7, "rgba(170,230,210,.35)"); caja(x + 23 - f, 150 + (x % 9), 3, .7, "rgba(170,230,210,.3)");
-  }
-  for (let x = 80; x < MAPW - 40; x += 112) if (en(x) && !SALAS.some(s => x > s.x - 20 && x < s.x + s.w + 20)) {
-    for (let i = 0; i < 3; i++) { const f = (J.t * 1.4 + i / 3 + x * .01) % 1; caja(x + 7 + (i % 2), 60 + f * 14, 1, 3, "#5aa08c"); }
-  }
   const parpadeo = Math.floor(J.t * 8);
   for (const [x, y] of antorchas) {
     if (!en(x)) continue;
@@ -311,7 +264,9 @@ function dibujarMundo() {
     const f = (J.t * .9 + x * .13) % 1;
     g.globalAlpha = 1 - f; caja(x + Math.sin(f * 9 + x) * 3, y - 6 - f * 16, 1, 1, "#ffb040"); g.globalAlpha = 1;
   }
+  dibujarFuentes();
   const vistas = J.u.filter(u => u.team === yo.team && vivo(u)).map(u => [u.x, u.y, RADIO_VISTA[u.tipo] - 6]);
+  vistas.push([fuente(yo.team).x, 116, 74]);
   for (const c of fx.cuerpos) if (en(c.x) && (c.team === yo.team || vistas.some(v => Math.hypot(c.x - v[0], c.y - v[1]) < v[2]))) dibujarCuerpo(c);
   for (const z of J.zonas) if (z.r && z.t > 0) { ovalo(z.x, z.y, z.r, z.r * .65, z.c, false, 1); g.globalAlpha = .15; ovalo(z.x, z.y, z.r, z.r * .65, z.c, true); g.globalAlpha = 1; }
   const lista = J.u.filter(u => (estructura(u) || vivo(u)) && en(u.x) && visible(u)).sort((a, b) => a.y - b.y);
@@ -321,6 +276,7 @@ function dibujarMundo() {
   for (const b of J.balas) { ovalo(b.x, b.y, 3.5, 3.5, b.c, true); caja(b.x - 1, b.y - 1, 2, 2, WHITE); }
   for (const e of fx.efectos) dibujarEfecto(e);
   if (pantalla === "juego" && !(J.intro > 0)) { dibujarBlanco(); dibujarMira(); }
+  senalesMundo(); finalMundo();
   // niebla de guerra
   const nw = Math.ceil(VW);
   if (niebla.width !== nw) { niebla.width = nw; niebla.height = VH + 1; }
@@ -335,7 +291,7 @@ function dibujarMundo() {
     gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
     ng.fillStyle = gr; ng.fillRect(px - r - 25, y - r - 25, 2 * r + 50, 2 * r + 50);
   }
-  g.drawImage(niebla, cam, camy);
+  if (pantalla !== "final") { sombraMesetas(cam, camy); g.drawImage(niebla, cam, camy); }
   // numeros flotantes encima de todo
   for (const s of fx.textos) if (en(s.x)) { g.globalAlpha = Math.min(1, s.t * 2.5); g.save(); g.translate(s.x, s.y); g.scale(.8, .8); texto(s.s, 0, 0, s.color, true); g.restore(); g.globalAlpha = 1; }
 }
@@ -372,7 +328,7 @@ const MOVIBLES = {
   atk: () => ({ x: UIW - 40, y: AL - 38, r: 30 }),
   h0: () => ({ x: UIW - 96, y: AL - 24, r: 17 }), h1: () => ({ x: UIW - 90, y: AL - 66, r: 17 }),
   h2: () => ({ x: UIW - 56, y: AL - 92, r: 17 }), h3: () => ({ x: UIW - 19, y: AL - 100, r: 18 }),
-  chat: () => ({ x: 17, y: 45, r: 12 }),
+  chat: () => ({ x: 17, y: 45, r: 12 }), senal: () => ({ x: 17, y: 73, r: 12 }),
   i0: () => ({ x: UIW - 130, y: AL - 46, r: 13 }), i1: () => ({ x: UIW - 124, y: AL - 77, r: 13 }), i2: () => ({ x: UIW - 100, y: AL - 104, r: 13 }),
   i3: () => ({ x: UIW - 132, y: AL - 15, r: 13 }), i4: () => ({ x: UIW - 80, y: AL - 132, r: 13 }), i5: () => ({ x: UIW - 153, y: AL - 101, r: 13 }), negar: () => ({ x: UIW - 52, y: AL - 135, r: 13 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
   fijar: () => ({ x: UIW - 19, y: AL - 137, r: 14 }),
@@ -434,6 +390,7 @@ function interfaz() {
   ovalo(bf.x, bf.y - 2, 6, 6, "#dee0d4"); caja(bf.x - 9, bf.y - 2.5, 5, 1, "#dee0d4"); caja(bf.x + 4, bf.y - 2.5, 5, 1, "#dee0d4"); caja(bf.x - .5, bf.y - 11, 1, 5, "#dee0d4"); caja(bf.x - 1, bf.y - 3, 2, 2, "#ff5040");
   texto("fijar", bf.x, bf.y + 4, WHITE, true);
   zona({ x: bf.x, y: bf.y, r: bf.r, mueve: "fijar", accion: () => pedir("fijar") });
+  botonSenales(); senalesBorde();
   const bc = lugar("chat");
   circulo(bc.x, bc.y, bc.r - 1);
   caja(bc.x - 6, bc.y - 5, 13, 8, "#dee0d4"); caja(bc.x - 3, bc.y + 3, 3, 3, "#dee0d4"); for (const i of [-4, -1, 2]) caja(bc.x + i, bc.y - 2, 2, 2, "#1c1e1c");
@@ -496,6 +453,7 @@ function interfaz() {
   }
   botonesDeObjetos(h);
   estadosActivos(y0 - 23);
+  canalizando();
   if (apunta && !apunta.tecla && apunta.arrastrado) { const no = cancelando(apunta); circulo(cx + 140, 30, 15, no ? "#ff5040" : "#969c8a"); texto("X", cx + 140, 22, no ? "#ff5040" : WHITE, true, 2); mini("cancelar", cx + 140, 46, GREY); }
   if (fx.libre) texto("Mueve el joystick para volver a tu heroe", cx, AL - 98, "#c8c8b8", true);
   if (h.muerto > 0) texto("Revives en " + Math.ceil(h.muerto), cx, AL / 2 - 30, WHITE, true, 2);
@@ -524,11 +482,11 @@ function ventanaTienda() {
     boton(n, x + 100 + i * 56, y + 5, 52, () => { vista.pestana = id; vista.elegido = id === "basicos" ? "espada" : "espadaR"; }, vista.pestana === id ? GOLD : "#969c8a", "#101210", 16));
   boton("X", x + 376, y + 5, 18, () => { tienda = null; }, ENEMY, "#101210", 16);
   lista.forEach((id, i) => {
-    const bx = x + 6 + (i % 5) * 40, by = y + 26 + Math.floor(i / 5) * 40, c = cotizar(h, id).precio;
-    panel(bx, by, 38, 38, vista.elegido === id ? GOLD : h.meta === id ? "#54d64a" : "#969c8a", "#101210");
-    objeto(id, bx + 19, by + 15, 1.5);
-    texto(c, bx + 19, by + 28, h.oro >= c ? GOLD : "#a08060", true);
-    zona({ x: bx, y: by, w: 38, h: 38, accion: () => { if (vista.elegido === id) pedir("comprar", id); else vista.elegido = id; } });
+    const bx = x + 5 + (i % 6) * 34, by = y + 25 + Math.floor(i / 6) * 31, c = cotizar(h, id).precio;
+    panel(bx, by, 33, 30, vista.elegido === id ? GOLD : h.meta === id ? "#54d64a" : "#969c8a", "#101210");
+    objeto(id, bx + 16.5, by + 11, 1.2);
+    texto(c, bx + 16.5, by + 20, h.oro >= c ? GOLD : "#a08060", true);
+    zona({ x: bx, y: by, w: 33, h: 30, accion: () => { if (vista.elegido === id) pedir("comprar", id); else vista.elegido = id; } });
   });
   // detalle y receta
   const dx = x + 210, o = OBJETOS[vista.elegido], q = cotizar(h, vista.elegido);

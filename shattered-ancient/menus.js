@@ -34,7 +34,7 @@ function decorado() {
   crearPartida([{ team: 0, cls: "warrior", nombre: "a", pid: "h" }, { team: 1, cls: "rogue", nombre: "b", pid: "x" }]);
   J.ev.length = 0; yo = J.heroes[0]; reiniciarFx();
 }
-function reiniciarFx() { fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; faseIntro = 0; inspecto = 0; marcador = false; }
+function reiniciarFx() { limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; faseIntro = 0; inspecto = 0; marcador = false; }
 function entrarSala(accion) { accion(); pantalla = "sala"; }
 function seCayo(razon) { const s = razon || "Se perdio la conexion con la sala"; cerrarRed(); decorado(); red.estado = s; pantalla = "inicio"; }
 function comenzarJuego() {
@@ -57,7 +57,7 @@ function alCliente(d) {
   if (d.k === "sala") {
     const antes = red.sala && red.sala.fase;
     red.sala = d.sala; red.estado = "";
-    if (d.sala.fase !== "juego" && (antes === "juego" || pantalla === "inicio" || pantalla === "unirse" || pantalla === "fin")) pantalla = d.sala.fase;
+    if (d.sala.fase !== "juego" && (antes === "juego" || pantalla === "inicio" || pantalla === "unirse" || pantalla === "fin" || pantalla === "final")) pantalla = d.sala.fase;
     if (d.sala.fase === "elegir" && pantalla === "sala") pantalla = "elegir";
     if (pantalla === "unirse") pantalla = d.sala.fase;
   } else if (d.k === "empieza") { partidaEspejo(d.ids); yo = null; }
@@ -88,19 +88,21 @@ function procesarEventos() {
     else if (e.e === "num") { if (e.a === yo.id || e.de === yo.id) fx.textos.push({ x: e.x + (Math.random() - .5) * 8, y: e.y - 20, s: e.v, color: e.a === yo.id ? "#ff6050" : WHITE, t: .8 }); }
     else if (e.e === "txt") fx.textos.push({ x: e.x, y: e.y - 22, s: e.s, color: e.c, t: 1 });
     else if (e.e === "moneda") fx.efectos.push({ tipo: "moneda", x: e.x, y: e.y, t: .5 });
-    else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, t: .9 });
-    else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, t: .35 });
+    else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, u: J.u.find(u => u.id === e.id), t: .9 });
+    else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, u: J.u.find(u => u.id === e.id), t: .35 });
+    else if (e.e === "senal") recibirSenal(e);
     else if (e.e === "tajo") fx.efectos.push({ tipo: "tajo", x: e.x, y: e.y, dir: e.dir, c: e.c, t: .16 });
     else if (e.e === "onda") fx.efectos.push({ tipo: "onda", u: { x: e.x, y: e.y }, r: e.r, c: e.c, t: .5 });
     else if (e.e === "cura") { const u = J.u.find(u => u.id === e.id); if (u) chispa(u.x, u.y - 8, "#70ff80", 10, 40); }
     else if (e.e === "estela") fx.efectos.push({ tipo: "estela", x: e.x, y: e.y, cls: e.cls, team: e.team, dir: e.dir, t: .25 + e.k * .008 });
     else if (e.e === "temblor") fx.temblor = Math.max(fx.temblor, e.v);
     else if (e.e === "cuerpo") fx.cuerpos.push(Object.assign({ t: 0 }, e.c));
-    else if (e.e === "fin") { J.fin = true; J.ganador = e.ganador; pantalla = "fin"; tienda = null; marcador = false; sonar(e.ganador === yo.team ? "mastery" : "death", .8); }
+    else if (e.e === "fin") { J.fin = true; J.ganador = e.ganador; tienda = null; marcador = false; chatAbierto = false; empezarFinal(e.ganador); }
   }
   J.ev.length = 0;
 }
 function avanzarFx(dt) {
+  avanzarSenales(dt); avanzarFinal(dt);
   if (J.t && fx.tAviso > 0) fx.tAviso -= dt;
   if (fx.temblor > 0) fx.temblor -= dt;
   for (const e of fx.efectos) {
@@ -222,8 +224,11 @@ function menuSala() {
     boton("Quitar bots", cx + 16, 174, 80, () => pedirSala("vaciar"));
     boton("ELEGIR HEROES", cx + 130, 172, 130, () => pedirSala("elegir"), "#54d64a", "#245022", 24);
   } else texto("Toca un sitio libre. El que creo la sala empieza.", cx, 180, GREY, true);
-  if (red.estado) texto(red.estado, cx, 202, "#ff8070", true);
-  else if (red.modo !== "solo") texto("Comparte el codigo o el link con tus amigos", cx, 202, GREY, true);
+  const dif = "Bots: " + DIFICULTAD[sala.dif || 0];
+  if (jefe) boton(dif, cx, 198, 110, () => pedirSala("dif"), ["#54d64a", GOLD, ENEMY][sala.dif || 0]);
+  else texto(dif, cx, 196, GOLD, true);
+  if (red.estado) texto(red.estado, cx, 224, "#ff8070", true);
+  else if (red.modo !== "solo") texto("Comparte el codigo o el link con tus amigos", cx, 224, GREY, true);
 }
 let mirando = "warrior";
 function menuElegir() {
@@ -244,11 +249,13 @@ function menuElegir() {
   panel(cx - 195, 80, 390, 92, "#969c8a", "#101210");
   texto(c.n + " - " + c.rol, cx, 85, GOLD, true);
   c.hab.forEach((s, n) => {
-    const y = 96 + n * 18;
+    const y = 95 + n * 15;
     g.drawImage(IMG.items, s.ic[0] * 16, s.ic[1] * 16, 16, 16, cx - 188, y, 16, 16);
     texto(s.n + (n === 3 ? " (definitiva)" : ""), cx - 166, y + 4, n === 3 ? GOLD : WHITE);
     texto(s.d, cx - 62, y + 4, GREY);
   });
+  texto("Pasiva " + c.pas[0] + ":", cx - 188, 159, "#80ff70");
+  mini(c.pas[1], cx - 188 + anchoTexto("Pasiva " + c.pas[0] + ":") + 6, 160, WHITE, false, .85);
   boton(mio.listo ? "Listo!" : "Confirmar heroe", cx, 176, 130, () => { if (mio.cls) pedirSala("listo"); }, mio.listo ? GOLD : "#54d64a", mio.cls ? "#245022" : "#2a2420", 22);
   for (const t of [0, 1]) sala.slots.slice(t * 5, t * 5 + 5).filter(Boolean).forEach((s, n) => {
     const x = t ? cx + 80 + n * 28 : cx - 100 - n * 28, y = 200;
@@ -293,11 +300,9 @@ function menus() {
     boton("Listo", cx - 56, cy - 18, 100, () => { pantalla = "ajustes"; guardar(); }, GOLD, "#245022");
     boton("De fabrica", cx + 56, cy - 18, 100, () => { ajustes.pos = {}; guardar(); });
   } else if (pantalla === "fin") {
-    velo(.8);
-    const gane = J.ganador === yo.team;
-    texto(gane ? "VICTORIA" : "DERROTA", cx, 4, gane ? GOLD : ENEMY, true, 3);
-    tabla(); zonas = [];
-    texto("Duracion " + reloj(J.t), cx, AL - 38, WHITE, true);
+    velo(.86);
+    resumen(); zonas = [];
+    mini("Duracion " + reloj(J.t), cx, AL - 35, WHITE, true);
     if (red.modo !== "cliente") boton("Volver a la sala", cx - 66, AL - 26, 120, () => { red.sala.fase = "sala"; decorado(); publicarSala(); pantalla = "sala"; }, GOLD, "#245022");
     else texto("Espera a que vuelvan a la sala", cx - 66, AL - 19, GREY, true);
     boton("Salir", cx + 66, AL - 26, 120, irInicio);
@@ -385,6 +390,10 @@ cv.addEventListener("pointerdown", e => {
     else if (z && z.accion && z.w === 100) { sonar("click"); z.accion(); }
     return;
   }
+  // poner una senal: en el minimapa o en el mundo (PC: Ctrl+clic ataca, Alt+clic cuidado)
+  const rapida = e.ctrlKey ? 0 : e.altKey ? 1 : null, t = senalSel !== null ? senalSel : rapida;
+  if (pantalla === "juego" && t !== null && z && z.mapa) { mandarSenal(t, mundoDeMini(x, y)); return; }
+  if (pantalla === "juego" && rapida !== null && !z) { mandarSenal(rapida, { x: x * ku / kw + fx.camX, y: y * ku / kw + fx.camY }); return; }
   if (z) {
     if (z.mapa) { paneo = { id: e.pointerId, mapa: true }; fx.libre = mundoDeMini(x, y); }
     else if (z.ataque) idAtaque = e.pointerId;
@@ -400,6 +409,8 @@ cv.addEventListener("pointerdown", e => {
     Object.assign(stick, { activo: true, id: e.pointerId, cx: x, cy: y, x: 0, y: 0 });
     return;
   }
+  abierto = false;
+  if (senalSel !== null) { mandarSenal(senalSel, { x: x * ku / kw + fx.camX, y: y * ku / kw + fx.camY }); return; }
   // en el resto de la pantalla: tocar elige, arrastrar mueve la camara
   paneo = { id: e.pointerId, x, y, cx: fx.camX + VW / 2, cy: fx.camY + VH / 2, movido: false };
 });
@@ -426,7 +437,7 @@ cv.addEventListener("pointermove", e => {
     if (paneo.mapa) fx.libre = mundoDeMini(x, y);
     else if (paneo.movido || Math.hypot(x - paneo.x, y - paneo.y) > 7) {
       paneo.movido = true;
-      fx.libre = { x: Math.max(0, Math.min(MAPW, paneo.cx - (x - paneo.x) * ku / kw)), y: Math.max(-20, Math.min(180, paneo.cy - (y - paneo.y) * ku / kw)) };
+      fx.libre = { x: Math.max(-60, Math.min(MAPW + 60, paneo.cx - (x - paneo.x) * ku / kw)), y: Math.max(-130, Math.min(360, paneo.cy - (y - paneo.y) * ku / kw)) };
     }
     return;
   }
@@ -491,8 +502,16 @@ function avanzar() {
   }
   difundir();
 }
-let previo = performance.now();
+let previo = performance.now(), ultimoError = "", errorHasta = 0;
 function cuadro() {
+  requestAnimationFrame(cuadro);
+  try { unCuadro(); } catch (e) {
+    ultimoError = String(e && e.message || e).slice(0, 90); errorHasta = performance.now() + 6000;
+    console.error(e);
+  }
+  if (performance.now() < errorHasta) { g.setTransform(ku, 0, 0, ku, 0, 0); mini("aviso: " + ultimoError, 4, AL - 8, "#ff8070", false, .7); }
+}
+function unCuadro() {
   avanzar();
   const ahora = performance.now();
   musicaDeFondo(Math.min(.1, (ahora - previo) / 1000)); previo = ahora;
@@ -508,6 +527,7 @@ function cuadro() {
     g.setTransform(ku, 0, 0, ku, 0, 0); g.imageSmoothingEnabled = false;
     zonas = [];
     if (yo && pantalla === "juego" && J.intro > 0 && J.est) dibujarIntro();
+    else if (yo && pantalla === "final") finalPantalla();
     else if (yo && (pantalla === "juego" || pantalla === "ajustes" || pantalla === "mover")) {
       interfaz();
       if (pantalla === "juego") {
@@ -518,7 +538,6 @@ function cuadro() {
     }
     menus();
   }
-  requestAnimationFrame(cuadro);
 }
 function listo() {
   medir(); pintarMapa(); decorado();

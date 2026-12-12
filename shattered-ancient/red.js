@@ -4,14 +4,14 @@
 /* servidores de conexion: los mismos de Juegos Amigos */
 const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
 const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
-const PREFIJO = "shattered-ancient-v3-";
+const PREFIJO = "shattered-ancient-v4-";
 const red = { modo: "solo", peer: null, conn: null, conns: new Map(), sala: null, pid: "h", vistos: new Set(), eventos: [], ultimoEnvio: 0, ultimoDato: 0, estado: "" };
 
 const limpio = s => String(s || "").normalize("NFD").replace(/[^\x20-\x7e]/g, "").trim().slice(0, 12);
 function salaNueva(nombre) {
   const slots = Array(10).fill(null);
   slots[0] = { pid: "h", nombre, bot: false, cls: null, listo: false };
-  return { code: "", fase: "sala", slots, t: 0 };
+  return { code: "", fase: "sala", slots, t: 0, dif: 0 };
 }
 const miPuesto = () => red.sala.slots.findIndex(s => s && s.pid === red.pid);
 const nuevoBot = i => ({ pid: "bot" + i, nombre: "Bot " + (i % 5 + 1) + (i < 5 ? "A" : "R"), bot: true, cls: null, listo: true });
@@ -116,7 +116,8 @@ function accionSala(pid, k, v) {
         const s = slots[base + n], cuenta = slots.slice(base, base + 5).filter(Boolean).length;
         if (!s && cuenta < v) slots[base + n] = nuevoBot(base + n);
       }
-    } else if (k === "vaciar" && jefe) slots.forEach((s, n) => { if (s && s.bot) slots[n] = null; });
+    } else if (k === "dif" && jefe) sala.dif = ((sala.dif || 0) + 1) % DIFICULTAD.length;
+    else if (k === "vaciar" && jefe) slots.forEach((s, n) => { if (s && s.bot) slots[n] = null; });
     else if (k === "elegir" && jefe) {
       if (!slots.slice(0, 5).some(Boolean) || !slots.slice(5).some(Boolean)) { red.estado = "Hace falta alguien en cada equipo"; return; }
       red.estado = "";
@@ -178,9 +179,10 @@ function ordenValida(c, a) {
   if (c === "vender") return hueco(a, 6);
   if (c === "blanco") return Number.isInteger(a);
   if (c === "mando") return Array.isArray(a);
+  if (c === "senal") return Array.isArray(a) && hueco(a[0], SENALES.length) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
   if (c === "comprar" || c === "meta") return Object.prototype.hasOwnProperty.call(OBJETOS, a);
   if (c === "mover") return Array.isArray(a) && a.every(Number.isFinite);
-  return c === "atacar" || c === "fijar" || c === "habla" || c === "rendir" || c === "negar";
+  return c === "cancelar" || c === "atacar" || c === "fijar" || c === "habla" || c === "rendir" || c === "negar";
 }
 
 // ------------------------------------------------------------ empezar la partida
@@ -199,7 +201,7 @@ function quienJuega() {
   return lista;
 }
 function crearPartida(lista) {
-  nuevaPartida(lista);
+  nuevaPartida(lista, red.sala && red.sala.dif);
   J.heroes.forEach((h, i) => { h.pid = lista[i].pid; });
   red.vistos.clear(); red.eventos.length = 0;
 }
@@ -209,13 +211,14 @@ const DEC = v => Math.round(v * 10) / 10;
 function datosHeroe(h) {
   return [h.id, Math.round(h.mana), Math.round(h.maxMana), h.lv, Math.round(h.xp), h.puntos, h.niv, h.hab.map(DEC), Math.floor(h.oro), h.inv.map(x => x && [x.id, x.n]), h.meta, DEC(h.muerto),
     h.kills, h.muertes, h.last, h.negados, Math.ceil(h.corazon || 0), h.habla, DEC(h.tHabla), h.fijo, Math.round(h.escudo), DEC(h.cura), DEC(h.portal), DEC(h.tInv), Math.round(h.dmg), h.bot ? 1 : 0,
-    h.pid, DEC(h.stun), DEC(h.raiz), DEC(h.tFreno), DEC(h.tPrisa), DEC(h.tGuardia), DEC(h.tSello), DEC(h.tGoo), DEC(h.tDanado), h.ven ? DEC(h.ven.t) : 0, h.cdo, h.negar, DEC(h.tEscudo)];
+    h.pid, DEC(h.stun), DEC(h.raiz), DEC(h.tFreno), DEC(h.tPrisa), DEC(h.tGuardia), DEC(h.tSello), DEC(h.tGoo), DEC(h.tDanado), h.ven ? DEC(h.ven.t) : 0, h.cdo, h.negar, DEC(h.tEscudo),
+    Math.round(h.dh), Math.round(h.dest), Math.round(h.cur), Math.round(h.ganado), DEC(h.claro), DEC(h.hierba), DEC(h.tFase), DEC(h.tEspinas), h.cargas];
 }
 function ponerHeroe(h, a) {
   [, h.mana, h.maxMana, h.lv, h.xp, h.puntos, h.niv, h.hab, h.oro] = a;
   h.inv = a[9].map(x => x && { id: x[0], n: x[1] });
   [h.meta, h.muerto, h.kills, h.muertes, h.last, h.negados] = a.slice(10, 16);
-  [h.corazon, h.habla, h.tHabla, h.fijo, h.escudo, h.cura, h.portal, h.tInv, h.dmg, h.bot, h.pid, h.stun, h.raiz, h.tFreno, h.tPrisa, h.tGuardia, h.tSello, h.tGoo, h.tDanado, h.tVen, h.cdo, h.negar, h.tEscudo] = a.slice(16);
+  [h.corazon, h.habla, h.tHabla, h.fijo, h.escudo, h.cura, h.portal, h.tInv, h.dmg, h.bot, h.pid, h.stun, h.raiz, h.tFreno, h.tPrisa, h.tGuardia, h.tSello, h.tGoo, h.tDanado, h.tVen, h.cdo, h.negar, h.tEscudo, h.dh, h.dest, h.cur, h.ganado, h.claro, h.hierba, h.tFase, h.tEspinas, h.cargas] = a.slice(16);
 }
 const fijos = u => [u.id, u.tipo, u.team, u.r, u.spr, u.fw, u.fh, u.grande ? 1 : 0, u.jefe ? 1 : 0, u.cls, u.nombre, u.tier, u.clase, u.rango, u.pid];
 function foto() {

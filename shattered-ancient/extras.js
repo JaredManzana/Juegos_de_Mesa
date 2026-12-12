@@ -5,7 +5,7 @@
 const PISTAS = {};
 let pista = "", vigilaVida = false;
 function pistaQueToca() {
-  if (pantalla === "fin") return "theme_2";
+  if (pantalla === "fin" || pantalla === "final") return "theme_2";
   if (!red.sala || red.sala.fase !== "juego" || !yo) return "theme_1";
   const goo = J.u.find(u => u.jefe && u.hp > 0);
   if (goo && vivo(yo) && dist(yo, goo) < 170) return "sewers_boss";
@@ -14,7 +14,8 @@ function pistaQueToca() {
 }
 function musicaDeFondo(dt) {
   pista = pistaQueToca();
-  const tope = .45 * ajustes.volM;
+  musicaBatalla(dt); musicaMomentos();
+  const tope = .45 * ajustes.volM * (1 - fuerza * .75);
   if (!PISTAS[pista]) { PISTAS[pista] = new Audio("audio/" + pista + ".ogg"); PISTAS[pista].loop = true; PISTAS[pista].volume = 0; }
   for (const [n, a] of Object.entries(PISTAS)) {
     const meta = n === pista && !document.hidden ? tope : 0;
@@ -30,9 +31,10 @@ function musicaDeFondo(dt) {
 // ------------------------------------------------------------ minimapa
 const MM = { x: 34, y: 5, w: 146, h: 58 };
 let miniFondo = null, miniNiebla = null;
-const mmx = x => MM.x + 3 + x / MAPW * (MM.w - 6);
-const mmy = y => MM.y + 3 + (y + 40) / 223 * (MM.h - 6);
-const mundoDeMini = (x, y) => ({ x: Math.max(0, Math.min(MAPW, (x - MM.x - 3) / (MM.w - 6) * MAPW)), y: Math.max(-20, Math.min(180, (y - MM.y - 3) / (MM.h - 6) * 223 - 40)) });
+const MM_ANCHO = MAPW + FONDO * 2;
+const mmx = x => MM.x + 3 + (x + FONDO) / MM_ANCHO * (MM.w - 6);
+const mmy = y => MM.y + 3 + (y - GY0) / (FILAS * T) * (MM.h - 6);
+const mundoDeMini = (x, y) => ({ x: Math.max(-60, Math.min(MAPW + 60, (x - MM.x - 3) / (MM.w - 6) * MM_ANCHO - FONDO)), y: Math.max(-130, Math.min(360, (y - MM.y - 3) / (MM.h - 6) * FILAS * T + GY0)) });
 function cabeza(u, x, y, borde) {
   ovalo(x, y, 5.2, 5.2, "#0a0b0d", true); ovalo(x, y, 5, 5, borde, false, 1.4);
   g.drawImage(IMG[u.cls], 1, FILA * 15, 10, 9, x - 4, y - 4, 8, 7.2);
@@ -42,11 +44,10 @@ function minimapa() {
   if (!miniFondo) {
     miniFondo = lienzo(an * 3, al * 3);
     const m = miniFondo.getContext("2d");
-    m.drawImage(fondo, -MX0, -40 - MY0, MAPW, 223, 0, 0, an * 3, al * 3);
-    m.fillStyle = "rgba(255,255,255,.10)";
-    const k = an * 3 / MAPW, ky = al * 3 / 223;
-    m.fillRect(0, 128 * ky, an * 3, 56 * ky);
-    for (const s of SALAS) m.fillRect(s.x * k, (s.muro + 40) * ky, s.w * k, ((s.top ? s.y1 : 183) - s.muro) * ky);
+    // dibujado por casillas para que se entienda de un vistazo
+    const color = { "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c" };
+    const k = an * 3 / COLS, ky = al * 3 / FILAS;
+    REJA.forEach((fila, f) => fila.forEach((c, i) => { m.fillStyle = color[c]; m.fillRect(i * k, f * ky, k + 1, ky + 1); }));
     miniNiebla = lienzo(an * 2, al * 2);
   }
   panel(MM.x, MM.y, MM.w, MM.h);
@@ -55,13 +56,13 @@ function minimapa() {
   ng2.setTransform(2, 0, 0, 2, 0, 0);
   ng2.globalCompositeOperation = "source-over"; ng2.clearRect(0, 0, an, al); ng2.fillStyle = "rgba(2,4,12,.6)"; ng2.fillRect(0, 0, an, al);
   ng2.globalCompositeOperation = "destination-out"; ng2.fillStyle = "#000";
-  for (const u of J.u) if (u.team === yo.team && vivo(u)) { ng2.beginPath(); ng2.ellipse(mmx(u.x) - x0, mmy(u.y) - y0, RADIO_VISTA[u.tipo] / MAPW * an, RADIO_VISTA[u.tipo] / 223 * al, 0, 0, 7); ng2.fill(); }
+  for (const u of J.u) if (u.team === yo.team && vivo(u)) { ng2.beginPath(); ng2.ellipse(mmx(u.x) - x0, mmy(u.y) - y0, RADIO_VISTA[u.tipo] / MM_ANCHO * an, RADIO_VISTA[u.tipo] / (FILAS * T) * al, 0, 0, 7); ng2.fill(); }
   g.drawImage(miniNiebla, x0, y0, an, al);
   const col = t => t === 0 ? ALLY : t === 1 ? ENEMY : NEUTRAL;
   // campamentos: amarillo si ya los viste vivos
-  for (const s of SALAS.slice(0, 4)) {
-    const cx = mmx(s.x + s.w / 2), cy = mmy(s.top ? 54 : 172), vivos = J.u.some(u => u.tipo === "neutral" && !u.jefe && u.hp > 0 && visible(u) && Math.abs(u.x - s.x - s.w / 2) < 60 && (u.y < 90) === s.top);
-    ovalo(cx, cy, 2.5, 2.5, vivos ? NEUTRAL : "#6a6c60", vivos);
+  for (const c of CAMPOS) {
+    const vivos = J.u.some(u => u.tipo === "neutral" && !u.jefe && u.hp > 0 && visible(u) && Math.hypot(u.x - c.x, u.y - c.y) < 60);
+    ovalo(mmx(c.x), mmy(c.y), 2, 2, vivos ? NEUTRAL : "#8a8c80", vivos);
   }
   for (const u of J.u) {
     const x = mmx(u.x), y = mmy(u.y);
@@ -74,14 +75,15 @@ function minimapa() {
     }
   }
   const goo = J.u.find(u => u.jefe && u.hp > 0);
-  const gx = mmx(800), gy = mmy(-8);
+  const gx = mmx(GUARIDA.x), gy = mmy(GUARIDA.y);
   g.globalAlpha = goo ? 1 : .35; g.drawImage(IMG.goo, 0, 0, 20, 14, gx - 6, gy - 4, 12, 8.4); g.globalAlpha = 1;
   for (const u of J.heroes) if (vivo(u) && visible(u) && u !== yo) cabeza(u, mmx(u.x), mmy(u.y), col(u.team));
   if (vivo(yo)) cabeza(yo, mmx(yo.x), mmy(yo.y), GOLD);
   g.save(); g.beginPath(); g.rect(x0, y0, an, al); g.clip();
   g.strokeStyle = fx.libre ? GOLD : "#e8e8e0"; g.lineWidth = .8;
-  g.strokeRect(mmx(fx.camX), mmy(fx.camY), VW / MAPW * an, VH / 223 * al);
+  g.strokeRect(mmx(fx.camX), mmy(fx.camY), VW / MM_ANCHO * an, VH / (FILAS * T) * al);
   g.restore();
+  senalesMinimapa();
   zona({ x: MM.x, y: MM.y, w: MM.w, h: MM.h, mapa: true });
 }
 
@@ -92,7 +94,7 @@ function datosMira(a) {
   const s = habilidadDe(a);
   if (!s) return null;
   if (a.clase === "o") return { tipo: s.mira === "punto" ? "punto" : "yo", rango: s.r || 0, radio: s.radio || 0, s };
-  return { tipo: MIRA[s.t] || "yo", rango: alcanceDe(s), radio: radioDe(s), s };
+  return { tipo: MIRA[s.t] || "yo", rango: alcanceDe(s, yo), radio: radioDe(s), s };
 }
 // punto del mundo elegido, o null si es un toque rapido
 function puntoMira(a) {
@@ -195,6 +197,7 @@ function botonesDeObjetos(h) {
     circulo(b.x, b.y, b.r, GOLD);
     objeto(it.id, b.x, b.y);
     if (it.n > 1) texto(it.n, b.x + 5, b.y + 3);
+    if (it.id === "bendita") texto(h.cargas || 0, b.x + 4, b.y + 3, "#90e0ff");
     if (espera > 0) { ovalo(b.x, b.y, b.r - 1, b.r - 1, "rgba(0,0,0,.7)", true); texto(Math.ceil(espera), b.x, b.y - 4, WHITE, true); }
     zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n, apunta: o.act && o.act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i) });
     n++;
@@ -206,7 +209,8 @@ function botonesDeObjetos(h) {
 const ESTADOS = [
   ["stun", "Aturdido", [0, 21], false], ["raiz", "Enraizado", [0, 24], false], ["tFreno", "Frenado", [1, 22], false], ["tVen", "Envenenado", [3, 24], false], ["tDanado", "Daga bloqueada", [9, 9], false],
   ["tPrisa", "Velocidad de ataque", [4, 7], true], ["tGuardia", "Guardia", [3, 7], true], ["tEscudo", "Escudo magico", [3, 7], true], ["tInv", "Invisible", [0, 15], true],
-  ["tSello", "Sello sagrado", [12, 3], true], ["tGoo", "Bendicion de Goo +15% ataque", [3, 0], true], ["corazon", "Corazon de Goo: revives", [0, 3], true], ["cura", "Curandote", [0, 23], true], ["portal", "Canalizando portal", [0, 19], true],
+  ["tSello", "Sello sagrado", [12, 3], true], ["tGoo", "Bendicion de Goo +15% ataque", [3, 0], true], ["corazon", "Corazon de Goo: revives", [0, 3], true], ["cura", "Curandote", [0, 23], true], ["claro", "Claridad: recuperas mana", [4, 22], true], ["hierba", "Hierba: recuperas vida", [4, 17], true],
+  ["tFase", "Botas de fase", [1, 16], true], ["tEspinas", "Devuelves dano", [4, 11], true],
 ];
 function estadosActivos(y) {
   if (yo.ven) yo.tVen = yo.ven.t;
