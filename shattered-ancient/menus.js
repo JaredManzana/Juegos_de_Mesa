@@ -1,0 +1,493 @@
+// Shattered Ancient: menus, sala, eleccion de heroe, controles y bucle. Licencia GPLv3, ver LEEME.md
+"use strict";
+
+function velo(a = .66) { caja(0, 0, UIW, AL, "rgba(4,5,9," + a + ")"); zonas = []; }
+function mini(s, x, y, color, centro = true, k = .8) { g.save(); g.translate(x, y); g.scale(k, k); texto(s, 0, 0, color, centro); g.restore(); }
+function sprite(cls, team, x, y, k) { figura(cls, 0, 12, 15, FILA, x, y, { k, borde: team ? ENEMY : ALLY }); }
+
+// ------------------------------------------------------------ cajas de texto (nombre y codigo de sala)
+const campo = document.createElement("input");
+campo.style.cssText = "position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:5;font:20px monospace;padding:10px 14px;width:220px;text-align:center;background:#111;color:#ffd650;border:2px solid #969c8a;display:none";
+campo.maxLength = 12; campo.autocomplete = "off"; campo.spellcheck = false;
+document.body.appendChild(campo);
+let alEscribir = null;
+function pedirTexto(valor, pista, listo) {
+  campo.value = valor; campo.placeholder = pista; campo.style.display = "block"; alEscribir = listo; campo.focus();
+}
+function cerrarCampo(aceptar) {
+  if (!alEscribir) return;
+  const f = alEscribir, v = limpio(campo.value);
+  alEscribir = null; campo.style.display = "none"; campo.blur();
+  if (aceptar && v) f(v);
+}
+campo.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") cerrarCampo(true); if (e.key === "Escape") cerrarCampo(false); });
+campo.addEventListener("change", () => cerrarCampo(true));
+function miNombre() {
+  if (!ajustes.nombre) { ajustes.nombre = "Heroe" + (10 + Math.random() * 90 | 0); guardar(); }
+  return ajustes.nombre;
+}
+
+// ------------------------------------------------------------ flujo
+let volverA = "inicio", preferida = "", codigoLink = "";
+function irInicio() { cerrarRed(); decorado(); pantalla = "inicio"; musica.pause(); }
+function decorado() {
+  crearPartida([{ team: 0, cls: "warrior", nombre: "a", pid: "h" }, { team: 1, cls: "rogue", nombre: "b", pid: "x" }]);
+  J.ev.length = 0; yo = J.heroes[0]; fx.camX = null; reiniciarFx();
+}
+function reiniciarFx() { fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; marca = null; inspecto = 0; marcador = false; }
+function entrarSala(accion) { ponerMusica(); accion(); pantalla = "sala"; }
+function seCayo(razon) { const s = razon || "Se perdio la conexion con la sala"; cerrarRed(); decorado(); red.estado = s; pantalla = "inicio"; }
+function comenzarJuego() {
+  reiniciarFx(); tienda = null; chatAbierto = false; pantalla = "juego"; soltarTodo(); ponerMusica();
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
+}
+// el anfitrion pasa de la eleccion a la partida
+function arrancar() {
+  const lista = quienJuega();
+  red.sala.fase = "juego";
+  crearPartida(lista);
+  yo = J.heroes.find(h => h.pid === "h");
+  const ids = J.est.map(e => [e.base.id, e.cuartel[0].id, e.cuartel[1].id, e.t2.id, e.t1.id]);
+  aTodos({ k: "sala", sala: red.sala }); aTodos({ k: "empieza", ids });
+  comenzarJuego();
+}
+function alCliente(d) {
+  if (!d) return;
+  if (d.k === "sala") {
+    const antes = red.sala && red.sala.fase;
+    red.sala = d.sala; red.estado = "";
+    if (d.sala.fase !== "juego" && (antes === "juego" || pantalla === "inicio" || pantalla === "unirse" || pantalla === "fin")) pantalla = d.sala.fase;
+    if (d.sala.fase === "elegir" && pantalla === "sala") pantalla = "elegir";
+    if (pantalla === "unirse") pantalla = d.sala.fase;
+  } else if (d.k === "empieza") { partidaEspejo(d.ids); yo = null; }
+  else if (d.k === "s" && J.ids) {
+    aplicarFoto(d);
+    if (!yo) { yo = J.heroes.find(h => h.pid === red.pid); if (yo && J.est) comenzarJuego(); else yo = null; }
+    else yo = J.heroes.find(h => h.pid === red.pid) || yo;
+    procesarEventos();
+  } else if (d.k === "no") seCayo(d.razon);
+}
+// lo que el jugador quiere hacer: aqui mismo o enviado al anfitrion
+function pedir(c, a) {
+  if (red.modo === "cliente") { if (red.conn && red.conn.open) red.conn.send({ k: "c", c, a }); }
+  else ejecutar(yo, c, a);
+}
+
+// ------------------------------------------------------------ eventos de la partida -> sonido y efectos
+function chispa(x, y, c, n, f) {
+  for (let i = 0; i < n; i++) fx.efectos.push({ tipo: "chispa", x, y, vx: (Math.random() - .5) * f * 2, vy: -Math.random() * f, g: 130, c, t: .25 + Math.random() * .25 });
+}
+function procesarEventos() {
+  if (!yo) return;
+  for (const e of J.ev) {
+    if (e.para && (!yo || e.para !== yo.id)) continue;
+    if (e.e === "sfx") { if (e.x === undefined || Math.abs(e.x - yo.x) < 260) sonar(e.n, e.n.startsWith("hit") ? .35 : .55); }
+    else if (e.e === "msg") { fx.aviso = e.s; fx.tAviso = 2.5; }
+    else if (e.e === "ch") chispa(e.x, e.y, e.c, e.n, e.f);
+    else if (e.e === "num") { if (e.a === yo.id || e.de === yo.id) fx.textos.push({ x: e.x + (Math.random() - .5) * 8, y: e.y - 20, s: e.v, color: e.a === yo.id ? "#ff6050" : WHITE, t: .8 }); }
+    else if (e.e === "txt") fx.textos.push({ x: e.x, y: e.y - 22, s: e.s, color: e.c, t: 1 });
+    else if (e.e === "moneda") fx.efectos.push({ tipo: "moneda", x: e.x, y: e.y, t: .5 });
+    else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, t: .9 });
+    else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, t: .35 });
+    else if (e.e === "tajo") fx.efectos.push({ tipo: "tajo", x: e.x, y: e.y, dir: e.dir, c: e.c, t: .16 });
+    else if (e.e === "onda") fx.efectos.push({ tipo: "onda", u: { x: e.x, y: e.y }, r: e.r, c: e.c, t: .5 });
+    else if (e.e === "cura") { const u = J.u.find(u => u.id === e.id); if (u) chispa(u.x, u.y - 8, "#70ff80", 10, 40); }
+    else if (e.e === "estela") fx.efectos.push({ tipo: "estela", x: e.x, y: e.y, cls: e.cls, team: e.team, dir: e.dir, t: .25 + e.k * .008 });
+    else if (e.e === "temblor") fx.temblor = Math.max(fx.temblor, e.v);
+    else if (e.e === "cuerpo") fx.cuerpos.push(Object.assign({ t: 0 }, e.c));
+    else if (e.e === "fin") { J.fin = true; J.ganador = e.ganador; pantalla = "fin"; tienda = null; marcador = false; sonar(e.ganador === yo.team ? "badge" : "death", .8); musica.pause(); }
+  }
+  J.ev.length = 0;
+}
+function avanzarFx(dt) {
+  if (J.t && fx.tAviso > 0) fx.tAviso -= dt;
+  if (fx.temblor > 0) fx.temblor -= dt;
+  for (const e of fx.efectos) {
+    e.t -= dt;
+    if (e.id) e.u = J.u.find(u => u.id === e.id) || e.u;
+    if (e.tipo === "chispa") { e.x += e.vx * dt; e.y += e.vy * dt; e.vy += e.g * dt; }
+  }
+  fx.efectos = fx.efectos.filter(e => e.t > 0 && (!e.id || e.u));
+  for (const s of fx.textos) { s.t -= dt; s.y -= 16 * dt; }
+  fx.textos = fx.textos.filter(s => s.t > 0);
+  for (const c of fx.cuerpos) c.t += dt;
+  fx.cuerpos = fx.cuerpos.filter(c => c.t < 1.3);
+}
+
+// ------------------------------------------------------------ marcador y ficha de un heroe (como en Dota)
+function casillas(h, x, y, lado = 16) {
+  for (let i = 0; i < 6; i++) {
+    const it = h.inv[i], bx = x + i * (lado + 1);
+    caja(bx, y, lado, lado, "#000"); caja(bx + .5, y + .5, lado - 1, lado - 1, "#2a2c28");
+    if (it) objeto(it.id, bx + lado / 2, y + lado / 2, (lado - 2) / 16);
+  }
+}
+function ficha() {
+  const u = J.heroes.find(h => h.id === inspecto);
+  if (!u || u === yo || !visible(u)) { inspecto = 0; return; }
+  const cx = UIW / 2, col = u.team ? ENEMY : ALLY;
+  panel(cx - 90, 42, 180, 52, col, "rgba(20,22,20,.94)");
+  zona({ x: cx - 90, y: 42, w: 180, h: 52, accion: () => { inspecto = 0; } });
+  sprite(u.cls, u.team, cx - 74, 70, 1.5);
+  texto(u.nombre + "  " + CLASES[u.cls].n + " " + u.lv, cx - 60, 47, col);
+  mini("vida " + Math.ceil(u.hp) + "/" + Math.round(u.max) + "   " + u.kills + "/" + u.muertes + (u.muerto > 0 ? "   muerto" : ""), cx - 60, 57, WHITE, false);
+  casillas(u, cx - 60, 68, 18);
+  texto("X", cx + 78, 46, GREY);
+}
+function tabla() {
+  const cx = UIW / 2;
+  const filas = [0, 1].map(t => J.heroes.filter(h => h.team === t));
+  const alto = 36 + (filas[0].length + filas[1].length) * 19;
+  const y0 = Math.max(32, AL / 2 - alto / 2);
+  panel(cx - 170, y0, 340, alto);
+  zona({ x: 0, y: 0, w: UIW, h: AL, accion: () => { marcador = false; } });
+  let y = y0 + 6;
+  for (const t of [0, 1]) {
+    texto("Equipo " + EQUIPOS[t], cx - 162, y, t ? ENEMY : ALLY);
+    mini("bajas", cx - 24, y + 1, GREY); mini("tropas", cx + 14, y + 1, GREY); mini("objetos", cx + 40, y + 1, GREY, false);
+    y += 11;
+    for (const h of filas[t]) {
+      sprite(h.cls, h.team, cx - 156, y + 15, 1);
+      texto(h.nombre + " " + h.lv, cx - 144, y + 5, h === yo ? GOLD : WHITE);
+      texto(h.kills + "/" + h.muertes, cx - 24, y + 5, WHITE, true);
+      texto(h.last, cx + 14, y + 5, GREY, true);
+      casillas(h, cx + 40, y + 1);
+      y += 19;
+    }
+    y += 4;
+  }
+}
+
+// ------------------------------------------------------------ pantallas
+function menuInicio() {
+  const cx = UIW / 2, cy = AL / 2;
+  velo(.7);
+  g.drawImage(IMG.spire, 0, 0, 30, 41, cx - 132, cy - 100, 30, 41);
+  g.drawImage(IMG.spire, 0, 82, 30, 41, cx + 102, cy - 100, 30, 41);
+  texto("SHATTERED", cx, cy - 106, GOLD, true, 3);
+  texto("ANCIENT", cx, cy - 78, WHITE, true, 3);
+  ORDEN_CLASES.forEach((c, i) => sprite(c, i < 3 ? 0 : 1, cx - 75 + i * 30, cy - 34, 1.3));
+  boton("Jugar contra bots", cx, cy - 26, 150, () => entrarSala(() => jugarSolo(miNombre())), GOLD, "#245022", 22);
+  boton("Crear sala", cx - 40, cy + 2, 70, () => entrarSala(() => crearSala(miNombre())), "#969c8a", "#1d3550", 22);
+  boton("Unirse", cx + 40, cy + 2, 70, () => { codigoLink = ""; red.estado = ""; pantalla = "unirse"; }, "#969c8a", "#1d3550", 22);
+  boton("Nombre: " + miNombre(), cx, cy + 30, 150, () => pedirTexto(ajustes.nombre, "tu nombre", v => { ajustes.nombre = v; guardar(); }), "#666a5e", "#101210", 16);
+  boton("Controles", cx, cy + 49, 150, () => { volverA = "inicio"; pantalla = "controles"; }, "#666a5e", "#101210", 16);
+  if (red.estado) texto(red.estado, cx, cy + 70, "#ff8070", true);
+  const l = IMG["logo-oscuro"];
+  if (l.width) { const lh = 36, lw = lh * l.width / l.height; g.imageSmoothingEnabled = true; g.drawImage(l, cx - lw / 2, AL - lh - 4, lw, lh); g.imageSmoothingEnabled = false; }
+}
+function menuUnirse() {
+  const cx = UIW / 2, cy = AL / 2;
+  velo(.75);
+  texto("UNIRSE A UNA SALA", cx, cy - 60, GOLD, true, 2);
+  boton(codigoLink ? "Sala " + codigoLink : "Escribir codigo", cx, cy - 26, 140, () => pedirTexto(codigoLink, "codigo", v => { codigoLink = v.toUpperCase().slice(0, 4); }), GOLD, "#101210", 22);
+  boton("Nombre: " + miNombre(), cx, cy, 140, () => pedirTexto(ajustes.nombre, "tu nombre", v => { ajustes.nombre = v; guardar(); }), "#666a5e", "#101210");
+  boton("Entrar", cx, cy + 28, 140, () => { if (codigoLink.length === 4) { ponerMusica(); unirse(codigoLink, miNombre()); } else red.estado = "Escribe el codigo de 4 letras"; }, "#54d64a", "#245022", 22);
+  boton("Volver", cx, cy + 56, 140, irInicio);
+  if (red.estado) texto(red.estado, cx, cy + 84, "#80ff70", true);
+}
+let porBando = 3, copiado = 0;
+function menuSala() {
+  const cx = UIW / 2, sala = red.sala, jefe = red.modo !== "cliente";
+  velo(.82);
+  if (!sala) { texto(red.estado, cx, AL / 2, WHITE, true); return; }
+  texto(red.modo === "solo" ? "CONTRA BOTS" : sala.code ? "SALA " + sala.code : "SALA", cx, 8, GOLD, true, 2);
+  if (red.modo !== "solo" && sala.code) boton(performance.now() < copiado ? "Copiado!" : "Copiar link", UIW - 56, 6, 84, () => {
+    const url = location.origin + location.pathname + "?sala=" + sala.code;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { copiado = performance.now() + 2000; }, () => prompt("Copia el link:", url));
+  }, "#54d64a", "#245022", 18);
+  boton("Salir", 34, 6, 48, irInicio, ENEMY, "#2a1414", 18);
+  for (const t of [0, 1]) {
+    const x = t ? cx + 6 : cx - 206;
+    texto("Equipo " + EQUIPOS[t], x + 100, 32, t ? ENEMY : ALLY, true);
+    for (let n = 0; n < 5; n++) {
+      const i = t * 5 + n, s = sala.slots[i], y = 43 + n * 25, mio = s && s.pid === red.pid;
+      panel(x, y, 200, 23, mio ? GOLD : t ? "#804038" : "#38587a", "#101210");
+      if (s) {
+        texto(s.nombre + (s.bot ? "  (bot)" : ""), x + 10, y + 8, mio ? GOLD : s.bot ? GREY : WHITE);
+        if (jefe && s.pid !== "h") boton("x", x + 186, y + 3, 20, () => pedirSala("quitar", i), "#804038", "#2a1414", 17);
+      } else {
+        texto("Libre - toca para ir aqui", x + 10, y + 8, "#70746a");
+        zona({ x, y, w: jefe ? 158 : 200, h: 23, accion: () => pedirSala("puesto", i) });
+        if (jefe) boton("+bot", x + 179, y + 3, 36, () => pedirSala("bot", i), "#666a5e", "#22241f", 17);
+      }
+    }
+  }
+  if (jefe) {
+    boton(porBando + " vs " + porBando, cx - 160, 174, 56, () => { porBando = porBando % 5 + 1; }, GOLD);
+    boton("Llenar con bots", cx - 78, 174, 100, () => { pedirSala("vaciar"); pedirSala("llenar", porBando); });
+    boton("Quitar bots", cx + 16, 174, 80, () => pedirSala("vaciar"));
+    boton("ELEGIR HEROES", cx + 130, 172, 130, () => pedirSala("elegir"), "#54d64a", "#245022", 24);
+  } else texto("Toca un sitio libre. El que creo la sala empieza.", cx, 180, GREY, true);
+  if (red.estado) texto(red.estado, cx, 202, "#ff8070", true);
+  else if (red.modo !== "solo") texto("Comparte el codigo o el link con tus amigos", cx, 202, GREY, true);
+}
+let mirando = "warrior";
+function menuElegir() {
+  const cx = UIW / 2, sala = red.sala, i = miPuesto(), mio = sala.slots[i], team = i < 5 ? 0 : 1;
+  velo(.86);
+  texto("ELIGE TU HEROE", cx - 30, 6, GOLD, true, 2);
+  texto(Math.max(0, Math.ceil(sala.t)), cx + 112, 6, sala.t < 10 ? "#ff6050" : WHITE, true, 2);
+  if (!mio) return;
+  ORDEN_CLASES.forEach((c, n) => {
+    const x = cx - 195 + n * 66, y = 26, duenoA = sala.slots.find((s, k) => s && s.cls === c && (k < 5) === (team === 0)), ocupado = duenoA && duenoA !== mio;
+    panel(x, y, 62, 50, mio.cls === c ? GOLD : mirando === c ? WHITE : "#666a5e", ocupado ? "#24120e" : "#101210");
+    sprite(c, team, x + 31, y + 36, 2);
+    if (ocupado) { caja(x + 2, y + 2, 58, 46, "rgba(0,0,0,.6)"); mini(duenoA.nombre, x + 31, y + 22, "#ff8070"); }
+    texto(CLASES[c].n, x + 31, y + 39, ocupado ? GREY : WHITE, true);
+    zona({ x, y, w: 62, h: 50, accion: () => { mirando = c; if (!ocupado && !mio.listo) pedirSala("cls", c); } });
+  });
+  const c = CLASES[mirando];
+  panel(cx - 195, 80, 390, 92, "#969c8a", "#101210");
+  texto(c.n + " - " + c.rol, cx, 85, GOLD, true);
+  c.hab.forEach((s, n) => {
+    const y = 96 + n * 18;
+    g.drawImage(IMG.items, s.ic[0] * 16, s.ic[1] * 16, 16, 16, cx - 188, y, 16, 16);
+    texto(s.n + (n === 3 ? " (definitiva)" : ""), cx - 166, y + 4, n === 3 ? GOLD : WHITE);
+    texto(s.d, cx - 62, y + 4, GREY);
+  });
+  boton(mio.listo ? "Listo!" : "Confirmar heroe", cx, 176, 130, () => { if (mio.cls) pedirSala("listo"); }, mio.listo ? GOLD : "#54d64a", mio.cls ? "#245022" : "#2a2420", 22);
+  for (const t of [0, 1]) sala.slots.slice(t * 5, t * 5 + 5).filter(Boolean).forEach((s, n) => {
+    const x = t ? cx + 80 + n * 28 : cx - 100 - n * 28, y = 200;
+    panel(x, y, 26, 26, s.listo ? "#54d64a" : t ? "#804038" : "#38587a", "#101210");
+    if (s.cls) sprite(s.cls, t, x + 13, y + 23, 1.4); else texto("?", x + 13, y + 9, GREY, true);
+    mini(s.nombre.slice(0, 7), x + 13, y + 28, s === mio ? GOLD : GREY, true, .6);
+  });
+}
+function menus() {
+  const cx = UIW / 2, cy = AL / 2;
+  if (pantalla === "inicio") menuInicio();
+  else if (pantalla === "unirse") menuUnirse();
+  else if (pantalla === "sala") menuSala();
+  else if (pantalla === "elegir") menuElegir();
+  else if (pantalla === "ajustes") {
+    velo();
+    panel(cx - 95, cy - 112, 190, 224);
+    texto("AJUSTES", cx, cy - 103, GOLD, true, 2);
+    const si = v => v ? "si" : "no";
+    boton("Musica: " + si(ajustes.musica), cx, cy - 82, 160, () => { ajustes.musica = !ajustes.musica; guardar(); ponerMusica(); });
+    boton("Sonidos: " + si(ajustes.sonidos), cx, cy - 59, 160, () => { ajustes.sonidos = !ajustes.sonidos; guardar(); });
+    boton("Pantalla completa: " + si(ajustes.completa), cx, cy - 36, 160, () => { ajustes.completa = !ajustes.completa; guardar(); if (!ajustes.completa && document.fullscreenElement) document.exitFullscreen(); });
+    boton("Teclas (PC)", cx, cy - 13, 160, () => { volverA = "ajustes"; pantalla = "controles"; });
+    boton("Mover botones", cx, cy + 10, 160, () => { pantalla = "mover"; });
+    boton("Volver al juego", cx, cy + 33, 160, () => { pantalla = "juego"; }, GOLD);
+    boton(confirmar ? "Toca otra vez para rendirte" : "Rendirse", cx, cy + 62, 160, () => { if (confirmar) { pantalla = "juego"; pedir("rendir"); } else confirmar = 1; }, ENEMY, "#5c1e1a");
+    boton("Salir al menu", cx, cy + 86, 160, irInicio, "#666a5e", "#101210");
+  } else if (pantalla === "controles") {
+    velo(.85);
+    panel(cx - 170, cy - 118, 340, 236);
+    texto("TECLAS", cx, cy - 112, GOLD, true, 2);
+    texto(esperando ? "Pulsa la nueva tecla (Esc cancela)" : "Toca una accion para cambiar su tecla", cx, cy - 93, esperando ? "#80ff70" : GREY, true);
+    ACCIONES.forEach(([id, n], i) => {
+      const col = i < 10 ? 0 : 1, x = cx - 82 + col * 164, y = cy - 82 + (i % 10) * 17;
+      boton(n + ":  " + (esperando === id ? "..." : nombreTecla(ajustes.teclas[id])), x, y, 156, () => { esperando = id; }, esperando === id ? GOLD : "#666a5e", "#101210", 15);
+    });
+    texto("Subir habilidad: Shift + su tecla", cx - 76, cy + 92, GREY, true);
+    boton("De fabrica", cx + 46, cy + 89, 80, () => { ajustes.teclas = teclasDeFabrica(); guardar(); esperando = null; }, "#969c8a", "#101210", 18);
+    boton("Listo", cx + 128, cy + 89, 70, () => { pantalla = volverA; esperando = null; }, GOLD, "#245022", 18);
+  } else if (pantalla === "mover") {
+    texto("Arrastra los botones y el joystick a tu gusto", cx, cy - 34, GOLD, true);
+    boton("Listo", cx - 56, cy - 18, 100, () => { pantalla = "ajustes"; guardar(); }, GOLD, "#245022");
+    boton("De fabrica", cx + 56, cy - 18, 100, () => { ajustes.pos = {}; guardar(); });
+  } else if (pantalla === "fin") {
+    velo(.8);
+    const gane = J.ganador === yo.team;
+    texto(gane ? "VICTORIA" : "DERROTA", cx, 4, gane ? GOLD : ENEMY, true, 3);
+    tabla(); zonas = [];
+    texto("Duracion " + reloj(J.t), cx, AL - 38, WHITE, true);
+    if (red.modo !== "cliente") boton("Volver a la sala", cx - 66, AL - 26, 120, () => { red.sala.fase = "sala"; decorado(); publicarSala(); pantalla = "sala"; }, GOLD, "#245022");
+    else texto("Espera a que vuelvan a la sala", cx - 66, AL - 19, GREY, true);
+    boton("Salir", cx + 66, AL - 26, 120, irInicio);
+  }
+}
+
+// ------------------------------------------------------------ controles
+const teclas = {}, stick = { x: 0, y: 0, activo: false, id: null, cx: 0, cy: 0 };
+let idAtaque = null, arrastre = null, atacando = false, ultimoMando = "";
+function leerMando() {
+  const T = ajustes.teclas, t = n => teclas[T[n]] ? 1 : 0;
+  const x = stick.x + Math.max(t("der"), teclas.ArrowRight ? 1 : 0) - Math.max(t("izq"), teclas.ArrowLeft ? 1 : 0);
+  const y = stick.y + Math.max(t("abajo"), teclas.ArrowDown ? 1 : 0) - Math.max(t("arriba"), teclas.ArrowUp ? 1 : 0);
+  atacando = idAtaque !== null || !!teclas[T.atacar];
+  return [Math.round(Math.max(-1, Math.min(1, x)) * 20) / 20, Math.round(Math.max(-1, Math.min(1, y)) * 20) / 20, atacando ? 1 : 0];
+}
+function enviarMando() {
+  if (!yo || !J.heroes) return;
+  const m = pantalla === "juego" ? leerMando() : [0, 0, 0], s = m.join();
+  if (red.modo !== "cliente") ejecutar(yo, "mando", m);
+  else if (s !== ultimoMando) pedir("mando", m);
+  ultimoMando = s;
+}
+function soltarTodo() { for (const k in teclas) teclas[k] = false; stick.activo = false; stick.x = stick.y = 0; stick.id = idAtaque = null; arrastre = null; }
+function abrirAjustes() {
+  if (pantalla === "juego") { pantalla = "ajustes"; confirmar = 0; tienda = null; chatAbierto = false; marcador = false; soltarTodo(); }
+  else if (pantalla === "ajustes" || pantalla === "mover") pantalla = "juego";
+}
+function pantallaCompleta() {
+  if (!ajustes.completa || document.fullscreenElement || alEscribir) return;
+  const d = document.documentElement, pedirla = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!pedirla) return;
+  const p = pedirla.call(d);
+  if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {})).catch(() => {});
+}
+addEventListener("keydown", e => {
+  if (e.target === campo) return;
+  if (e.code !== "Escape") pantallaCompleta();
+  if (pantalla === "controles") {
+    e.preventDefault();
+    if (e.code === "Escape") { if (esperando) esperando = null; else pantalla = volverA; return; }
+    if (esperando) {
+      const usada = ACCIONES.find(a => ajustes.teclas[a[0]] === e.code);   // si ya estaba en uso, se intercambian
+      if (usada) ajustes.teclas[usada[0]] = ajustes.teclas[esperando];
+      ajustes.teclas[esperando] = e.code; esperando = null; guardar();
+    }
+    return;
+  }
+  if (e.code === "Escape") { if (tienda) tienda = null; else if (marcador) marcador = false; else abrirAjustes(); return; }
+  if (pantalla !== "juego") return;
+  if (e.code === "Space" || e.code === "Tab" || e.code.startsWith("Arrow")) e.preventDefault();
+  teclas[e.code] = true;
+  if (e.repeat) return;
+  const a = ACCIONES.find(a => ajustes.teclas[a[0]] === e.code);
+  if (!a) return;
+  const id = a[0];
+  if (/^h\d$/.test(id)) { const i = +id[1]; if (e.shiftKey) pedir("aprender", i); else usarHabilidad(i); }
+  else if (/^o\d$/.test(id)) pedir("usar", +id[1]);
+  else if (id === "tienda") abrirTienda();
+  else if (id === "rapida") compraRapida();
+  else if (id === "chat") chatAbierto = !chatAbierto;
+  else if (id === "fijar") pedir("fijar");
+  else if (id === "marcador") marcador = !marcador;
+});
+addEventListener("keyup", e => { teclas[e.code] = false; });
+addEventListener("blur", soltarTodo);
+addEventListener("contextmenu", e => e.preventDefault());
+function punto(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (cv.width / r.width) / ku, y: (e.clientY - r.top) * (cv.height / r.height) / ku };
+}
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (alEscribir) { cerrarCampo(true); return; }
+  const { x, y } = punto(e);
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  let z = null;
+  for (let i = zonas.length - 1; i >= 0 && !z; i--) {
+    const c = zonas[i];
+    if (c.r ? Math.hypot(x - c.x, y - c.y) <= c.r + 2 : x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) z = c;
+  }
+  if (pantalla === "mover") {
+    if (z && z.mueve) { const b = MOVIBLES[z.mueve](); arrastre = { id: e.pointerId, n: z.mueve, bx: b.x, by: b.y }; }
+    else if (z && z.accion && z.w === 100) { sonar("click"); z.accion(); }
+    return;
+  }
+  if (z) {
+    if (z.ataque) { idAtaque = e.pointerId; marca = null; }
+    else if (z.accion) { if (pantalla !== "juego") sonar("click"); z.accion(); }
+    return;
+  }
+  if (pantalla !== "juego") return;
+  chatAbierto = false;
+  const j = lugar("joy");
+  if (e.pointerType !== "mouse" && Math.hypot(x - j.x, y - j.y) < 80) {
+    Object.assign(stick, { activo: true, id: e.pointerId, cx: x, cy: y, x: 0, y: 0 });
+    return;
+  }
+  const wx = x * ku / kw + fx.camX, wy = y * ku / kw + fx.camY;
+  const toca = u => u !== yo && vivo(u) && visible(u) && Math.abs(wx - u.x) < u.r + 4 && wy > u.y - 26 && wy < u.y + 5;
+  // tocar un heroe (amigo o rival) muestra sus objetos
+  const heroe = J.heroes.find(toca);
+  inspecto = heroe ? heroe.id : 0;
+  const o = J.u.find(u => toca(u) && (u.team !== yo.team || negable(yo, u)) && atacable(u));
+  if (o) { pedir("atacar", o.id); marca = null; }
+  else if (!heroe) { marca = { x: wx, y: Math.max(-24, Math.min(181, wy)), t: J.t }; pedir("mover", [marca.x, marca.y]); }
+});
+cv.addEventListener("pointermove", e => {
+  const { x, y } = punto(e);
+  if (arrastre && e.pointerId === arrastre.id) { ajustes.pos[arrastre.n] = [Math.round(x - arrastre.bx), Math.round(y - arrastre.by)]; return; }
+  if (e.pointerId !== stick.id) return;
+  const dx = x - stick.cx, dy = y - stick.cy, d = Math.hypot(dx, dy);
+  if (d < 5) { stick.x = stick.y = 0; return; }
+  stick.x = dx / Math.max(d, 1); stick.y = dy / Math.max(d, 1);
+});
+for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, e => {
+  if (ev === "pointerup") pantallaCompleta();
+  if (e.pointerId === stick.id) Object.assign(stick, { activo: false, id: null, x: 0, y: 0 });
+  if (e.pointerId === idAtaque) idAtaque = null;
+  if (arrastre && e.pointerId === arrastre.id) {
+    if (ev === "pointerup") { const { x, y } = punto(e); ajustes.pos[arrastre.n] = [Math.round(x - arrastre.bx), Math.round(y - arrastre.by)]; }
+    arrastre = null; guardar();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { soltarTodo(); if (pantalla === "juego" && red.modo === "solo") abrirAjustes(); musica.pause(); }
+  else if (pantalla !== "inicio" && pantalla !== "fin") ponerMusica();
+});
+
+// ------------------------------------------------------------ bucle: la partida avanza aparte del dibujo
+let antes = performance.now(), acum = 0;
+function avanzar() {
+  const t = performance.now(), paso = Math.min(.25, (t - antes) / 1000);
+  antes = t; acum += paso;
+  if (red.modo === "host" && red.sala) for (const c of red.conns.values()) if (!c.open || t - c.visto > 30000) { salio(c.peer); c.close(); }
+  if (red.modo === "cliente" && red.sala && red.sala.fase === "juego" && t - red.ultimoDato > 15000) return seCayo();
+  if (red.sala && red.sala.fase === "elegir" && red.modo !== "cliente") {
+    const antesT = Math.ceil(red.sala.t);
+    red.sala.t -= paso;
+    if (Math.ceil(red.sala.t) !== antesT) publicarSala();
+    if (red.sala.t <= 0 || red.sala.slots.every(s => !s || s.listo)) arrancar();
+    else if (pantalla === "sala") pantalla = "elegir";
+  }
+  const enPartida = red.sala && red.sala.fase === "juego";
+  while (acum >= 1 / 60) {
+    acum -= 1 / 60;
+    if (!enPartida || !yo) continue;
+    enviarMando();
+    if (red.modo === "cliente") suavizar(1 / 60);
+    else if (red.modo === "host" || pantalla === "juego") {
+      actualizar(1 / 60);
+      if (red.modo === "host") red.eventos.push(...J.ev);
+      procesarEventos();
+    }
+    avanzarFx(1 / 60);
+  }
+  difundir();
+}
+function cuadro() {
+  avanzar();
+  if (W !== Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2)) || H !== Math.round(cv.clientHeight * Math.min(devicePixelRatio || 1, 2))) medir();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  caja(0, 0, W, H, "#0a0b0d");
+  if (H > W) {
+    zonas = [];
+    g.setTransform(W / 200, 0, 0, W / 200, 0, H / 2); g.imageSmoothingEnabled = false;
+    texto("Gira tu celular", 100, -8, GOLD, true, 2);
+  } else {
+    if (yo) dibujarMundo();
+    g.setTransform(ku, 0, 0, ku, 0, 0); g.imageSmoothingEnabled = false;
+    zonas = [];
+    if (yo && (pantalla === "juego" || pantalla === "ajustes" || pantalla === "mover")) {
+      interfaz();
+      if (pantalla === "juego") {
+        if (inspecto) ficha();
+        if (tienda) ventanaTienda();
+        if (marcador) tabla();
+      }
+    }
+    menus();
+  }
+  requestAnimationFrame(cuadro);
+}
+function listo() {
+  medir(); pintarMapa(); decorado();
+  pantalla = "inicio";
+  const c = new URLSearchParams(location.search).get("sala");
+  if (c) { codigoLink = limpio(c).toUpperCase().slice(0, 4); pantalla = "unirse"; }
+  // un reloj aparte mantiene la sala viva aunque el anfitrion cambie de pestana
+  try { new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),40)"]))).onmessage = () => { if (document.hidden) avanzar(); }; } catch (_) {}
+  requestAnimationFrame(cuadro);
+}
+g.fillStyle = "#fff"; g.font = "16px sans-serif"; g.fillText("Cargando...", 20, 30);
+// para pruebas
+window.SA = { get J() { return J; }, get yo() { return yo; }, get red() { return red; }, get pantalla() { return pantalla; }, get zonas() { return zonas; }, fx, pedir, pedirSala };
+if (pendientes === 0) listo();   // por si las imagenes cargaron antes que este archivo

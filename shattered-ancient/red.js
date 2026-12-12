@@ -1,0 +1,242 @@
+// Shattered Ancient: sala de amigos y juego en linea (PeerJS). Manda el que crea la sala.
+"use strict";
+
+/* servidores de conexion: los mismos de Juegos Amigos */
+const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
+const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
+const PREFIJO = "shattered-ancient-v3-";
+const red = { modo: "solo", peer: null, conn: null, conns: new Map(), sala: null, pid: "h", vistos: new Set(), eventos: [], ultimoEnvio: 0, ultimoDato: 0, estado: "" };
+
+const limpio = s => String(s || "").normalize("NFD").replace(/[^\x20-\x7e]/g, "").trim().slice(0, 12);
+function salaNueva(nombre) {
+  const slots = Array(10).fill(null);
+  slots[0] = { pid: "h", nombre, bot: false, cls: null, listo: false };
+  return { code: "", fase: "sala", slots, t: 0 };
+}
+const miPuesto = () => red.sala.slots.findIndex(s => s && s.pid === red.pid);
+const nuevoBot = i => ({ pid: "bot" + i, nombre: "Bot " + (i % 5 + 1) + (i < 5 ? "A" : "R"), bot: true, cls: null, listo: true });
+
+// ------------------------------------------------------------ conexion
+function cargarPeer() {
+  return window.Peer ? Promise.resolve() : new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+    s.onload = ok; s.onerror = () => mal(new Error("sin internet"));
+    document.head.appendChild(s);
+  });
+}
+function cerrarRed() {
+  if (red.peer) red.peer.destroy();
+  Object.assign(red, { modo: "solo", peer: null, conn: null, sala: null, pid: "h", estado: "" });
+  red.conns.clear();
+}
+function jugarSolo(nombre) {
+  cerrarRed();
+  red.sala = salaNueva(nombre);
+  red.sala.slots[5] = nuevoBot(5);
+}
+async function crearSala(nombre, intento = 0) {
+  cerrarRed();
+  red.modo = "host"; red.estado = "Creando la sala...";
+  red.sala = salaNueva(nombre);
+  try { await cargarPeer(); } catch (_) { red.estado = "No hay internet"; return; }
+  const code = Array.from({ length: 4 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random() * 31 | 0]).join("");
+  const p = red.peer = new Peer(PREFIJO + code, PEER_OPTS);
+  p.on("open", () => { red.sala.code = code; red.estado = ""; });
+  p.on("error", e => { if (e.type === "unavailable-id" && intento < 3) crearSala(nombre, intento + 1); else if (!red.sala || !red.sala.code) red.estado = "No se pudo crear la sala"; });
+  p.on("disconnected", () => { if (!p.destroyed) p.reconnect(); });
+  p.on("connection", c => {
+    c.on("data", d => { c.visto = performance.now(); try { alHost(c, d); } catch (e) { console.warn(e); } });
+    c.on("close", () => salio(c.peer));
+  });
+}
+async function unirse(code, nombre) {
+  cerrarRed();
+  red.modo = "cliente"; red.estado = "Entrando a la sala " + code + "...";
+  try { await cargarPeer(); } catch (_) { red.estado = "No hay internet"; return; }
+  const p = red.peer = new Peer(PEER_OPTS);
+  const fallo = s => { if (red.peer === p && !red.sala) red.estado = s; };
+  p.on("error", e => fallo(e.type === "peer-unavailable" ? "No existe la sala " + code : "No se pudo conectar"));
+  p.on("open", id => {
+    red.pid = id;
+    const c = red.conn = p.connect(PREFIJO + code, { reliable: true });
+    c.on("open", () => {
+      c.send({ k: "hola", nombre });
+      // aviso de que sigo aqui: si el anfitrion deja de oirlo, me reemplaza un bot
+      const vivo = setInterval(() => { if (red.conn !== c || !c.open) clearInterval(vivo); else c.send({ k: "aqui" }); }, 2000);
+    });
+    c.on("data", d => { red.ultimoDato = performance.now(); alCliente(d); });
+    c.on("close", () => { if (red.peer === p) seCayo(); });
+  });
+  setTimeout(() => fallo("La sala no responde"), 15000);
+}
+function aTodos(msg) { for (const c of red.conns.values()) if (c.open) c.send(msg); }
+function publicarSala() { for (const c of red.conns.values()) if (c.open) c.send({ k: "sala", sala: red.sala }); }
+function salio(pid) {
+  if (!red.conns.delete(pid) || !red.sala) return;
+  const i = red.sala.slots.findIndex(s => s && s.pid === pid);
+  if (i < 0) return;
+  const s = red.sala.slots[i];
+  if (red.sala.fase === "sala") red.sala.slots[i] = null;
+  else {
+    Object.assign(s, { bot: true, listo: true });
+    const h = red.sala.fase === "juego" && J.heroes.find(h => h.pid === pid);
+    if (h) { h.bot = true; h.mando = { x: 0, y: 0, atk: false }; avisar(h.nombre + " salio, lo maneja un bot"); }
+  }
+  publicarSala();
+}
+
+// ------------------------------------------------------------ lo que se puede pedir en la sala
+function pedirSala(k, v) {
+  if (red.modo === "cliente") { if (red.conn && red.conn.open) red.conn.send({ k, v }); }
+  else accionSala("h", k, v);
+}
+function accionSala(pid, k, v) {
+  const sala = red.sala, slots = sala.slots, i = slots.findIndex(s => s && s.pid === pid), yo = slots[i], jefe = pid === "h";
+  if (sala.fase === "sala") {
+    if (k === "puesto" && slots[v] === null) { slots[v] = yo; slots[i] = null; }
+    else if (k === "bot" && jefe && slots[v] === null) slots[v] = nuevoBot(v);
+    else if (k === "quitar" && jefe && slots[v] && slots[v].pid !== "h") {
+      const c = red.conns.get(slots[v].pid);
+      slots[v] = null;
+      if (c) { red.conns.delete(c.peer); c.send({ k: "no", razon: "Te sacaron de la sala" }); setTimeout(() => c.close(), 300); }
+    } else if (k === "llenar" && jefe) {
+      // bots hasta completar equipos iguales (v = jugadores por bando)
+      for (const base of [0, 5]) for (let n = 0; n < 5; n++) {
+        const s = slots[base + n], cuenta = slots.slice(base, base + 5).filter(Boolean).length;
+        if (!s && cuenta < v) slots[base + n] = nuevoBot(base + n);
+      }
+    } else if (k === "vaciar" && jefe) slots.forEach((s, n) => { if (s && s.bot) slots[n] = null; });
+    else if (k === "elegir" && jefe) {
+      if (!slots.slice(0, 5).some(Boolean) || !slots.slice(5).some(Boolean)) { red.estado = "Hace falta alguien en cada equipo"; return; }
+      red.estado = "";
+      for (const s of slots) if (s) { s.cls = null; s.listo = s.bot; }
+      sala.fase = "elegir"; sala.t = 40;
+    }
+  } else if (sala.fase === "elegir" && yo) {
+    const libre = c => !slots.some((s, n) => s && s !== yo && s.cls === c && (n < 5) === (i < 5));   // sin repetir en el equipo
+    if (k === "cls" && !yo.listo && CLASES[v] && libre(v)) yo.cls = v;
+    else if (k === "listo" && yo.cls) yo.listo = true;
+  }
+  publicarSala();
+}
+function alHost(c, d) {
+  if (!d || typeof d !== "object" || !red.sala) return;
+  if (d.k === "hola") {
+    const i = red.sala.slots.findIndex((s, n) => s === null && !red.sala.slots.some(o => o && o.pid === c.peer) && n >= 0);
+    // entra al equipo con menos gente
+    const cuenta = b => red.sala.slots.slice(b, b + 5).filter(Boolean).length;
+    const base = cuenta(0) <= cuenta(5) ? 0 : 5;
+    const j = red.sala.slots.findIndex((s, n) => s === null && n >= base && n < base + 5);
+    const puesto = j >= 0 ? j : i;
+    if (red.sala.fase !== "sala" || puesto < 0) { c.send({ k: "no", razon: puesto < 0 ? "La sala esta llena" : "La partida ya empezo" }); setTimeout(() => c.close(), 300); return; }
+    red.sala.slots[puesto] = { pid: c.peer, nombre: limpio(d.nombre) || "Jugador", bot: false, cls: null, listo: false };
+    red.conns.set(c.peer, c);
+    publicarSala();
+    return;
+  }
+  if (!red.conns.has(c.peer) || d.k === "aqui") return;
+  if (d.k === "c") {
+    const h = red.sala.fase === "juego" && J.heroes.find(h => h.pid === c.peer);
+    if (h && ordenValida(d.c, d.a)) ejecutar(h, d.c, d.a);
+  } else accionSala(c.peer, d.k, d.v);
+}
+function ordenValida(c, a) {
+  if (c === "lanzar" || c === "aprender") return Number.isInteger(a) && a >= 0 && a < 4;
+  if (c === "usar" || c === "vender") return Number.isInteger(a) && a >= 0 && a < 6;
+  if (c === "mando") return Array.isArray(a);
+  if (c === "comprar" || c === "meta") return Object.prototype.hasOwnProperty.call(OBJETOS, a);
+  if (c === "mover") return Array.isArray(a) && a.every(Number.isFinite);
+  return c === "atacar" || c === "fijar" || c === "habla" || c === "rendir";
+}
+
+// ------------------------------------------------------------ empezar la partida
+function quienJuega() {
+  const lista = [];
+  red.sala.slots.forEach((s, i) => {
+    if (!s) return;
+    const team = i < 5 ? 0 : 1;
+    if (!s.cls) {
+      const usadas = red.sala.slots.filter((o, n) => o && o.cls && (n < 5) === (i < 5)).map(o => o.cls);
+      const libres = ORDEN_CLASES.filter(c => !usadas.includes(c));
+      s.cls = libres[Math.random() * libres.length | 0];
+    }
+    lista.push({ team, cls: s.cls, nombre: s.nombre, bot: s.bot, pid: s.pid });
+  });
+  return lista;
+}
+function crearPartida(lista) {
+  nuevaPartida(lista);
+  J.heroes.forEach((h, i) => { h.pid = lista[i].pid; });
+  red.vistos.clear(); red.eventos.length = 0;
+}
+
+// ------------------------------------------------------------ fotos de la partida (del anfitrion a los demas)
+const DEC = v => Math.round(v * 10) / 10;
+function datosHeroe(h) {
+  return [h.id, Math.round(h.mana), Math.round(h.maxMana), h.lv, Math.round(h.xp), h.puntos, h.niv, h.hab.map(DEC), Math.floor(h.oro), h.inv.map(x => x && [x.id, x.n]), h.meta, DEC(h.muerto),
+    h.kills, h.muertes, h.last, h.negados, h.corazon ? 1 : 0, h.habla, DEC(h.tHabla), h.fijo, Math.round(h.escudo), DEC(h.cura), DEC(h.portal), DEC(h.tInv), Math.round(h.dmg), h.bot ? 1 : 0];
+}
+function ponerHeroe(h, a) {
+  [, h.mana, h.maxMana, h.lv, h.xp, h.puntos, h.niv, h.hab, h.oro] = a;
+  h.inv = a[9].map(x => x && { id: x[0], n: x[1] });
+  [h.meta, h.muerto, h.kills, h.muertes, h.last, h.negados] = a.slice(10, 16);
+  [h.corazon, h.habla, h.tHabla, h.fijo, h.escudo, h.cura, h.portal, h.tInv, h.dmg, h.bot] = a.slice(16);
+}
+const fijos = u => [u.id, u.tipo, u.team, u.r, u.spr, u.fw, u.fh, u.grande ? 1 : 0, u.jefe ? 1 : 0, u.cls, u.nombre, u.tier, u.clase, u.rango, u.pid];
+function foto() {
+  const nuevos = [], u = [];
+  for (const x of J.u) {
+    if (!red.vistos.has(x.id)) { red.vistos.add(x.id); nuevos.push(fijos(x)); }
+    u.push([x.id, DEC(x.x), DEC(x.y), Math.ceil(x.hp), Math.round(x.max), DEC(Math.max(0, x.tAtq) * 10) / 10, x.dir, x.quieto < .09 ? 1 : 0, x.stun > 0 ? 1 : 0, x.golpe > 0 ? 1 : 0, x.o && x.o.id || 0]);
+  }
+  return { k: "s", t: DEC(J.t), m: J.minuto, n: nuevos, u, h: J.heroes.map(datosHeroe),
+    b: J.balas.map(b => [Math.round(b.x), Math.round(b.y), b.c]), z: J.zonas.filter(z => z.r && z.t > .15).map(z => [Math.round(z.x), Math.round(z.y), z.r, z.c]),
+    ev: red.eventos.splice(0) };
+}
+function difundir() {
+  const t = performance.now();
+  if (red.modo !== "host" || red.sala.fase !== "juego" || t - red.ultimoEnvio < 80) return;
+  red.ultimoEnvio = t;
+  if (red.conns.size) aTodos(foto()); else red.eventos.length = 0;
+}
+// en el invitado: la partida es un reflejo de lo que manda el anfitrion
+let porId = new Map();
+function partidaEspejo(ids) {
+  J = { u: [], balas: [], zonas: [], ev: [], t: 0, minuto: 30, fin: null, ganador: -1, heroes: [], est: null, ids };
+  porId = new Map();
+}
+function aplicarFoto(s) {
+  J.t = s.t; J.minuto = s.m;
+  for (const [id, tipo, team, r, spr, fw, fh, grande, jefe, cls, nombre, tier, clase, rango, pid] of s.n) {
+    porId.set(id, { id, tipo, team, r, spr, fw, fh, grande, jefe, cls, nombre, tier, clase, rango, pid, x: null, y: 0, pasos: 0, quieto: 1, tAtq: 0, golpe: 0, stun: 0, nace: tipo === "neutral" ? .5 : 0,
+      niv: [0, 0, 0, 0], hab: [0, 0, 0, 0], inv: [], mando: { x: 0, y: 0, atk: false }, orden: {} });
+  }
+  J.u = [];
+  for (const [id, x, y, hp, max, tAtq, dir, anda, stun, golpe, o] of s.u) {
+    const u = porId.get(id);
+    if (!u) continue;
+    if (u.x === null || Math.hypot(u.x - x, u.y - y) > 40) { u.x = x; u.y = y; }
+    Object.assign(u, { tx: x, ty: y, hp, max, dir, anda, stun, o: porId.get(o) });
+    if (golpe) u.golpe = .12;
+    if (tAtq > u.tAtq || tAtq === 0) u.tAtq = tAtq;
+    J.u.push(u);
+  }
+  for (const a of s.h) { const h = porId.get(a[0]); if (h) ponerHeroe(h, a); }
+  J.heroes = s.h.map(a => porId.get(a[0])).filter(Boolean);
+  J.balas = s.b.map(([x, y, c]) => ({ x, y, c }));
+  J.zonas = s.z.map(([x, y, r, c]) => ({ x, y, r, c, t: 1 }));
+  if (!J.est && J.ids.every(e => porId.has(e[0]))) J.est = J.ids.map(([b, c0, c1, t2, t1]) => ({ base: porId.get(b), cuartel: [porId.get(c0), porId.get(c1)], t2: porId.get(t2), t1: porId.get(t1) }));
+  J.ev.push(...s.ev);
+}
+// entre foto y foto, mover suave
+function suavizar(dt) {
+  J.t += dt;
+  const k = Math.min(1, dt * 14);
+  for (const u of J.u) {
+    const dx = (u.tx - u.x) * k, dy = (u.ty - u.y) * k;
+    u.x += dx; u.y += dy;
+    if (u.anda) { u.pasos += Math.hypot(dx, dy); u.quieto = 0; } else u.quieto += dt;
+    for (const r of ["tAtq", "golpe", "nace"]) if (u[r] > 0) u[r] -= dt;
+  }
+}
