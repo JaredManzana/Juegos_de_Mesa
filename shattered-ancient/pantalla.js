@@ -372,7 +372,9 @@ const MOVIBLES = {
   atk: () => ({ x: UIW - 40, y: AL - 38, r: 30 }),
   h0: () => ({ x: UIW - 96, y: AL - 24, r: 17 }), h1: () => ({ x: UIW - 90, y: AL - 66, r: 17 }),
   h2: () => ({ x: UIW - 56, y: AL - 92, r: 17 }), h3: () => ({ x: UIW - 19, y: AL - 100, r: 18 }),
-  chat: () => ({ x: 170, y: 18, r: 12 }), negar: () => ({ x: UIW - 52, y: AL - 135, r: 13 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
+  chat: () => ({ x: 17, y: 45, r: 12 }),
+  i0: () => ({ x: UIW - 130, y: AL - 46, r: 13 }), i1: () => ({ x: UIW - 124, y: AL - 77, r: 13 }), i2: () => ({ x: UIW - 100, y: AL - 104, r: 13 }),
+  i3: () => ({ x: UIW - 132, y: AL - 15, r: 13 }), i4: () => ({ x: UIW - 80, y: AL - 132, r: 13 }), i5: () => ({ x: UIW - 153, y: AL - 101, r: 13 }), negar: () => ({ x: UIW - 52, y: AL - 135, r: 13 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
   fijar: () => ({ x: UIW - 19, y: AL - 137, r: 14 }),
 };
 function lugar(n) {
@@ -386,8 +388,8 @@ function interfaz() {
   const h = yo, cx = UIW / 2, editando = pantalla === "mover";
   minimapa();
   const mw = MM.w;
-  panel(5, 65, mw, 13);
-  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, 5 + mw / 2, 67, WHITE, true);
+  panel(MM.x, 65, mw, 13);
+  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, MM.x + mw / 2, 67, WHITE, true);
   // marcador
   panel(cx - 46, 3, 92, 26);
   const muertes = team => J.heroes.filter(p => p.team !== team).reduce((a, p) => a + p.muertes, 0);
@@ -404,10 +406,10 @@ function interfaz() {
   texto(h.negar ? "si" : "no", bn.x, bn.y + 1, h.negar ? "#80ff70" : "#ff8070", true);
   zona({ x: bn.x, y: bn.y, r: bn.r, mueve: "negar", accion: () => pedir("negar") });
   // ajustes, oro, siguiente objeto y tienda
-  circulo(UIW - 18, 18, 12); engranaje(UIW - 18, 18); zona({ x: UIW - 18, y: 18, r: 14, accion: abrirAjustes });
-  panel(UIW - 82, 8, 48, 20);
-  g.drawImage(IMG.items, 32, 16, 16, 16, UIW - 80, 10, 16, 16);
-  texto(Math.floor(h.oro), UIW - 62, 14, GOLD);
+  circulo(17, 17, 12); engranaje(17, 17); zona({ x: 17, y: 17, r: 14, accion: abrirAjustes });
+  panel(UIW - 56, 8, 48, 20);
+  g.drawImage(IMG.items, 32, 16, 16, 16, UIW - 54, 10, 16, 16);
+  texto(Math.floor(h.oro), UIW - 36, 14, GOLD);
   const x0s = UIW - 116;
   panel(x0s, 32, 76, 48);
   const p = siguientePieza(h);
@@ -469,7 +471,7 @@ function interfaz() {
     }
   });
   // nivel, objetos, vida y mana
-  const x0 = Math.max(104, Math.min(cx - 78, UIW - 284)), y0 = AL - 68;
+  const x0 = Math.max(104, Math.min(cx - 78, UIW - 284)), y0 = AL - 52;
   circulo(x0 - 4, y0 + 12, 12, GOLD); texto(h.lv, x0 - 4, y0 + 4, GOLD, true, 2);
   if (h.puntos > 0) texto("+" + h.puntos, x0 - 4, y0 - 9, "#80ff70", true);
   for (let i = 0; i < 6; i++) {
@@ -486,11 +488,13 @@ function interfaz() {
     zona({ x, y: y0, w: 24, h: 24, apunta: act && act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i) });
   }
   caja(x0 + 12, y0 + 26, 154, 2, "#000"); caja(x0 + 12, y0 + 26, 154 * (h.lv >= NIVEL_MAX ? 1 : h.xp / xpPara(h.lv)), 2, GOLD);
-  for (const [y, v, max, c] of [[AL - 39, h.hp, h.max, "#368c30"], [AL - 24, h.mana, h.maxMana, "#3454aa"]]) {
-    panel(x0 + 12, y, 154, 14, "#969c8a", "#0c0e0e");
-    caja(x0 + 14, y + 2, 150 * Math.max(0, v) / max, 10, c);
-    texto(Math.ceil(v) + " / " + Math.round(max), x0 + 89, y + 3, WHITE, true);
+  // barras delgadas de vida y mana
+  for (const [y, v, max, c] of [[AL - 23, h.hp, h.max, "#368c30"], [AL - 12, h.mana, h.maxMana, "#3454aa"]]) {
+    caja(x0 + 12, y, 154, 10, "#000");
+    caja(x0 + 13, y + 1, 152 * Math.max(0, v) / max, 8, c);
+    mini(Math.ceil(v) + " / " + Math.round(max), x0 + 89, y + 1.5, WHITE, true, .85);
   }
+  botonesDeObjetos(h);
   estadosActivos(y0 - 23);
   if (apunta && !apunta.tecla && apunta.arrastrado) { const no = cancelando(apunta); circulo(cx + 140, 30, 15, no ? "#ff5040" : "#969c8a"); texto("X", cx + 140, 22, no ? "#ff5040" : WHITE, true, 2); mini("cancelar", cx + 140, 46, GREY); }
   if (fx.libre) texto("Mueve el joystick para volver a tu heroe", cx, AL - 98, "#c8c8b8", true);

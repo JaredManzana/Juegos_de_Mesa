@@ -28,7 +28,7 @@ function musicaDeFondo(dt) {
 }
 
 // ------------------------------------------------------------ minimapa
-const MM = { x: 5, y: 5, w: 150, h: 58 };
+const MM = { x: 34, y: 5, w: 146, h: 58 };
 let miniFondo = null, miniNiebla = null;
 const mmx = x => MM.x + 3 + x / MAPW * (MM.w - 6);
 const mmy = y => MM.y + 3 + (y + 40) / 223 * (MM.h - 6);
@@ -156,8 +156,9 @@ function corchetes(u, color, a) {
 function miBlanco() {
   const f = J.u.find(u => u.id === yo.fijo);
   if (f && atacable(f) && visible(f)) return { u: f, fijo: true };
+  // la marca amarilla solo aparece sobre lo que ya tienes a tiro
   const auto = vivo(yo) && objetivoBoton(yo);
-  return auto ? { u: auto, fijo: false } : null;
+  return auto && dist(yo, auto) - auto.r <= alcanceAuto(yo) ? { u: auto, fijo: false } : null;
 }
 function dibujarBlanco() {
   const b = miBlanco();
@@ -175,9 +176,30 @@ function retratos() {
     ovalo(x, y, 9.5, 9.5, yo.fijo === u.id ? GOLD : ENEMY, false, 1.6);
     g.drawImage(IMG[u.cls], 0, FILA * 15, 12, 11, x - 7, y - 7, 14, 12.8);
     caja(x - 10, y + 11, 20, 3, "#000"); caja(x - 9, y + 12, 18 * u.hp / u.max, 1, "#de3830");
-    zona({ x, y, r: 12, accion: () => { pedir("blanco", u.id); yo.fijo = u.id; inspecto = u.id; } });
+    zona({ x, y, r: 12, accion: () => {
+      inspecto = u.id;
+      if (dist(yo, u) > 150) { fx.aviso = "Esta muy lejos para fijarlo"; fx.tAviso = 2; return; }
+      pedir("blanco", u.id); yo.fijo = u.id;
+    } });
   });
   return l.length;
+}
+
+// ------------------------------------------------------------ botones de los objetos que se usan, junto a las habilidades
+function botonesDeObjetos(h) {
+  let n = 0;
+  h.inv.forEach((it, i) => {
+    const o = it && OBJETOS[it.id];
+    if (!o || !(o.uso || o.act)) return;
+    const b = lugar("i" + n), espera = o.act ? h.cdo[it.id] || 0 : 0;
+    circulo(b.x, b.y, b.r, GOLD);
+    objeto(it.id, b.x, b.y);
+    if (it.n > 1) texto(it.n, b.x + 5, b.y + 3);
+    if (espera > 0) { ovalo(b.x, b.y, b.r - 1, b.r - 1, "rgba(0,0,0,.7)", true); texto(Math.ceil(espera), b.x, b.y - 4, WHITE, true); }
+    zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n, apunta: o.act && o.act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i) });
+    n++;
+  });
+  if (pantalla === "mover") for (; n < 6; n++) { const b = lugar("i" + n); circulo(b.x, b.y, b.r); texto("obj", b.x, b.y - 4, GREY, true); zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n }); }
 }
 
 // ------------------------------------------------------------ efectos activos sobre tu heroe, con su contador

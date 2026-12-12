@@ -440,7 +440,7 @@ function area(h, x, y, radio, dmg, extra = {}) {
 function blanco(h, rango) {
   const f = J.u.find(u => u.id === h.fijo);
   if (f && enemigos(h, f) && atacable(f) && !estructura(f) && veEquipo(h.team, f) && dist(h, f) - f.r <= rango) return f;
-  return cercano(h, rango, e => e.tipo === "heroe") || cercano(h, rango, sinEdificios);
+  return cercano(h, rango, e => e.tipo === "heroe") || cercano(h, rango, e => sinEdificios(e) && elegible(h, e));
 }
 function aliadoHerido(h, rango) {
   let m = null;
@@ -569,19 +569,28 @@ function lanzar(h, i, p) {
 }
 
 // ------------------------------------------------------------ control de un jugador
-// el boton de ataque prefiere: remate, negar, heroe, el mas debil
+// los neutrales solo cuentan si los tocas o estan pegados a ti
+const pegado = (h, o) => dist(h, o) - o.r < 24;
+const elegible = (h, o) => o.tipo !== "neutral" || pegado(h, o);
+const alcanceAuto = h => h.rango + 26;
+// el boton de ataque prefiere: remate, negar, heroe y el mas cercano; sin nada a tiro, el mas cercano un poco mas lejos
 function objetivoBoton(h) {
-  const radio = Math.max(90, h.rango + 25);
-  const cerca = J.u.filter(o => o !== h && atacable(o) && dist(h, o) - o.r < radio && veEquipo(h.team, o));
-  const malos = cerca.filter(o => enemigos(h, o) && (o.tipo !== "neutral" || dist(h, o) < 70 || o.odio)).sort((a, b) => a.hp - b.hp);
-  return malos.find(o => o.tipo === "creep" && o.hp <= h.dmg)
-    || (h.negar && cerca.find(o => negable(h, o) && o.hp <= h.dmg))
-    || malos.find(o => o.tipo === "heroe") || malos[0] || null;
+  const radio = Math.max(90, alcanceAuto(h));
+  const cerca = J.u.filter(o => o !== h && atacable(o) && dist(h, o) - o.r < radio && veEquipo(h.team, o)).sort((a, b) => dist(h, a) - a.r - dist(h, b) + b.r);
+  const malos = cerca.filter(o => enemigos(h, o) && elegible(h, o)), aTiro = malos.filter(o => dist(h, o) - o.r <= alcanceAuto(h));
+  return aTiro.find(o => o.tipo === "creep" && o.hp <= h.dmg)
+    || (h.negar && cerca.find(o => negable(h, o) && o.hp <= h.dmg && dist(h, o) - o.r <= alcanceAuto(h)))
+    || aTiro.find(o => o.tipo === "heroe") || malos[0] || null;
 }
-// cambiar de blanco: heroes primero y despues por cercania
+// el blanco fijado se suelta solo si se pierde de vista o se aleja
+function revisarFijo(h) {
+  if (!h.fijo) return;
+  const f = J.u.find(u => u.id === h.fijo);
+  if (!f || !atacable(f) || !veEquipo(h.team, f) || dist(h, f) - f.r > 150) h.fijo = 0;
+}
 // fijar: el enemigo mas cercano; otra vez, el siguiente
 function fijarSiguiente(h) {
-  const cerca = J.u.filter(o => enemigos(h, o) && atacable(o) && dist(h, o) < 170 && veEquipo(h.team, o)).sort((a, b) => dist(h, a) - dist(h, b));
+  const cerca = J.u.filter(o => enemigos(h, o) && elegible(h, o) && atacable(o) && dist(h, o) - o.r <= 150 && veEquipo(h.team, o)).sort((a, b) => dist(h, a) - dist(h, b));
   const l = cerca.some(o => !estructura(o)) ? cerca.filter(o => !estructura(o)) : cerca;
   if (!l.length) { h.fijo = 0; avisar("No hay enemigos cerca", h); return; }
   h.fijo = l[(l.findIndex(o => o.id === h.fijo) + 1) % l.length].id;
@@ -599,7 +608,7 @@ function humano(h, dt) {
   }
   let o = ord.atacar;
   if (!o && atk) { const f = J.u.find(u => u.id === h.fijo); o = f && validoAtacar(h, f) && veEquipo(h.team, f) && dist(h, f) < 170 ? f : objetivoBoton(h); }
-  if (!o && h.tInv <= 0) o = cercano(h, h.rango, e => e.tipo !== "neutral" || e.odio);
+  if (!o && h.tInv <= 0) o = cercano(h, h.rango, e => elegible(h, e));
   if (!o) return;
   if (enAlcance(h, o)) pegar(h, o);
   else if (!x && !y) irA(h, o.x, o.y, dt);
@@ -790,6 +799,7 @@ function actualizar(dt) {
       if (u.cura > 0) { u.cura -= dt; u.hp = Math.min(u.max, u.hp + 52 * dt); }
       if (u.portal > 0 && u.stun > 0) u.portal = 0;
       if (u.portal > 0 && (u.portal -= dt) <= 0) { chispas(u.x, u.y - 8, "#80d0ff", 16); Object.assign(u, casa(u)); chispas(u.x, u.y - 8, "#80d0ff", 16); u.orden = {}; }
+      if (!u.bot) revisarFijo(u);
       if (u.stun <= 0) (u.bot ? bot : humano)(u, dt);
     } else if (u.hp > 0 && u.stun <= 0) {
       if (u.tipo === "neutral") pensarNeutral(u, dt);
