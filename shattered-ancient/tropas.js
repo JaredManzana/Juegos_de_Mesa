@@ -62,7 +62,7 @@ function dominar(h, p, rango) {
     .sort((a, b) => (p ? dist(a, p) - dist(b, p) : b.max - a.max));
   const o = cerca[0];
   if (!o) { avisar("No hay monstruo ni tropa que dominar cerca", h); return null; }
-  for (const u of misTropas(h)) { u.hp = 0; chispas(u.x, u.y - 8, "#c0a0ff", 14); }   // solo una a la vez
+  for (const u of misTropas(h)) if (!u.invocado) { u.hp = 0; chispas(u.x, u.y - 8, "#c0a0ff", 14); }   // solo una a la vez
   if (o.tipo === "neutral") for (const n of J.u) if (n.camp === o.camp && n.odio === h) n.odio = null;
   Object.assign(o, { tipo: "tropa", team: h.team, amo: h.id, odio: null, camp: null, orden: null, pend: null, presa: null, max: Math.max(o.max, 600), vel: Math.max(o.vel, 52), cad: o.cad || 1.2, nace: 0 });
   o.hp = o.max;
@@ -93,6 +93,18 @@ function seleccionados() {
 }
 function elegirHeroe() { seleccion = [yo.id]; inspecto = 0; fx.libre = null; }
 function elegirTodas() { seleccion = misUnidades().map(u => u.id); inspecto = 0; fx.aviso = "Seleccionaste " + seleccion.length + (seleccion.length > 1 ? " unidades" : " unidad (tu heroe)"); fx.tAviso = 2; }
+// solo lo que controlas: invocados, dominados e ilusiones
+function elegirControladas() {
+  const l = misTropas(yo);
+  if (!l.length) { fx.aviso = "No tienes tropas controladas"; fx.tAviso = 2; return; }
+  seleccion = l.map(u => u.id); inspecto = l[0].id;
+}
+// Espacio en PC: una vez elige a tu heroe, dos veces seguidas lleva la camara
+let ultEspacio = 0;
+function teclaHeroe() {
+  const t = performance.now(), doble = t - ultEspacio < 400; ultEspacio = t;
+  if (modoPC && !doble) { seleccion = [yo.id]; inspecto = 0; } else elegirHeroe();
+}
 function alternarUnidad() {
   const l = misUnidades(), antes = seleccionados();
   const u = l[antes.length === 1 ? (l.indexOf(antes[0]) + 1) % l.length : 0];
@@ -113,6 +125,7 @@ function moverCamara() {
   if (!modoPC || pantalla !== "juego" || J.intro > 0) return;
   const T_ = ajustes.teclas, v = (a, b) => teclas[T_[a]] || teclas[b] ? 1 : 0;
   const x = v("der", "ArrowRight") - v("izq", "ArrowLeft"), y = v("abajo", "ArrowDown") - v("arriba", "ArrowUp");
+  if (!fx.libre) fx.libre = { x: yo.x, y: yo.y - 8 };   // la camara se queda donde la dejas
   if (!x && !y) return;
   const c = fx.libre || { x: yo.x, y: yo.y - 8 }, paso = 300 * ajustes.zoom * dt;
   fx.libre = { x: Math.max(-20, Math.min(MAPW + 20, c.x + x * paso)), y: Math.max(GY0 + 40, Math.min(GY0 + FILAS * T - 40, c.y + y * paso)) };
@@ -120,11 +133,14 @@ function moverCamara() {
 
 // ------------------------------------------------------------ explicaciones: raton encima, o dedo mantenido
 const CIFRA = { escudo: "Escudo", bendicion: "Escudo", curar: "Cura o dana", milagro: "Cura", salto: "Distancia", invis: "Segundos invisible", celeridad: "Velocidad +", guardia: "Dano que evitas" };
-function ayudaHab(cls, i, nivel) {
-  const s = CLASES[cls].hab[i], n = Math.max(0, (nivel || 0) - 1), tipo = CIFRA[s.t] || "Dano";
-  const pct = s.t === "celeridad" || s.t === "guardia";
+function ayudaHab(u, i, nivel) {
+  const s = habs(u)[i], n = Math.max(0, (nivel || 0) - 1), tipo = s.cif || CIFRA[s.t] || "Dano";
+  if (s.t === "orbe") return { t: s.n + (nivel ? "  (nivel " + nivel + ")" : ""), c: ELEMENTOS[s.orbe].c, l: [s.d, "Cada nivel lo hace mas fuerte"] };
+  const pct = s.pct || s.t === "celeridad" || s.t === "guardia";
   const v = s.v.map(x => pct ? Math.round(x * 100) + "%" : x).join(" / ");
-  return { t: s.n + (nivel ? "  (nivel " + nivel + ")" : "  (sin aprender)"), c: i === 3 ? GOLD : WHITE, l: [s.d, tipo + ": " + v, "Mana " + s.m[n] + "   Espera " + s.cd[n] + " s"] };
+  const titulo = s.n + (nivel ? "  (nivel " + nivel + ")" : "  (sin aprender)"), color = i === 3 ? GOLD : WHITE;
+  if (s.t === "pasiva") return { t: titulo, c: color, l: [s.d, tipo + ": " + v, "Pasiva: actua sola"] };
+  return { t: titulo, c: color, l: [s.d, ...(s.v[0] ? [tipo + ": " + v] : []), "Mana " + s.m[n] + "   Espera " + s.cd[n] + " s"] };
 }
 function ayudaObjeto(id) {
   const o = OBJETOS[id], l = [...DETALLE[id]];

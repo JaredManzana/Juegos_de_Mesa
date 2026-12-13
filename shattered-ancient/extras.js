@@ -37,7 +37,7 @@ const mmy = y => MM.y + 3 + (y - GY0) / (FILAS * T) * (MM.h - 6);
 const mundoDeMini = (x, y) => ({ x: Math.max(-60, Math.min(MAPW + 60, (x - MM.x - 3) / (MM.w - 6) * MM_ANCHO - FONDO)), y: Math.max(GY0 + 14, Math.min(GY0 + FILAS * T - 8, (y - MM.y - 3) / (MM.h - 6) * FILAS * T + GY0)) });
 function cabeza(u, x, y, borde) {
   ovalo(x, y, 5.2, 5.2, "#0a0b0d", true); ovalo(x, y, 5, 5, borde, false, 1.4);
-  g.drawImage(IMG[u.cls], 1, FILA * 15, 10, 9, x - 4, y - 4, 8, 7.2);
+  retrato(u.cls, x - 4, y - 4, 8, 7.2);
 }
 function minimapa() {
   const an = MM.w - 6, al = MM.h - 6, x0 = MM.x + 3, y0 = MM.y + 3;
@@ -66,6 +66,7 @@ function minimapa() {
   }
   for (const u of J.u) {
     const x = mmx(u.x), y = mmy(u.y);
+    if (u.tipo === "guarda" && vivo(u) && visible(u)) { caja(x - 2, y - 2, 4, 4, "#0a0b0d"); caja(x - 1, y - 1, 2, 2, u.clase === "obs" ? "#ffe060" : "#60d0ff"); }
     if (u.tipo === "creep") { if (vivo(u) && visible(u)) caja(x - 1, y - 1, 2, 2, col(u.team)); }
     else if (estructura(u)) {
       const c = u.hp > 0 ? col(u.team) : "#55584f";
@@ -89,12 +90,12 @@ function minimapa() {
 
 // ------------------------------------------------------------ apuntar: se arrastra desde el boton
 let apunta = null, raton = null;
-function habilidadDe(a) { return a.clase === "h" ? CLASES[yo.cls].hab[a.i] : yo.inv[a.i] && OBJETOS[yo.inv[a.i].id].act; }
+function habilidadDe(a) { return a.clase === "h" ? habs(yo)[a.i] : yo.inv[a.i] && OBJETOS[yo.inv[a.i].id].act; }
 function datosMira(a) {
   const s = habilidadDe(a);
   if (!s) return null;
   if (a.clase === "o") return { tipo: s.mira === "punto" ? "punto" : "yo", rango: s.r || 0, radio: s.radio || 0, s };
-  return { tipo: MIRA[s.t] || "yo", rango: alcanceDe(s, yo), radio: radioDe(s), s };
+  return { tipo: (s.mira === "aliado" ? "blanco" : s.mira) || MIRA[s.t] || "yo", rango: alcanceDe(s, yo), radio: radioDe(s), s };
 }
 // punto del mundo elegido, o null si es un toque rapido
 function puntoMira(a) {
@@ -177,7 +178,7 @@ function barraHeroes() {
     if (u.team !== yo.team && !muerto && !visible(u)) return;
     const col = u === yo ? GOLD : yo.fijo === u.id ? WHITE : team ? ENEMY : ALLY;
     caja(x, y, 18, 25, "#000"); caja(x + .5, y + .5, 17, 16, col); caja(x + 1.5, y + 1.5, 15, 14, "#1a1c18");
-    g.globalAlpha = muerto ? .3 : 1; g.drawImage(IMG[u.cls], 0, FILA * 15, 12, 11, x + 2.5, y + 2, 13, 12); g.globalAlpha = 1;
+    g.globalAlpha = muerto ? .3 : 1; retrato(u.cls, x + 2.5, y + 2, 13, 12); g.globalAlpha = 1;
     if (muerto) texto(Math.ceil(u.muerto), x + 9, y + 5, "#ff9080", true);
     else {
       caja(x + 1, y + 18, 16 * Math.max(0, u.hp) / u.max, 3, team ? "#de3830" : "#54d64a");
@@ -258,7 +259,7 @@ function dibujarIntro() {
       const x = team ? UIW + 60 - suave * (60 + 58 + i * 50) : -60 + suave * (60 + 58 + i * 50);
       const y = AL / 2 + 14 + (i % 2) * 10;
       ovalo(x, y, 20, 7, team ? "rgba(240,60,50,.4)" : "rgba(70,170,255,.4)", true);
-      figura(h.cls, 0, 12, 15, FILA, x, y, { k: 3, dir: team ? -1 : 1, borde: team ? ENEMY : ALLY });
+      figuraHeroe(h.cls, CUERPO(h.cls).anim.quieto[1][0], x, y, { k: 3, dir: team ? -1 : 1, borde: team ? ENEMY : ALLY });
       mini(h.nombre.slice(0, 9), x, y + 5, h === yo ? GOLD : WHITE, true, .75);
     });
     if (J.heroes.length <= 6 && t > CORTE_INTRO + 1) texto("VS", cx, AL / 2 - 12, WHITE, true, 4);

@@ -150,7 +150,11 @@ function vender(h, i) {
 function usar(h, i, p) {
   const x = h.inv[i];
   if (!x || !vivo(h) || h.stun > 0 || h.portal > 0 || h.tOveja > 0) return false;
-  if (OBJETOS[x.id].act) return activar(h, x.id, p);
+  if (OBJETOS[x.id].act) {
+    if (!activar(h, x.id, p)) return false;
+    if (OBJETOS[x.id].uso && --x.n <= 0) h.inv[i] = null;   // los centinelas se gastan
+    return true;
+  }
   if (!OBJETOS[x.id].uso) return false;
   const bebida = x.id, avisa = () => emit({ e: "obj", id: h.id, it: bebida, x: h.x, y: h.y, x2: h.x, y2: h.y });
   if (x.id === "claridad") {
@@ -178,6 +182,7 @@ function usar(h, i, p) {
   return true;
 }
 
+
 // la esfera de Linken se come un poder dirigido cada 12 segundos
 function bloquea(o) {
   if (!o.linken || o.tLinken > 0) return false;
@@ -195,7 +200,7 @@ function activar(h, id, p) {
   if (!dx && !dy) dx = h.dir;
   // los que van contra un rival: el mas cercano a donde apuntaste, o tu blanco
   let o = null;
-  if (["oveja", "tornado", "dagon", "atos", "abismo", "frenar"].includes(a.t)) {
+  if (["oveja", "tornado", "dagon", "atos", "abismo", "frenar", ...CONTRA2].includes(a.t)) {
     o = p ? cercaDe(h, p, a.r, u => u.team !== h.team) : blanco(h, a.r);
     if (!o) { avisar("No hay enemigo al alcance", h); return false; }
     h.dir = o.x >= h.x ? 1 : -1;
@@ -205,7 +210,12 @@ function activar(h, id, p) {
   const equipo = (radio, f) => { for (const c of J.heroes) if (c.team === h.team && vivo(c) && dist(h, c) < radio) { f(c); emit({ e: "cura", id: c.id }); } emit({ e: "sfx", n: "charms", x: h.x }); };
   const onda = (x, y, r, c) => emit({ e: "onda", x, y, r, c });
   let midasEn = h;
-  if (a.t === "dominar") {
+  let visto = null;
+  if (USOS2[a.t]) {
+    visto = USOS2[a.t](h, a, o, p, dx, dy);
+    if (!visto) return false;
+    if (a.t !== "guarda") emit({ e: "sfx", n: a.t === "shiva" ? "shatter" : a.t === "meteoro" ? "falling" : "charms", x: h.x });
+  } else if (a.t === "dominar") {
     const t = dominar(h, p, a.r);
     if (!t) return false;
     midasEn = { x: t.x, y: t.y }; emit({ e: "sfx", n: "mastery", x: h.x });
@@ -277,7 +287,7 @@ function activar(h, id, p) {
     emit({ e: "rayo", x: h.x, y: h.y - 10, x2: o.x, y2: o.y - 8, c: "#c060ff" }); emit({ e: "sfx", n: "zap", x: o.x });
   }
   h.cdo[id] = a.cd * (1 - (h.cdr || 0));
-  const fin = o || (a.t === "midas" || a.t === "dominar" ? midasEn : h);
+  const fin = visto || o || (a.t === "midas" || a.t === "dominar" ? midasEn : h);
   emit({ e: "obj", id: h.id, it: id, x: antes.x, y: antes.y, x2: fin.x, y2: fin.y });
   return true;
 }
@@ -333,7 +343,7 @@ const BOT_USA = {
 };
 
 // lo que van comprando los bots, en orden
-const COMPRAS = {
+const COMPRAS = {   // los heroes nuevos copian la de uno parecido (abajo)
   warrior: ["botas", "cinturon", "ogro", "sange", "malla", "escudo", "coraza", "mitril", "ogro", "bkb", "reaver", "mitril", "mascara", "satanico"],
   mage: ["botas", "anillo", "veloces", "runa", "anillo", "lente", "bastonB", "escudo", "atos", "mistico", "anillo", "vyse", "potenciador", "bastonB", "ogro", "presteza", "aghanim"],
   rogue: ["botas", "guante", "cinturon", "poder", "mitril", "mitril", "desolador", "espada", "espada", "crystalys", "filo", "dedalo", "mitril", "sombraA", "sombraH", "aguila", "talisman", "vara", "mariposa"],
@@ -341,3 +351,5 @@ const COMPRAS = {
   duelist: ["botas", "espada", "fase", "mitril", "cinturon", "aplasta", "reaver", "abisal", "reaver", "mitril", "mascara", "satanico", "mitril", "ogro", "bkb", "espada", "espada", "amuleto", "furia"],
   cleric: ["botas", "anillo", "veloces", "escudo", "anillo", "estandarte", "amuleto", "capa", "escudo", "pipa", "sombraA", "capa", "capaF", "mistico", "anillo", "vyse"],
 };
+for (const [nuevo, como] of Object.entries({ carnicero: "warrior", espadachin: "duelist", sombra: "rogue", rey: "warrior", verdugo: "warrior", hechicera: "cleric", rompetierra: "duelist", tirador: "huntress", liche: "mage", pugna: "mage", arcanista: "mage" })) COMPRAS[nuevo] = COMPRAS[como];
+for (const [nuevo, como] of Object.entries(PARECIDO3)) COMPRAS[nuevo] = COMPRAS[como];

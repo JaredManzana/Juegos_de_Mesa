@@ -111,6 +111,9 @@ const GUIA = {
   duelist: [["botas", "pocion"], ["fase", "aplasta"], ["abisal", "satanico"], ["bkb", "furia"]],
   cleric: [["botas", "claridad"], ["veloces", "estandarte"], ["pipa", "capaF"], ["vyse", "refresco"]],
 };
+// los heroes nuevos compran como uno parecido
+for (const [nuevo, como] of Object.entries({ carnicero: "warrior", espadachin: "duelist", sombra: "rogue", rey: "warrior", verdugo: "warrior", hechicera: "cleric", rompetierra: "duelist", tirador: "huntress", liche: "mage", pugna: "mage", arcanista: "mage" })) GUIA[nuevo] = GUIA[como];
+for (const [nuevo, como] of Object.entries(PARECIDO3)) GUIA[nuevo] = GUIA[como];
 const SEGUN = [["Te aturden o frenan", ["bkb", "sange"]], ["Te matan con magia", ["capa", "pipa"]], ["Te matan a golpes", ["espinas", "coraza"]], ["El rival se escapa", ["atos", "skadi"]], ["El rival esquiva", ["monkey", "talisman"]]];
 
 // ------------------------------------------------------------ lo que ya tienes y lo que toca
@@ -137,7 +140,7 @@ function siguientePieza(h) {
 // ------------------------------------------------------------ textos
 const SUMA = [["dmg", v => "+" + v + " ataque"], ["vida", v => "+" + v + " vida"], ["mana", v => "+" + v + " mana"], ["armadura", v => "+" + v + " armadura"], ["vel", v => "+" + v + " velocidad"],
   ["cad", v => "+" + pc(v) + " vel. de golpe"], ["crit", v => pc(v) + " golpe critico"], ["poder", v => "+" + pc(v) + " habilidades"], ["robo", v => pc(v) + " robo de vida"],
-  ["regenVida", v => "+" + v + " vida por seg."], ["regenMana", v => "+" + v + " mana por seg."], ["evasion", v => pc(v) + " de esquivar"], ["resmag", v => "-" + pc(v) + " dano magico"],
+  ["bloqueo", v => "bloquea " + v], ["robom", v => pc(v) + " robo magico"], ["regenVida", v => "+" + v + " vida por seg."], ["regenMana", v => "+" + v + " mana por seg."], ["evasion", v => pc(v) + " de esquivar"], ["resmag", v => "-" + pc(v) + " dano magico"],
   ["cdr", v => "-" + pc(v) + " de espera"], ["tenaz", v => "-" + pc(v) + " aturdir/frenar"]];
 const pc = v => Math.round(v * 100) + "%";
 const sumas = id => { const s = OBJETOS[id].st || {}; return SUMA.filter(([k]) => s[k]).map(([k, f]) => f(s[k])); };
@@ -257,8 +260,8 @@ function ventanaTienda() {
   panel(x, y, w, alto, "#969c8a", "rgba(30,32,28,.98)");
   zona({ x, y, w, h: alto, accion: () => {} });
   texto("TIENDA", x + 8, y + 7, GOLD, false, 2);
-  [["guia", "Guia"], ["basicos", "Piezas"], ["mejoras", "Objetos"]].forEach(([id, n], i) =>
-    boton(n, x + 98 + i * 62, y + 4, 58, () => { vista.pestana = id; }, vista.pestana === id ? GOLD : "#666a5e", vista.pestana === id ? "#3a3418" : "#101210", 17));
+  [["guia", "Guia"], ["basicos", "Piezas"], ["mejoras", "Objetos"], ["extra", "Mas"]].forEach(([id, n], i) =>
+    boton(n, x + 86 + i * 50, y + 4, 47, () => { vista.pestana = id; }, vista.pestana === id ? GOLD : "#666a5e", vista.pestana === id ? "#3a3418" : "#101210", 17));
   g.drawImage(IMG.items, 32, 16, 16, 16, x + 368, y + 5, 14, 14); texto(Math.floor(h.oro), x + 385, y + 9, GOLD);
   boton("X", x + w - 15, y + 4, 20, () => { tienda = null; }, ENEMY, "#101210", 17);
   if (vista.pestana === "guia") listaGuia(h, x + 6, y + 26);

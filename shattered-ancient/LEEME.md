@@ -75,3 +75,21 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 - Día y noche de 4 minutos cada uno. De noche se ve menos (el pícaro y la cazadora casi no pierden vista), antorchas, héroes y edificios alumbran, y murciélagos y arañas atacan más rápido.
 - Intro sin paseo rápido: dos tomas lentas con fundido.
 - Menú principal nuevo, con los héroes y sus habilidades.
+
+## Versión 20
+- 11 héroes nuevos (17 en total): Carnicero, Espadachín, Sombra, Rey caído, Verdugo, Hechicera, Rompetierra, Tirador, Liche, Pugna y Arcanista.
+- Arcanista: tres elementos (Cuarzo, Viento, Ascua) y diez hechizos según los tres últimos que toques.
+- Habilidades pasivas, hechizos que se cortan si te mueves, paredes que bloquean, tótems y espíritus invocados.
+- Código nuevo: heroes2.js (datos), poderes.js (efectos en la partida), efectos2.js (animaciones).
+
+## Versión 21
+- 20 héroes más (37 en total): Piromante, Hechicero, Tronador, Reina oscura, Jinete lunar, Ventolera, Antimago, Cronomante, Caballero, Cazamareas, Rey rata, Erizo, Curandero vudú, Encantador, Segador, Víbora, Acechador, Vacío, Comandante y Autómata.
+- Selección de héroe con todos a la vista.
+- Código nuevo: heroes3.js, poderes2.js, efectos3.js.
+
+## Versión 22
+- Centinela (da visión) y Centry (descubre invisibles y centinelas rivales). Se apuntan y se plantan; 3 golpes los rompen.
+- 20 objetos nuevos, en la pestaña "Mas" de la tienda, y la Gema de la verdad.
+- PC: la cámara ya no sigue al héroe. Espacio una vez lo elige; dos veces seguidas lleva la cámara. V elige tus tropas controladas y T señala.
+- Código nuevo: objetos2.js, efectos4.js.
+- Comandante más débil: duelo +6 (tope 48), dura menos, menos vida, daño y contraataque.

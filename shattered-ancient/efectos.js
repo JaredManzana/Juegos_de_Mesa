@@ -15,6 +15,9 @@ function dibujarBala(b) {
   const x = b.x, y = b.y, a = b.a || 0, dx = Math.cos(a), dy = Math.sin(a);
   const rastro = (color, n, paso, lado) => { for (let i = 1; i <= n; i++) { g.globalAlpha = 1 - i / (n + 1); caja(Math.round(x - dx * i * paso + Math.sin(J.t * 30 + i * 2) * 1.2), Math.round(y - dy * i * paso), lado, lado, color); } g.globalAlpha = 1; };
   if (b.tp === "roca") { rastro("#706860", 5, 4, 3); const r = J.t * 12; discoPx(x, y, 6, 6, "#26262a"); discoPx(x, y, 5, 5, "#8a8a90"); caja(Math.round(x + Math.cos(r) * 2) - 1, Math.round(y + Math.sin(r) * 2) - 1, 3, 3, "#c0c0c8"); }
+  else if (b.tp === "daga") { rastro("#a0a8ff", 6, 4, 1); arma([3, 6], x, y, a, 1); }
+  else if (b.tp === "fatuo") { rastro("#40e070", 8, 4, 3); discoPx(x, y, 5, 5, "#0c3018"); discoPx(x, y, 4, 4, "#40e070"); discoPx(x, y, 2, 2, "#e0ffe0"); }
+  else if (b.tp === "bala") { for (let i = 1; i < 12; i++) { g.globalAlpha = 1 - i / 12; caja(Math.round(x - dx * i * 5), Math.round(y - dy * i * 5), 3, 3, "#fff0a0"); } g.globalAlpha = 1; discoPx(x, y, 3, 3, "#14140f"); discoPx(x, y, 2, 2, "#ffffff"); }
   else if (b.tp === "flecha") { rastro("#e8d8a0", 3, 4, 1); arma(FLECHA, x, y, a, .8); }
   else if (b.tp === "lanza") { rastro("#fff0c0", 7, 4, 2); arma(LANZA, x, y, a, 1.25); }
   else if (b.tp === "dardo") { rastro("#80ff60", 6, 4, 2); arma(DARDO, x, y, a, .9); }
@@ -30,7 +33,7 @@ function dibujarBala(b) {
   } else { discoPx(x, y, 3, 3, "#000"); discoPx(x, y, 2, 2, b.c); caja(Math.round(x), Math.round(y) - 1, 1, 1, "#fff"); rastro(b.c, 3, 3, 1); }
 }
 // que dibujo lleva el ataque de cada quien
-const balaDe = u => u.tipo === "heroe" ? { huntress: "flecha", mage: "energia", cleric: "luz" }[u.cls] : undefined;
+const balaDe = u => u.tipo === "heroe" ? { huntress: "flecha", mage: "energia", cleric: "luz", hechicera: "energia", liche: "energia", pugna: "energia", arcanista: "energia", piromante: "energia", hechicero: "energia", tronador: "energia", reina: "energia", vudu: "energia", serpientes: "energia", segador: "energia", vacio: "energia", lunar: "flecha", ventolera: "flecha", vibora: "dardo" }[u.cls] : undefined;
 
 // ------------------------------------------------------------ piezas de animacion
 // d(f) se llama en cada cuadro con f de 0 a 1
@@ -144,7 +147,7 @@ function anuncioDe(u, ic, nombre, color) {
 }
 const quien = id => () => { const h = J.heroes.find(h => h.id === id); return h && vivo(h) && visible(h) ? h : null; };
 function efectoHab(e) {
-  const u = quien(e.id), s = CLASES[e.cls].hab[e.i];
+  const u = quien(e.id), s = e.cls === "arcanista" && e.i === 3 ? HECHIZOS[e.k] : CLASES[e.cls].hab[e.i];
   if (u()) anuncioDe(u, s.ic, s.n, e.i === 3 ? "#ffd650" : "#e8ecd8");
   GOLPE_HAB[e.cls][e.i](e, u, s, e.ob ? quien(e.ob) : u);
 }

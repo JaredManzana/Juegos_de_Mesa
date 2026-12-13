@@ -15,7 +15,8 @@ function anunciar(s) { pedir("chat", [0, s]); abierto = false; }
 const diceVida = () => yo.muerto > 0 ? "Revivo en " + Math.ceil(yo.muerto) + " s" : "Mi vida: " + Math.ceil(yo.hp) + " de " + Math.round(yo.max);
 const diceMana = () => "Mi mana: " + Math.floor(yo.mana) + " de " + Math.round(yo.maxMana);
 function diceHabilidad(i) {
-  const s = CLASES[yo.cls].hab[i], n = yo.niv[i];
+  const s = habs(yo)[i], n = yo.niv[i];
+  if (s.t === "pasiva") return s.n + ": pasiva";
   if (!n) return s.n + ": aun no la aprendo";
   if (yo.hab[i] > 0) return s.n + ": lista en " + Math.ceil(yo.hab[i]) + " s";
   if (yo.mana < s.m[n - 1]) return s.n + ": me falta mana (" + Math.ceil(s.m[n - 1] - yo.mana) + ")";

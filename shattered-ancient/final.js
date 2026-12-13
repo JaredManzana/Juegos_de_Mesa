@@ -66,7 +66,7 @@ function finalPantalla() {
     l.forEach((h, i) => {
       const s = Math.min(1, Math.max(0, (f.t - 4.3 - i * .15) * 3)), x = cx + (i - (l.length - 1) / 2) * 50, y = AL - barra - 14 + (1 - s) * 60;
       ovalo(x, y, 18, 6, "rgba(255,214,80,.35)", true);
-      figura(h.cls, 0, 12, 15, FILA, x, y - Math.abs(Math.sin(f.t * 4 + i)) * 4, { k: 3, borde: GOLD });
+      figuraHeroe(h.cls, CUERPO(h.cls).anim.quieto[1][0], x, y - Math.abs(Math.sin(f.t * 4 + i)) * 4, { k: 3, borde: GOLD });
       mini(h.nombre.slice(0, 9), x, y + 4, h === yo ? GOLD : WHITE, true, .75);
     });
   }

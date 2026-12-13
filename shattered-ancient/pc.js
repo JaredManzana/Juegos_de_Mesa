@@ -21,7 +21,7 @@ function marcaSeleccion() {
 }
 function retratoDe(u, x, y, lado) {
   caja(x, y, lado, lado, "#000"); caja(x + 1, y + 1, lado - 2, lado - 2, colorUnidad(u)); caja(x + 2, y + 2, lado - 4, lado - 4, "#1a1c18");
-  if (u.tipo === "heroe") g.drawImage(IMG[u.cls], 0, FILA * 15, 12, 12, x + 3, y + 3, lado - 6, lado - 6);
+  if (u.tipo === "heroe") retrato(u.cls, x + 3, y + 3, lado - 6, lado - 6);
   else if (estructura(u)) { if (u.tipo === "base") g.drawImage(IMG.spire, 0, u.team ? 82 : 0, 30, 41, x + lado / 2 - (lado - 6) * .36, y + 3, (lado - 6) * .72, lado - 6); else texto(u.tipo === "torre" ? "T" : "C", x + lado / 2, y + lado / 2 - 7, colorUnidad(u), true, 2); }
   else { const k = (lado - 6) / Math.max(u.fw, u.fh); g.drawImage(IMG[u.spr], 0, 0, u.fw, u.fh, x + (lado - u.fw * k) / 2, y + lado - 3 - u.fh * k, u.fw * k, u.fh * k); }
 }
@@ -70,7 +70,7 @@ function retratoGrande(u, x, y) {
   estadisticas(u).forEach((s, i) => mini(s, x + 4, y + 43 + i * 5, GREY, false, .58));
 }
 function casillaHabilidad(h, i, x, y, propia) {
-  const s = CLASES[h.cls].hab[i], n = h.niv[i] || 0, m = n ? s.m[n - 1] : 0, sinMana = n && h.mana < m;
+  const s = habs(h)[i], n = h.niv[i] || 0, m = n ? s.m[n - 1] : 0, sinMana = n && h.mana < m;
   panel(x, y, 30, 30, i === 3 ? GOLD : "#969c8a", "#14160f");
   g.globalAlpha = !n ? .25 : sinMana ? .45 : 1;
   g.drawImage(IMG.items, s.ic[0] * 16, s.ic[1] * 16, 16, 16, x + 3, y + 3, 24, 24);
@@ -78,16 +78,18 @@ function casillaHabilidad(h, i, x, y, propia) {
   for (let k = 0; k < s.cd.length; k++) caja(x + 15 - s.cd.length * 3 + k * 6, y + 31, 5, 2, k < n ? GOLD : "#55584f");
   if (!propia) return;
   if (sinMana) caja(x + 2, y + 2, 26, 26, "rgba(40,70,200,.35)");
-  if (n && h.hab[i] > 0) { caja(x + 2, y + 2, 26, 26 * Math.min(1, h.hab[i] / s.cd[n - 1]), "rgba(0,0,0,.72)"); texto(Math.ceil(h.hab[i]), x + 15, y + 8, WHITE, true, 2); }
+  if (s.t === "orbe") discoPx(x + 23, y + 23, 4, 4, ELEMENTOS[s.orbe].c);
+  if (s.t === "pasiva") { caja(x + 2, y + 23, 26, 5, "rgba(20,60,30,.85)"); mini("pasiva", x + 15, y + 22, "#a0e0a0", true, .55); }
+  if (n && h.hab[i] > 0 && s.cd[n - 1]) { caja(x + 2, y + 2, 26, 26 * Math.min(1, h.hab[i] / s.cd[n - 1]), "rgba(0,0,0,.72)"); texto(Math.ceil(h.hab[i]), x + 15, y + 8, WHITE, true, 2); }
   if (n) mini(m, x + 29, y + 22, "#a0c0ff", false, .65);
   teclaEn("h" + i, x + 5, y - 3);
 }
 function panelPropio(h, x, y) {
   retratoGrande(h, x, y);
-  CLASES[h.cls].hab.forEach((s, i) => {
+  habs(h).forEach((s, i) => {
     const hx = x + 47 + i * 33, hy = y + 6;
     casillaHabilidad(h, i, hx, hy, true);
-    zona({ x: hx, y: hy, w: 30, h: 30, di: () => diceHabilidad(i), ayuda: () => ayudaHab(h.cls, i, h.niv[i]), accion: () => {} });
+    zona({ x: hx, y: hy, w: 30, h: 30, di: () => diceHabilidad(i), ayuda: () => ayudaHab(h, i, h.niv[i]), accion: () => {} });
     if (puedeAprender(h, i)) {
       caja(hx + 6, hy - 15, 18, 12, "#000"); caja(hx + 7, hy - 14, 16, 10, GOLD); caja(hx + 11, hy - 10, 8, 2, "#1c1e1c"); caja(hx + 14, hy - 13, 2, 8, "#1c1e1c");
       zona({ x: hx + 4, y: hy - 17, w: 22, h: 15, accion: () => pedir("aprender", i) });
@@ -119,7 +121,7 @@ function panelAjeno(u, x, y) {
   retratoGrande(u, x, y);
   texto(nombreUnidad(u) + (heroe ? "  " + CLASES[u.cls].n : ""), x + 47, y + 4, col);
   if (heroe) {
-    CLASES[u.cls].hab.forEach((s, i) => { casillaHabilidad(u, i, x + 47 + i * 33, y + 14, false); zona({ x: x + 47 + i * 33, y: y + 14, w: 30, h: 30, ayuda: () => ayudaHab(u.cls, i, u.niv[i]), accion: () => {} }); });
+    habs(u).forEach((s, i) => { casillaHabilidad(u, i, x + 47 + i * 33, y + 14, false); zona({ x: x + 47 + i * 33, y: y + 14, w: 30, h: 30, ayuda: () => ayudaHab(u, i, u.niv[i]), accion: () => {} }); });
     barra(x + 47, y + 49, 64, u.hp, u.max, "#a02820"); barra(x + 113, y + 49, 63, u.mana, u.maxMana, "#3454aa");
     for (let i = 0; i < 6; i++) {
       const ix = x + 181 + (i % 3) * 28, iy = y + 7 + (i / 3 | 0) * 27, it = u.inv[i];
@@ -129,7 +131,7 @@ function panelAjeno(u, x, y) {
   } else if (habsDe(u).length) {
     barra(x + 47, y + 49, 129, u.hp, u.max, u.team === yo.team ? "#368c30" : "#a02820");
     iconosBicho(u, x + 47, y + 16, 28);
-    mini(u.tipo === "tropa" ? "Tu tropa: clic derecho" : u.jefe ? "Jefe neutral" : "Monstruo de la jungla", x + 150, y + 33, GREY, false, .8);
+    mini(u.tipo === "guarda" ? (u.clase === "obs" ? "Centinela: da vision" : "Centry: descubre invisibles") : u.tipo === "tropa" ? "Tu tropa: clic derecho" : u.jefe ? "Jefe neutral" : "Monstruo de la jungla", x + 150, y + 33, GREY, false, .8);
   } else {
     barra(x + 47, y + 18, 170, u.hp, u.max, u.team === yo.team ? "#368c30" : "#a02820");
     mini(estructura(u) ? "Edificio del equipo " + EQUIPOS[u.team] : u.team === 2 ? (u.jefe ? "Jefe neutral" : "Monstruo de la jungla") : "Tropa del equipo " + EQUIPOS[u.team], x + 47, y + 34, GREY, false, .85);

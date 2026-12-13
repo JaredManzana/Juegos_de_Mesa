@@ -3,7 +3,7 @@
 
 function velo(a = .66) { caja(0, 0, UIW, AL, "rgba(4,5,9," + a + ")"); zonas = []; }
 function mini(s, x, y, color, centro = true, k = .8) { g.save(); g.translate(x, y); g.scale(k, k); texto(s, 0, 0, color, centro); g.restore(); }
-function sprite(cls, team, x, y, k) { figura(cls, 0, 12, 15, FILA, x, y, { k, borde: team ? ENEMY : ALLY }); }
+function sprite(cls, team, x, y, k) { figuraHeroe(cls, CUERPO(cls).anim.quieto[1][0], x, y, { k, borde: team ? ENEMY : ALLY }); }
 
 // ------------------------------------------------------------ cajas de texto (nombre y codigo de sala)
 const campo = document.createElement("input");
@@ -92,6 +92,7 @@ function procesarEventos() {
     else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, u: J.u.find(u => u.id === e.id), t: .9 });
     else if (e.e === "hab") efectoHab(e);
     else if (e.e === "obj") efectoObj(e);
+    else if (e.e === "fx2") efecto2(e);
     else if (e.e === "bicho") efectoBicho(e);
     else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, u: J.u.find(u => u.id === e.id), t: .35 });
     else if (e.e === "senal") recibirSenal(e);
@@ -165,7 +166,7 @@ function tabla() {
 
 // ------------------------------------------------------------ pantallas
 // ------------------------------------------------------------ menu principal
-const VERSION = "v19";
+const VERSION = "v22";
 let heroeMenu = 0, relojMenu = 0, habMenu = 0;
 const encima = (x, y, w, h) => modoPC && raton && raton.x >= x && raton.x <= x + w && raton.y >= y && raton.y <= y + h;
 function botonMenu(titulo, ic, x, y, w, h, accion, tono = "#8a8e78", fondo = "rgba(18,21,24,.92)") {
@@ -191,7 +192,7 @@ function menuInicio() {
   // titulo
   texto("SHATTERED", x, 14, GOLD, false, 3); texto("ANCIENT", x, 41, WHITE, false, 3);
   caja(x, 68, 162, 1, GOLD); caja(x, 70, 100, 1, "#8a6a20");
-  mini("Batalla de cristales  -  5 contra 5", x, 75, "#c8c4a8", false, .8);
+  mini("Batalla de cristales  -  5 contra 5  -  37 heroes", x, 75, "#c8c4a8", false, .8);
   botonMenu("Jugar contra bots", [2, 7], x, 90, w, 28, () => entrarSala(() => jugarSolo(miNombre())), GOLD, "rgba(36,80,34,.95)");
   botonMenu("Crear sala", [2, 1], x, 122, w, 22, () => entrarSala(() => crearSala(miNombre())), "#6a90c0", "rgba(24,44,72,.94)");
   botonMenu("Unirse a una sala", [0, 19], x, 147, w, 22, () => { codigoLink = ""; red.estado = ""; pantalla = "unirse"; }, "#6a90c0", "rgba(24,44,72,.94)");
@@ -217,7 +218,7 @@ function vitrina(cx) {
   gr.addColorStop(0, "rgba(255,200,90,.30)"); gr.addColorStop(1, "rgba(255,200,90,0)");
   g.fillStyle = gr; g.fillRect(cx - 66, pie - 92, 132, 132);
   discoPx(cx, pie, 30, 7, "rgba(0,0,0,.55)"); anilloPx(cx, pie, 34, 9, GOLD, 1, 4, ahora / 300);
-  figura(cls, [0, 0, 0, 1, 0, 0, 1, 1][Math.floor(ahora / 420) % 8], 12, 15, FILA, cx, pie, { k: 5, borde: ALLY });
+  figuraHeroe(cls, CUERPO(cls).anim.quieto[1][Math.floor(ahora / 260) % CUERPO(cls).anim.quieto[1].length], cx, pie, { k: 5, borde: ALLY });
   for (const [dx, n, s] of [[-66, -1, "<"], [66, 1, ">"]]) {
     const sobre = encima(cx + dx - 10, pie - 40, 20, 24);
     panel(cx + dx - 10, pie - 40, 20, 24, sobre ? GOLD : "#6c705e", "rgba(18,21,24,.9)"); texto(s, cx + dx, pie - 32, sobre ? GOLD : WHITE, true);
@@ -293,29 +294,28 @@ function menuElegir() {
   texto(Math.max(0, Math.ceil(sala.t)), cx + 112, 6, sala.t < 10 ? "#ff6050" : WHITE, true, 2);
   if (!mio) return;
   ORDEN_CLASES.forEach((c, n) => {
-    const x = cx - 195 + n * 66, y = 26, duenoA = sala.slots.find((s, k) => s && s.cls === c && (k < 5) === (team === 0)), ocupado = duenoA && duenoA !== mio;
-    panel(x, y, 62, 50, mio.cls === c ? GOLD : mirando === c ? WHITE : "#666a5e", ocupado ? "#24120e" : "#101210");
-    sprite(c, team, x + 31, y + 36, 2);
-    if (ocupado) { caja(x + 2, y + 2, 58, 46, "rgba(0,0,0,.6)"); mini(duenoA.nombre, x + 31, y + 22, "#ff8070"); }
-    texto(CLASES[c].n, x + 31, y + 39, ocupado ? GREY : WHITE, true);
-    zona({ x, y, w: 62, h: 50, accion: () => { mirando = c; if (!ocupado && !mio.listo) pedirSala("cls", c); } });
+    const x = cx - 207 + (n % 13) * 32, y = 24 + Math.floor(n / 13) * 29, duenoA = sala.slots.find((s, k) => s && s.cls === c && (k < 5) === (team === 0)), ocupado = duenoA && duenoA !== mio;
+    panel(x, y, 30, 27, mio.cls === c ? GOLD : mirando === c ? WHITE : "#666a5e", ocupado ? "#24120e" : "#101210");
+    sprite(c, team, x + 15, y + 24, Math.min(1.35, 21 / CUERPO(c).fh));
+    if (ocupado) { caja(x + 2, y + 2, 26, 23, "rgba(0,0,0,.6)"); mini(duenoA.nombre.slice(0, 6), x + 15, y + 11, "#ff8070", true, .55); }
+    if (encima(x, y, 30, 27)) mirando = c;
+    zona({ x, y, w: 30, h: 27, accion: () => { mirando = c; if (!ocupado && !mio.listo) pedirSala("cls", c); } });
   });
   const c = CLASES[mirando];
-  panel(cx - 195, 80, 390, 92, "#969c8a", "#101210");
-  texto(c.n + " - " + c.rol, cx, 85, GOLD, true);
+  panel(cx - 207, 112, 414, 70, "#969c8a", "#101210");
+  texto(c.n + " - " + c.rol, cx - 200, 116, GOLD);
+  mini("Pasiva " + c.pas[0] + ": " + c.pas[1], cx - 200, 126, "#80ff70", false, .7);
   c.hab.forEach((s, n) => {
-    const y = 95 + n * 15;
-    g.drawImage(IMG.items, s.ic[0] * 16, s.ic[1] * 16, 16, 16, cx - 188, y, 16, 16);
-    texto(s.n + (n === 3 ? " (definitiva)" : ""), cx - 166, y + 4, n === 3 ? GOLD : WHITE);
-    texto(s.d, cx - 62, y + 4, GREY);
+    const y = 135 + n * 11.5;
+    g.drawImage(IMG.items, s.ic[0] * 16, s.ic[1] * 16, 16, 16, cx - 200, y - 2, 11, 11);
+    mini(s.n + (s.t === "pasiva" ? " (pasiva)" : ""), cx - 186, y, n === 3 ? GOLD : WHITE, false, .8);
+    mini(s.d, cx - 96, y, GREY, false, .7);
   });
-  texto("Pasiva " + c.pas[0] + ":", cx - 188, 159, "#80ff70");
-  mini(c.pas[1], cx - 188 + anchoTexto("Pasiva " + c.pas[0] + ":") + 6, 160, WHITE, false, .85);
-  boton(mio.listo ? "Listo!" : "Confirmar heroe", cx, 176, 130, () => { if (mio.cls) pedirSala("listo"); }, mio.listo ? GOLD : "#54d64a", mio.cls ? "#245022" : "#2a2420", 22);
+  boton(mio.listo ? "Listo!" : "Confirmar heroe", cx, 185, 130, () => { if (mio.cls) pedirSala("listo"); }, mio.listo ? GOLD : "#54d64a", mio.cls ? "#245022" : "#2a2420", 20);
   for (const t of [0, 1]) sala.slots.slice(t * 5, t * 5 + 5).filter(Boolean).forEach((s, n) => {
-    const x = t ? cx + 80 + n * 28 : cx - 100 - n * 28, y = 200;
+    const x = t ? cx + 80 + n * 28 : cx - 100 - n * 28, y = 207;
     panel(x, y, 26, 26, s.listo ? "#54d64a" : t ? "#804038" : "#38587a", "#101210");
-    if (s.cls) sprite(s.cls, t, x + 13, y + 23, 1.4); else texto("?", x + 13, y + 9, GREY, true);
+    if (s.cls) sprite(s.cls, t, x + 13, y + 23, 1.3); else texto("?", x + 13, y + 9, GREY, true);
     mini(s.nombre.slice(0, 7), x + 13, y + 28, s === mio ? GOLD : GREY, true, .6);
   });
 }
@@ -445,7 +445,8 @@ addEventListener("keydown", e => {
   else if (id === "todas") elegirTodas();
   else if (id === "alternar") alternarUnidad();
   else if (id === "senalar") { if (rueda) rueda = null; else if (raton) senalPC(raton.x, raton.y, e.code); }
-  else if (id === "centrar") elegirHeroe();
+  else if (id === "centrar") teclaHeroe();
+  else if (id === "tropas") elegirControladas();
   else if (id === "marcador") marcador = !marcador;
 });
 addEventListener("keyup", e => {

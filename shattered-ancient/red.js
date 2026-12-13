@@ -4,7 +4,7 @@
 /* servidores de conexion: los mismos de Juegos Amigos */
 const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
 const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
-const PREFIJO = "shattered-ancient-v8-";
+const PREFIJO = "shattered-ancient-v11-";
 const red = { modo: "solo", peer: null, conn: null, conns: new Map(), sala: null, pid: "h", vistos: new Set(), eventos: [], ultimoEnvio: 0, ultimoDato: 0, estado: "" };
 
 const limpio = (s, largo = 12) => String(s || "").normalize("NFD").replace(/[^\x20-\x7e]/g, "").trim().slice(0, largo);
@@ -217,13 +217,13 @@ function datosHeroe(h) {
     h.kills, h.muertes, h.last, h.negados, Math.ceil(h.corazon || 0), h.habla, DEC(h.tHabla), h.fijo, Math.round(h.escudo), DEC(h.cura), DEC(h.portal), DEC(h.tInv), Math.round(h.dmg), h.bot ? 1 : 0,
     h.pid, DEC(h.stun), DEC(h.raiz), DEC(h.tFreno), DEC(h.tPrisa), DEC(h.tGuardia), DEC(h.tSello), DEC(h.tGoo), DEC(h.tDanado), h.ven ? DEC(h.ven.t) : 0, h.cdo, h.negar, DEC(h.tEscudo),
     Math.round(h.dh), Math.round(h.dest), Math.round(h.cur), Math.round(h.ganado), DEC(h.claro), DEC(h.hierba), DEC(h.tFase), DEC(h.tEspinas), h.cargas,
-    DEC(h.tOveja), DEC(h.tAire), DEC(h.tBkb), DEC(h.tSatanico || 0), DEC(h.tPipa || 0), DEC(h.tCorroe), Math.round(h.rescate), Math.round(h.armadura), Math.round(h.vel), Math.round(h.rango)];
+    DEC(h.tOveja), DEC(h.tAire), DEC(h.tBkb), DEC(h.tSatanico || 0), DEC(h.tPipa || 0), DEC(h.tCorroe), Math.round(h.rescate), Math.round(h.armadura), Math.round(h.vel), Math.round(h.rango), h.orbes || 0, h.cls === "arcanista" ? h.cdh : 0];
 }
 function ponerHeroe(h, a) {
   [, h.mana, h.maxMana, h.lv, h.xp, h.puntos, h.niv, h.hab, h.oro] = a;
   h.inv = a[9].map(x => x && { id: x[0], n: x[1] });
   [h.meta, h.muerto, h.kills, h.muertes, h.last, h.negados] = a.slice(10, 16);
-  [h.corazon, h.habla, h.tHabla, h.fijo, h.escudo, h.cura, h.portal, h.tInv, h.dmg, h.bot, h.pid, h.stun, h.raiz, h.tFreno, h.tPrisa, h.tGuardia, h.tSello, h.tGoo, h.tDanado, h.tVen, h.cdo, h.negar, h.tEscudo, h.dh, h.dest, h.cur, h.ganado, h.claro, h.hierba, h.tFase, h.tEspinas, h.cargas, h.tOveja, h.tAire, h.tBkb, h.tSatanico, h.tPipa, h.tCorroe, h.rescate, h.armadura, h.vel, h.rango] = a.slice(16);
+  [h.corazon, h.habla, h.tHabla, h.fijo, h.escudo, h.cura, h.portal, h.tInv, h.dmg, h.bot, h.pid, h.stun, h.raiz, h.tFreno, h.tPrisa, h.tGuardia, h.tSello, h.tGoo, h.tDanado, h.tVen, h.cdo, h.negar, h.tEscudo, h.dh, h.dest, h.cur, h.ganado, h.claro, h.hierba, h.tFase, h.tEspinas, h.cargas, h.tOveja, h.tAire, h.tBkb, h.tSatanico, h.tPipa, h.tCorroe, h.rescate, h.armadura, h.vel, h.rango, h.orbes, h.cdh] = a.slice(16);
 }
 const fijos = u => [u.id, u.tipo, u.team, u.r, u.spr, u.fw, u.fh, u.grande ? 1 : 0, u.jefe ? 1 : 0, u.cls, u.nombre, u.tier, u.clase, u.rango, u.pid, u.dmg, u.armadura, u.vel, u.bicho];
 function foto() {
@@ -255,12 +255,13 @@ function aplicarFoto(s) {
   for (const [id, tipo, team, r, spr, fw, fh, grande, jefe, cls, nombre, tier, clase, rango, pid, dmg, armadura, vel, bicho] of s.n) {
     if (!porId.has(id)) porId.set(id, { id, tipo, team, r, spr, fw, fh, grande, jefe, cls, nombre, tier, clase, rango, pid, dmg, armadura, vel, bicho, x: null, y: 0, pasos: 0, quieto: 1, tAtq: 0, golpe: 0, stun: 0, nace: tipo === "neutral" ? .5 : 0,
       niv: [0, 0, 0, 0], hab: [0, 0, 0, 0], inv: [], mando: { x: 0, y: 0, atk: false }, orden: {} });
+    if (tipo === "guarda") porId.get(id).tInv = 1e9;   // el rival no lo ve
   }
   J.u = [];
   for (const [id, x, y, hp, max, tAtq, dir, anda, stun, golpe, o, mal, team, amo] of s.u) {
     const u = porId.get(id);
     if (!u) continue;
-    if (amo) Object.assign(u, { tipo: "tropa", amo, team });
+    if (amo && u.tipo !== "guarda") Object.assign(u, { tipo: "tropa", amo, team });
     if (u.x === null || Math.hypot(u.x - x, u.y - y) > 40) { u.x = x; u.y = y; }
     Object.assign(u, { tx: x, ty: y, hp, max, dir, anda, stun, o: porId.get(o), tOveja: mal & 1 ? .2 : 0, tAire: mal & 2 ? .2 : 0 });
     if (golpe) u.golpe = .12;
