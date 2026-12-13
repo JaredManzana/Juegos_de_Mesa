@@ -189,3 +189,13 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 - **Sonidos** (`sonidos.js`): cada habilidad, hechizo, objeto activo y monstruo tiene el suyo (222), mezclado en el navegador a partir de grabaciones de Shattered Pixel Dungeon (GPLv3) con capas de aire, golpe grave y eco. Suenan segun distancia y lado; si uno no esta listo a tiempo no suena tarde. Goo ruge como monstruo.
 - **Ambiente** con grabaciones: viento, rio y pajaros de dia; grillos, buho, aullidos, susurros y ranas de noche.
 - **Musica:** distinta de dia y de noche (pistas sewers y prison de Shattered Pixel Dungeon, GPLv3); la de pelea ahora tiene melodia.
+
+## Version 42
+- **Creeps:** desde el minuto 18 tienen como un tercio menos de vida (ya no crece con los minutos, solo su golpe), las super tropas salen en lugar de una normal y si en una linea ya se juntaron muchas salen menos.
+- **Aviso de ataque:** cartel rojo grande que parpadea ("ATACAN TU TORRE DE ABAJO"), alarma, marca en el minimapa y flecha en el borde; al tocarlo la camara va a ver.
+- **Portal:** tiene su casilla propia (tecla 5 en PC), no ocupa la mochila, y al revivir recibes uno (si tienes menos de 3).
+- **Preparacion:** chat de equipo al elegir heroe y, despues, 40 segundos para comprar y hablar; los bots dicen a que linea van y se acomodan si dices la tuya.
+- **Bandos:** areas y proyectiles con aro celeste (tu equipo) o rojo (enemigo); las areas enemigas se rellenan de rojo.
+- **Celular:** como en Mobile Legends, rombo grande de ataque con "solo torre" arriba a la derecha y "solo tropas" abajo a la izquierda.
+- **Rangos:** el de las torres es tenue y sale solo cuando andas cerca (fuerte si te esta disparando). El del centinela tiene la forma de lo que de verdad ve: arboles, construcciones y alturas lo tapan.
+- **Fortificar:** mientras dura, las torres (menos las primeras) disparan a todos los enemigos a su alcance; cada 2 barricadas perdidas vuelve a estar lista.

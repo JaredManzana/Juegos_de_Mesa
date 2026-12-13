@@ -370,6 +370,7 @@ const R = {
   "compra": [.8, b => b.m("item", 0, 1, .8).m("gold", .05, .9, 1)],
   "muerte": [2, b => b.m("death", 0, .9, 1).boom(0, .7, 55, .9).campana(.1, 147, 1.6, .35)],
   "baja": [1.4, b => b.m("badge", 0, 1, .8).boom(0, .8, 70, .5).cuerno(.08, -3, .7, .5)],
+  "ataque": [1.3, b => b.cuerno(0, 2, .16, 1).cuerno(.22, 2, .16, 1).cuerno(.44, -3, .6, .9).campana(0, 660, .5, .5).campana(.22, 660, .5, .5).boom(0, .8, 80, .4)],
   "torre": [2.6, b => b.boom(0, 1, 50, 1.2).piedra(0, 1, .7).m("wall_break_1", .15, .55, 1).m("debris", .4, .7, .9).m("tree_fall", .3, .5, .6).cuerno(.7, -10, 1.4, .6)],
   "anochecer": [3.6, b => b.campana(0, 110, 2.6, .7).campana(1.1, 98, 2.4, .6).coro(.3, 2.8, .14, 98, [0, 3, 7]).m("howl", 1.8, .9, .6)],
   "amanecer": [3, b => b.coro(0, 2.6, .16, 196, [0, 4, 7, 12]).campana(.5, 784, 2, .25).campana(.9, 1047, 1.8, .2).m("amb_bird_1", .8, 1, .6)],

@@ -8,7 +8,8 @@ function encima2(x, y, dur, dibuja) {
   anim(dur, f => { const v = id && unidadDe(id)(); if (v) dibuja(v, f); });
 }
 function zonaBrillo(x, y, r, c, dur, dibuja) {
-  anim(dur, f => { g.globalAlpha = .2 * apagar(f); discoPx(x, y, r, r * .65, c); g.globalAlpha = apagar(f); anilloPx(x, y, r, r * .65, c, 2, 5, J.t * 3); if (dibuja) dibuja(f); g.globalAlpha = 1; });
+  const b = bando;
+  anim(dur, f => { g.globalAlpha = apagar(f); marcaBando(b, x, y, r); g.globalAlpha = .2 * apagar(f); discoPx(x, y, r, r * .65, c); g.globalAlpha = apagar(f); anilloPx(x, y, r, r * .65, c, 2, 5, J.t * 3); if (dibuja) dibuja(f); g.globalAlpha = 1; });
 }
 
 Object.assign(GOLPE_OBJ, {

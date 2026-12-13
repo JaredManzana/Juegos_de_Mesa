@@ -35,7 +35,7 @@ function decorado() {
   crearPartida([{ team: 0, cls: "warrior", nombre: "a", pid: "h" }, { team: 1, cls: "rogue", nombre: "b", pid: "x" }]);
   J.ev.length = 0; yo = J.heroes[0]; reiniciarFx();
 }
-function reiniciarFx() { seleccion = []; presion = null; limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; elegirTp = null; faseIntro = 0; inspecto = 0; marcador = false; fx.chat = []; }
+function reiniciarFx() { seleccion = []; presion = null; limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; elegirTp = null; faseIntro = 0; inspecto = 0; marcador = false; fx.chat = []; fx.alertas = []; }
 function entrarSala(accion) { accion(); pantalla = "sala"; }
 function seCayo(razon) { const s = razon || "Se perdio la conexion con la sala"; cerrarRed(); decorado(); red.estado = s; pantalla = "inicio"; }
 function comenzarJuego() {
@@ -47,7 +47,8 @@ function arrancar() {
   const lista = quienJuega();
   red.sala.fase = "juego";
   crearPartida(lista);
-  J.intro = DURA_INTRO;
+  J.intro = DURA_INTRO; J.prep = DURA_PREP;
+  prepararBots();
   yo = J.heroes.find(h => h.pid === "h");
   const ids = J.est.map(idsDe);
   aTodos({ k: "sala", sala: red.sala }); aTodos({ k: "empieza", ids });
@@ -78,13 +79,12 @@ let elegirTp = null;
 function portalA(p, margen) {
   const t = torreCerca(yo.team, p, margen);
   if (!t) { fx.aviso = "Toca una de tus torres"; fx.tAviso = 2; return; }
-  const i = elegirTp;
   elegirTp = null;
-  pedir("usar", [i, Math.round(t.x), Math.round(t.y)]);
+  pedir("tp", [Math.round(t.x), Math.round(t.y)]);
 }
 function pedir(c, a) {
-  if (c === "usar" && typeof a === "number" && yo.inv[a] && yo.inv[a].id === "portal") {
-    if (elegirTp !== a) { if (vivo(yo) && !(yo.portal > 0)) { elegirTp = a; sonar("click"); } return; }
+  if (c === "tp" && !a) {   // primer toque: elegir torre; segundo: a la fuente
+    if (!elegirTp) { if (yo.tp > 0 && vivo(yo) && !(yo.portal > 0)) { elegirTp = true; sonar("click"); } else if (!(yo.tp > 0)) { fx.aviso = "No te quedan portales"; fx.tAviso = 2; } return; }
     elegirTp = null;
   }
   if (red.modo === "cliente") { if (red.conn && red.conn.open) red.conn.send({ k: "c", c, a }); }
@@ -101,12 +101,14 @@ function procesarEventos() {
   const conVoz = J.ev.filter(e => e.e === "hab" || e.e === "obj" || e.e === "bicho");   // traen su propio sonido
   for (const e of J.ev) {
     if (e.para && (!yo || e.para !== yo.id)) continue;
+    bando = colorBando(e.e === "hab" || e.e === "obj" ? (J.heroes.find(h => h.id === e.id) || {}).team : e.e === "bicho" ? (J.u.find(u => u.id === e.id) || {}).team : e.b);
     if (e.e === "sfx") {
       if (GENERICOS.includes(e.n) && conVoz.some(v => e.x === undefined || Math.abs(v.x - e.x) < 200 || Math.abs(v.x2 - e.x) < 200)) continue;
       if (CAMBIADOS[e.n]) sinte(CAMBIADOS[e.n], .6);
       else if (R[e.n]) sonarEn(e.n, e.x, e.y, .6);
       else if (e.x === undefined || Math.abs(e.x - yo.x) < 260) sonar(e.n, e.n.startsWith("hit") ? .35 : .55);
     }
+    else if (e.e === "ataque") { if (e.team === yo.team) alertaAtaque(e); }
     else if (e.e === "msg") { fx.aviso = e.s; fx.tAviso = 2.5; }
     else if (e.e === "ch") chispa(e.x, e.y, e.c, e.n, e.f);
     else if (e.e === "num") { if (e.a === yo.id || e.de === yo.id) fx.textos.push({ x: e.x + (Math.random() - .5) * 8, y: e.y - 20, s: e.v, color: e.a === yo.id ? "#ff6050" : WHITE, t: .8 }); }
@@ -136,9 +138,20 @@ function procesarEventos() {
     else if (e.e === "fin") { J.fin = true; J.ganador = e.ganador; tienda = null; marcador = false; chatAbierto = false; empezarFinal(e.ganador); }
   }
   J.ev.length = 0;
+  bando = null;
+}
+// "atacan tu torre": cartel grande que parpadea, marca en el minimapa y alarma
+const CARRIL_NOMBRE = ["DE ARRIBA", "DEL MEDIO", "DE ABAJO"];
+function alertaAtaque(e) {
+  const s = e.que === "base" ? "¡ATACAN TU CRISTAL!" : e.que === "cuartel" ? "¡ATACAN TU CUARTEL " + CARRIL_NOMBRE[e.k] + "!" : "¡ATACAN TU TORRE " + (e.tier === 4 ? "DEL CRISTAL!" : CARRIL_NOMBRE[e.k] + "!");
+  fx.alertas = fx.alertas.filter(a => Math.hypot(a.x - e.x, a.y - e.y) > 60);
+  fx.alertas.push({ x: e.x, y: e.y, s, t: 4.5 });
+  sinte("ataque", .8);
 }
 function avanzarFx(dt) {
   avanzarSenales(dt); avanzarFinal(dt);
+  for (const a of fx.alertas) a.t -= dt;
+  fx.alertas = fx.alertas.filter(a => a.t > 0);
   if (J.t && fx.tAviso > 0) fx.tAviso -= dt;
   if (fx.temblor > 0) fx.temblor -= dt;
   if (fx.rugido > 0) fx.rugido -= dt;
@@ -191,7 +204,7 @@ function tabla() {
 
 // ------------------------------------------------------------ pantallas
 // ------------------------------------------------------------ menu principal
-const VERSION = "v41";
+const VERSION = "v42";
 let heroeMenu = 0, relojMenu = 0, habMenu = 0;
 const encima = (x, y, w, h) => modoPC && raton && raton.x >= x && raton.x <= x + w && raton.y >= y && raton.y <= y + h;
 function botonMenu(titulo, ic, x, y, w, h, accion, tono = "#8a8e78", fondo = "rgba(18,21,24,.92)") {
@@ -314,6 +327,23 @@ function menuSala() {
   else if (red.modo !== "solo") texto("Comparte el codigo o el link con tus amigos", cx, 224, GREY, true);
 }
 let mirando = "warrior";
+const FRASES_ELEGIR = ["Voy arriba", "Voy al medio", "Voy abajo", "Yo aguanto golpes", "Yo apoyo", "Yo hago dano", "Falta un apoyo", "Buen equipo"];
+let chatSala = false;
+function chatDeSala(team) {
+  const cx = UIW / 2, l = (red.sala.chat || []).filter(m => m.b === team);
+  if (!chatSala) {
+    l.slice(-2).forEach((m, i) => mini((m.n + ": " + m.s).slice(0, 34), cx - 207, 187 + i * 10, "#a0d8ff", false, .75));
+    boton("Chat de equipo", cx + 130, 185, 88, () => { chatSala = true; }, ALLY, "#14222e", 20);
+    return;
+  }
+  zonas = [];
+  panel(cx - 130, 20, 260, 202, ALLY, "rgba(8,12,18,.98)");
+  texto("CHAT DE EQUIPO", cx, 26, GOLD, true);
+  l.slice(-7).forEach((m, i) => mini((m.n + ": " + m.s).slice(0, 52), cx - 122, 40 + i * 11, m.pid === red.pid ? GOLD : "#a0d8ff", false, .8));
+  FRASES_ELEGIR.forEach((s, i) => boton(s, cx - 62 + (i % 2) * 124, 122 + (i / 2 | 0) * 18, 118, () => pedirSala("chat", s), "#969c8a", "rgba(36,38,34,.97)", 16));
+  boton("Escribir...", cx - 62, 198, 118, () => pedirTexto("", "para tu equipo", v => pedirSala("chat", v), 50), GOLD, "#2a2410", 18);
+  boton("Volver a elegir", cx + 62, 198, 118, () => { chatSala = false; }, "#54d64a", "#245022", 18);
+}
 function menuElegir() {
   const cx = UIW / 2, sala = red.sala, i = miPuesto(), mio = sala.slots[i], team = i < 5 ? 0 : 1;
   velo(.86);
@@ -347,6 +377,7 @@ function menuElegir() {
     const ping = !s.bot && pingDe(s.pid);
     if (ping) mini(ping.s, x + 13, y + 35, ping.c, true, .55);
   });
+  chatDeSala(team);
 }
 function menus() {
   const cx = UIW / 2, cy = AL / 2;
@@ -374,7 +405,7 @@ function menus() {
     texto("TECLAS", cx, cy - 112, GOLD, true, 2);
     texto(esperando ? "Pulsa la nueva tecla (Esc cancela)" : "Toca una accion para cambiar su tecla", cx, cy - 93, esperando ? "#80ff70" : GREY, true);
     ACCIONES.forEach(([id, n], i) => {
-      const col = i < 12 ? 0 : 1, x = cx - 82 + col * 164, y = cy - 82 + (i % 12) * 13;
+      const col = i < 13 ? 0 : 1, x = cx - 82 + col * 164, y = cy - 83 + (i % 13) * 12;
       boton(n + ":  " + (esperando === id ? "..." : nombreTecla(ajustes.teclas[id])), x, y, 156, () => { esperando = id; }, esperando === id ? GOLD : "#666a5e", "#101210", 12);
     });
     mini("Ctrl+tecla sube habilidad. Clic derecho: mover y atacar. Alt+clic: senales.", cx, cy + 77, GREY, true, .7);
@@ -397,7 +428,7 @@ function menus() {
 
 // ------------------------------------------------------------ controles
 const teclas = {}, stick = { x: 0, y: 0, activo: false, id: null, cx: 0, cy: 0 };
-let idAtaque = null, arrastre = null, paneo = null, atacando = false, ultimoMando = "", toqueAtaque = -1e9;
+let idAtaque = null, modoAtaque = 1, arrastre = null, paneo = null, atacando = false, ultimoMando = "", toqueAtaque = -1e9;
 function leerMando() {
   const T = ajustes.teclas, t = n => teclas[T[n]] ? 1 : 0;
   moverCamara();
@@ -406,7 +437,7 @@ function leerMando() {
   if (idAtaque !== null) toqueAtaque = performance.now();
   atacando = performance.now() - toqueAtaque < 650;   // tocar seguido vale como dejarlo apretado
   if (x || y) fx.libre = null;   // al moverte la camara vuelve a tu heroe
-  return [Math.round(Math.max(-1, Math.min(1, x)) * 20) / 20, Math.round(Math.max(-1, Math.min(1, y)) * 20) / 20, atacando ? 1 : 0];
+  return [Math.round(Math.max(-1, Math.min(1, x)) * 20) / 20, Math.round(Math.max(-1, Math.min(1, y)) * 20) / 20, atacando ? modoAtaque : 0];
 }
 function enviarMando() {
   if (!yo || !J.heroes) return;
@@ -468,6 +499,7 @@ addEventListener("keydown", e => {
     else pedir("usar", i);
   }
   else if (id === "tienda") abrirTienda();
+  else if (id === "tp") pedir("tp");
   else if (id === "rapida") compraRapida();
   else if (id === "chat") { if (rueda) rueda = null; else abrirRueda("frases", raton ? raton.x : UIW / 2, raton ? raton.y : AL / 2, null, e.code); }
   else if (id === "fijar") pedir("fijar");
@@ -549,7 +581,7 @@ cv.addEventListener("pointerdown", e => {
       if (!z.apunta) return;   // se usa al soltar, por si solo querias leer
     }
     if (z.mapa) { paneo = { id: e.pointerId, mapa: true }; fx.libre = mundoDeMini(x, y); }
-    else if (z.ataque) { idAtaque = e.pointerId; toqueAtaque = performance.now(); }
+    else if (z.ataque) { idAtaque = e.pointerId; modoAtaque = z.ataque; toqueAtaque = performance.now(); }
     else if (z.apunta) empezarMira(z.apunta[0], z.apunta[1], { id: e.pointerId, bx: x, by: y, px: x, py: y });
     else if (z.accion) { if (pantalla !== "juego") sonar("click"); z.accion(); }
     return;
@@ -721,7 +753,8 @@ function unCuadro() {
     if (yo) dibujarMundo();
     g.setTransform(ku, 0, 0, ku, 0, 0); g.imageSmoothingEnabled = false;
     zonas = [];
-    if (yo && pantalla === "juego" && J.intro > 0 && J.est) dibujarIntro();
+    if (yo && pantalla === "juego" && J.prep > 0 && J.est) { dibujarPrep(); if (tienda) ventanaTienda(); }
+    else if (yo && pantalla === "juego" && J.intro > 0 && J.est) dibujarIntro();
     else if (yo && pantalla === "final") finalPantalla();
     else if (yo && (pantalla === "juego" || pantalla === "ajustes" || pantalla === "mover")) {
       interfaz();

@@ -137,11 +137,11 @@ function senalesBorde() {
 // ------------------------------------------------------------ canalizando: solo se puede cancelar
 function canalizando() {
   if (elegirTp !== null) {
-    if (!vivo(yo) || yo.portal > 0 || !(yo.inv[elegirTp] && yo.inv[elegirTp].id === "portal")) elegirTp = null;
+    if (!vivo(yo) || yo.portal > 0 || !(yo.tp > 0)) elegirTp = null;
     else {
       const cx = UIW / 2;
       texto("Toca una de tus torres (mapa o minimapa)", cx, 44, "#80d0ff", true);
-      texto("El pergamino otra vez: a tu fuente", cx, 54, WHITE, true);
+      texto("El boton del portal otra vez: a tu fuente", cx, 54, WHITE, true);
       boton("Cancelar", cx, 64, 70, () => { elegirTp = null; }, "#ff5040", "#5c1e1a", 17);
     }
   }

@@ -199,6 +199,11 @@ function dibujarTormento(u) {
 }
 // marcas en el minimapa
 function cosasMinimapa(mmx, mmy) {
+  for (const a of fx.alertas) {   // donde te estan atacando
+    const f = (performance.now() / 600) % 1;
+    anilloPx(mmx(a.x), mmy(a.y), 3 + f * 9, 3 + f * 9, "#ff3020", 2);
+    caja(mmx(a.x) - 2, mmy(a.y) - 2, 4, 4, Math.floor(performance.now() / 160) % 2 ? "#ffffff" : "#ff3020");
+  }
   if (elegirTp !== null) for (const t of torresDe(yo.team)) anilloPx(mmx(t.x), mmy(t.y), 4 + Math.sin(J.t * 7), 4 + Math.sin(J.t * 7), "#ffffff", 1, 1, 0);
   for (const c of J.cosas || []) {
     const x = mmx(c.x), y = mmy(c.y);

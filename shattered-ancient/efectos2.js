@@ -37,7 +37,10 @@ function pared(id, x, y, x2, y2, dur, c1, c2, alto, polvo) {
   for (let i = 0; i <= n; i += 2) nube(x + (x2 - x) * i / n, y + (y2 - y) * i / n, 8, polvo, .5, 4);
 }
 // algo que viaja en linea recta mientras dura
-function viaja(x, y, dx, dy, largo, dur, dibuja) { anim(dur, f => dibuja(x + dx * largo * f, y + dy * largo * f, f)); }
+function viaja(x, y, dx, dy, largo, dur, dibuja) {
+  const c = bando;
+  anim(dur, f => { const px = x + dx * largo * f, py = y + dy * largo * f; if (c) { g.globalAlpha = .35; discoPx(px, py + 2, 11, 7, c); g.globalAlpha = 1; anilloPx(px, py + 2, 11, 7, c, 1); } dibuja(px, py, f); });
+}
 function estrellita(x, y, c, k) { for (let i = 0; i < 8; i++) { const a = i * .785 + J.t; rayoEntre(x, y, x + Math.cos(a) * k, y + Math.sin(a) * k, c, 1, 0); } }
 
 const nada = () => {};

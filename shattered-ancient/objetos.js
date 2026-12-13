@@ -54,6 +54,7 @@ function falta_(h, bases) {
 const sinExistencias = (h, id) => falta_(h, cotizar(h, id).bases);
 function sacar(team, id) { if (J.exist && EXISTENCIAS[id]) J.exist[team][id][0]--; }
 function puedeGuardar(h, id, usados) {
+  if (id === "portal") return h.tp < 9;   // el portal tiene su propia casilla
   return h.inv.some((x, i) => !x || usados.includes(i) || (OBJETOS[id].uso && x.id === id));
 }
 function comprar(h, id) {
@@ -63,7 +64,8 @@ function comprar(h, id) {
   for (const b of bases) sacar(h.team, b);
   for (const i of usados) h.inv[i] = null;
   const igual = OBJETOS[id].uso && h.inv.find(x => x && x.id === id);
-  if (igual) igual.n++;
+  if (id === "portal") h.tp++;
+  else if (igual) igual.n++;
   else h.inv[h.inv.findIndex(x => !x)] = { id, n: 1 };
   if (h.meta === id) h.meta = null;
   recalcular(h);
@@ -105,23 +107,27 @@ function usar(h, i, p) {
     if (h.hp >= h.max || h.cura > 0) return false;
     h.cura = 5;
     emit({ e: "sfx", n: "drink", para: h.id });
-  } else {
-    // sin punto: a la fuente. Con punto: junto a la torre tuya mas cercana a el
-    h.destino = null;
-    if (p) {
-      const t = torreCerca(h.team, p, 140);
-      if (!t) return false;
-      h.destino = [30, 44, 58, 20].map(d => haciaCasa(t.x, t.y, h.team, d)).find(q => transitable(q.x, q.y)) || { x: t.x, y: t.y + 14 };
-    }
-    h.portal = 2.5; h.orden = {}; h.pend = null;
-    avisar(p ? "Portal a tu torre" : "Portal a tu fuente", h);
-  }
+  } else return false;
   avisa();
   if (--x.n <= 0) h.inv[i] = null;
   return true;
 }
 
 
+// el portal: se gasta uno de tu casilla. Sin punto, a la fuente; con punto, junto a la torre tuya mas cercana a el
+function usarTp(h, p) {
+  if (!(h.tp > 0) || !vivo(h) || h.stun > 0 || h.portal > 0 || h.tOveja > 0 || h.tCanal > 0) return false;
+  h.destino = null;
+  if (p) {
+    const t = torreCerca(h.team, p, 140);
+    if (!t) return false;
+    h.destino = [30, 44, 58, 20].map(d => haciaCasa(t.x, t.y, h.team, d)).find(q => transitable(q.x, q.y)) || { x: t.x, y: t.y + 14 };
+  }
+  h.tp--; h.portal = 2.5; h.orden = {}; h.pend = null;
+  avisar(p ? "Portal a tu torre" : "Portal a tu fuente", h);
+  emit({ e: "obj", id: h.id, it: "portal", x: h.x, y: h.y, x2: h.x, y2: h.y });
+  return true;
+}
 // la esfera de Linken se come un poder dirigido cada 12 segundos
 function bloquea(o) {
   if (!o.linken || o.tLinken > 0) return false;
@@ -135,6 +141,7 @@ const blancoMidas = h => J.u.filter(u => (u.tipo === "creep" || u.tipo === "neut
 function activar(h, id, p) {
   const a = OBJETOS[id].act, antes = { x: h.x, y: h.y };
   if (h.cdo[id] > 0 || h.tOveja > 0) return false;
+  bandoActual = h.team;
   let dx = p ? p.x - h.x : h.mando.x, dy = p ? p.y - h.y : h.mando.y;
   if (!dx && !dy) dx = h.dir;
   // los que van contra un rival: el mas cercano a donde apuntaste, o tu blanco

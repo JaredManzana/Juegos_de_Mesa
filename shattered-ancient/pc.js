@@ -113,6 +113,10 @@ function panelPropio(h, x, y) {
     teclaEn("o" + i, ix + 5, iy - 3);
     zona({ x: ix, y: iy, w: 26, h: 25, ranura: i, accion: () => pedir("usar", i), di: it ? () => diceObjeto(i) : null, ayuda: it ? () => ayudaObjeto(it.id) : null });
   }
+  // el portal, a un lado del panel
+  const px = x - 32, py = y + 30;
+  botonPortal(h, px, py, 28, 30); teclaEn("tp", px + 6, py - 3);
+  zona({ x: px, y: py, w: 28, h: 30, accion: () => pedir("tp"), ayuda: () => ayudaObjeto("portal") });
 }
 // lo seleccionado ocupa el menu, como en Dota (clic en tu heroe o en el suelo para volver)
 function panelAjeno(u, x, y) {

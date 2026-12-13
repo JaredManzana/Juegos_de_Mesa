@@ -13,7 +13,8 @@ function cieloRayo(x, y, c = "#ffe040", ancho = 4) {
 function sobre(id, dur, dibuja) { const u = unidadDe(id); lazo(id, dur, f => { const v = u(); if (v) dibuja(v, f); }); }
 // zona en el suelo mientras dura
 function suelo(x, y, r, dur, c, dibuja, dueno = 0) {
-  lazo(dueno, dur, f => { g.globalAlpha = .18 * apagar(f); discoPx(x, y, r, r * .65, c); g.globalAlpha = apagar(f); anilloPx(x, y, r, r * .65, c, 1, 5, J.t * 3); if (dibuja) dibuja(f); g.globalAlpha = 1; });
+  const b = bando;
+  lazo(dueno, dur, f => { g.globalAlpha = apagar(f); marcaBando(b, x, y, r); g.globalAlpha = .18 * apagar(f); discoPx(x, y, r, r * .65, c); g.globalAlpha = apagar(f); anilloPx(x, y, r, r * .65, c, 1, 5, J.t * 3); if (dibuja) dibuja(f); g.globalAlpha = 1; });
 }
 // frente que avanza en linea
 function ola(e, c1, c2, ancho, n = 9) {

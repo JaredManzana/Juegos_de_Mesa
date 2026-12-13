@@ -254,6 +254,45 @@ function estadosActivos(y) {
   });
 }
 
+// ------------------------------------------------------------ preparacion: compras iniciales y chat con tu equipo
+const DURA_PREP = 40;
+const FRASES_PREP = [...LINEAS_FRASE, "Ataquemos juntos", "Ataquemos a Goo", "Yo apoyo", "Bien!", "Vamos!"];
+function dibujarPrep() {
+  const cx = UIW / 2, x0 = cx - 210, mios = J.heroes.filter(h => h.team === yo.team), rivales = J.heroes.filter(h => h.team !== yo.team);
+  velo(.93);
+  texto("PREPARACION", cx - 26, 4, GOLD, true, 2);
+  texto(Math.ceil(J.prep), cx + 76, 4, J.prep < 10 ? "#ff6050" : WHITE, true, 2);
+  // tu equipo: heroe, linea y lo que ya compro
+  mios.forEach((h, i) => {
+    const y = 23 + i * 24;
+    panel(x0, y, 204, 22, h === yo ? GOLD : "#38587a", "#101210");
+    sprite(h.cls, h.team, x0 + 12, y + 20, 1);
+    mini(h.nombre.slice(0, 12), x0 + 24, y + 3, h === yo ? GOLD : WHITE, false, .8);
+    mini((LINEAS_FRASE[h.carril] || "").replace("Voy ", "") + (h.listoP ? "  - listo" : ""), x0 + 24, y + 12, h.listoP ? "#80ff70" : GREY, false, .7);
+    casillas(h, x0 + 100, y + 3, 16);
+  });
+  mini("Rivales", x0, 147, ENEMY, false, .8);
+  rivales.forEach((h, i) => {
+    const x = x0 + i * 30;
+    panel(x, 156, 28, 28, "#804038", "#101210"); sprite(h.cls, h.team, x + 14, 181, 1.2);
+  });
+  // el chat de tu equipo
+  const px = cx + 2;
+  panel(px, 23, 208, 96, "#38587a", "#0c1218");
+  const l = fx.chat.slice(-8);
+  if (!l.length) mini("Di a tu equipo a que linea vas", px + 104, 66, GREY, true, .75);
+  l.forEach((m, i) => mini((m.n + ": " + m.s).slice(0, 46), px + 5, 28 + i * 11, m.mio ? GOLD : m.rival ? "#ff8070" : "#a0d8ff", false, .75));
+  FRASES_PREP.forEach((s, i) => boton(s, px + 51 + (i % 2) * 106, 122 + (i / 2 | 0) * 16, 102, () => pedir("chat", [0, s]), "#969c8a", "rgba(36,38,34,.97)", 14));
+  boton("Escribir...", px + 104, 187, 100, () => escribirChat(false), GOLD, "#2a2410", 16);
+  // tu oro, tu mochila, la tienda y listo
+  g.drawImage(IMG.items, 32, 16, 16, 16, x0, 192, 14, 14); texto(Math.floor(yo.oro), x0 + 17, 196, GOLD);
+  mini("Tu mochila", x0 + 52, 188, GREY, false, .7);
+  casillas(yo, x0 + 52, 196, 18);
+  if (yo.tp) mini("+ " + yo.tp + " portal", x0 + 52, 217, "#80d0ff", false, .75);
+  boton("TIENDA", cx - 60, 214, 90, () => abrirTienda("guia"), GOLD, "#3a3418", 24);
+  if (yo.listoP) texto("Esperando a tu equipo...", cx + 70, 222, "#80ff70", true);
+  else boton("LISTO", cx + 70, 214, 130, () => { tienda = null; pedir("listoPrep"); }, "#54d64a", "#245022", 24);
+}
 // ------------------------------------------------------------ presentacion antes de empezar
 const DURA_INTRO = 7, CORTE_INTRO = 2.6;
 let faseIntro = 0;

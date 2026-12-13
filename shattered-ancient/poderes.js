@@ -3,7 +3,7 @@
 
 // ------------------------------------------------------------ piezas
 // algo que dura: tick(dt) cada cuadro (devolver false lo corta), cada/golpe a intervalos, fin() al acabar
-function proceso(dura, o) { J.procesos.push(Object.assign({ t: dura, prox: 0 }, o)); }
+function proceso(dura, o) { J.procesos.push(Object.assign({ t: dura, prox: 0, bando: bandoActual }, o)); }
 const efecto = (k, o) => emit(Object.assign({ e: "fx2", k }, o));
 const enemigosCerca = (de, x, y, radio, conEdificios) => J.u.filter(o => enemigos(de, o) && (conEdificios || !estructura(o)) && atacable(o) && Math.hypot(o.x - x, o.y - y) - o.r < radio);
 const magico = (h, o, dmg) => herir(o, dmg, h, { magia: true });
@@ -333,7 +333,7 @@ function avisarGuardianes(h) {
 // ------------------------------------------------------------ cada cuadro
 function actualizarPoderes(dt) {
   for (const p of J.procesos) {
-    p.t -= dt;
+    p.t -= dt; bandoActual = p.bando;
     if (p.tick && p.tick(dt) === false) { p.fuera = true; continue; }
     if (p.golpe && (p.prox -= dt) <= 0) { p.prox += p.cada; if (p.golpe() === false) { p.fuera = true; continue; } }
     if (p.t <= 0) { p.fuera = true; if (p.fin) p.fin(); }

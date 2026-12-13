@@ -37,16 +37,25 @@ const balaDe = u => u.tipo === "heroe" ? { huntress: "flecha", mage: "energia", 
 
 // ------------------------------------------------------------ piezas de animacion
 // d(f) se llama en cada cuadro con f de 0 a 1
+// bando del que lanza: las areas y proyectiles llevan un aro celeste (tu equipo) o rojo (enemigo)
+let bando = null;
+const colorBando = t => !yo || t === undefined || t < 0 ? null : t === yo.team ? "#40d8ff" : "#ff2818";
+function marcaBando(c, x, y, r) {
+  if (!c) return;
+  anilloPx(x, y + 1, r + 3, (r + 3) * .65, "#14140f", 1);
+  anilloPx(x, y, r + 3, (r + 3) * .65, c, 2, 5, -J.t * 4);
+}
 function anim(dur, d) { fx.efectos.push({ tipo: "fx", t: dur, dur, d }); }
 const suerte = (i, k = 1) => { const v = Math.sin(i * 91.7 + k * 47.3) * 4375.85; return v - Math.floor(v); };
 const apagar = f => Math.min(1, (1 - f) * 3);
-function anillo(x, y, r, color, dur = .5, grosor = 2) { anim(dur, f => { g.globalAlpha = 1 - f; anilloPx(x, y, r * (.3 + .7 * f), r * (.3 + .7 * f) * .65, color, grosor); g.globalAlpha = 1; }); }
+function anillo(x, y, r, color, dur = .5, grosor = 2) { const c = bando; anim(dur, f => { if (r >= 24) { g.globalAlpha = apagar(f); marcaBando(c, x, y, r); } g.globalAlpha = 1 - f; anilloPx(x, y, r * (.3 + .7 * f), r * (.3 + .7 * f) * .65, color, grosor); g.globalAlpha = 1; }); }
 function nube(x, y, r, color, dur = .8, n = 16) {
   anim(dur, f => { g.globalAlpha = apagar(f) * .75; for (let i = 0; i < n; i++) { const a = suerte(i) * 6.283, d = r * (.2 + .8 * suerte(i, 2)) * (.4 + .6 * f), t = (3 + suerte(i, 3) * 4) * (1 - f * .5); discoPx(x + Math.cos(a) * d, y + Math.sin(a) * d * .6 - f * 8, t, t * .8, color); } g.globalAlpha = 1; });
 }
 // cosas que caen del cielo dentro de un circulo
 function cae(x, y, r, n, dur, dibuja, alto = 110) {
-  anim(dur, f => { for (let i = 0; i < n; i++) {
+  const c = bando;
+  anim(dur, f => { g.globalAlpha = apagar(f); marcaBando(c, x, y, r); g.globalAlpha = 1; for (let i = 0; i < n; i++) {
     const sale = suerte(i, 5) * .72, p = (f - sale) / .28;
     if (p < 0) continue;
     const a = suerte(i) * 6.283, d = Math.sqrt(suerte(i, 2)) * r, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * .65;

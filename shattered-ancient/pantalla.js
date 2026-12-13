@@ -19,7 +19,7 @@ for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES.filter(c => 
 const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["izq", "Izquierda", "KeyA"], ["der", "Derecha", "KeyD"],
   ["h0", "Habilidad 1", "KeyQ"], ["h1", "Habilidad 2", "KeyE"], ["h2", "Habilidad 3", "KeyR"], ["h3", "Definitiva", "KeyF"],
   ["o0", "Objeto 1", "Digit2"], ["o1", "Objeto 2", "Digit3"], ["o2", "Objeto 3", "Digit4"], ["o3", "Objeto 4", "KeyZ"], ["o4", "Objeto 5", "KeyX"], ["o5", "Objeto 6", "KeyC"],
-  ["tienda", "Tienda", "KeyB"], ["rapida", "Compra rapida", "KeyN"], ["chat", "Mensajes", "KeyK"], ["fijar", "Cambiar blanco", "KeyG"], ["senalar", "Senalar", "KeyT"], ["tropas", "Mis controladas", "KeyV"], ["centrar", "Mi heroe", "Space"], ["todas", "Todas mis tropas", "Digit1"], ["alternar", "Alternar tropas", "Tab"], ["marcador", "Ver a todos", "Backquote"]];
+  ["tp", "Portal", "Digit5"], ["tienda", "Tienda", "KeyB"], ["rapida", "Compra rapida", "KeyN"], ["chat", "Mensajes", "KeyK"], ["fijar", "Cambiar blanco", "KeyG"], ["senalar", "Senalar", "KeyT"], ["tropas", "Mis controladas", "KeyV"], ["centrar", "Mi heroe", "Space"], ["todas", "Todas mis tropas", "Digit1"], ["alternar", "Alternar tropas", "Tab"], ["marcador", "Ver a todos", "Backquote"]];
 const teclasDeFabrica = () => Object.fromEntries(ACCIONES.map(a => [a[0], a[2]]));
 const ajustes = { volM: .7, volS: 1, completa: true, nombre: "", teclas: teclasDeFabrica(), pos: {}, zoom: 1, auto: true, v: 4 };
 try {
@@ -185,7 +185,7 @@ addEventListener("resize", medir);
 const niebla = document.createElement("canvas"), ng = niebla.getContext("2d");
 let yo = null, inspecto = 0, marcador = false;
 let marcaAlcance = 0;
-const fx = { libre: null, chat: [], efectos: [], textos: [], cuerpos: [], temblor: 0, aviso: "", tAviso: 0, camX: null, camY: 0 };
+const fx = { libre: null, chat: [], alertas: [], efectos: [], textos: [], cuerpos: [], temblor: 0, aviso: "", tAviso: 0, camX: null, camY: 0 };
 const visible = u => veEquipo(yo.team, u);
 
 function ovalo(x, y, rx, ry, color, relleno, grosor = 1) {
@@ -446,11 +446,15 @@ function dibujarMundo() {
   }
   dibujarCosas(cam, camy);
   dibujarFuentes();
-  const vistas = J.u.filter(u => u.team === yo.team && vivo(u)).map(u => [u.x, u.y, radioVista(u) - 6]);
+  const vistas = J.u.filter(u => u.team === yo.team && vivo(u)).map(u => u.tipo === "guarda" && u.clase === "obs" ? [u.x, u.y, radioVista(u), u] : [u.x, u.y, radioVista(u) - 6]);
   vistas.push([fuente(yo.team).x, fuente(yo.team).y, 74]);
   for (const c of J.cosas || []) if (c.k === "vigia" && c.team === yo.team) vistas.push([c.x, c.y - 10, 144]);
   for (const c of fx.cuerpos) if (en(c.x) && (c.team === yo.team || vistas.some(v => Math.hypot(c.x - v[0], c.y - v[1]) < v[2]))) dibujarCuerpo(c);
-  for (const z of J.zonas) if (z.r && z.t > 0) { g.globalAlpha = .18; discoPx(z.x, z.y, z.r, z.r * .65, z.c); g.globalAlpha = 1; anilloPx(z.x, z.y, z.r, z.r * .65, z.c, 2, 4, J.t * 3); }
+  for (const z of J.zonas) if (z.r && z.t > 0) {   // las del enemigo se rellenan de rojo, las tuyas quedan celestes
+    const c = colorBando(z.de ? z.de.team : z.b), rival = c === "#ff2818";
+    g.globalAlpha = rival ? .26 : .12; discoPx(z.x, z.y, z.r, z.r * .65, c || z.c); g.globalAlpha = 1;
+    anilloPx(z.x, z.y, z.r, z.r * .65, z.c, 2, 4, J.t * 3); marcaBando(c, z.x, z.y, z.r);
+  }
   const lista = J.u.filter(u => (estructura(u) || vivo(u)) && !u.tragado && en(u.x) && u.y > camy - 60 && u.y < camy + VH + 90 && visible(u)).sort((a, b) => a.y - b.y);
   for (const s of J.suelo || []) if (en(s.x)) corazonSuelo(s);
   if (pantalla === "juego") { marcaSeleccion(); marcaMias(); }
@@ -459,7 +463,11 @@ function dibujarMundo() {
   for (const u of lista) if (estructura(u) && u.hp > 0 && J.fort && J.fort[u.team] > J.t) escudoEdificio(u);
   // polvo al correr
   for (const u of lista) if (u.tipo === "heroe" && u.quieto < .09) for (let i = 0; i < 3; i++) { const f = (u.pasos / 14 + i / 3) % 1; g.globalAlpha = .5 * (1 - f); caja(u.x - u.dir * (5 + f * 9), u.y - 1 - f * 3 + i, 2, 2, "#b0b0a0"); g.globalAlpha = 1; }
-  for (const b of J.balas) dibujarBala(b);
+  for (const b of J.balas) {   // un brillo debajo de cada proyectil dice de que bando es
+    const c = colorBando(b.de ? b.de.team : b.b);
+    if (c) { g.globalAlpha = .4; discoPx(b.x, b.y + 1, 7, 5, c); g.globalAlpha = 1; anilloPx(b.x, b.y + 1, 7, 5, c, 1); }
+    dibujarBala(b);
+  }
   for (const e of fx.efectos) dibujarEfecto(e);
   if (pantalla === "juego" && !(J.intro > 0)) { dibujarBlanco(); dibujarMira(); }
   if (pantalla === "juego" && (atacando || performance.now() < marcaAlcance) && vivo(yo)) alcancePx(yo.x, yo.y, yo.rango + 6);
@@ -471,17 +479,60 @@ function dibujarMundo() {
   ng.clearRect(0, 0, nw, VH + 1);
   ng.fillStyle = "rgba(4,6,16," + (.64 + noche() * .08) + ")"; ng.fillRect(0, 0, nw, VH + 1);
   ng.globalCompositeOperation = "destination-out";
-  for (const [x, wy, r] of vistas) {
+  for (const [x, wy, r, guarda] of vistas) {
     const px = x - cam, y = wy - camy;
     if (px < -r - 30 || px > nw + r + 30) continue;
+    if (guarda) {   // la luz del centinela tiene la forma de lo que ve
+      for (const [extra, alfa] of [[5, .45], [-5, 1]]) {
+        ng.fillStyle = "rgba(0,0,0," + alfa + ")"; ng.beginPath();
+        puntosVision(guarda, r, extra).forEach(([a, b], i) => i ? ng.lineTo(a - cam, b - camy) : ng.moveTo(a - cam, b - camy));
+        ng.fill();
+      }
+      continue;
+    }
     const R = r + 25;
     ng.drawImage(manchaDe("0,0,0", Math.round(r * .65 / R * 40) / 40), px - R, y - R, 2 * R, 2 * R);
   }
   if (pantalla !== "final") { sombraMesetas(cam, camy); oscurecer(cam, camy, en, lista); g.drawImage(niebla, cam, camy); }
+  if (pantalla !== "final") rangosVisibles(cam, camy);
   // numeros flotantes encima de todo
   for (const s of fx.textos) if (en(s.x)) { g.globalAlpha = Math.min(1, s.t * 2.5); g.save(); g.translate(s.x, s.y); const z = saltoTexto(s); g.scale(z, z); texto(s.s, 0, 0, s.color, true); g.restore(); g.globalAlpha = 1; }
 }
 
+// hasta donde disparan las torres y hasta donde ven o descubren los centinelas (encima de la niebla)
+function rangosVisibles(cam, camy) {
+  const cerca = (u, r) => u.x > cam - r && u.x < cam + VW + r && u.y > camy - r && u.y < camy + VH + r;
+  for (const u of J.u) {
+    if (!(u.hp > 0)) continue;
+    if (u.tipo === "torre") {
+      // solo cuando tu heroe anda cerca; se marca fuerte si la torre te esta disparando
+      const r = u.rango + 6, mia = u.team === yo.team, teDa = !mia && u.o === yo;
+      if (!cerca(u, r) || Math.hypot(yo.x - u.x, yo.y - u.y) > r + 55) continue;
+      g.globalAlpha = teDa ? .85 : mia ? .16 : .34;
+      anilloPx(u.x, u.y, r, r, mia ? "#40d8ff" : "#ff4030", teDa ? 2 : 1, teDa ? 6 : 3, teDa ? J.t * 2 : 0);
+    } else if (u.tipo === "guarda" && (u.team === yo.team || visible(u))) {
+      const obs = u.clase === "obs", r = Math.round((obs ? radioVista(u) : RADIO_CENTRY) / 2) * 2;
+      if (!cerca(u, r)) continue;
+      const color = u.team !== yo.team ? "#ff4030" : obs ? "#ffe060" : "#60d0ff";
+      g.globalAlpha = obs ? .75 : .45;
+      if (obs) bordeVision(u, r, color);
+      else anilloPx(u.x, u.y, r, r, color, 1, 7, J.t);
+    }
+    g.globalAlpha = 1;
+  }
+}
+// el borde de lo que de verdad ve el centinela: los arboles y las alturas lo recortan
+function puntosVision(u, r, extra) {
+  return rayosDe(u).map((d, i) => { const a = i / RAYOS * 6.2832, l = Math.min(r, d) + extra; return [u.x + Math.cos(a) * l, u.y + Math.sin(a) * l]; });
+}
+function bordeVision(u, r, color) {
+  const p = puntosVision(u, r, 0);
+  let paso = 0;
+  p.forEach(([x, y], i) => {
+    const [x2, y2] = p[(i + 1) % p.length], n = Math.max(1, Math.round(Math.hypot(x2 - x, y2 - y) / 3));
+    for (let k = 0; k < n; k++, paso++) if (paso % 4 < 2) caja(Math.round(x + (x2 - x) * k / n) - 1, Math.round(y + (y2 - y) * k / n) - 1, 2, 2, color);
+  });
+}
 // una mancha de luz redonda (opaca hasta "dentro" y se apaga hasta el borde), pintada una sola vez
 const manchaDe = (rgb, dentro) => guardado("m" + rgb + "," + dentro, 96, 96, () => {
   const gr = g.createRadialGradient(48, 48, 48 * dentro, 48, 48, 48);
@@ -539,13 +590,15 @@ function engranaje(x, y) {
 // posiciones de los botones que se pueden mover (guardadas como desplazamiento)
 const MOVIBLES = {
   joy: () => ({ x: 52, y: AL - 50, r: 32 }),
-  atk: () => ({ x: UIW - 40, y: AL - 38, r: 30 }),
-  h0: () => ({ x: UIW - 96, y: AL - 24, r: 17 }), h1: () => ({ x: UIW - 90, y: AL - 66, r: 17 }),
-  h2: () => ({ x: UIW - 56, y: AL - 92, r: 17 }), h3: () => ({ x: UIW - 19, y: AL - 100, r: 18 }),
+  atk: () => ({ x: UIW - 50, y: AL - 50, r: 28 }),
+  atkT: () => ({ x: UIW - 22, y: AL - 78, r: 17 }), atkC: () => ({ x: UIW - 78, y: AL - 22, r: 17 }),
+  h0: () => ({ x: UIW - 118, y: AL - 36, r: 17 }), h1: () => ({ x: UIW - 112, y: AL - 76, r: 17 }),
+  h2: () => ({ x: UIW - 88, y: AL - 108, r: 17 }), h3: () => ({ x: UIW - 50, y: AL - 124, r: 18 }),
   chat: () => ({ x: 17, y: 45, r: 12 }), senal: () => ({ x: 17, y: 73, r: 12 }),
-  i0: () => ({ x: UIW - 130, y: AL - 46, r: 13 }), i1: () => ({ x: UIW - 124, y: AL - 77, r: 13 }), i2: () => ({ x: UIW - 100, y: AL - 104, r: 13 }),
-  i3: () => ({ x: UIW - 132, y: AL - 15, r: 13 }), i4: () => ({ x: UIW - 80, y: AL - 132, r: 13 }), i5: () => ({ x: UIW - 153, y: AL - 101, r: 13 }), negar: () => ({ x: UIW - 52, y: AL - 135, r: 13 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
-  fijar: () => ({ x: UIW - 19, y: AL - 137, r: 14 }),
+  i0: () => ({ x: UIW - 149, y: AL - 62, r: 13 }), i1: () => ({ x: UIW - 146, y: AL - 96, r: 13 }), i2: () => ({ x: UIW - 122, y: AL - 124, r: 13 }),
+  i3: () => ({ x: UIW - 90, y: AL - 145, r: 13 }), i4: () => ({ x: UIW - 16, y: AL - 150, r: 13 }), i5: () => ({ x: UIW - 150, y: AL - 130, r: 13 }), negar: () => ({ x: UIW - 16, y: AL - 118, r: 13 }), tiendaB: () => ({ x: UIW - 20, y: 58, r: 15 }),
+  tp: () => ({ x: UIW - 149, y: AL - 25, r: 14 }),
+  fijar: () => ({ x: UIW - 130, y: AL - 158, r: 13 }),
   fort: () => ({ x: UIW - 132, y: 46, r: 12 }),
 };
 function lugar(n) {
@@ -558,6 +611,22 @@ function lugar(n) {
 function teclaEn(accion, x, y) {
   const n = nombreTecla(ajustes.teclas[accion]).slice(0, 3), an = Math.max(9, anchoTexto(n) * .7 + 3);
   caja(x - an / 2, y, an, 9, "#000"); caja(x - an / 2 + 1, y + 1, an - 2, 7, "#3a3c34"); mini(n, x, y + 1.5, WHITE, true, .7);
+}
+// rombo pintado por filas, en pixeles
+function rombo(x, y, r, borde, fondo) {
+  x = Math.round(x); y = Math.round(y);
+  for (let d = -r; d <= r; d++) {
+    const w = r - Math.abs(d), dentro = w - 2;
+    if (dentro >= 0 && Math.abs(d) < r - 1) { caja(x - dentro, y + d, 2 * dentro + 1, 1, fondo); caja(x - w, y + d, 2, 1, borde); caja(x + w - 1, y + d, 2, 1, borde); }
+    else caja(x - w, y + d, 2 * w + 1, 1, borde);
+  }
+}
+// la casilla del portal, aparte del inventario
+function botonPortal(h, x, y, w, alto) {
+  const n = h.tp || 0;
+  panel(x, y, w, alto, elegirTp ? "#ffffff" : n ? "#80d0ff" : "#55584f", "rgba(10,26,40,.95)");
+  g.globalAlpha = n ? 1 : .3; objeto("portal", x + w / 2, y + alto / 2 - 1); g.globalAlpha = 1;
+  texto(n, x + w - 7, y + alto - 11, n ? WHITE : GREY, true);
 }
 // ------------------------------------------------------------ interfaz de la partida
 function interfaz() {
@@ -579,6 +648,25 @@ function arribaComun(h, cx) {
   mini("bichos " + falta, cx, 18, GREY, true, .75);
   barraHeroes();
   if (fx.tAviso > 0) texto(fx.aviso, cx, 33, GOLD, true);
+  cartelAtaque(cx);
+}
+// el ultimo aviso de ataque, bien grande; al tocarlo la camara va a ver
+function cartelAtaque(cx) {
+  const a = fx.alertas[fx.alertas.length - 1];
+  if (!a) return;
+  const rojo = Math.floor(performance.now() / 220) % 2, z = a.s.length > 28 ? 1.4 : 1.6, w = anchoTexto(a.s) * z + 30, y = 43;
+  g.globalAlpha = Math.min(1, a.t * 2);
+  caja(cx - w / 2, y, w, 22, "#000"); caja(cx - w / 2 + 1, y + 1, w - 2, 20, rojo ? "#ff5040" : "#8a1810"); caja(cx - w / 2 + 3, y + 3, w - 6, 16, rojo ? "#8a1810" : "#4a0c08");
+  texto(a.s, cx, y + 11 - 4 * z, rojo ? "#ffffff" : "#ffe080", true, z);
+  mini("toca para ver", cx, y + 24, "#ffb0a0", true, .7);
+  g.globalAlpha = 1;
+  zona({ x: cx - w / 2, y, w, h: 30, accion: () => { fx.libre = { x: a.x, y: a.y }; } });
+  // flecha en el borde de la pantalla hacia donde es
+  const dx = a.x - yo.x, dy = a.y - yo.y;
+  if (Math.abs(dx) < VW / 2 && Math.abs(dy) < VH / 2) return;
+  const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, k = Math.min((UIW / 2 - 26) / Math.abs(ux || 1e-6), (AL / 2 - 26) / Math.abs(uy || 1e-6));
+  const px = cx + ux * k, py = AL / 2 + uy * k, late = Math.sin(performance.now() / 110) * 3;
+  for (let i = 0; i < 9; i++) for (const [c, s] of [["#000", i + 2], [rojo ? "#ff5040" : "#ffd0c0", i]]) caja(px - ux * (i - late) - s / 2, py - uy * (i - late) - s / 2, s, s, c);
 }
 function interfazTactil(h, cx, editando) {
   // el minimapa baja si los retratos de arriba no le dejan sitio
@@ -628,6 +716,9 @@ function interfazTactil(h, cx, editando) {
   ovalo(bf.x, bf.y - 2, 6, 6, "#dee0d4"); caja(bf.x - 9, bf.y - 2.5, 5, 1, "#dee0d4"); caja(bf.x + 4, bf.y - 2.5, 5, 1, "#dee0d4"); caja(bf.x - .5, bf.y - 11, 1, 5, "#dee0d4"); caja(bf.x - 1, bf.y - 3, 2, 2, "#ff5040");
   texto("fijar", bf.x, bf.y + 4, WHITE, true);
   zona({ x: bf.x, y: bf.y, r: bf.r, mueve: "fijar", accion: () => pedir("fijar") });
+  const bp = lugar("tp");
+  botonPortal(h, bp.x - 14, bp.y - 14, 28, 28);
+  zona({ x: bp.x, y: bp.y, r: bp.r, mueve: "tp", accion: () => pedir("tp"), ayuda: () => ayudaObjeto("portal") });
   botonSenales(); senalesBorde();
   const bc = lugar("chat");
   circulo(bc.x, bc.y, bc.r - 1);
@@ -640,9 +731,18 @@ function interfazTactil(h, cx, editando) {
   if (editando) zona({ x: j.x, y: j.y, r: j.r, mueve: "joy" });
   // ataque y habilidades
   const a = lugar("atk");
-  circulo(a.x, a.y, a.r, atacando ? GOLD : "#c8cdbe");
-  g.drawImage(IMG.items, 0, 96, 16, 16, a.x - 24, a.y - 24, 48, 48);
-  zona({ x: a.x, y: a.y, r: a.r, mueve: "atk", ataque: true });
+  // como en Mobile Legends: rombo grande de ataque, con la torre arriba a la derecha y las tropas abajo a la izquierda
+  const boton1 = atacando && modoAtaque === 1;
+  rombo(a.x, a.y, 34, boton1 ? GOLD : "#6ab0ff", boton1 ? "rgba(70,56,14,.92)" : "rgba(16,40,84,.88)");
+  g.drawImage(IMG.items, 0, 96, 16, 16, a.x - 20, a.y - 20, 40, 40);
+  zona({ x: a.x, y: a.y, r: a.r, mueve: "atk", ataque: 1 });
+  const at = lugar("atkT"), ac_ = lugar("atkC"), enT = atacando && modoAtaque === 3, enC = atacando && modoAtaque === 2;
+  rombo(at.x, at.y, 19, enT ? GOLD : "#e0806a", enT ? "rgba(70,56,14,.92)" : "rgba(72,30,24,.88)");
+  for (const [dx, dy, w, alto, c] of [[-4, -3, 8, 10, "#f0d0c4"], [-6, -7, 3, 4, "#f0d0c4"], [-1, -7, 3, 4, "#f0d0c4"], [4, -7, 3, 4, "#f0d0c4"], [-6, 7, 13, 2, "#f0d0c4"], [-1, 2, 3, 5, "#48201a"]]) caja(at.x + dx, at.y + dy, w, alto, c);
+  zona({ x: at.x, y: at.y, r: at.r, mueve: "atkT", ataque: 3 });
+  rombo(ac_.x, ac_.y, 19, enC ? GOLD : "#b98ae0", enC ? "rgba(70,56,14,.92)" : "rgba(52,26,72,.88)");
+  g.drawImage(IMG.rat, 0, 0, 16, 15, ac_.x - 9, ac_.y - 9, 18, 17);
+  zona({ x: ac_.x, y: ac_.y, r: ac_.r, mueve: "atkC", ataque: 2 });
   habs(h).forEach((s, i) => {
     const b = lugar("h" + i), n = h.niv[i], m = n ? s.m[n - 1] : 0, sinMana = n && h.mana < m;
     circulo(b.x, b.y, b.r, i === 3 ? GOLD : "#969c8a");
@@ -666,7 +766,7 @@ function interfazTactil(h, cx, editando) {
     }
   });
   // nivel, objetos, vida y mana
-  const x0 = Math.max(104, Math.min(cx - 78, UIW - 284)), y0 = AL - 52;
+  const x0 = Math.max(104, Math.min(cx - 78, UIW - 332)), y0 = AL - 52;
   circulo(x0 - 4, y0 + 12, 12, GOLD); texto(h.lv, x0 - 4, y0 + 4, GOLD, true, 2);
   if (h.puntos > 0) texto("+" + h.puntos, x0 - 4, y0 - 9, "#80ff70", true);
   for (let i = 0; i < 6; i++) {
