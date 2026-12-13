@@ -4,6 +4,18 @@
 /* servidores de conexion: los mismos de Juegos Amigos */
 const TURN=[{urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002111826771',credential:'K/M7/4CQlshGBnzTsL8N0XkLVp4='}];
 const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN]}};
+// claves temporales del servidor intermedio de Cloudflare (cercano); si falla, se usan los de arriba
+const CLAVES = "https://claves-juegos.mikecraftmarques.workers.dev/";
+async function opcionesPeer() {
+  try {
+    const r = await fetch(CLAVES, { signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined });
+    if (r.ok) {
+      const ice = [].concat((await r.json()).iceServers || []);
+      if (ice.length) return { config: { iceServers: ice } };
+    }
+  } catch (_) {}
+  return PEER_OPTS;
+}
 const PREFIJO = "shattered-ancient-v12-";
 const red = { modo: "solo", peer: null, conn: null, conns: new Map(), sala: null, pid: "h", vistos: new Set(), eventos: [], ultimoEnvio: 0, ultimoDato: 0, estado: "", pings: {} };
 
@@ -64,7 +76,9 @@ async function crearSala(nombre, intento = 0) {
   red.sala = salaNueva(nombre);
   try { await cargarPeer(); } catch (_) { red.estado = "No hay internet"; return; }
   const code = Array.from({ length: 4 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random() * 31 | 0]).join("");
-  const p = red.peer = new Peer(PREFIJO + code, PEER_OPTS);
+  const opciones = await opcionesPeer();
+  if (red.modo !== "host") return;   // se salio mientras esperaba
+  const p = red.peer = new Peer(PREFIJO + code, opciones);
   medirPing(p);
   p.on("open", () => { red.sala.code = code; red.estado = ""; });
   p.on("error", e => { if (e.type === "unavailable-id" && intento < 3) crearSala(nombre, intento + 1); else if (!red.sala || !red.sala.code) red.estado = "No se pudo crear la sala"; });
@@ -78,7 +92,9 @@ async function unirse(code, nombre) {
   cerrarRed();
   red.modo = "cliente"; red.estado = "Entrando a la sala " + code + "...";
   try { await cargarPeer(); } catch (_) { red.estado = "No hay internet"; return; }
-  const p = red.peer = new Peer(PEER_OPTS);
+  const opciones = await opcionesPeer();
+  if (red.modo !== "cliente") return;
+  const p = red.peer = new Peer(opciones);
   const fallo = s => { if (red.peer === p && !red.sala) red.estado = s; };
   p.on("error", e => fallo(e.type === "peer-unavailable" ? "No existe la sala " + code : "No se pudo conectar"));
   p.on("open", id => {

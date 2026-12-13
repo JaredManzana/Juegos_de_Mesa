@@ -111,3 +111,7 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 - El pergamino de portal lleva a cualquiera de tus torres: tocalo y luego toca la torre (en el mapa o en el minimapa).
   Tocalo dos veces para ir a tu fuente.
 - Las bases tienen construcciones y adornos (decorado.js), y los caminos tambien.
+
+## Version 25
+- Cuando dos personas no logran conectarse directo, pasan por el servidor de Cloudflare (cercano) en vez del anterior.
+  Las claves temporales las entrega un Worker propio (servidor/worker.js). Si falla, se usa el servidor de antes.
