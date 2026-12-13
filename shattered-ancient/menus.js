@@ -49,13 +49,16 @@ function arrancar() {
   crearPartida(lista);
   J.intro = DURA_INTRO;
   yo = J.heroes.find(h => h.pid === "h");
-  const ids = J.est.map(e => [e.base.id, e.cuartel[0].id, e.cuartel[1].id, e.t2.id, e.t1.id, e.t3.id]);
+  const ids = J.est.map(idsDe);
   aTodos({ k: "sala", sala: red.sala }); aTodos({ k: "empieza", ids });
   comenzarJuego();
 }
 function alCliente(d) {
   if (!d) return;
-  if (d.k === "sala") {
+  if (d.k === "ping") {
+    red.pings = d.p || {}; red.pingVisto = performance.now();
+    if (red.conn && red.conn.open) red.conn.send({ k: "pong", t: d.t });
+  } else if (d.k === "sala") {
     const antes = red.sala && red.sala.fase;
     red.sala = d.sala; red.estado = "";
     if (d.sala.fase !== "juego" && (antes === "juego" || pantalla === "inicio" || pantalla === "unirse" || pantalla === "fin" || pantalla === "final")) pantalla = d.sala.fase;
@@ -154,7 +157,9 @@ function tabla() {
     y += 11;
     for (const h of filas[t]) {
       sprite(h.cls, h.team, cx - 156, y + 15, 1);
-      texto(h.nombre + " " + h.lv, cx - 144, y + 5, h === yo ? GOLD : WHITE);
+      const ping = !h.bot && pingDe(h.pid);
+      texto(h.nombre + " " + h.lv, cx - 144, y + (ping ? 1 : 5), h === yo ? GOLD : WHITE);
+      if (ping) mini(ping.s, cx - 144, y + 11, ping.c, false, .7);
       texto(h.kills + "/" + h.muertes, cx - 24, y + 5, WHITE, true);
       texto(h.last, cx + 14, y + 5, GREY, true);
       casillas(h, cx + 40, y + 1);
@@ -166,7 +171,7 @@ function tabla() {
 
 // ------------------------------------------------------------ pantallas
 // ------------------------------------------------------------ menu principal
-const VERSION = "v22";
+const VERSION = "v23";
 let heroeMenu = 0, relojMenu = 0, habMenu = 0;
 const encima = (x, y, w, h) => modoPC && raton && raton.x >= x && raton.x <= x + w && raton.y >= y && raton.y <= y + h;
 function botonMenu(titulo, ic, x, y, w, h, accion, tono = "#8a8e78", fondo = "rgba(18,21,24,.92)") {
@@ -266,6 +271,8 @@ function menuSala() {
       panel(x, y, 200, 23, mio ? GOLD : t ? "#804038" : "#38587a", "#101210");
       if (s) {
         texto(s.nombre + (s.bot ? "  (bot)" : ""), x + 10, y + 8, mio ? GOLD : s.bot ? GREY : WHITE);
+        const ping = !s.bot && pingDe(s.pid);
+        if (ping) mini(ping.s, x + 156, y + 9, ping.c, true, .75);
         if (jefe && s.pid !== "h") boton("x", x + 186, y + 3, 20, () => pedirSala("quitar", i), "#804038", "#2a1414", 17);
       } else {
         texto("Libre - toca para ir aqui", x + 10, y + 8, "#70746a");
@@ -317,6 +324,8 @@ function menuElegir() {
     panel(x, y, 26, 26, s.listo ? "#54d64a" : t ? "#804038" : "#38587a", "#101210");
     if (s.cls) sprite(s.cls, t, x + 13, y + 23, 1.3); else texto("?", x + 13, y + 9, GREY, true);
     mini(s.nombre.slice(0, 7), x + 13, y + 28, s === mio ? GOLD : GREY, true, .6);
+    const ping = !s.bot && pingDe(s.pid);
+    if (ping) mini(ping.s, x + 13, y + 35, ping.c, true, .55);
   });
 }
 function menus() {
@@ -583,7 +592,7 @@ cv.addEventListener("pointermove", e => {
     if (paneo.mapa) fx.libre = mundoDeMini(x, y);
     else if (paneo.movido || Math.hypot(x - paneo.x, y - paneo.y) > 7) {
       paneo.movido = true;
-      fx.libre = { x: Math.max(-60, Math.min(MAPW + 60, paneo.cx - (x - paneo.x) * ku / kw)), y: Math.max(GY0 + 14, Math.min(GY0 + FILAS * T - 8, paneo.cy - (y - paneo.y) * ku / kw)) };
+      fx.libre = { x: Math.max(40, Math.min(MAPW - 40, paneo.cx - (x - paneo.x) * ku / kw)), y: Math.max(40, Math.min(MAPH - 40, paneo.cy - (y - paneo.y) * ku / kw)) };
     }
     return;
   }

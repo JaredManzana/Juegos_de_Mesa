@@ -5,7 +5,7 @@
 const guarda = (t, clase) => ({ uso: true, act: { t: "guarda", clase, cd: 1, mira: "punto", r: 70 } });
 
 Object.assign(OBJETOS, {
-  centinela: obj("Centinela", [13, 26], 75, null, guarda("centinela", "obs")),
+  centinela: obj("Centinela", [13, 26], 0, null, guarda("centinela", "obs")),
   centry:    obj("Centry", [7, 26], 90, null, guarda("centry", "cen")),
   gema:      obj("Gema de la verdad", [5, 26], 900, { vida: 100, gema: 1 }),
   tranquilas: rec("Botas serenas", [8, 27], ["botas", "amuleto"], 200, { vel: 28, regenVida: 10, armadura: 2 }),
@@ -31,7 +31,7 @@ Object.assign(OBJETOS, {
 
 if (typeof DETALLE !== "undefined") {
   Object.assign(DETALLE, {
-    centinela: ["Se planta en el suelo y le da vision a tu equipo durante 3 minutos. El rival no lo ve.", "Siempre: en el rio y la jungla, sobre todo de noche. Desde una meseta ve mas."],
+    centinela: ["Es gratis. Se planta en el suelo y le da vision a tu equipo durante 3 minutos. El rival no lo ve.", "Siempre: en el rio y la jungla, sobre todo de noche. Desde una meseta ve mas."],
     centry: ["Se planta en el suelo y descubre invisibles y centinelas rivales a su alrededor durante 2 minutos y medio.", "Contra heroes invisibles, o para romper la vision del rival."],
     gema: ["Quien la lleva descubre invisibles y centinelas a su alrededor, sin parar.", "Cuando el rival vive de volverse invisible."],
     tranquilas: ["Botas rapidisimas que curan mucho.", "Para quedarte en la linea sin gastar en pociones."],
@@ -145,10 +145,10 @@ function actualizarObjetos2(dt) {
   if ((J.relojGuarda -= dt) > 0) return;
   J.relojGuarda = 50; relojGuardas++;
   for (const team of [0, 1]) {
-    const bots = J.heroes.filter(h => h.team === team && h.bot && vivo(h) && h.oro >= 90 && h.x > 150 && h.x < MAPW - 150);
+    const bots = J.heroes.filter(h => h.team === team && h.bot && vivo(h) && !enFuente(h, h.team));
     if (!bots.length || J.u.filter(u => u.tipo === "guarda" && u.team === team && u.hp > 0).length >= 3) continue;
     const h = bots[Math.floor(Math.random() * bots.length)], clase = relojGuardas % 3 === 0 ? "cen" : "obs";
-    h.oro -= clase === "obs" ? 75 : 90;
+    if (clase === "cen") { if (h.oro < 90) continue; h.oro -= 90; }
     ponerGuarda(h, clase, h.x, h.y);
   }
 }

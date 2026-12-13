@@ -128,7 +128,7 @@ function moverCamara() {
   if (!fx.libre) fx.libre = { x: yo.x, y: yo.y - 8 };   // la camara se queda donde la dejas
   if (!x && !y) return;
   const c = fx.libre || { x: yo.x, y: yo.y - 8 }, paso = 300 * ajustes.zoom * dt;
-  fx.libre = { x: Math.max(-20, Math.min(MAPW + 20, c.x + x * paso)), y: Math.max(GY0 + 40, Math.min(GY0 + FILAS * T - 40, c.y + y * paso)) };
+  fx.libre = { x: Math.max(60, Math.min(MAPW - 60, c.x + x * paso)), y: Math.max(60, Math.min(MAPH - 60, c.y + y * paso)) };
 }
 
 // ------------------------------------------------------------ explicaciones: raton encima, o dedo mantenido

@@ -342,7 +342,7 @@ function dibujarMundo() {
   const cam = Math.round(fx.camX * kw) / kw, camy = Math.round(fx.camY * kw) / kw, sx = Math.sin(performance.now() / 17) * t, sy = Math.cos(performance.now() / 13) * t;
   g.setTransform(kw, 0, 0, kw, (-cam + sx) * kw, (-camy + sy) * kw);
   g.imageSmoothingEnabled = false;
-  g.drawImage(fondo, MX0, MY0);
+  g.drawImage(fondo, cam - 16 - MX0, camy - 16 - MY0, VW + 32, VH + 32, cam - 16, camy - 16, VW + 32, VH + 32);
   dibujarRio(cam, camy);
   luciernagas(cam, camy);
   const en = x => x > cam - 40 && x < cam + VW + 40;
@@ -358,15 +358,17 @@ function dibujarMundo() {
     const f = (J.t * .9 + x * .13) % 1;
     g.globalAlpha = 1 - f; caja(x + Math.sin(f * 9 + x) * 3, y - 6 - f * 16, 1, 1, "#ffb040"); g.globalAlpha = 1;
   }
+  dibujarCosas(cam, camy);
   dibujarFuentes();
   const vistas = J.u.filter(u => u.team === yo.team && vivo(u)).map(u => [u.x, u.y, radioVista(u) - 6]);
-  vistas.push([fuente(yo.team).x, 116, 74]);
+  vistas.push([fuente(yo.team).x, fuente(yo.team).y, 74]);
+  for (const c of J.cosas || []) if (c.k === "vigia" && c.team === yo.team) vistas.push([c.x, c.y - 10, 144]);
   for (const c of fx.cuerpos) if (en(c.x) && (c.team === yo.team || vistas.some(v => Math.hypot(c.x - v[0], c.y - v[1]) < v[2]))) dibujarCuerpo(c);
   for (const z of J.zonas) if (z.r && z.t > 0) { g.globalAlpha = .18; discoPx(z.x, z.y, z.r, z.r * .65, z.c); g.globalAlpha = 1; anilloPx(z.x, z.y, z.r, z.r * .65, z.c, 2, 4, J.t * 3); }
-  const lista = J.u.filter(u => (estructura(u) || vivo(u)) && en(u.x) && visible(u)).sort((a, b) => a.y - b.y);
+  const lista = J.u.filter(u => (estructura(u) || vivo(u)) && en(u.x) && u.y > camy - 60 && u.y < camy + VH + 90 && visible(u)).sort((a, b) => a.y - b.y);
   for (const s of J.suelo || []) if (en(s.x)) corazonSuelo(s);
   if (pantalla === "juego") { marcaSeleccion(); marcaMias(); }
-  for (const u of lista) (u.tipo === "heroe" ? dibujarHeroe : u.tipo === "guarda" ? dibujarGuarda : estructura(u) ? dibujarEstructura : dibujarTropa)(u);
+  for (const u of lista) (u.bicho === "tormento" ? dibujarTormento : u.tipo === "heroe" ? dibujarHeroe : u.tipo === "guarda" ? dibujarGuarda : estructura(u) ? dibujarEstructura : dibujarTropa)(u);
   for (const u of lista) if (estructura(u) && u.hp > 0 && J.fort && J.fort[u.team] > J.t) escudoEdificio(u);
   // polvo al correr
   for (const u of lista) if (u.tipo === "heroe" && u.quieto < .09) for (let i = 0; i < 3; i++) { const f = (u.pasos / 14 + i / 3) % 1; g.globalAlpha = .5 * (1 - f); caja(u.x - u.dir * (5 + f * 9), u.y - 1 - f * 3 + i, 2, 2, "#b0b0a0"); g.globalAlpha = 1; }
@@ -485,8 +487,8 @@ function interfazTactil(h, cx, editando) {
   MM.x = 34; MM.y = cx - 40 - J.heroes.filter(p => !p.team).length * 19 < MM.x + MM.w + 4 ? 30 : 5;
   minimapa();
   const mw = MM.w;
-  panel(MM.x, MM.y + 60, mw, 13);
-  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, MM.x + mw / 2, MM.y + 62, WHITE, true);
+  panel(MM.x, MM.y + MM.h + 2, mw, 13);
+  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, MM.x + mw / 2, MM.y + MM.h + 4, WHITE, true);
   // fortificar: tus edificios no reciben dano unos segundos
   const fo = lugar("fort"), espera = Math.ceil((J.glifo ? J.glifo[h.team] : 0) - J.t);
   circulo(fo.x, fo.y, fo.r, espera > 0 ? "#666a5e" : "#ffe080");
@@ -626,7 +628,7 @@ function escribirChat(todos) {
 }
 function chat(bc) {
   const lista = fx.chat.filter(m => chatAbierto || m.t > 0).slice(chatAbierto ? -6 : -4);
-  let y = chatAbierto ? bc.y + 108 : modoPC ? AL - 148 : MM.y + 76;
+  let y = chatAbierto ? bc.y + 108 : modoPC ? AL - 148 : MM.y + MM.h + 18;
   for (const m of lista) {
     const s = (m.todos ? "[Todos] " : "[Equipo] ") + m.n + ": " + m.s;
     g.globalAlpha = chatAbierto ? 1 : Math.min(1, m.t);

@@ -93,3 +93,16 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 - PC: la cámara ya no sigue al héroe. Espacio una vez lo elige; dos veces seguidas lleva la cámara. V elige tus tropas controladas y T señala.
 - Código nuevo: objetos2.js, efectos4.js.
 - Comandante más débil: duelo +6 (tope 48), dura menos, menos vida, daño y contraataque.
+
+## Versión 23
+- Mapa nuevo como el de Dota: 3 lineas (arriba, medio y abajo), rio en diagonal, torres del medio mas cerca del rio.
+  Tu bando esta abajo a la izquierda; el otro, arriba a la derecha, con tema tetrico.
+- Cada linea tiene 3 torres y 2 barricadas. Junto al cristal hay 2 torres mas.
+  Se puede atacar las torres de adentro al romper una linea, y el cristal al caer esas 2 torres.
+  Sin las barricadas de una linea, por ahi salen tus tropas reforzadas.
+- Goo tiene 2 cuevas: de dia abajo, de noche arriba.
+- Runas de botin (cada 3 min), runas del rio (agua primero; desde el min 6 dano doble, velocidad, regeneracion,
+  invisibilidad, arcana o escudo), lotos, santuarios de sabiduria (cada 7 min), vigias, portales gemelos
+  (quedate quieto encima) y el Tormento (min 10, siempre del lado contrario a Goo; devuelve parte del dano).
+- El centinela (ward amarillo) es gratis.
+- Ping de cada persona (en la sala, en la tabla y bajo su retrato): verde bien, amarillo regular, rojo malo.

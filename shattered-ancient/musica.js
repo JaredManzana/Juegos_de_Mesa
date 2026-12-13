@@ -52,7 +52,7 @@ function tension() {
   if (pantalla !== "juego" || !yo || !J.est || J.intro > 0 || J.fin || !vivo(yo)) return 0;
   const rivales = J.heroes.filter(h => h.team !== yo.team && vivo(h) && veEquipo(yo.team, h) && dist(yo, h) < 130).length;
   const est = J.est[yo.team], otro = J.est[1 - yo.team];
-  const torre = [est.t1, est.t2, est.t3, est.base, otro.t1, otro.t2, otro.t3, otro.base].some(t => t && t.hp > 0 && t.golpe > 0 && Math.abs(t.x - yo.x) < 170);
+  const torre = J.u.some(t => estructura(t) && t.hp > 0 && t.golpe > 0 && dist(t, yo) < 190);
   const goo = J.u.some(u => u.jefe && u.hp > 0 && u.hp < u.max && dist(yo, u) < 130);
   if (rivales >= 2 || (rivales && yo.hp < yo.max * .4) || (rivales && torre) || goo || (est.base.golpe > 0)) return 2;
   return rivales || torre ? 1 : 0;
@@ -75,7 +75,7 @@ function musicaBatalla(dt) {
 function musicaMomentos() {
   if (pantalla !== "juego" || !yo || !J.est) { vistoBajas = vistoTorres = -1; return; }
   const mias = J.heroes.reduce((a, h) => a + (h.team === yo.team ? h.kills : 0), 0);
-  const caidas = [0, 1].reduce((a, t) => a + [J.est[t].t1, J.est[t].t2, J.est[t].t3].filter(u => u.hp <= 0).length, 0);
+  const caidas = J.u.filter(u => u.tipo === "torre" && u.hp <= 0).length;
   if (vistoBajas >= 0 && mias > vistoBajas) fanfarria([12, 19, 24], .11);
   if (vistoTorres >= 0 && caidas > vistoTorres) fanfarria([0, 7, 12, 16], .14, "sawtooth");
   vistoBajas = mias; vistoTorres = caidas;

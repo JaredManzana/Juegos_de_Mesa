@@ -29,12 +29,11 @@ function musicaDeFondo(dt) {
 }
 
 // ------------------------------------------------------------ minimapa
-const MM = { x: 34, y: 5, w: 146, h: 58 };
+const MM = { x: 34, y: 5, w: 92, h: 92 };
 let miniFondo = null, miniNiebla = null;
-const MM_ANCHO = MAPW + FONDO * 2;
-const mmx = x => MM.x + 3 + (x + FONDO) / MM_ANCHO * (MM.w - 6);
-const mmy = y => MM.y + 3 + (y - GY0) / (FILAS * T) * (MM.h - 6);
-const mundoDeMini = (x, y) => ({ x: Math.max(-60, Math.min(MAPW + 60, (x - MM.x - 3) / (MM.w - 6) * MM_ANCHO - FONDO)), y: Math.max(GY0 + 14, Math.min(GY0 + FILAS * T - 8, (y - MM.y - 3) / (MM.h - 6) * FILAS * T + GY0)) });
+const mmx = x => MM.x + 3 + x / MAPW * (MM.w - 6);
+const mmy = y => MM.y + 3 + y / MAPH * (MM.h - 6);
+const mundoDeMini = (x, y) => ({ x: Math.max(60, Math.min(MAPW - 60, (x - MM.x - 3) / (MM.w - 6) * MAPW)), y: Math.max(60, Math.min(MAPH - 60, (y - MM.y - 3) / (MM.h - 6) * MAPH)) });
 function cabeza(u, x, y, borde) {
   ovalo(x, y, 5.2, 5.2, "#0a0b0d", true); ovalo(x, y, 5, 5, borde, false, 1.4);
   retrato(u.cls, x - 4, y - 4, 8, 7.2);
@@ -45,9 +44,10 @@ function minimapa() {
     miniFondo = lienzo(an * 3, al * 3);
     const m = miniFondo.getContext("2d");
     // dibujado por casillas para que se entienda de un vistazo
+    const oscuro = { "#": "#1a1020", ".": "#4a3a4e", "^": "#8a6a92", "=": "#6a5470", "~": "#4a3070", g: "#3f8a5a", r: "#5a4a80", L: "#6e5a70", A: "#8a6a78", E: "#7a5a68" };
     const color = { "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c", A: "#a8a488", E: "#8e8c78" };
     const k = an * 3 / COLS, ky = al * 3 / FILAS;
-    REJA.forEach((fila, f) => fila.forEach((c, i) => { m.fillStyle = color[c]; m.fillRect(i * k, f * ky, k + 1, ky + 1); }));
+    REJA.forEach((fila, f) => fila.forEach((c, i) => { m.fillStyle = (i > f ? oscuro : color)[c]; m.fillRect(i * k, f * ky, k + 1, ky + 1); }));
     miniNiebla = lienzo(an * 2, al * 2);
   }
   panel(MM.x, MM.y, MM.w, MM.h);
@@ -56,7 +56,8 @@ function minimapa() {
   ng2.setTransform(2, 0, 0, 2, 0, 0);
   ng2.globalCompositeOperation = "source-over"; ng2.clearRect(0, 0, an, al); ng2.fillStyle = "rgba(2,4,12,.6)"; ng2.fillRect(0, 0, an, al);
   ng2.globalCompositeOperation = "destination-out"; ng2.fillStyle = "#000";
-  for (const u of J.u) if (u.team === yo.team && vivo(u)) { ng2.beginPath(); ng2.ellipse(mmx(u.x) - x0, mmy(u.y) - y0, radioVista(u) / MM_ANCHO * an, radioVista(u) / (FILAS * T) * al, 0, 0, 7); ng2.fill(); }
+  for (const u of J.u) if (u.team === yo.team && vivo(u)) { ng2.beginPath(); ng2.ellipse(mmx(u.x) - x0, mmy(u.y) - y0, radioVista(u) / MAPW * an, radioVista(u) / MAPH * al, 0, 0, 7); ng2.fill(); }
+  for (const c of J.cosas) if (c.k === "vigia" && c.team === yo.team) { ng2.beginPath(); ng2.ellipse(mmx(c.x) - x0, mmy(c.y) - y0, 150 / MAPW * an, 150 / MAPH * al, 0, 0, 7); ng2.fill(); }
   g.drawImage(miniNiebla, x0, y0, an, al);
   const col = t => t === 0 ? ALLY : t === 1 ? ENEMY : NEUTRAL;
   // campamentos: amarillo si ya los viste vivos
@@ -76,13 +77,14 @@ function minimapa() {
     }
   }
   const goo = J.u.find(u => u.jefe && u.hp > 0);
-  const gx = mmx(GUARIDA.x), gy = mmy(GUARIDA.y);
+  cosasMinimapa(mmx, mmy);
+  const gx = mmx(J.goo.x), gy = mmy(J.goo.y);
   g.globalAlpha = goo ? 1 : .35; g.drawImage(IMG.goo, 0, 0, 20, 14, gx - 6, gy - 4, 12, 8.4); g.globalAlpha = 1;
   for (const u of J.heroes) if (vivo(u) && visible(u) && u !== yo) cabeza(u, mmx(u.x), mmy(u.y), col(u.team));
   if (vivo(yo)) cabeza(yo, mmx(yo.x), mmy(yo.y), GOLD);
   g.save(); g.beginPath(); g.rect(x0, y0, an, al); g.clip();
   g.strokeStyle = fx.libre ? GOLD : "#e8e8e0"; g.lineWidth = .8;
-  g.strokeRect(mmx(fx.camX), mmy(fx.camY), VW / MM_ANCHO * an, VH / (FILAS * T) * al);
+  g.strokeRect(mmx(fx.camX), mmy(fx.camY), VW / MAPW * an, VH / MAPH * al);
   g.restore();
   senalesMinimapa();
   zona({ x: MM.x, y: MM.y, w: MM.w, h: MM.h, mapa: true });
@@ -185,6 +187,8 @@ function barraHeroes() {
       caja(x + 1, y + 22, 16 * Math.max(0, u.mana) / u.maxMana, 2, "#508cf5");
     }
     if (u.corazon > 0) caja(x + 13, y + 1, 4, 4, "#ff3060");
+    const ping = !u.bot && pingDe(u.pid);
+    if (ping) mini(ping.s.replace("ms", ""), x + 9, y + 27, ping.c, true, .6);
     zona({ x, y, w: 18, h: 25, unidad: u.id, accion: () => {
       if (u === yo) { fx.libre = null; inspecto = 0; return; }
       inspecto = u.id;
