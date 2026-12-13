@@ -1,11 +1,13 @@
 // Shattered Ancient: lo que tiene el mapa de Dota: runas, lotos, vigias, santuarios de sabiduria, portales gemelos, el Tormento y la mudanza de Goo
 "use strict";
 
-const AGUAS = [[800, 800], [1248, 1248]];   // donde salen las runas del rio
+const AGUAS = [[850, 890], [1198, 1158]];   // donde salen las runas del rio
 const RUNAS = {
   dd:     ["Dano doble", "#ff4040"], prisa: ["Velocidad", "#ff9020"], regen: ["Regeneracion", "#60e060"],
   invis:  ["Invisibilidad", "#b070ff"], arcana: ["Arcana", "#ff60d0"], escudo: ["Escudo", "#ffe060"], agua: ["Agua", "#50c0ff"], botin: ["Botin", "#ffd040"],
 };
+// cada runa es una gema de items.png
+const ICONO_RUNA = { dd: [4, 26], prisa: [11, 26], regen: [5, 26], invis: [9, 26], arcana: [1, 26], escudo: [13, 26], agua: [6, 26], botin: [2, 1] };
 const PODERES_RUNA = ["dd", "prisa", "regen", "invis", "arcana", "escudo"];
 
 function nuevasCosas() {
@@ -40,15 +42,54 @@ function quieto(h, c, dt, seg) {
   return true;
 }
 
-function actualizarMundo(dt) {
-  // Goo se muda con el sol: abajo de dia, arriba de noche. Si esta peleando, espera
+// ------------------------------------------------------------ Goo se muda con el sol: camina a la otra cueva y se traga a quien pille
+const VEL_VIAJE = 42, MORDIDA = .035;   // lo que quita por segundo al que lleva dentro
+function escupir(h, u) {
+  h.tragado = 0;
+  const a = Math.random() * 6.283;
+  Object.assign(h, aSuelo(u.x + Math.cos(a) * 30, u.y + Math.sin(a) * 22));
+  h.stun = 1; h.orden = {}; h.destino = null;
+  chispas(h.x, h.y - 8, "#80ff40", 24, 90); emit({ e: "onda", x: h.x, y: h.y, r: 26, c: "#80ff40" }); emit({ e: "sfx", n: "puff", x: h.x });
+  avisar("Goo te escupio", h);
+}
+function viajeGoo(dt) {
   J.goo = Object.assign({}, cuevaActual());
-  for (const u of J.u) if (u.jefe && u.hp > 0 && !u.odio && !u.golpeSalto && Math.hypot(u.hx - J.goo.x, u.hy - J.goo.y) > 4) {
-    chispas(u.x, u.y - 8, "#80ff40", 30, 90); emit({ e: "onda", x: u.x, y: u.y, r: 40, c: "#80ff40" });
-    u.x = u.hx = J.goo.x; u.y = u.hy = J.goo.y; u.camp = J.goo; u.vuelve = false;
+  const u = J.u.find(u => u.jefe && u.hp > 0);
+  // si Goo muere en el camino, suelta lo que llevaba
+  for (const h of J.heroes) if (h.tragado && (!u || h.tragado !== u.id)) escupir(h, h);
+  if (!u) return;
+  const lejos = () => Math.hypot(u.x - J.goo.x, u.y - J.goo.y);
+  if (!u.viaje) {
+    if (u.odio || u.golpeSalto || Math.hypot(u.hx - J.goo.x, u.hy - J.goo.y) <= 4) return;   // si esta peleando, espera
+    u.viaje = 0.01; u.camp = J.goo; u.vuelve = false;
     for (const c of J.u) if (c !== u && c.spr === "goo" && c.hp > 0) c.hp = 0;
-    chispas(u.x, u.y - 8, "#80ff40", 30, 90); avisar("Goo se mudo a la cueva " + (esNoche() ? "de arriba" : "de abajo")); emit({ e: "sfx", n: "puff" });
+    avisar("Goo sale hacia la cueva " + (esNoche() ? "de arriba" : "de abajo") + ": no te cruces");
+    emit({ e: "rugido", x: u.x, y: u.y }); emit({ e: "temblor", v: .5 });
   }
+  u.viaje += dt; u.odio = null; u.hx = u.x; u.hy = u.y;
+  if (u.viaje > 45 || lejos() < 22) {
+    u.viaje = 0; u.x = u.hx = J.goo.x; u.y = u.hy = J.goo.y;
+    for (const h of J.heroes) if (h.tragado === u.id) escupir(h, u);
+    avisar("Goo llego a su otra cueva"); emit({ e: "onda", x: u.x, y: u.y, r: 45, c: "#80ff40" });
+    return;
+  }
+  const v = u.vel; u.vel = VEL_VIAJE; irA(u, J.goo.x, J.goo.y, dt); u.vel = v;
+  for (const h of J.heroes) {
+    if (!vivo(h)) continue;
+    if (!h.tragado && !(h.tInvul > 0) && !(h.tAire > 0) && dist(h, u) < 24) {
+      h.tragado = u.id; h.pend = null; h.orden = {}; h.portal = h.tInv = h.tCanal = 0; h.tAtq = 0;
+      avisar("Goo se trago a " + h.nombre); emit({ e: "sfx", n: "drink", x: u.x }); emit({ e: "temblor", v: .4 }); chispas(u.x, u.y - 10, "#80ff40", 18, 70);
+    }
+    if (h.tragado === u.id) {
+      h.x = u.x; h.y = u.y; h.stun = Math.max(h.stun, .2); h.tDanado = 3;
+      h.hp = Math.max(1, h.hp - h.max * MORDIDA * dt);                        // lo deja mal, pero no lo mata
+    }
+  }
+  for (const c of J.u) if ((c.tipo === "creep" || c.tipo === "tropa") && c.hp > 0 && dist(c, u) < 18) { c.hp = 0; chispas(c.x, c.y - 6, "#80ff40", 8, 50); }
+}
+
+function actualizarMundo(dt) {
+  viajeGoo(dt);
   // runas, lotos y santuarios: cuando salen
   if (J.t >= J.relojBotin) { J.relojBotin += 180; for (const c of J.cosas) if (c.k === "botin") { c.hay = 1; c.v = "botin"; } }
   if (J.t >= J.relojRuna) {
@@ -69,11 +110,11 @@ function actualizarMundo(dt) {
   for (const c of J.cosas) {
     if (c.k === "vigia" && c.team >= 0 && (c.t -= dt) <= 0) c.team = -1;
     for (const h of J.heroes) {
-      if (!vivo(h)) continue;
+      if (!vivo(h) || h.tragado) continue;
       if (c.k === "portal") {
         if (!(h.puerta > 0) && quieto(h, c, dt, 2)) {
           const otro = J.cosas.find(o => o.k === "portal" && o !== c);
-          chispas(h.x, h.y - 8, "#a060ff", 20); h.x = otro.x; h.y = otro.y + 4; h.orden = {}; h.puerta = 60; chispas(h.x, h.y - 8, "#a060ff", 20); emit({ e: "sfx", n: "teleport", x: h.x });
+          chispas(h.x, h.y - 8, "#a060ff", 20); Object.assign(h, aSuelo(otro.x, otro.y + 4)); h.orden = {}; h.puerta = 60; chispas(h.x, h.y - 8, "#a060ff", 20); emit({ e: "sfx", n: "teleport", x: h.x });
         }
       } else if (c.k === "vigia") {
         if (c.team !== h.team && quieto(h, c, dt, 1.5)) { c.team = h.team; c.t = 240; emit({ e: "onda", x: c.x, y: c.y, r: 60, c: h.team ? "#ff7050" : "#60c0ff" }); emit({ e: "sfx", n: "beacon", x: c.x }); }
@@ -113,52 +154,47 @@ function dibujarCosas(cam, camy) {
     if (x < cam - 50 || x > cam + VW + 50 || y < camy - 50 || y > camy + VH + 60) continue;
     const t = J.t * 3 + c.i, flota = Math.sin(t) * 2;
     if (c.k === "runa" || c.k === "botin") {
-      anilloPx(x, y, 13, 6, "#c8c2a0", 2, 0, 0); anilloPx(x, y, 8, 3.5, "#6a6458", 1, 4, J.t);
+      sello(g, IMG.portal, 0, 0, x, y + 8);
       if (!c.hay) continue;
-      const col = RUNAS[c.v] ? RUNAS[c.v][1] : "#ffffff", cy = y - 11 + flota;
-      g.globalAlpha = .3; discoPx(x, cy, 10, 11, col); g.globalAlpha = 1;
-      for (let i = -6; i <= 6; i++) { const w = 6 - Math.abs(i); caja(x - w - 1, cy + i, 2 * w + 2, 1, "#14140f"); }
-      for (let i = -5; i <= 5; i++) { const w = 5 - Math.abs(i); caja(x - w, cy + i, 2 * w + 1, 1, col); }
-      caja(x - 1, cy - 3, 2, 4, "#ffffff");
-      for (let i = 0; i < 3; i++) { const a = J.t * 3 + i * 2.1; caja(x + Math.cos(a) * 11, cy + Math.sin(a) * 6, 2, 2, col); }
+      const col = RUNAS[c.v] ? RUNAS[c.v][1] : "#ffffff", cy = y + 2 + flota;
+      g.globalAlpha = .3; discoPx(x, cy - 8, 10, 11, col); g.globalAlpha = 1;
+      sello(g, gema(col), 2, 17, x, cy);
+      for (let i = 0; i < 3; i++) { const a = J.t * 3 + i * 2.1; caja(x + Math.cos(a) * 11, cy - 8 + Math.sin(a) * 6, 2, 2, col); }
     } else if (c.k === "loto") {
-      discoPx(x, y, 24, 14, "#1c3428"); discoPx(x, y, 21, 12, "#2c7390"); anilloPx(x, y, 24, 14, "#8a9a78", 2);
-      for (const [dx, dy] of [[-10, -3], [9, 3], [2, -6], [-4, 5]]) { discoPx(x + dx, y + dy, 5, 2.5, "#3c8a3c"); caja(x + dx - 1, y + dy - 1, 2, 2, "#6ac050"); }
-      for (let i = 0; i < c.hay; i++) { const a = i * 1.05, fx0 = x + Math.cos(a) * 12, fy = y + Math.sin(a) * 6 - 3 + Math.sin(t + i) ; for (let p = -2; p <= 2; p++) discoPx(fx0 + p * 1.6, fy - (2 - Math.abs(p)) * 1.6, 1.6, 2.4, "#ff90d0"); caja(fx0 - 1, fy - 1, 2, 2, "#ffe060"); }
+      g.save(); g.beginPath(); g.ellipse(x, y, 21, 12, 0, 0, 7); g.clip();
+      g.drawImage(IMG.water, 0, 0, 32, 32, x - 24, y - 16, 32, 32); g.drawImage(IMG.water, 0, 0, 16, 32, x + 8, y - 16, 16, 32); g.restore();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; sello(g, IMG.wfeat, 13 + i % 2, 21, x + Math.cos(a) * 23, y + Math.sin(a) * 13 + 8); }
+      for (let i = 0; i < c.hay; i++) { const a = i * 1.05; sello(g, IMG.wfeat, 7, 7, x + Math.cos(a) * 12, y + Math.sin(a) * 6 + 6 + Math.sin(t + i)); }
     } else if (c.k === "vigia") {
-      const col = c.team === 0 ? ALLY : c.team === 1 ? ENEMY : "#8a8c80";
+      const col = c.team === 0 ? ALLY : c.team === 1 ? ENEMY : "#b0b0a8";
       ovalo(x, y, 9, 4, "rgba(0,0,0,.45)", true);
-      caja(x - 4, y - 22, 8, 22, "#14140f"); caja(x - 3, y - 21, 6, 20, "#7a7668"); caja(x - 5, y - 3, 10, 4, "#54504a"); caja(x - 6, y - 26, 12, 6, "#14140f"); caja(x - 5, y - 25, 10, 4, "#9a9584");
-      discoPx(x, y - 31 + flota, 4, 4, "#14140f"); discoPx(x, y - 31 + flota, 3, 3, col);
-      if (c.team >= 0) { g.globalAlpha = .25; discoPx(x, y - 31 + flota, 9, 9, col); g.globalAlpha = 1; anilloPx(x, y, 16, 8, col, 1, 4, J.t * 2); }
+      sello(g, IMG.wfeat, 8, 13, x, y + 2);
+      sello(g, gema(col), 2, 17, x, y - 10 + flota);
+      if (c.team >= 0) { g.globalAlpha = .25; discoPx(x, y - 16 + flota, 9, 9, col); g.globalAlpha = 1; anilloPx(x, y, 16, 8, col, 1, 4, J.t * 2); }
     } else if (c.k === "sabio") {
-      anilloPx(x, y, 16, 8, "#c8c2a0", 2); ovalo(x, y, 9, 4, "rgba(0,0,0,.4)", true);
-      caja(x - 6, y - 8, 12, 8, "#14140f"); caja(x - 5, y - 7, 10, 6, "#6a6478");
+      ovalo(x, y, 11, 4, "rgba(0,0,0,.4)", true);
+      sello(g, IMG.wfeat, 8, 14, x, y + 2);
       if (!c.hay) continue;
-      const cy = y - 20 + flota;
-      caja(x - 7, cy - 4, 14, 9, "#14140f"); caja(x - 6, cy - 3, 5, 7, "#f0e8ff"); caja(x + 1, cy - 3, 5, 7, "#f0e8ff"); caja(x - 1, cy - 3, 2, 7, "#8050c0");
-      for (let i = 0; i < 3; i++) caja(x - 5, cy - 1 + i * 2, 3, 1, "#8050c0"), caja(x + 2, cy - 1 + i * 2, 3, 1, "#8050c0");
+      g.globalAlpha = .28; discoPx(x, y - 18 + flota, 11, 11, "#c0a0ff"); g.globalAlpha = 1;
+      sello(g, gema("#a060ff"), 2, 17, x, y - 10 + flota);
       g.globalAlpha = .7; for (let i = 0; i < 5; i++) { const p = (J.t * .6 + i / 5) % 1; caja(x - 12 + i * 6, y - p * 30, 2, 2, "#c0a0ff"); } g.globalAlpha = 1;
     } else if (c.k === "portal") {
-      ovalo(x, y, 16, 7, "rgba(0,0,0,.45)", true);
-      discoPx(x, y - 14, 14, 17, "#2a2036"); discoPx(x, y - 14, 10, 13, "#180830");
-      for (let i = 0; i < 3; i++) anilloPx(x, y - 14, 9 - i * 2.6, 12 - i * 3.4, i % 2 ? "#c890ff" : "#7040c0", 1, 3, J.t * (6 + i * 3));
-      anilloPx(x, y - 14, 13, 16, "#8a849a", 2); caja(x - 16, y - 2, 8, 4, "#54506a"); caja(x + 8, y - 2, 8, 4, "#54506a");
-      for (let i = 0; i < 4; i++) { const a = J.t * 2 + i * 1.57; caja(x + Math.cos(a) * 17, y - 14 + Math.sin(a) * 19, 2, 2, "#d0a0ff"); }
+      sello(g, IMG.portal, 4 + Math.floor(J.t * 8) % 5, 0, x, y + 8);
+      for (const i of [-16, 16]) sello(g, IMG.wfeat, 8, 12, x + i, y + 6);
+      for (let i = 0; i < 4; i++) { const a = J.t * 2 + i * 1.57; caja(x + Math.cos(a) * 12, y + Math.sin(a) * 10, 2, 2, "#c0e0ff"); }
     }
   }
 }
+// el cristal de Pixel Dungeon tenido del color que toque
+const gema = col => tinte("wfeat", col + "b0");
 function dibujarTormento(u) {
   if (!(u.hp > 0)) return;
-  const x = u.x, y = u.y - 22 + Math.sin(J.t * 2) * 3, a = J.t * .9, k = 13;
+  const x = u.x, y = u.y - 22 + Math.sin(J.t * 2) * 3, a = J.t * .9;
   ovalo(u.x, u.y, 14, 5, "rgba(0,0,0,.5)", true);
   g.globalAlpha = .25 + .1 * Math.sin(J.t * 5); discoPx(x, y, 22, 22, "#ff40a0"); g.globalAlpha = 1;
-  const p = [0, 1, 2, 3].map(i => [x + Math.cos(a + i * 1.571) * k, y + Math.sin(a + i * 1.571) * k * .45]);
-  const cara = (i, c) => { const [ax, ay] = p[i], [bx, by] = p[(i + 1) % 4]; g.fillStyle = c; g.beginPath(); g.moveTo(ax, ay - 9); g.lineTo(bx, by - 9); g.lineTo(bx, by + 9); g.lineTo(ax, ay + 9); g.closePath(); g.fill(); g.strokeStyle = "#ffd0f0"; g.lineWidth = 1; g.stroke(); };
-  for (let i = 0; i < 4; i++) if ((p[i][1] + p[(i + 1) % 4][1]) / 2 >= y - .5) cara(i, i % 2 ? "#6a1858" : "#a02878");
-  g.fillStyle = u.golpe > 0 ? "#ffffff" : "#e060b0"; g.beginPath(); p.forEach(([px, py], i) => g[i ? "lineTo" : "moveTo"](px, py - 9)); g.closePath(); g.fill();
-  caja(x - 2, y - 2, 4, 4, "#ffffff");
-  for (let i = 0; i < 6; i++) { const b = -J.t * 2 + i * 1.047; caja(x + Math.cos(b) * 24, y + Math.sin(b) * 12, 2, 2, "#ff80d0"); }
+  const hoja = u.golpe > 0 ? tinte("spire", "rgba(255,255,255,.85)") : tinte("spire", "rgba(230,40,160,.6)");
+  g.drawImage(hoja, 0, 41, 30, 41, Math.round(x - 15), Math.round(y - 20), 30, 41);   // obelisco flotante, a su tamano
+  for (let i = 0; i < 6; i++) sello(g, gema("#ff60c0"), 2, 17, x + Math.cos(a + i * 1.047) * 26, y + Math.sin(a + i * 1.047) * 13 + 8);
   caja(x - 16, y - 24, 32, 4, "#14140f"); caja(x - 15, y - 23, 30 * u.hp / u.max, 2, "#ff60b0");
 }
 // marcas en el minimapa

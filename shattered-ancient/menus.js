@@ -184,7 +184,7 @@ function tabla() {
 
 // ------------------------------------------------------------ pantallas
 // ------------------------------------------------------------ menu principal
-const VERSION = "v25";
+const VERSION = "v39";
 let heroeMenu = 0, relojMenu = 0, habMenu = 0;
 const encima = (x, y, w, h) => modoPC && raton && raton.x >= x && raton.x <= x + w && raton.y >= y && raton.y <= y + h;
 function botonMenu(titulo, ic, x, y, w, h, accion, tono = "#8a8e78", fondo = "rgba(18,21,24,.92)") {

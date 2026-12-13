@@ -115,3 +115,66 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 ## Version 25
 - Cuando dos personas no logran conectarse directo, pasan por el servidor de Cloudflare (cercano) en vez del anterior.
   Las claves temporales las entrega un Worker propio (servidor/worker.js). Si falla, se usa el servidor de antes.
+
+## Version 26
+- Adornos, edificios, runas, santuarios, portales y el Tormento dibujados con sprites de Pixel Dungeon (ya no con figuras hechas a mano).
+- Tropas mucho mas suaves despues del minuto 15, con tope.
+- El cristal recibe menos de la mitad de dano que antes y las tropas ya no multiplican tanto contra edificios.
+
+## Version 27
+- Adornos a tamano real, sin objetos de inventario ni techos: muros, puertas, pilares, estatuas, barriles y cristales de las casillas de Pixel Dungeon.
+
+## Version 28
+- Mapa nuevo siguiendo la disposicion de Dota: lineas metidas hacia dentro, franjas exteriores con portales, lotos, santuario y Tormento, fosos en las puntas del rio, senderos y un arbol por casilla.
+- Sin construcciones de adorno en las bases; cuarteles pequenos.
+- index.html?mapa abre un visor del mapa entero.
+
+## Version 29
+- Mapa ajustado mirando el mapa interactivo actual: jungla de grupos de arboles con senderos anchos y curvos, un brazo de agua por lado, base cuadrada con muralla y fosos pegados al rio cerca del centro.
+
+## Version 30
+- Alturas claras: el rio y los brazos van abajo, con orillas de acantilado; terrazas altas en la jungla; escaleras anchas donde cruza un sendero; la base con el mismo estilo.
+
+## Version 31
+- Alturas calcadas de una ilustracion de referencia: donde esta lo alto, el agua y cada escalera.
+- Acantilados de roca y escaleras de piedra con barandas.
+
+## Version 32
+- Rio del medio mas angosto (las primeras torres del medio quedan mas cerca) y con mas bajadas.
+- Sin el grupo de arboles de la isla alta, en los dos lados. Goo sin paredes, en el agua.
+- Campamentos, runas, Tormentor, loto y portal reubicados segun el mapa de referencia.
+
+## Version 33
+- Vuelve la cueva de Goo; rio del medio aun mas angosto.
+- Bases nuevas: cesped, calzadas de piedra, plaza del cristal, cerezos, flores, pedestales, barriles y estandartes.
+- Cristal al doble de tamano, una torre mas junto a el y la tercera torre de cada linea dentro de la base.
+
+## Version 34
+- Cueva de Goo mas grande y entera, con el rio ancho alrededor (delgado solo en la linea del medio). Goo se mueve mas por ella.
+- Bajadas en la orilla izquierda del brazo del rio (en los dos bandos).
+- La barra de arriba muestra siempre a todos; al rival sin vision no se le ve la vida.
+- Barriles enteros, menos arboles junto al campamento y matas, flores y piedras en los huecos.
+
+## Version 35 y 36
+
+- Portal gemelo y pergamino ya no dejan al heroe metido en una pared.
+- El paso entre el lado claro y el oscuro es un degradado, y los barriles se ven enteros.
+- Tienda rehecha en `objetos3.js`: los 186 objetos que hoy se venden en Dota 2 (sin neutrales), con sus precios y recetas a la mitad y los atributos convertidos a la escala del juego. Fuente: dota2.com/datafeed y la lista `shops.txt` del juego.
+- Pestanas Basicos, Mejoras y Combate, con una columna por categoria ordenada por precio.
+- Pasivas propias de cada heroe en `pasivas.js`, adaptadas de las innatas oficiales.
+- Oro y experiencia: se empieza con 400, la curva de experiencia sigue la de Dota achicada, las tropas y monstruos valen mas con el tiempo, matar paga segun nivel y racha, ayudar tambien paga, morir ya no quita oro y revivir cuesta segun tu patrimonio. Estas formulas son aproximaciones, no se leyeron de una fuente.
+
+## Version 37
+
+- Arreglado el lado oscuro, que desde la version 35 se pintaba corrido 20 casillas (translate sin limpiar al unir los dos lienzos).
+- Iconos de la tienda elegidos uno por uno: variantes de color de la hoja original y dos sombreros nuevos.
+
+## Version 38
+
+- Goo ya no salta de cueva: al anochecer y al amanecer camina hasta la otra. Al heroe que pille se lo traga, le va bajando vida (no lo mata) y lo escupe al llegar. Si matan a Goo en el camino, los suelta.
+- Animaciones nuevas (archivo animar.js): al caminar, respirar, atacar, recibir golpe, morir, llegar las tropas, teletransporte y revivir, rastro en las barras de vida, chispazo al golpear, humo y fuego en edificios danados, numeros que saltan y entrada de la tienda.
+
+## Version 39
+
+- Al revivir, la camara vuelve a tu heroe y suena una campana con un acorde.
+- Escaleras de piedra nuevas en 3/4 (escaleras.js): con peldanos, costados y sombra, orientadas segun la subida, tambien en diagonal.

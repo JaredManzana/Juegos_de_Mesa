@@ -3,108 +3,10 @@
 
 // ------------------------------------------------------------ objetos (ic = columna, fila en items.png)
 // st = lo que suma; act = objeto con boton propio (mira: "punto" se puede apuntar)
-const obj = (n, ic, precio, st, extra) => Object.assign({ n, ic, precio, st }, extra);
-// receta: piezas + precio del pergamino
-const rec = (n, ic, de, receta, st, extra) => Object.assign({ n, ic, precio: 0, st, de, receta }, extra);
+// la tienda (nombres, precios, piezas) esta en objetos3.js
 const act = (t, cd, extra) => ({ act: Object.assign({ t, cd, mira: "yo" }, extra) });
-const apuntado = (t, cd, r) => act(t, cd, { mira: "punto", r });
+const OBJETOS = {};
 
-const OBJETOS = {
-  // ---------------- consumibles
-  pocion:   obj("Pocion", [0, 23], 110, null, { uso: true }),
-  portal:   obj("Portal", [0, 19], 80, null, { uso: true }),
-  claridad: obj("Claridad", [4, 22], 50, null, { uso: true }),
-  mango:    obj("Mango", [10, 27], 70, null, { uso: true }),
-  hierba:   obj("Hierba curativa", [4, 17], 45, null, { uso: true }),
-  // ---------------- piezas
-  rama:     obj("Rama de hierro", [6, 13], 60, { dmg: 3, vida: 40, mana: 30 }),
-  espada:   obj("Espada", [0, 6], 380, { dmg: 14 }),
-  escudo:   obj("Escudo", [3, 7], 380, { vida: 220 }),
-  botas:    obj("Botas", [2, 16], 420, { vel: 10 }),
-  anillo:   obj("Anillo", [0, 14], 320, { regenMana: 4 }),
-  malla:    obj("Malla", [2, 11], 460, { armadura: 5 }),
-  runa:     obj("Piedra", [0, 21], 360, { mana: 150 }),
-  varita:   obj("Varita", [0, 13], 480, { poder: .2 }),
-  guante:   obj("Guante", [2, 6], 450, { cad: .15 }),
-  diente:   obj("Diente", [8, 17], 500, { crit: .12 }),
-  amuleto:  obj("Amuleto", [6, 17], 420, { regenVida: 5 }),
-  daga:     obj("Daga de salto", [9, 9], 1400, { vel: 6 }, apuntado("salto", 14, 95)),
-  cinturon: obj("Cinturon de fuerza", [5, 7], 260, { vida: 150 }),
-  ogro:     obj("Hacha de ogro", [9, 7], 500, { vida: 180, dmg: 8 }),
-  presteza: obj("Cuchilla presteza", [3, 6], 500, { dmg: 8, cad: .12, vel: 3 }),
-  bastonB:  obj("Baston brujeria", [5, 13], 500, { mana: 150, poder: .1 }),
-  vara:     obj("Vara larga", [5, 6], 420, { dmg: 10, cad: .08 }),
-  gelido:   obj("Orbe helado", [9, 17], 300, { frio: .2 }),
-  capa:     obj("Capa", [8, 11], 400, { resmag: .2 }),
-  sombraA:  obj("Amuleto sombrio", [10, 17], 450, { cad: .1 }),
-  mascara:  obj("Mascara morbida", [0, 2], 500, { robo: .12 }),
-  // ---------------- piezas raras
-  mitril:   obj("Martillo mitril", [14, 9], 800, { dmg: 26 }),
-  filo:     obj("Filo demoniaco", [14, 7], 1050, { dmg: 38 }),
-  mistico:  obj("Baston mistico", [9, 13], 1300, { mana: 300, poder: .25 }),
-  orbe:     obj("Orbe definitivo", [6, 26], 1250, { vida: 220, mana: 180, dmg: 12 }),
-  talisman: obj("Talisman evasion", [6, 29], 700, { evasion: .15 }),
-  aguila:   obj("Canto del aguila", [13, 6], 1300, { cad: .3, dmg: 14 }),
-  reliquia: obj("Reliquia sagrada", [0, 3], 1600, { dmg: 55 }),
-  hiper:    obj("Hiperpiedra", [3, 17], 1000, { cad: .35 }),
-  potenciador: obj("Potenciador", [12, 26], 600, { vida: 180, mana: 120 }),
-  reaver:   obj("Saqueador", [10, 7], 1300, { vida: 420, dmg: 10 }),
-
-  // ---------------- apoyo
-  bendita:  obj("Varita magica", [7, 13], 250, { vida: 60 }, act("cargas", 12)),
-  lente:    rec("Lente eterea", [7, 15], ["runa", "anillo"], 300, { mana: 220, regenMana: 3 }),
-  estandarte: rec("Caliz", [13, 15], ["escudo", "anillo"], 450, { vida: 250, regenMana: 4 }, act("curar", 40, { radio: 85 })),
-  arcanas:  rec("Botas arcanas", [0, 16], ["botas", "runa"], 300, { vel: 14, mana: 200 }, act("mana", 35, { radio: 90 })),
-  sello:    rec("Sello sagrado", [12, 3], ["malla", "amuleto"], 600, { armadura: 6, regenVida: 6 }, act("sello", 50)),
-  veloces:  rec("Botas veloces", [3, 16], ["botas", "anillo"], 260, { vel: 24, regenMana: 7 }),
-  impulso:  rec("Baston impulso", [11, 13], ["botas", "runa"], 450, { vel: 14, mana: 150 }, apuntado("empuje", 16, 70)),
-  pipa:     rec("Pipa", [1, 15], ["amuleto", "capa", "escudo"], 500, { resmag: .3, regenVida: 12, vida: 200 }, act("pipa", 40, { radio: 90 })),
-  capaF:    rec("Capa fulgurante", [2, 15], ["sombraA", "capa"], 350, { resmag: .25, cad: .15 }, act("velo", 18, { radio: 90 })),
-  refresco: rec("Orbe revigorizante", [4, 28], ["anillo", "potenciador"], 900, { vida: 250, regenVida: 8, regenMana: 8 }, act("refrescar", 90)),
-  dominador: obj("Casco Dominador", [12, 3], 1500, { vida: 180, dmg: 8, armadura: 3 }, apuntado("dominar", 40, 85)),
-  midas:    rec("Mano de Midas", [5, 29], ["guante"], 900, { cad: .3 }, act("midas", 70, { r: 70 })),
-  // ---------------- magia
-  baculo:   rec("Baculo", [2, 13], ["varita", "runa"], 480, { poder: .45, mana: 240 }),
-  cetro:    rec("Cetro helado", [3, 13], ["malla", "varita"], 520, { armadura: 7, poder: .2 }, act("escarcha", 22, { radio: 62 })),
-  vyse:     rec("Guadana de Vyse", [8, 13], ["mistico", "anillo"], 350, { mana: 350, poder: .3, regenMana: 8 }, apuntado("oveja", 30, 100)),
-  eul:      rec("Cetro de Eul", [10, 13], ["bastonB", "anillo"], 500, { mana: 200, regenMana: 8, vel: 9 }, apuntado("tornado", 20, 90)),
-  dagon:    rec("Dagon", [12, 13], ["potenciador", "bastonB"], 500, { vida: 180, mana: 150, poder: .15 }, apuntado("dagon", 26, 90)),
-  atos:     rec("Vara de Atos", [4, 13], ["bastonB", "escudo"], 200, { vida: 250, mana: 150, poder: .1 }, apuntado("atos", 18, 110)),
-  octarino: rec("Nucleo octarino", [9, 29], ["potenciador", "cinturon", "anillo"], 800, { vida: 320, mana: 300, cdr: .22 }),
-  aghanim:  rec("Cetro de Aghanim", [1, 13], ["potenciador", "bastonB", "ogro", "presteza"], 150, { vida: 200, mana: 200, dmg: 10, agha: 1 }),
-  linken:   rec("Esfera de Linken", [3, 15], ["orbe", "amuleto"], 600, { vida: 200, mana: 200, regenVida: 6, regenMana: 5, linken: 1 }),
-  // ---------------- defensa
-  coraza:   rec("Coraza", [5, 11], ["malla", "escudo"], 420, { vida: 450, armadura: 10 }),
-  corazon:  rec("Gema de vida", [1, 26], ["escudo", "amuleto"], 750, { vida: 600, regenVida: 14 }),
-  espinas:  rec("Cota espinada", [4, 11], ["malla", "espada"], 500, { dmg: 20, armadura: 6 }, act("espinas", 24)),
-  bkb:      rec("Vara del Rey Negro", [4, 8], ["mitril", "ogro"], 650, { vida: 180, dmg: 24 }, act("bkb", 50)),
-  sange:    rec("Sange", [2, 8], ["ogro", "cinturon"], 250, { vida: 320, dmg: 16, tenaz: .25 }),
-  asalto:   rec("Coraza de asalto", [10, 11], ["malla", "hiper", "escudo"], 500, { armadura: 12, cad: .35, vida: 150, aura: 1 }),
-  skadi:    rec("Ojo de Skadi", [3, 1], ["orbe", "orbe", "gelido"], 100, { vida: 500, mana: 350, dmg: 25, frio: .4 }),
-  // ---------------- armas
-  espadaR:  rec("Espada runica", [11, 7], ["espada", "runa"], 360, { dmg: 40, mana: 180 }),
-  mazo:     rec("Martillo", [1, 8], ["espada", "diente"], 700, { dmg: 44, crit: .25 }),
-  frenesi:  rec("Garra veloz", [4, 7], ["guante", "espada"], 520, { dmg: 20, cad: .45 }),
-  vampiro:  rec("Colmillo", [0, 9], ["espada", "anillo"], 420, { dmg: 24, robo: .25 }),
-  fase:     rec("Botas de fase", [1, 16], ["botas", "espada"], 150, { vel: 16, dmg: 14 }, act("fase", 9)),
-  poder:    rec("Botas de poder", [0, 12], ["botas", "guante", "cinturon"], 50, { vel: 16, cad: .28, vida: 180 }),
-  yasha:    rec("Yasha", [2, 7], ["presteza", "guante"], 250, { cad: .35, vel: 9, dmg: 12 }),
-  sangey:   rec("Sange y Yasha", [0, 8], ["sange", "yasha"], 100, { vida: 340, dmg: 34, cad: .42, vel: 11, tenaz: .3 }),
-  crystalys: rec("Crystalys", [8, 6], ["espada", "espada"], 300, { dmg: 30, crit: .2 }),
-  dedalo:   rec("Dedalo", [0, 7], ["crystalys", "filo"], 500, { dmg: 80, crit: .3, critX: .4 }),
-  maelstrom: rec("Maelstrom", [4, 6], ["mitril", "guante"], 400, { dmg: 26, cad: .2, rayo: .25, rayoD: 60 }),
-  mjollnir: rec("Mjollnir", [12, 9], ["maelstrom", "hiper"], 300, { dmg: 30, cad: .65, rayo: .3, rayoD: 95 }),
-  furia:    rec("Furia de batalla", [3, 8], ["espada", "espada", "amuleto"], 700, { dmg: 46, regenVida: 7, regenMana: 4, barrido: .45 }),
-  aplasta:  rec("Aplastacraneos", [6, 9], ["mitril", "cinturon"], 400, { dmg: 30, vida: 200, rompe: .2 }),
-  abisal:   rec("Hoja abisal", [6, 8], ["aplasta", "reaver"], 500, { dmg: 46, vida: 520, rompe: .25 }, apuntado("abismo", 35, 60)),
-  desolador: rec("Desoladora", [2, 9], ["mitril", "mitril"], 300, { dmg: 60, corroe: 6 }),
-  monkey:   rec("Vara del Rey Mono", [10, 9], ["filo", "vara"], 500, { dmg: 56, cad: .12, certero: .35 }),
-  resplandor: rec("Resplandor", [3, 3], ["reliquia", "talisman"], 100, { dmg: 60, evasion: .2, quema: 32 }),
-  sombraH:  rec("Hoja sombria", [9, 6], ["mitril", "sombraA"], 500, { dmg: 34, cad: .22 }, act("emboscada", 22)),
-  difusora: rec("Hoja difusora", [12, 7], ["presteza", "bastonB"], 450, { dmg: 18, cad: .2, quemaMana: 30 }, apuntado("frenar", 16, 80)),
-  mariposa: rec("Mariposa", [5, 9], ["aguila", "talisman", "vara"], 100, { dmg: 34, cad: .55, evasion: .3 }),
-  satanico: rec("Satanico", [2, 3], ["reaver", "mitril", "mascara"], 100, { vida: 420, dmg: 40, robo: .2 }, act("satanico", 30)),
-};
 // ------------------------------------------------------------ comprar y vender
 const precioTotal = id => OBJETOS[id].de ? OBJETOS[id].receta + OBJETOS[id].de.reduce((a, c) => a + precioTotal(c), 0) : OBJETOS[id].precio;
 // cuanto falta pagar y que huecos se consumen
@@ -267,7 +169,7 @@ function activar(h, id, p) {
     if (!t) { avisar("No hay tropa ni monstruo cerca", h); return false; }
     midasEn = { x: t.x, y: t.y };
     emit({ e: "moneda", x: t.x, y: t.y }); chispas(t.x, t.y - 8, "#ffd650", 20); emit({ e: "sfx", n: "gold", x: t.x });
-    morir(t, h); pagar(h, 130, t); darXp(h, 40);
+    morir(t, h); pagar(h, 80, t); darXp(h, 40);
   } else if (a.t === "cargas") {
     if (!(h.cargas > 0)) { avisar("La varita no tiene cargas", h); return false; }
     h.hp = Math.min(h.max, h.hp + 15 * h.cargas); h.mana = Math.min(h.maxMana, h.mana + 15 * h.cargas); h.cargas = 0;
@@ -317,6 +219,9 @@ function efectosGolpe(u, o, dmg) {
     }
     emit({ e: "sfx", n: "lightning", x: o.x });
   }
+  if (u.lena && (o.tipo === "creep" || o.tipo === "neutral") && vivo(o)) herir(o, u.lena, u);
+  if (u.reparte && u.rango > 30) { const e = J.u.find(e => e !== o && e.team !== u.team && !estructura(e) && atacable(e) && dist(o, e) < 55); if (e) { emit({ e: "rayo", x: o.x, y: o.y - 8, x2: e.x, y2: e.y - 8, c: "#e8d8a0" }); herir(e, dmg * u.reparte, u); } }
+  if (u.doble && vivo(o) && !(u.tEco > J.t) && Math.random() < u.doble) { u.tEco = J.t + 1.5; herir(o, dmg * .8, u); chispas(o.x, o.y - 10, "#fff", 6); }
   if (!vivo(o)) return;
   if (u.rompe && !(u.tRompe > 0) && !o.jefe && Math.random() < u.rompe) { u.tRompe = 2.5; o.stun = Math.max(o.stun, .8); o.pend = null; chispas(o.x, o.y - 14, "#ffe060", 10); emit({ e: "sfx", n: "hit_crush", x: o.x }); }
   if (u.corroe) { o.corroeV = u.corroe; o.tCorroe = 4; }
@@ -325,10 +230,16 @@ function efectosGolpe(u, o, dmg) {
 }
 // quemaduras y auras que actuan solas
 function efectosPasivos(dt) {
-  for (const u of J.u) u.auraArm = 0;
+  for (const u of J.u) u.auraArm = u.auraRobo = 0;
+  // auras de objetos para el equipo (del mismo tipo no se suman)
+  for (const h of J.heroes) h.aV = h.aM = 0;
+  for (const h of J.heroes) if (vivo(h) && (h.daAura || h.auraV || h.auraM || h.auraR)) for (const c of J.heroes) if (c.team === h.team && vivo(c) && dist(h, c) < 100) {
+    c.aV = Math.max(c.aV, h.auraV); c.aM = Math.max(c.aM, h.auraM); c.auraArm = Math.max(c.auraArm, h.daAura); c.auraRobo = Math.max(c.auraRobo, h.auraR);
+  }
+  for (const h of J.heroes) if (vivo(h)) { if (h.aV) h.hp = Math.min(h.max, h.hp + h.aV * dt); if (h.aM) h.mana = Math.min(h.maxMana, h.mana + h.aM * dt); }
   for (const h of J.heroes) {
     if (!vivo(h)) continue;
-    if (h.aura) for (const u of J.u) if (!estructura(u) && vivo(u) && dist(h, u) < 90) u.auraArm = u.team === h.team ? 5 : -5;
+    if (h.aura) for (const u of J.u) if (!estructura(u) && vivo(u) && dist(h, u) < 90) u.auraArm = u.team === h.team ? Math.max(u.auraArm, 5) : -5;
     if (h.quema && (h.tQuema = (h.tQuema || 0) + dt) >= 1) {
       h.tQuema -= 1;
       for (const e of J.u) if (e.team !== h.team && !estructura(e) && atacable(e) && dist(h, e) < 48 + e.r) { herir(e, h.quema, h, { magia: true }); chispas(e.x, e.y - 8, "#ff9030", 3); }
@@ -349,14 +260,5 @@ const BOT_USA = {
   midas: h => !!blancoMidas(h), dominar: () => false,
 };
 
-// lo que van comprando los bots, en orden
-const COMPRAS = {   // los heroes nuevos copian la de uno parecido (abajo)
-  warrior: ["botas", "cinturon", "ogro", "sange", "malla", "escudo", "coraza", "mitril", "ogro", "bkb", "reaver", "mitril", "mascara", "satanico"],
-  mage: ["botas", "anillo", "veloces", "runa", "anillo", "lente", "bastonB", "escudo", "atos", "mistico", "anillo", "vyse", "potenciador", "bastonB", "ogro", "presteza", "aghanim"],
-  rogue: ["botas", "guante", "cinturon", "poder", "mitril", "mitril", "desolador", "espada", "espada", "crystalys", "filo", "dedalo", "mitril", "sombraA", "sombraH", "aguila", "talisman", "vara", "mariposa"],
-  huntress: ["botas", "guante", "cinturon", "poder", "presteza", "guante", "yasha", "mitril", "guante", "maelstrom", "filo", "vara", "monkey", "hiper", "mjollnir", "aguila", "talisman", "vara", "mariposa"],
-  duelist: ["botas", "espada", "fase", "mitril", "cinturon", "aplasta", "reaver", "abisal", "reaver", "mitril", "mascara", "satanico", "mitril", "ogro", "bkb", "espada", "espada", "amuleto", "furia"],
-  cleric: ["botas", "anillo", "veloces", "escudo", "anillo", "estandarte", "amuleto", "capa", "escudo", "pipa", "sombraA", "capa", "capaF", "mistico", "anillo", "vyse"],
-};
-for (const [nuevo, como] of Object.entries({ carnicero: "warrior", espadachin: "duelist", sombra: "rogue", rey: "warrior", verdugo: "warrior", hechicera: "cleric", rompetierra: "duelist", tirador: "huntress", liche: "mage", pugna: "mage", arcanista: "mage" })) COMPRAS[nuevo] = COMPRAS[como];
-for (const [nuevo, como] of Object.entries(PARECIDO3)) COMPRAS[nuevo] = COMPRAS[como];
+// lo que van comprando los bots, en orden (se llena en objetos3.js)
+const COMPRAS = {};

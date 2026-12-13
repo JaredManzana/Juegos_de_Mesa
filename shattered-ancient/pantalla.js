@@ -6,14 +6,14 @@ const cv = document.getElementById("c"), g = cv.getContext("2d");
 // ------------------------------------------------------------ recursos
 const IMG = {}, SND = {};
 let pendientes = 0;
-for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES.filter(c => !CLASES[c].cuerpo), "rat", "gnoll", "shaman", "slime", "crab", "goo", "bat", "snake", "skeleton", "ghoul", "monk", "wraith", "king", "elemental", "necromancer", "imp", "warlock", "wandmaker", "shopkeeper", "succubus", "crystal_guardian", "thief", "tengu", "dm100", "guard", "piranha", "ratking", "gnoll_guard", "gnoll_geomancer", "blacksmith", "undead", "swarm", "ripper", "eye", "statue", "dm200", "spinner", "brute", "scorpio", "golem", "sheep", "pylon", "spire", "feat", "bosque", "wfeat", "arboles", "logo-oscuro"]) {
+for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES.filter(c => !CLASES[c].cuerpo), "rat", "gnoll", "shaman", "slime", "crab", "goo", "bat", "snake", "skeleton", "ghoul", "monk", "wraith", "king", "elemental", "necromancer", "imp", "warlock", "wandmaker", "shopkeeper", "succubus", "crystal_guardian", "thief", "tengu", "dm100", "guard", "piranha", "ratking", "gnoll_guard", "gnoll_geomancer", "blacksmith", "undead", "swarm", "ripper", "eye", "statue", "dm200", "spinner", "brute", "scorpio", "golem", "sheep", "pylon", "spire", "feat", "bosque", "wfeat", "arboles", "over", "barril", "carpet", "flag", "portal", "logo-oscuro"]) {
   const im = new Image();
   pendientes++;
   im.onload = im.onerror = () => { if (--pendientes === 0 && typeof listo === "function") listo(); };
   im.src = "img/" + n + (n === "logo-oscuro" ? ".svg" : ".png");
   IMG[n] = im;
 }
-for (const n of ["click", "hit", "hit_slash", "hit_strong", "hit_stab", "hit_magic", "hit_crush", "atk_spiritbow", "atk_crossbow", "zap", "evoke", "teleport", "charms", "shatter", "lightning", "mastery", "falling", "boss", "challenge", "beacon", "health_warn", "puff", "meld", "chargeup", "death", "levelup", "drink", "blast", "rocks", "badge", "gold"]) SND[n] = new Audio("audio/" + n + ".mp3");
+for (const n of ["click", "hit", "hit_slash", "hit_strong", "hit_stab", "hit_magic", "hit_crush", "atk_spiritbow", "atk_crossbow", "zap", "evoke", "teleport", "charms", "shatter", "lightning", "mastery", "bell", "falling", "boss", "challenge", "beacon", "health_warn", "puff", "meld", "chargeup", "death", "levelup", "drink", "blast", "rocks", "badge", "gold"]) SND[n] = new Audio("audio/" + n + ".mp3");
 
 // ------------------------------------------------------------ ajustes guardados
 const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["izq", "Izquierda", "KeyA"], ["der", "Derecha", "KeyD"],
@@ -131,7 +131,8 @@ function figura(nombre, fr, fw, fh, fila, x, y, o = {}) {
   const k = o.k || 1;
   g.save();
   g.translate(x, y);
-  g.scale((o.dir || 1) * k, k * (o.alto || 1));
+  if (o.giro) g.rotate(o.giro);
+  g.scale((o.dir || 1) * k * (o.ancho || 1), k * (o.alto || 1));
   if (o.alfa !== undefined) g.globalAlpha = o.alfa;
   const sx = fr * fw, sy = fila * fh, dx = -Math.floor(fw / 2), dy = -fh;
   if (o.borde) {
@@ -197,14 +198,12 @@ function dibujarHeroe(u) {
   const col = u.team === 0 ? ALLY : ENEMY, x = u.x, y = u.y, cu = CUERPO(u.cls);
   ovalo(x, y - 1, 7, 3, "rgba(0,0,0,.45)", true);
   ovalo(x, y - 1, 9 + Math.sin(J.t * 5) * .4, 4, u === yo ? GOLD : col);
-  const embiste = u.tAtq > 0 ? Math.sin((.36 - u.tAtq) / .36 * Math.PI) * 3 * u.dir : 0;
-  const respira = u.quieto > .09 && u.tAtq <= 0 ? 1 + Math.sin(J.t * 3) * .025 : 1;
-  const bote = u.quieto < .09 ? Math.abs(Math.sin(u.pasos / 4.2)) * .8 : 0;
+  const p = pose(u);
   const vuela = u.tAire > 0 ? 14 + Math.sin(J.t * 9) * 2 : 0;
   const hondo = !vuela && "~gr".includes(celda(x, y)) ? 3 : 0;
   if (vuela) tornado(x, y);
   if (u.tOveja > 0) oveja(u, x, y - vuela, col);
-  else figuraHeroe(u.cls, cuadroDe(u, cu.anim), x + embiste, y - bote - vuela + hondo, { borde: col, dir: vuela ? (Math.floor(J.t * 12) % 2 ? 1 : -1) : u.dir, alto: respira, destello: u.golpe, alfa: u.tInv > 0 ? .4 : u.tEtereo > 0 ? .55 : 1 });
+  else figuraHeroe(u.cls, cuadroDe(u, cu.anim), x + p.dx, y + p.dy - vuela + hondo, { borde: col, dir: vuela ? (Math.floor(J.t * 12) % 2 ? 1 : -1) : u.dir, alto: p.sy, ancho: p.sx, giro: p.giro, destello: u.golpe, alfa: u.tInv > 0 ? .4 : u.tEtereo > 0 ? .55 : 1 });
   if (hondo) { caja(x - 7, y - 2, 14, 4, "rgba(60,150,180,.6)"); ovalo(x, y - 1, 8 + Math.sin(J.t * 5 + x), 2.5, "rgba(230,250,255,.8)"); }
   if (u.tBkb > 0) ovalo(x, y - 8, 10, 12, "#ffd040", false, 1.2);
   if (u.escudo > 0) { ovalo(x, y - 7, 10, 11, "rgba(127,200,255,.25)", true); ovalo(x, y - 7, 10 + Math.sin(J.t * 9) * .5, 11, "#7fc8ff"); }
@@ -214,7 +213,8 @@ function dibujarHeroe(u) {
   caja(x - 16, y - 25, 31, 8, "#000");
   caja(x - 15, y - 24, 7, 6, col);
   g.save(); g.translate(x - 11.5, y - 24); g.scale(.7, .75); texto(u.lv, 0, 0, WHITE, true); g.restore();
-  caja(x - 7, y - 24, 21 * Math.max(0, u.hp) / u.max, 3, u.team ? "#de3830" : "#54d64a");
+  choque(u, 9);
+  barraVida(u, x - 7, y - 24, 21, 3, u.team ? "#de3830" : "#54d64a");
   for (let v = 200; v < u.max; v += 200) caja(x - 7 + 21 * v / u.max, y - 24, .5, 3, "#000");
   caja(x - 7, y - 20, 21 * u.mana / u.maxMana, 2, "#508cf5");
   if (u.corazon) caja(x - 2, y - 30, 4, 4, "#e03050");
@@ -225,62 +225,82 @@ function dibujarHeroe(u) {
     g.save(); g.translate(x, y - 38); g.scale(.75, .9); texto(u.habla, 0, 0, "#404040", true); g.restore();
   }
 }
+// las cabezas de los que Goo se llevo, flotando dentro
+function dentroDeGoo(u) {
+  J.heroes.filter(h => h.tragado === u.id).forEach((h, i) => {
+    const x = u.x - 8 + i % 3 * 8 + Math.sin(J.t * 3 + i * 2) * 2, y = u.y - 14 - (i / 3 | 0) * 7 + Math.cos(J.t * 4 + i) * 2;
+    g.globalAlpha = .75; retrato(h.cls, x - 4, y - 4, 8, 8); g.globalAlpha = 1;
+  });
+}
 function dibujarTropa(u) {
   const col = u.team === 0 ? ALLY : u.team === 1 ? ENEMY : NEUTRAL, x = u.x, y = u.y, k = u.jefe ? 1.5 : u.grande ? 1.25 : u.spr === "goo" ? .75 : 1;
   ovalo(x, y - 1, 6 * k, 2.5 * k, "rgba(0,0,0,.45)", true);
-  const embiste = u.tAtq > 0 ? Math.sin((.36 - u.tAtq) / .36 * Math.PI) * 3 * u.dir : 0;
+  const p = pose(u);
   const nace = u.nace > 0 ? 1 - u.nace * 2 : 1;
   const late = u.jefe && u.tAtq <= 0 ? 1 + Math.sin(J.t * 4) * .08 : 1;
   const vuela = u.tAire > 0 ? 14 : 0;
   if (vuela) tornado(x, y);
   if (u.tOveja > 0) oveja(u, x, y - vuela, col);
-  else figura(u.spr, cuadroDe(u, ANIM[u.spr]), u.fw, u.fh, 0, x + embiste, y - vuela,
-    { dir: u.spr === "goo" ? 1 : u.dir, k, alto: late * Math.max(.2, nace), borde: col, destello: u.golpe });
+  else figura(u.spr, cuadroDe(u, ANIM[u.spr]), u.fw, u.fh, 0, x + p.dx, y + p.dy - vuela,
+    { dir: u.spr === "goo" ? 1 : u.dir, k, alto: late * Math.max(.2, nace) * p.sy, ancho: p.sx * (2 - late), giro: u.jefe ? 0 : p.giro, borde: col, destello: u.golpe });
+  choque(u, u.fh * k * .55);
+  if (u.jefe) dentroDeGoo(u);
   if (u.stun > 0) for (let i = 0; i < 2; i++) caja(x + Math.cos(J.t * 7 + i * 3.1) * 5, y - u.fh * k - 6, 2, 2, "#ffe060");
   const an = u.jefe ? 36 : 12;
   caja(x - an / 2 - 1, y - u.fh * k - 4, an + 2, 3, "#000");
-  caja(x - an / 2, y - u.fh * k - 3, an * Math.max(0, u.hp) / u.max, 1, u.team === yo.team && u.hp < u.max * .5 ? "#c0ffc0" : col);
+  barraVida(u, x - an / 2, y - u.fh * k - 3, an, 1, u.team === yo.team && u.hp < u.max * .5 ? "#c0ffc0" : col);
 }
+// pega el cuadro (c, f) de una hoja, centrado en cx y apoyado en base
+function sello(m, img, c, f, cx, base, w = 16, h = w) { m.drawImage(img, c * 16, f * 16, 16, 16, Math.round(cx - w / 2), Math.round(base - h), w, h); }
+const TINTES = {};
+function tinte(nombre, color) { return TINTES[nombre + color] || (TINTES[nombre + color] = tenir(IMG[nombre], color)); }
+const bandera = team => team ? tinte("flag", "rgba(210,40,60,.62)") : IMG.flag;
 function dibujarCuartel(u) {
   const col = u.team === 0 ? ALLY : ENEMY, x = u.x, y = u.y;
   ovalo(x, y - 1, 15, 5, "rgba(20,22,20,.8)", true);
-  if (u.hp <= 0) { for (const [a, b, w] of [[-10, -4, 9], [-2, -6, 6], [4, -3, 8]]) caja(x + a, y + b, w, 4, "#4a3420"); caja(x - 5, y - 9, 3, 7, "#2c2014"); return; }
+  if (u.hp <= 0) { sello(g, IMG.wfeat, 8, 17, x - 7, y); sello(g, IMG.wfeat, 9, 17, x + 7, y + 1); sello(g, IMG.wfeat, 11, 21, x, y + 2); return; }
   const t = u.golpe > 0 ? Math.sin(J.t * 80) : 0;
-  caja(x - 12 + t, y - 16, 24, 15, "#2c1e10"); caja(x - 11 + t, y - 15, 22, 13, "#6a4a2a");
-  for (let i = -11; i < 11; i += 4) caja(x + i + t, y - 15, 1, 13, "#4a3420");
-  for (let i = 0; i < 6; i++) caja(x - 14 + i * 2 + t, y - 17 - i * 2, 28 - i * 4, 2, i % 2 ? col : "#20242a");
-  caja(x - 4 + t, y - 9, 8, 8, "#14100a");
-  for (const i of [-15, 13]) { caja(x + i, y - 13, 2, 13, "#3a2a18"); caja(x + i, y - 14, 2, 2, "#8a8c84"); }
-  if (u.clase) { caja(x - 2, y - 34, 1, 9, "#c8c8b8"); caja(x - 1, y - 34, 6, 4, col); } else { caja(x - 4, y - 33, 8, 1, "#c8c8b8"); caja(x - 1, y - 35, 2, 9, col); }
+  const muros = u.team ? tinte("tiles", "rgba(110,20,50,.35)") : IMG.tiles;
+  sello(g, muros, 8, 3, x + t, y);                                                 // la puerta del cuartel
+  sello(g, bandera(u.team), 0, 0, x + 2, y - 16);                                  // con su estandarte
   caja(x - 13, y - 40, 26, 4, "#000"); caja(x - 12, y - 39, 24 * u.hp / u.max, 2, col);
 }
 function dibujarEstructura(u) {
   if (u.tipo === "cuartel") return dibujarCuartel(u);
   const col = u.team === 0 ? ALLY : ENEMY, cristal = u.tipo === "base", x = u.x, y = u.y;
-  ovalo(x, y - 1, cristal ? 17 : 10, cristal ? 7 : 4, "rgba(30,32,30,.9)", true);
-  ovalo(x, y - 1, cristal ? 17 : 10, cristal ? 7 : 4, col);
-  if (u.hp <= 0) { caja(x - 7, y - 4, 14, 4, "#55574f"); caja(x - 3, y - 8, 5, 4, "#6b6d65"); caja(x + 5, y - 6, 3, 3, "#6b6d65"); return; }
-  const tiembla = u.golpe > 0 ? Math.sin(J.t * 80) : 0;
+  ovalo(x, y - 1, cristal ? 30 : 10, cristal ? 11 : 4, "rgba(30,32,30,.9)", true);
+  ovalo(x, y - 1, cristal ? 30 : 10, cristal ? 11 : 4, col);
+  if (u.hp <= 0) { sello(g, IMG.wfeat, 8, 17, x - 4, y + 1); sello(g, IMG.wfeat, 10, 17, x + 5, y + 2); return; }
+  const tiembla = u.golpe > 0 ? Math.sin(J.t * 80) * 1.6 : 0;
+  const tiro = u.tAtq > 0 ? Math.sin(corta((.36 - u.tAtq) / .36) * Math.PI) : 0;   // retroceso al disparar
   if (cristal) {
     const flota = Math.sin(J.t * 2 + u.team * 3) * 1.5;
-    ovalo(x, y - 18, 22, 24, u.team ? "rgba(255,150,60,.12)" : "rgba(90,190,255,.12)", true);
+    ovalo(x, y - 36, 42, 46, u.team ? "rgba(255,150,60,.12)" : "rgba(90,190,255,.12)", true);
     const dano = u.hp < u.max * .33 ? 3 : u.hp < u.max * .66 ? 2 : u.hp < u.max ? 1 : 0;
-    g.drawImage(IMG.spire, dano * 30, u.team ? 82 : 0, 30, 41, x - 15 + tiembla, y - 40 + flota, 30, 41);
+    g.drawImage(IMG.spire, dano * 30, u.team ? 82 : 0, 30, 41, x - 30 + tiembla, y - 80 + flota, 60, 82);
   } else {
-    g.drawImage(IMG.pylon, 11, 0, 11, 20, x - 8 + tiembla, y - 29, 16, 30);
+    g.drawImage(IMG.pylon, 11, 0, 11, 20, x - 8 + tiembla - tiro, y - 29 + tiro * 3, 16 + tiro * 2, 30 - tiro * 3);
+    if (tiro) { g.globalAlpha = tiro * .7; discoPx(x, y - 30, 3 + tiro * 7, 3 + tiro * 7, u.team ? "#ff9070" : "#b0e8ff"); g.globalAlpha = 1; }
     ovalo(x, y - 30, 3 + Math.sin(J.t * 4), 3 + Math.sin(J.t * 4), u.team ? "rgba(255,90,70,.8)" : "rgba(110,200,255,.8)", true);
   }
-  const an = cristal ? 32 : 24, ay = y - (cristal ? 47 : 39);
+  const an = cristal ? 56 : 24, ay = y - (cristal ? 90 : 39);
   caja(x - an / 2 - 1, ay, an + 2, 4, "#000");
-  caja(x - an / 2, ay + 1, an * u.hp / u.max, 2, col);
+  danoEdificio(u, cristal ? 70 : 30);
+  choque(u, cristal ? 40 : 18);
+  barraVida(u, x - an / 2, ay + 1, an, 2, col);
   if (cristal && protegido(u) && pantalla === "juego") texto("protegido", x, ay - 9, GREY, true);
   if (!cristal && u.o && vivo(u.o)) ovalo(u.o.x, u.o.y - 1, 10, 5, "#ff9040");
 }
 function dibujarCuerpo(c) {
   const hoja = c.tipo === "heroe" ? CUERPO(c.cls).hoja : c.spr, a = c.tipo === "heroe" ? CUERPO(c.cls).anim : ANIM[c.spr];
   const l = a.morir[1], fr = l[Math.min(l.length - 1, Math.floor(c.t * a.morir[0]))];
-  figura(hoja, fr, c.tipo === "heroe" ? CUERPO(c.cls).fw : c.fw, c.tipo === "heroe" ? CUERPO(c.cls).fh : c.fh, c.tipo === "heroe" ? CUERPO(c.cls).fila : 0, c.x, c.y,
-    { dir: c.dir, k: c.jefe ? 1.5 : c.grande ? 1.25 : 1, alfa: Math.min(1, (1.3 - c.t) * 2) });
+  const h = c.tipo === "heroe", fw = h ? CUERPO(c.cls).fw : c.fw, fh = h ? CUERPO(c.cls).fh : c.fh, fila = h ? CUERPO(c.cls).fila : 0, k = c.jefe ? 1.5 : c.grande ? 1.25 : 1;
+  const vuelo = corta(c.t / .34), alto = Math.sin(vuelo * Math.PI) * 9, atras = (c.dir || 1) * -7 * sale(vuelo);
+  const golpe = c.t > .34 && c.t < .56 ? Math.sin((c.t - .34) / .22 * Math.PI) : 0;
+  if (c.t < .5) { const f = c.t / .5; for (let i = 0; i < 7; i++) { const a = i * .9 + c.x; g.globalAlpha = 1 - f; caja(Math.round(c.x + Math.cos(a) * 14 * sale(f)), Math.round(c.y - 7 + Math.sin(a) * 10 * sale(f) + f * f * 8), 2, 2, i % 2 ? "#ffffff" : c.team === 2 ? "#80d060" : "#c83030"); } g.globalAlpha = 1; }
+  figura(hoja, fr, fw, fh, fila, c.x + atras, c.y - alto,
+    { dir: c.dir, k, ancho: 1 + golpe * .25, alto: 1 - golpe * .22, giro: -(c.dir || 1) * .5 * Math.sin(vuelo * Math.PI), alfa: Math.min(1, (1.3 - c.t) * 2) });
+  if (h && c.t > .25) { const f = (c.t - .25) / 1.05; g.globalAlpha = .55 * (1 - f); g.drawImage(silueta(hoja, "#d0f0ff"), 0, fila * fh, fw, fh, c.x - fw / 2 + Math.sin(f * 9) * 3, c.y - fh - f * 34, fw, fh); g.globalAlpha = 1; }
 }
 function dibujarEfecto(e) {
   if (e.id && !e.u) return;
@@ -319,7 +339,7 @@ function corazonSuelo(s) {
   texto("corazon", s.x, s.y + 3, "#ff90a0", true);
 }
 function escudoEdificio(u) {
-  const alto = u.tipo === "base" ? 46 : u.tipo === "torre" ? 36 : 34, ancho = u.tipo === "torre" ? 14 : 20;
+  const alto = u.tipo === "base" ? 90 : u.tipo === "torre" ? 36 : 34, ancho = u.tipo === "torre" ? 14 : u.tipo === "base" ? 36 : 20;
   // cupula de rayitas, aro en el suelo y escuditos que dan vueltas
   discoPx(u.x, u.y - 2, ancho + 3, 7, "rgba(255,214,90,.20)");
   anilloPx(u.x, u.y - 2, ancho + 3, 7, "#ffd650", 2, 4, J.t * 5);
@@ -331,7 +351,18 @@ function escudoEdificio(u) {
     caja(x - 2, y - 3, 5, 5, "#ffd650"); caja(x - 1, y + 2, 3, 1, "#ffd650"); caja(x - 1, y - 2, 1, 3, "#fff6c0");
   }
 }
+let caido = null;   // la partida en la que tu heroe esta muerto
+function alRevivir() {
+  if (pantalla !== "juego") return;
+  if (yo.muerto > 0) caido = J;
+  else if (caido === J) {   // revivio: la camara vuelve a el, de golpe, y suena
+    caido = null; fx.libre = null; fx.camX = null; inspecto = 0;
+    sonidoRevivir();
+    fx.textos.push({ x: yo.x, y: yo.y - 30, s: "Reviviste!", color: "#ffe890", t: 1.4 });
+  }
+}
 function dibujarMundo() {
+  alRevivir();
   // el heroe del jugador siempre al medio
   // si moviste la camara (arrastrando o por el minimapa) se queda ahi hasta que muevas al heroe
   const foco = pantalla === "final" ? { x: ultimoFin.x, y: ultimoFin.y - 26 } : J.intro > 0 && J.est ? camaraIntro() : ["inicio", "unirse"].includes(pantalla) ? { x: yo.x + 130 + Math.sin(performance.now() / 14000) * 110, y: yo.y - 8 } : fx.libre || { x: yo.x, y: yo.y - 8 };
@@ -344,6 +375,7 @@ function dibujarMundo() {
   g.imageSmoothingEnabled = false;
   g.drawImage(fondo, cam - 16 - MX0, camy - 16 - MY0, VW + 32, VH + 32, cam - 16, camy - 16, VW + 32, VH + 32);
   dibujarRio(cam, camy);
+  escalerasSobreElRio(cam, camy);
   luciernagas(cam, camy);
   const en = x => x > cam - 40 && x < cam + VW + 40;
   const parpadeo = Math.floor(J.t * 8);
@@ -365,9 +397,10 @@ function dibujarMundo() {
   for (const c of J.cosas || []) if (c.k === "vigia" && c.team === yo.team) vistas.push([c.x, c.y - 10, 144]);
   for (const c of fx.cuerpos) if (en(c.x) && (c.team === yo.team || vistas.some(v => Math.hypot(c.x - v[0], c.y - v[1]) < v[2]))) dibujarCuerpo(c);
   for (const z of J.zonas) if (z.r && z.t > 0) { g.globalAlpha = .18; discoPx(z.x, z.y, z.r, z.r * .65, z.c); g.globalAlpha = 1; anilloPx(z.x, z.y, z.r, z.r * .65, z.c, 2, 4, J.t * 3); }
-  const lista = J.u.filter(u => (estructura(u) || vivo(u)) && en(u.x) && u.y > camy - 60 && u.y < camy + VH + 90 && visible(u)).sort((a, b) => a.y - b.y);
+  const lista = J.u.filter(u => (estructura(u) || vivo(u)) && !u.tragado && en(u.x) && u.y > camy - 60 && u.y < camy + VH + 90 && visible(u)).sort((a, b) => a.y - b.y);
   for (const s of J.suelo || []) if (en(s.x)) corazonSuelo(s);
   if (pantalla === "juego") { marcaSeleccion(); marcaMias(); }
+  for (const h of J.heroes) estado(h);   // tambien los que no se ven, para saber cuando reviven o saltan
   for (const u of lista) (u.bicho === "tormento" ? dibujarTormento : u.tipo === "heroe" ? dibujarHeroe : u.tipo === "guarda" ? dibujarGuarda : estructura(u) ? dibujarEstructura : dibujarTropa)(u);
   for (const u of lista) if (estructura(u) && u.hp > 0 && J.fort && J.fort[u.team] > J.t) escudoEdificio(u);
   // polvo al correr
@@ -393,7 +426,7 @@ function dibujarMundo() {
   }
   if (pantalla !== "final") { sombraMesetas(cam, camy); oscurecer(cam, camy, en, lista); g.drawImage(niebla, cam, camy); }
   // numeros flotantes encima de todo
-  for (const s of fx.textos) if (en(s.x)) { g.globalAlpha = Math.min(1, s.t * 2.5); g.save(); g.translate(s.x, s.y); g.scale(.8, .8); texto(s.s, 0, 0, s.color, true); g.restore(); g.globalAlpha = 1; }
+  for (const s of fx.textos) if (en(s.x)) { g.globalAlpha = Math.min(1, s.t * 2.5); g.save(); g.translate(s.x, s.y); const z = saltoTexto(s); g.scale(z, z); texto(s.s, 0, 0, s.color, true); g.restore(); g.globalAlpha = 1; }
 }
 
 // de noche todo se pone azul oscuro y las antorchas, los cristales y los heroes alumbran

@@ -2,119 +2,13 @@
 "use strict";
 
 // ------------------------------------------------------------ que hace cada objeto y cuando conviene
-const DETALLE = {
-  pocion: ["Al usarla recuperas 260 de vida poco a poco en 5 segundos.", "Llevala al empezar, para no volver a base a cada rato."],
-  portal: ["2.5 segundos quietos y vas a una torre tuya. Tocalo dos veces: a tu fuente.", "Siempre uno encima: para curarte o defender."],
-  claridad: ["Recuperas 150 de mana en 10 segundos. Se corta si te pegan.", "Al empezar, si gastas mucha habilidad."],
-  mango: ["Da 120 de mana al instante, incluso en plena pelea.", "Cuando te falta mana para rematar."],
-  hierba: ["Recuperas 120 de vida en 8 segundos. No se corta al recibir golpes.", "La curacion barata de los primeros minutos."],
-  rama: ["Un poco de todo por muy poco oro.", "Al empezar, si no sabes que llevar."],
-  espada: ["Tus golpes pegan mas fuerte.", "Pieza barata de muchas armas."],
-  escudo: ["Aguantas mas golpes.", "Si te matan seguido. Pieza de muchas defensas."],
-  botas: ["Caminas mas rapido.", "Casi siempre tu primera compra."],
-  anillo: ["Recuperas mana solo, sin volver a base.", "Para heroes que usan muchas habilidades."],
-  malla: ["La armadura reduce el dano de todos los golpes.", "Contra rivales que pegan con armas."],
-  runa: ["Mas mana para usar habilidades.", "Pieza de la lente, el baculo y las botas arcanas."],
-  varita: ["Tus habilidades hacen mas dano y curan mas.", "Para magos y clerigos."],
-  guante: ["Das golpes mas seguidos.", "Pieza de armas rapidas."],
-  diente: ["A veces un golpe hace el doble de dano.", "Para heroes que pegan mucho."],
-  amuleto: ["Recuperas vida todo el tiempo.", "Para quedarte mas rato en la linea."],
-  daga: ["Al usarla saltas a otro punto. No funciona si te acaban de pegar.", "Para entrar por sorpresa o escapar."],
-  cinturon: ["Mas vida.", "Pieza de Sange y del Aplastacraneos."],
-  ogro: ["Vida y un poco de ataque.", "Pieza de Sange y la Vara del Rey Negro."],
-  presteza: ["Ataque, velocidad y golpes mas seguidos.", "Pieza de Yasha y la Hoja difusora."],
-  bastonB: ["Mana y habilidades mas fuertes.", "Pieza de casi todos los objetos de magia."],
-  vara: ["Ataque y golpes mas seguidos.", "Pieza de Mariposa y la Vara del Rey Mono."],
-  gelido: ["Tus golpes frenan un poco al rival.", "Para que no se te escapen."],
-  capa: ["Recibes menos dano de habilidades.", "Contra equipos con magos."],
-  sombraA: ["Golpes un poco mas seguidos.", "Pieza de la Hoja sombria y la Capa fulgurante."],
-  mascara: ["Te curas una parte del dano que haces.", "Pieza del Satanico."],
-  mitril: ["Mucho ataque de golpe.", "Pieza grande de muchas armas."],
-  filo: ["Muchisimo ataque.", "Pieza de las armas finales."],
-  mistico: ["Mucho mana y habilidades mucho mas fuertes.", "Pieza de la Guadana de Vyse."],
-  orbe: ["Vida, mana y ataque a la vez.", "Pieza de Skadi y Linken."],
-  talisman: ["A veces los golpes del rival fallan.", "Contra rivales que pegan con armas."],
-  aguila: ["Ataque y golpes bastante mas seguidos.", "Pieza de la Mariposa."],
-  reliquia: ["El mayor ataque de una sola pieza.", "Pieza del Resplandor."],
-  hiper: ["Golpes mucho mas seguidos.", "Pieza de Mjollnir y la Coraza de asalto."],
-  potenciador: ["Vida y mana.", "Pieza del Octarino, Dagon y Aghanim."],
-  reaver: ["Muchisima vida.", "Pieza del Satanico y la Hoja abisal."],
-  bendita: ["Gana una carga cuando un rival usa una habilidad cerca (hasta 10). Al usarla, cada carga da 15 de vida y mana.", "Barata y util desde temprano contra muchas habilidades."],
-  lente: ["Tus habilidades llegan un 25% mas lejos.", "Temprano, para magos: pegas sin acercarte."],
-  estandarte: ["Al usarlo cura 240 de vida a todo tu equipo cercano.", "Para apoyar: decide las primeras peleas."],
-  arcanas: ["Botas que al usarlas dan 140 de mana a tu equipo cercano.", "Si tu equipo se queda sin mana."],
-  sello: ["Al usarlo, 4 segundos sin que te aturdan ni frenen y recibes la mitad de dano.", "Para entrar primero a las peleas."],
-  veloces: ["Las botas mas rapidas, con recarga de mana.", "Mejora de botas para heroes de habilidades."],
-  impulso: ["Al usarlo te empuja hacia donde apuntes.", "Para alcanzar o escapar."],
-  pipa: ["Al usarla tu equipo recibe mucho menos dano magico por 8 segundos.", "Cuando el rival tiene magos fuertes."],
-  capaF: ["Al usarla vuelve invisible 4 segundos al aliado mas herido (o a ti) y lo protege de la magia.", "Para salvar companeros."],
-  refresco: ["Al usarlo todas tus habilidades y objetos quedan listos otra vez.", "Muy tarde: dos definitivas en la misma pelea."],
-  dominador: ["Al usarlo dominas un monstruo o tropa cercana: pelea a tu lado con sus habilidades. Solo una a la vez.", "Para farmear, empujar torres y tener quien aguante golpes."],
-  midas: ["Al usarla mata al instante una tropa o monstruo cercano y te da oro y experiencia extra.", "Temprano, si la partida va larga."],
-  baculo: ["Tus habilidades pegan y curan un 45% mas.", "Objeto principal de dano para magos."],
-  cetro: ["Al usarlo estalla hielo a tu alrededor: dana y frena.", "Si los rivales se te pegan."],
-  vyse: ["Convierte a un rival en oveja 2.5 segundos: no puede atacar ni usar nada.", "El mejor control. Usalo sobre su heroe mas peligroso."],
-  eul: ["Levanta a un rival en un tornado 1.8 segundos: no actua y nadie lo puede danar.", "Para cortar un portal o quitar a uno de la pelea."],
-  dagon: ["Al usarlo un rayo hace 320 de dano magico a un rival.", "Para rematar al que huye."],
-  atos: ["Al usarla enraiza a un rival 2 segundos: puede atacar, pero no moverse.", "Para atrapar y que tu equipo lo remate."],
-  octarino: ["Todas tus habilidades y objetos se recargan antes.", "Si dependes de usar habilidades seguido."],
-  aghanim: ["Mejora tu definitiva: pega 35% mas y se recarga 25% antes.", "Objeto grande para media o final de partida."],
-  linken: ["Cada 12 segundos anula sola una habilidad u objeto dirigido a ti.", "Contra controles de un solo objetivo."],
-  coraza: ["Mucha vida y armadura.", "Para ser el que aguanta los golpes."],
-  corazon: ["Muchisima vida y la recuperas rapido.", "Para aguantar peleas largas."],
-  espinas: ["Al usarla, 4 segundos devolviendo dano a quien te pegue.", "Contra un rival que pega muy fuerte."],
-  bkb: ["Al usarla, 5 segundos sin que te aturdan, frenen o conviertan, y casi sin dano magico. Te quita lo que ya tengas.", "Cuando no te dejan pelear. Usala al entrar."],
-  sange: ["Vida y ataque; los aturdimientos y frenos te duran menos.", "Primer objeto de peleadores."],
-  asalto: ["Aura: tu equipo cercano gana armadura y los rivales la pierden.", "Tarde, para empujar torres con el equipo."],
-  skadi: ["Tus golpes frenan muchisimo, y da mucha vida y mana.", "Final de partida: nadie se te escapa."],
-  espadaR: ["Ataque fuerte y algo de mana.", "Arma sencilla y barata para peleadores."],
-  mazo: ["Mucho ataque y golpes criticos.", "Para pegar fuerte temprano."],
-  frenesi: ["Golpes mucho mas seguidos.", "Para tiradores."],
-  vampiro: ["Te curas con cada golpe.", "Para no volver a base y ganar duelos."],
-  fase: ["Botas con ataque. Al usarlas corres 3 segundos.", "Botas de los peleadores cuerpo a cuerpo."],
-  poder: ["Botas que dan velocidad, vida y golpes mas seguidos.", "Botas para quien vive de atacar."],
-  yasha: ["Velocidad y golpes mas seguidos.", "Primer objeto de heroes agiles."],
-  sangey: ["Junta Sange y Yasha: aguante, dano y velocidad.", "Media partida."],
-  crystalys: ["Ataque y golpes criticos.", "Camino hacia el Dedalo."],
-  dedalo: ["Criticos frecuentes que pegan mas del doble.", "Tarde: para destruir heroes."],
-  maelstrom: ["A veces tu golpe suelta un rayo que salta entre varios enemigos.", "Temprano: limpias tropas en segundos."],
-  mjollnir: ["El rayo sale mas seguido, mas fuerte, y atacas muy rapido.", "Mejora final del Maelstrom."],
-  furia: ["Si peleas cuerpo a cuerpo, cada golpe dana tambien a los que estan al lado.", "Para farmear tropas y monstruos muy rapido."],
-  aplasta: ["A veces tu golpe aturde.", "Media partida, para no dejar escapar."],
-  abisal: ["Golpes que aturden y, al usarla, aturde seguro a un rival aunque sea inmune.", "Final, contra el que usa la Vara del Rey Negro."],
-  desolador: ["Cada golpe le quita armadura: tu y tu equipo le hacen mas dano.", "Para tumbar rivales duros."],
-  monkey: ["Nunca fallas (ni contra evasion ni hacia arriba) y a veces haces dano magico extra.", "Cuando el rival esquiva tus golpes."],
-  resplandor: ["Quema a todos los enemigos cercanos cada segundo, y esquivas golpes.", "Para limpiar tropas y aguantar."],
-  sombraH: ["Al usarla te vuelves invisible 5 segundos y tu primer golpe pega 80 mas.", "Para emboscar o escapar."],
-  difusora: ["Tus golpes queman el mana del rival. Al usarla lo frena mucho.", "Contra heroes que dependen del mana."],
-  mariposa: ["Atacas rapidisimo y esquivas muchos golpes.", "Final, contra rivales de armas."],
-  satanico: ["Te curas al pegar. Al usarlo, 5 segundos curandote todo el dano que haces.", "Final, para ganar peleas largas."],
-};
+const DETALLE = {};   // se llena en objetos3.js
 
-// ------------------------------------------------------------ como se ordenan
-const COLUMNAS = {
-  basicos: [["Consumibles", 2, ["pocion", "hierba", "claridad", "mango", "portal"]], ["Vida, mana", 2, ["rama", "escudo", "cinturon", "ogro", "amuleto", "anillo", "runa", "varita", "bastonB"]],
-    ["Ataque", 2, ["espada", "diente", "presteza", "vara", "guante", "sombraA", "mascara", "gelido"]], ["Defensa", 2, ["botas", "daga", "malla", "capa"]],
-    ["Raras", 2, ["dominador", "mitril", "filo", "mistico", "orbe", "talisman", "aguila", "reliquia", "hiper", "potenciador", "reaver"]]],
-  mejoras: [["Apoyo", 2, ["veloces", "arcanas", "estandarte", "bendita", "lente", "midas", "sello", "impulso", "pipa", "capaF", "refresco"]],
-    ["Magia", 2, ["baculo", "cetro", "atos", "eul", "vyse", "dagon", "octarino", "aghanim", "linken"]],
-    ["Aguante", 2, ["sange", "coraza", "corazon", "espinas", "bkb", "asalto", "skadi"]],
-    ["Armas", 4, ["fase", "poder", "yasha", "sangey", "espadaR", "mazo", "frenesi", "vampiro", "crystalys", "dedalo", "maelstrom", "mjollnir", "desolador", "monkey", "aplasta", "abisal", "furia", "resplandor", "sombraH", "difusora", "mariposa", "satanico"]]],
-};
+const COLUMNAS = {};
 // guia de cada heroe, por momentos (minuto en que empieza cada uno)
 const MOMENTOS = [["Al empezar", 0], ["Primeros minutos", 2], ["Lo principal", 7], ["Para el final", 13]];
-const GUIA = {
-  warrior: [["botas", "pocion"], ["sange", "espinas"], ["bkb", "satanico"], ["asalto", "abisal"]],
-  mage: [["botas", "claridad"], ["veloces", "lente"], ["atos", "vyse"], ["aghanim", "dagon"]],
-  rogue: [["botas", "hierba"], ["poder", "desolador"], ["dedalo", "sombraH"], ["mariposa", "abisal"]],
-  huntress: [["botas", "hierba"], ["poder", "yasha"], ["maelstrom", "monkey"], ["mjollnir", "mariposa"]],
-  duelist: [["botas", "pocion"], ["fase", "aplasta"], ["abisal", "satanico"], ["bkb", "furia"]],
-  cleric: [["botas", "claridad"], ["veloces", "estandarte"], ["pipa", "capaF"], ["vyse", "refresco"]],
-};
-// los heroes nuevos compran como uno parecido
-for (const [nuevo, como] of Object.entries({ carnicero: "warrior", espadachin: "duelist", sombra: "rogue", rey: "warrior", verdugo: "warrior", hechicera: "cleric", rompetierra: "duelist", tirador: "huntress", liche: "mage", pugna: "mage", arcanista: "mage" })) GUIA[nuevo] = GUIA[como];
-for (const [nuevo, como] of Object.entries(PARECIDO3)) GUIA[nuevo] = GUIA[como];
-const SEGUN = [["Te aturden o frenan", ["bkb", "sange"]], ["Te matan con magia", ["capa", "pipa"]], ["Te matan a golpes", ["espinas", "coraza"]], ["El rival se escapa", ["atos", "skadi"]], ["El rival esquiva", ["monkey", "talisman"]]];
+const GUIA = {};
+const SEGUN = [];
 
 // ------------------------------------------------------------ lo que ya tienes y lo que toca
 const contiene = (id, pieza) => id === pieza || (OBJETOS[id].de || []).some(c => contiene(c, pieza));
@@ -158,6 +52,7 @@ function renglones(s, ancho, k = 1) {
 const vista = { pestana: "guia", elegido: null, vender: null };
 function abrirTienda(pestana) {
   if (tienda && !pestana) { tienda = null; return; }
+  if (!tienda) vista.abierta = performance.now();
   tienda = true; chatAbierto = false; vista.vender = null;
   if (pestana) vista.pestana = pestana;
   vista.elegido = siguienteMeta(yo);
@@ -184,12 +79,13 @@ function listaGuia(h, x, y) {
     if (i === ahora) caja(x, fy, 248, 25, "rgba(255,214,80,.13)");
     texto(MOMENTOS[i][0], x + 4, fy + 5, i === ahora ? GOLD : WHITE);
     mini(i === ahora ? "ahora vas aqui" : i ? "desde el minuto " + MOMENTOS[i][1] : "lo primero", x + 4, fy + 16, i === ahora ? "#ffe9a0" : GREY, false, .8);
+    // cada objeto: su icono y debajo cuanto falta (el nombre sale al tocarlo)
     fila.forEach((id, n) => {
-      const bx = x + 100 + n * 74;
-      casillaTienda(h, id, bx, fy + 2, 22);
+      const bx = x + 108 + n * 47;
+      casillaTienda(h, id, bx, fy + 1, 17);
       const falta = cotizar(h, id).precio, ya = loTengo(h, id) && !OBJETOS[id].uso;
-      renglones(OBJETOS[id].n, 49, .75).slice(0, 2).forEach((r, k) => mini(r, bx + 25, fy + 2 + k * 7, id === toca ? "#80ff70" : WHITE, false, .75));
-      mini(ya ? "lo tienes" : (id === toca ? "sigue: " : "") + falta, bx + 25, fy + 17, ya ? "#80ff70" : h.oro >= falta ? GOLD : "#b09070", false, .75);
+      if (id === toca) mini("sigue", bx + 19, fy + 6, "#80ff70", false, .75);
+      mini(ya ? "listo" : "" + falta, bx + 9, fy + 19, ya ? "#80ff70" : h.oro >= falta ? GOLD : "#b09070", true, .75);
     });
   });
   const sy = y + 107;
@@ -202,13 +98,16 @@ function listaGuia(h, x, y) {
 }
 function listaColumnas(h, x, y, cols) {
   const total = cols.reduce((a, c) => a + c[1], 0), paso = Math.floor((248 - (cols.length - 1) * 4) / total);
+  // todas las filas de la pestana miden igual y entran sin salirse
+  const filas = Math.max(...cols.map(c => Math.ceil(c[2].length / c[1]))), alto = Math.min(paso, Math.floor(168 / filas));
   let cx = x;
-  for (const [nombre, ancho, ids] of cols) {
+  cols.forEach(([nombre, ancho, ids], n) => {
     const w = ancho * paso;
+    if (n) caja(cx - 3, y, 1, 182, "#3a3e36");
     caja(cx, y, w, 11, "#2c2f28"); mini(nombre, cx + w / 2, y + 2, GOLD, true, .8);
-    ids.forEach((id, i) => casillaTienda(h, id, cx + (i % ancho) * paso, y + 14 + (i / ancho | 0) * paso, paso - 1));
+    ids.forEach((id, i) => casillaTienda(h, id, cx + (i % ancho) * paso, y + 14 + (i / ancho | 0) * alto, Math.min(paso, alto) - 1));
     cx += w + 4;
-  }
+  });
 }
 function fichaObjeto(h, x, y, w, alto) {
   const id = vista.elegido, o = OBJETOS[id], [que, cuando] = DETALLE[id], vende = vista.vender !== null ? h.inv[vista.vender] : null;
@@ -254,13 +153,16 @@ function casillaPieza(id, x, y, tengo) {
   zona({ x, y, w: 20, h: 20, accion: () => { vista.elegido = id; vista.vender = null; } });
 }
 function ventanaTienda() {
-  const h = yo, w = 466, alto = 236, x = Math.round(UIW / 2 - w / 2), y = Math.max(2, Math.round(AL / 2 - alto / 2));
+  // entra subiendo y aclarandose
+  const entra = 1 - (1 - Math.min(1, (performance.now() - (vista.abierta || 0)) / 180)) ** 3;
+  const h = yo, w = 466, alto = 236, x = Math.round(UIW / 2 - w / 2), y = Math.max(2, Math.round(AL / 2 - alto / 2)) + Math.round((1 - entra) * 14);
+  g.save(); g.globalAlpha = entra;
   if (!vista.elegido) vista.elegido = siguienteMeta(h);
   zonas = [];
   panel(x, y, w, alto, "#969c8a", "rgba(30,32,28,.98)");
   zona({ x, y, w, h: alto, accion: () => {} });
   texto("TIENDA", x + 8, y + 7, GOLD, false, 2);
-  [["guia", "Guia"], ["basicos", "Piezas"], ["mejoras", "Objetos"], ["extra", "Mas"]].forEach(([id, n], i) =>
+  [["guia", "Guia"], ["basicos", "Basicos"], ["mejoras", "Mejoras"], ["combate", "Combate"]].forEach(([id, n], i) =>
     boton(n, x + 86 + i * 50, y + 4, 47, () => { vista.pestana = id; }, vista.pestana === id ? GOLD : "#666a5e", vista.pestana === id ? "#3a3418" : "#101210", 17));
   g.drawImage(IMG.items, 32, 16, 16, 16, x + 368, y + 5, 14, 14); texto(Math.floor(h.oro), x + 385, y + 9, GOLD);
   boton("X", x + w - 15, y + 4, 20, () => { tienda = null; }, ENEMY, "#101210", 17);
@@ -275,4 +177,5 @@ function ventanaTienda() {
   }
   if (vista.vender !== null && !h.inv[vista.vender]) vista.vender = null;
   fichaObjeto(h, x + 260, y + 25, 200, alto - 29);
+  g.restore();
 }

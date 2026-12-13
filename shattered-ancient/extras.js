@@ -44,8 +44,8 @@ function minimapa() {
     miniFondo = lienzo(an * 3, al * 3);
     const m = miniFondo.getContext("2d");
     // dibujado por casillas para que se entienda de un vistazo
-    const oscuro = { "#": "#1a1020", ".": "#4a3a4e", "^": "#8a6a92", "=": "#6a5470", "~": "#4a3070", g: "#3f8a5a", r: "#5a4a80", L: "#6e5a70", A: "#8a6a78", E: "#7a5a68", X: "#4a3040" };
-    const color = { "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c", A: "#a8a488", E: "#8e8c78" , X: "#8a8468" };
+    const oscuro = { c: "#a890b8", "#": "#1a1020", ".": "#4a3a4e", "^": "#8a6a92", "=": "#6a5470", "~": "#4a3070", g: "#3f8a5a", r: "#5a4a80", L: "#6e5a70", A: "#8a6a78", E: "#7a5a68", X: "#4a3040" };
+    const color = { c: "#c8bc90", "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c", A: "#a8a488", E: "#8e8c78" , X: "#8a8468" };
     const k = an * 3 / COLS, ky = al * 3 / FILAS;
     REJA.forEach((fila, f) => fila.forEach((c, i) => { m.fillStyle = (i > f ? oscuro : color)[c]; m.fillRect(i * k, f * ky, k + 1, ky + 1); }));
     miniNiebla = lienzo(an * 2, al * 2);
@@ -172,21 +172,21 @@ function dibujarBlanco() {
   if (b.fijo) { g.fillStyle = "#ff4030"; const y = b.u.y - (b.u.tipo === "heroe" ? 38 : estructura(b.u) ? 56 : 30) + Math.sin(J.t * 6) * 1.5; g.beginPath(); g.moveTo(b.u.x - 4, y - 5); g.lineTo(b.u.x + 4, y - 5); g.lineTo(b.u.x, y); g.fill(); }
 }
 // todos los heroes arriba, como en Dota: azules a la izquierda, rojos a la derecha.
-// Al rival que no ves no se le muestra nada; al que cayo, lo que le falta para volver
+// Del rival que no ves se muestra quien es, pero no su vida; al que cayo, lo que le falta para volver
 function barraHeroes() {
   const cx = UIW / 2;
   for (const team of [0, 1]) J.heroes.filter(u => u.team === team).forEach((u, i) => {
     const x = team ? cx + 40 + i * 19 : cx - 58 - i * 19, y = 2, muerto = u.muerto > 0;
-    if (u.team !== yo.team && !muerto && !visible(u)) return;
+    const oculto = u.team !== yo.team && !muerto && !visible(u);   // sin vision: ni vida ni mana
     const col = u === yo ? GOLD : yo.fijo === u.id ? WHITE : team ? ENEMY : ALLY;
     caja(x, y, 18, 25, "#000"); caja(x + .5, y + .5, 17, 16, col); caja(x + 1.5, y + 1.5, 15, 14, "#1a1c18");
-    g.globalAlpha = muerto ? .3 : 1; retrato(u.cls, x + 2.5, y + 2, 13, 12); g.globalAlpha = 1;
+    g.globalAlpha = muerto ? .3 : oculto ? .6 : 1; retrato(u.cls, x + 2.5, y + 2, 13, 12); g.globalAlpha = 1;
     if (muerto) texto(Math.ceil(u.muerto), x + 9, y + 5, "#ff9080", true);
-    else {
+    else if (!oculto) {
       caja(x + 1, y + 18, 16 * Math.max(0, u.hp) / u.max, 3, team ? "#de3830" : "#54d64a");
       caja(x + 1, y + 22, 16 * Math.max(0, u.mana) / u.maxMana, 2, "#508cf5");
     }
-    if (u.corazon > 0) caja(x + 13, y + 1, 4, 4, "#ff3060");
+    if (u.corazon > 0 && !oculto) caja(x + 13, y + 1, 4, 4, "#ff3060");
     const ping = !u.bot && pingDe(u.pid);
     if (ping) mini(ping.s.replace("ms", ""), x + 9, y + 27, ping.c, true, .6);
     zona({ x, y, w: 18, h: 25, unidad: u.id, accion: () => {

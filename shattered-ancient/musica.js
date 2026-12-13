@@ -47,6 +47,22 @@ function fanfarria(notas, dur, tipo = "square") {
     o.connect(e); e.connect(v); o.start(t); o.stop(t + dur * 3.1);
   });
 }
+// al volver a la vida: campana, un soplo que sube y un acorde brillante
+function sonidoRevivir() {
+  sonar("bell", .9); sonar("teleport", .5);
+  if (!ac || !ajustes.volS) return;
+  const v = ac.createGain(); v.gain.value = Math.min(1, ajustes.volS) * .55; v.connect(ac.destination);
+  const nota = (tipo, n, cuando, dur, vol, hasta) => {
+    const o = ac.createOscillator(), e = ac.createGain(), t = ac.currentTime + cuando;
+    o.type = tipo; o.frequency.setValueAtTime(hz(n), t);
+    if (hasta !== undefined) o.frequency.exponentialRampToValueAtTime(hz(hasta), t + dur);
+    e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(vol, t + .02); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(e); e.connect(v); o.start(t); o.stop(t + dur + .05);
+  };
+  nota("sine", 3, 0, .4, .25, 27);                                               // el soplo que sube
+  [15, 19, 22, 27, 31].forEach((n, i) => nota("triangle", n, .08 + i * .075, .35, .3));   // do mi sol do mi
+  for (const n of [27, 31, 34]) { nota("triangle", n, .48, 1.1, .2); nota("sine", n + 12, .48, .9, .07); }   // el acorde final
+}
 // cuanta pelea hay alrededor: 0 nada, 1 batalla, 2 batalla grande
 function tension() {
   if (pantalla !== "juego" || !yo || !J.est || J.intro > 0 || J.fin || !vivo(yo)) return 0;

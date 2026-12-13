@@ -10,7 +10,7 @@ const magico = (h, o, dmg) => herir(o, dmg, h, { magia: true });
 const dura = (o, s) => s * (1 - (o.tenaz || 0));
 function aturdir(o, s) { if (!inmune(o)) { o.stun = Math.max(o.stun, dura(o, s)); o.pend = null; } }
 function frenar(o, cuanto, s = 2) { if (!inmune(o)) { o.freno = Math.max(cuanto, o.tFreno > 0 ? o.freno : 0); o.tFreno = Math.max(o.tFreno, dura(o, s)); } }
-function curar(h, a, n) { const c = Math.min(a.max - a.hp, n); if (c > 0) { a.hp += c; h.cur += c; } return c; }
+function curar(h, a, n) { n *= 1 + (h.amp || 0); const c = Math.min(a.max - a.hp, n); if (c > 0) { a.hp += c; h.cur += c; } return c; }
 // mover a la fuerza sin atravesar paredes del mapa
 function empujar(o, x, y) { if (transitable(x, y)) { o.x = x; o.y = y; return true; } return false; }
 // se queda quieto haciendo algo; si se mueve o lo aturden, se corta
@@ -319,6 +319,7 @@ function lanzarPoder(h, i, p) {
   const f = esArc ? PODERES_ARC[s.clave] : PODERES[h.cls][i];
   if (f) f(c);
   if (h.cls === "rompetierra") replica(h);
+  rasgoHechizo(h, s.m[n]);
   trasHechizo(h);
   return true;
 }
