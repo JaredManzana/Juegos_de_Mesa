@@ -183,3 +183,9 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 
 - Existencias como en Dota, compartidas por equipo: Hierba 10, Pocion 5, Claridad 5, Mango 4, Granada 3, Humo 4, Centinela 4, Centry 8 y Gema 1; cada una vuelve sola con su tiempo.
 - Las Gotas magicas salen desde el 4:30 y la Esquirla desde el 16:30, una por heroe.
+
+## Version 41
+- **Rendimiento:** las peleas grandes pasan de 18 a unos 57 fps (PC, pelea de 10 heroes) sin quitar animaciones: minimapa a 10 veces por segundo, vision calculada una vez, aros, luces y textos pintados una sola vez y reutilizados.
+- **Sonidos** (`sonidos.js`): cada habilidad, hechizo, objeto activo y monstruo tiene el suyo (222), mezclado en el navegador a partir de grabaciones de Shattered Pixel Dungeon (GPLv3) con capas de aire, golpe grave y eco. Suenan segun distancia y lado; si uno no esta listo a tiempo no suena tarde. Goo ruge como monstruo.
+- **Ambiente** con grabaciones: viento, rio y pajaros de dia; grillos, buho, aullidos, susurros y ranas de noche.
+- **Musica:** distinta de dia y de noche (pistas sewers y prison de Shattered Pixel Dungeon, GPLv3); la de pelea ahora tiene melodia.

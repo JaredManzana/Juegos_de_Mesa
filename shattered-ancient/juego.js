@@ -194,18 +194,38 @@ const esNoche = () => J.t % (DURA_DIA * 2) >= DURA_DIA;
 // cuanto pierde la vista de noche cada quien (el picaro y la cazadora casi nada)
 const CEGUERA = { heroe: .38, creep: .3, tropa: .25, torre: .2, cuartel: .2, base: .1 };
 const radioVista = u => u.tipo === "guarda" ? (u.clase === "obs" ? 150 - 40 * noche() : 26) : RADIO_VISTA[u.tipo] * (1 - noche() * (u.cls === "rogue" || u.cls === "huntress" || u.cls === "sombra" ? .08 : CEGUERA[u.tipo] || 0));
-const veEquipo = (team, u) => u.team === team || estructura(u) || (!oculto(u, team) && ((J.cosas || []).some(c => c.k === "vigia" && c.team === team && Math.hypot(u.x - c.x, u.y - c.y) < 150) || J.u.some(v => {
-  if (v.team !== team || !vivo(v)) return false;
-  const d = Math.hypot(u.x - v.x, u.y - v.y);
-  return d < radioVista(v) + (v.cls === "tirador" ? 14 : 0) && (d < 30 || nivelDe(u) <= nivelMira(v));   // desde abajo no se ve lo de arriba
-})));
+// Se pregunta miles de veces por cuadro: se arma la lista de "ojos" de cada equipo y se recuerda cada respuesta una decima de segundo
+const vision = { J: null, t: -1, ojos: [null, null, null], visto: [new Map(), new Map(), new Map()] };
+function veEquipo(team, u) {
+  if (u.team === team || estructura(u)) return true;
+  const t = Math.floor(J.t * 10);
+  if (vision.J !== J || vision.t !== t) { vision.J = J; vision.t = t; vision.ojos.fill(null); for (const m of vision.visto) m.clear(); }
+  const recuerdo = vision.visto[team], ya = recuerdo.get(u);
+  if (ya !== undefined) return ya;
+  let ve = false;
+  if (!oculto(u, team)) {
+    let ojos = vision.ojos[team];
+    if (!ojos) {
+      ojos = vision.ojos[team] = [];
+      for (const v of J.u) if (v.team === team && vivo(v)) ojos.push({ x: v.x, y: v.y, r: radioVista(v) + (v.cls === "tirador" ? 14 : 0), n: nivelMira(v) });
+      for (const c of J.cosas || []) if (c.k === "vigia" && c.team === team) ojos.push({ x: c.x, y: c.y, r: 150, n: 99 });
+    }
+    const alto = nivelDe(u);
+    for (const v of ojos) {
+      const dx = u.x - v.x, dy = u.y - v.y, d2 = dx * dx + dy * dy;
+      if (d2 < v.r * v.r && (d2 < 900 || alto <= v.n)) { ve = true; break; }   // desde abajo no se ve lo de arriba
+    }
+  }
+  recuerdo.set(u, ve);
+  return ve;
+}
 
 const ARMADURA_EDIFICIO = { torre: 6, cuartel: 5, base: 8 };
 // como el glifo de Dota: unos segundos sin que les entre dano, y espera larga
 function fortificar(team) {
   if (J.glifo[team] > J.t) return false;
   J.glifo[team] = J.t + 300; J.fort[team] = J.t + 6;
-  avisar("Equipo " + EQUIPOS[team] + " fortifico sus edificios"); emit({ e: "sfx", n: "beacon" });
+  avisar("Equipo " + EQUIPOS[team] + " fortifico sus edificios"); emit({ e: "sfx", n: "fortificar" });
   return true;
 }
 function herir(o, dmg, de, extra = {}) {
@@ -998,7 +1018,7 @@ function actualizar(dt) {
   if (J.intro > 0) { J.intro -= dt; return; }   // presentacion antes de empezar
   J.t += dt;
   reponer(dt);
-  if (J.eraNoche !== undefined && J.eraNoche !== esNoche()) { avisar(esNoche() ? "Cae la noche: se ve mucho menos" : "Amanece"); emit({ e: "sfx", n: esNoche() ? "beacon" : "mastery" }); }
+  if (J.eraNoche !== undefined && J.eraNoche !== esNoche()) { avisar(esNoche() ? "Cae la noche: se ve mucho menos" : "Amanece"); emit({ e: "sfx", n: esNoche() ? "anochecer" : "amanecer" }); }
   J.eraNoche = esNoche();
   if ((J.prox -= dt) <= 0) { oleada(); J.prox = 30; }
   if (J.t >= J.minuto) { J.camps.forEach(poblar); J.minuto = J.minuto === 30 ? 60 : J.minuto + 60; }

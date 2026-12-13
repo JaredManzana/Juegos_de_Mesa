@@ -27,9 +27,18 @@ function golpeRuido(t, dur, vol, corte, tipo = "highpass") {
   s.connect(f); f.connect(v); v.connect(salida); s.start(t); s.stop(t + dur);
 }
 const hz = n => 110 * Math.pow(2, n / 12);   // 0 = La grave
-const RAICES = [0, 0, -4, -2, 0, 0, 3, -5];
+const RAICES = [0, 0, -4, -2, 0, 0, 3, -5], RAICES_NOCHE = [0, 1, -4, 1, 0, -2, -5, -1];
+// la melodia de la pelea, una de dia (heroica) y otra de noche (oscura): un numero por corchea, null = silencio
+const _ = null;
+const CANTO = [12, _, 15, 19, 22, _, 19, _,  24, _, 22, 19, 15, _, 17, _,  20, _, 19, 15, 12, _, 15, _,  17, 19, 17, 14, 10, _, _, _];
+const CANTO_NOCHE = [12, _, _, 13, 12, _, 8, _,  7, _, 8, _, 13, _, 12, _,  15, _, 13, 12, 8, _, 7, _,  6, _, _, 7, 0, _, _, _];
 function tocarPaso(t, i, nivel) {
-  const c = i % 16, r = RAICES[(i / 16 | 0) % RAICES.length];
+  const noche = esNoche(), c = i % 16, r = (noche ? RAICES_NOCHE : RAICES)[(i / 16 | 0) % 8];
+  const canto = (noche ? CANTO_NOCHE : CANTO)[(i >> 1) % 32];
+  if (i % 2 === 0 && canto !== null && (i / 64 | 0) % 2 === 0) {            // la melodia entra un compas si y otro no
+    nota_("square", hz(canto), t, .2, nivel > 1 ? .075 : .055); nota_("square", hz(canto) * 1.006, t + .11, .14, .025);
+    if (nivel > 1) nota_("sawtooth", hz(canto - 12), t, .2, .05);
+  }
   if (c === 0 || c === 6 || c === 8 || (nivel > 1 && c === 14)) nota_("sine", 120, t, .22, .9, 42);       // tambor grande
   if (c === 4 || c === 12) { golpeRuido(t, .16, .35, 1500, "bandpass"); nota_("triangle", 190, t, .1, .25, 120); }
   if (c % 2 === 0 || nivel > 1) golpeRuido(t, .03, c % 4 === 0 ? .12 : .07, 7000);
@@ -85,7 +94,7 @@ function musicaBatalla(dt) {
   if (fuerza <= 0 || !ajustes.volM) { siguiente = 0; paso16 = 0; return; }
   if (!siguiente || siguiente < ac.currentTime) siguiente = ac.currentTime + .05;
   const dur = 60 / (nivelBatalla > 1 ? 148 : 128) / 4;
-  while (siguiente < ac.currentTime + .2) { tocarPaso(siguiente, paso16++, nivelBatalla); siguiente += dur; }
+  while (siguiente < ac.currentTime + .45) { tocarPaso(siguiente, paso16++, nivelBatalla); siguiente += dur; }
 }
 // golpes de musica en los momentos grandes
 function musicaMomentos() {
@@ -93,25 +102,8 @@ function musicaMomentos() {
   const mias = J.heroes.reduce((a, h) => a + (h.team === yo.team ? h.kills : 0), 0);
   const caidas = J.u.filter(u => u.tipo === "torre" && u.hp <= 0).length;
   if (vistoBajas >= 0 && mias > vistoBajas) fanfarria([12, 19, 24], .11);
-  if (vistoTorres >= 0 && caidas > vistoTorres) fanfarria([0, 7, 12, 16], .14, "sawtooth");
+  if (vistoTorres >= 0 && caidas > vistoTorres) sinte("torre", .8);
   vistoBajas = mias; vistoTorres = caidas;
 }
-// el grito de Goo: un rugido grave que baja, con temblor y burbujeo
-function rugido() {
-  sonar("boss", 1); sonar("challenge", .8);
-  prenderAudio();
-  if (!ac || !ajustes.volS) return;
-  const t = ac.currentTime, v = ac.createGain(), filtro = ac.createBiquadFilter(), tiembla = ac.createOscillator(), cuanto = ac.createGain();
-  filtro.type = "lowpass"; filtro.frequency.setValueAtTime(900, t); filtro.frequency.exponentialRampToValueAtTime(160, t + 1.7);
-  v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.7 * ajustes.volS, t + .18); v.gain.setValueAtTime(.7 * ajustes.volS, t + .9); v.gain.exponentialRampToValueAtTime(.0001, t + 1.8);
-  tiembla.frequency.value = 23; cuanto.gain.value = 16; tiembla.connect(cuanto); tiembla.start(t); tiembla.stop(t + 1.85);
-  for (const f of [88, 61, 44]) {
-    const o = ac.createOscillator(); o.type = "sawtooth";
-    o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f * .6, t + 1.7);
-    cuanto.connect(o.frequency); o.connect(filtro); o.start(t); o.stop(t + 1.85);
-  }
-  const s = ac.createBufferSource(), r = ac.createBiquadFilter(), rv = ac.createGain();
-  s.buffer = ruidoBuf; s.loop = true; r.type = "bandpass"; r.frequency.value = 320; rv.gain.value = .9;
-  s.connect(r); r.connect(rv); rv.connect(v); s.start(t); s.stop(t + 1.8);
-  filtro.connect(v); v.connect(ac.destination);
-}
+// el rugido de Goo (la mezcla "goo" de sonidos.js)
+function rugido() { prenderAudio(); sinte("goo", 1, 0, 1, 3); }

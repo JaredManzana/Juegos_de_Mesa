@@ -9,12 +9,13 @@ function pistaQueToca() {
   if (!red.sala || red.sala.fase !== "juego" || !yo) return "theme_1";
   const goo = J.u.find(u => u.jefe && u.hp > 0);
   if (goo && vivo(yo) && dist(yo, goo) < 170) return "sewers_boss";
-  if (J.t > 780) return "sewers_tense";
-  return Math.floor(J.t / 200) % 2 ? "sewers_2" : "sewers_1";
+  const noche = esNoche();
+  if (J.t > 780) return noche ? "prison_tense" : "sewers_tense";
+  return (noche ? "prison_" : "sewers_") + (Math.floor(J.t / (DURA_DIA * 2)) % 3 + 1);
 }
 function musicaDeFondo(dt) {
   pista = pistaQueToca();
-  musicaBatalla(dt); musicaMomentos();
+  musicaBatalla(dt); musicaMomentos(); ambiente(dt);
   const tope = .45 * ajustes.volM * (1 - fuerza * .75);
   if (!PISTAS[pista]) { PISTAS[pista] = new Audio("audio/" + pista + ".ogg"); PISTAS[pista].loop = true; PISTAS[pista].volume = 0; }
   for (const [n, a] of Object.entries(PISTAS)) {
@@ -38,7 +39,28 @@ function cabeza(u, x, y, borde) {
   ovalo(x, y, 5.2, 5.2, "#0a0b0d", true); ovalo(x, y, 5, 5, borde, false, 1.4);
   retrato(u.cls, x - 4, y - 4, 8, 7.2);
 }
+// el minimapa se repinta 10 veces por segundo en su propia capa; cada cuadro solo se pega
+const capaMini = { c: null, t: 0, clave: "" };
 function minimapa() {
+  const an = MM.w - 6, al = MM.h - 6, x0 = MM.x + 3, y0 = MM.y + 3, ahora = performance.now();
+  const w = Math.ceil((MM.w + 12) * ku), h = Math.ceil((MM.h + 12) * ku), clave = [w, h, MM.x, MM.y].join();
+  if (!capaMini.c || capaMini.clave !== clave || ahora - capaMini.t > 100) {
+    if (!capaMini.c || capaMini.clave !== clave) capaMini.c = lienzo(w, h);
+    capaMini.clave = clave; capaMini.t = ahora;
+    const antes = g; g = capaMini.c.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    g.setTransform(ku, 0, 0, ku, -(MM.x - 6) * ku, -(MM.y - 6) * ku); g.imageSmoothingEnabled = false;
+    try { pintarMinimapa(); } finally { g = antes; }
+  }
+  g.drawImage(capaMini.c, MM.x - 6, MM.y - 6, w / ku, h / ku);
+  g.save(); g.beginPath(); g.rect(x0, y0, an, al); g.clip();
+  g.strokeStyle = fx.libre ? GOLD : "#e8e8e0"; g.lineWidth = .8;
+  g.strokeRect(mmx(fx.camX), mmy(fx.camY), VW / MAPW * an, VH / MAPH * al);
+  g.restore();
+  senalesMinimapa();
+  zona({ x: MM.x, y: MM.y, w: MM.w, h: MM.h, mapa: true });
+}
+function pintarMinimapa() {
   const an = MM.w - 6, al = MM.h - 6, x0 = MM.x + 3, y0 = MM.y + 3;
   if (!miniFondo) {
     miniFondo = lienzo(an * 3, al * 3);
@@ -62,7 +84,7 @@ function minimapa() {
   const col = t => t === 0 ? ALLY : t === 1 ? ENEMY : NEUTRAL;
   // campamentos: amarillo si ya los viste vivos
   for (const c of CAMPOS) {
-    const vivos = J.u.some(u => u.tipo === "neutral" && !u.jefe && u.hp > 0 && visible(u) && Math.hypot(u.x - c.x, u.y - c.y) < 60);
+    const vivos = J.u.some(u => u.tipo === "neutral" && !u.jefe && u.hp > 0 && Math.abs(u.x - c.x) < 60 && Math.abs(u.y - c.y) < 60 && visible(u));
     ovalo(mmx(c.x), mmy(c.y), 2, 2, vivos ? NEUTRAL : "#8a8c80", vivos);
   }
   for (const u of J.u) {
@@ -82,12 +104,6 @@ function minimapa() {
   g.globalAlpha = goo ? 1 : .35; g.drawImage(IMG.goo, 0, 0, 20, 14, gx - 6, gy - 4, 12, 8.4); g.globalAlpha = 1;
   for (const u of J.heroes) if (vivo(u) && visible(u) && u !== yo) cabeza(u, mmx(u.x), mmy(u.y), col(u.team));
   if (vivo(yo)) cabeza(yo, mmx(yo.x), mmy(yo.y), GOLD);
-  g.save(); g.beginPath(); g.rect(x0, y0, an, al); g.clip();
-  g.strokeStyle = fx.libre ? GOLD : "#e8e8e0"; g.lineWidth = .8;
-  g.strokeRect(mmx(fx.camX), mmy(fx.camY), VW / MAPW * an, VH / MAPH * al);
-  g.restore();
-  senalesMinimapa();
-  zona({ x: MM.x, y: MM.y, w: MM.w, h: MM.h, mapa: true });
 }
 
 // ------------------------------------------------------------ apuntar: se arrastra desde el boton

@@ -49,7 +49,7 @@ function escupir(h, u) {
   const a = Math.random() * 6.283;
   Object.assign(h, aSuelo(u.x + Math.cos(a) * 30, u.y + Math.sin(a) * 22));
   h.stun = 1; h.orden = {}; h.destino = null;
-  chispas(h.x, h.y - 8, "#80ff40", 24, 90); emit({ e: "onda", x: h.x, y: h.y, r: 26, c: "#80ff40" }); emit({ e: "sfx", n: "puff", x: h.x });
+  chispas(h.x, h.y - 8, "#80ff40", 24, 90); emit({ e: "onda", x: h.x, y: h.y, r: 26, c: "#80ff40" }); emit({ e: "sfx", n: "escupir", x: h.x });
   avisar("Goo te escupio", h);
 }
 function viajeGoo(dt) {
@@ -78,7 +78,7 @@ function viajeGoo(dt) {
     if (!vivo(h)) continue;
     if (!h.tragado && !(h.tInvul > 0) && !(h.tAire > 0) && dist(h, u) < 24) {
       h.tragado = u.id; h.pend = null; h.orden = {}; h.portal = h.tInv = h.tCanal = 0; h.tAtq = 0;
-      avisar("Goo se trago a " + h.nombre); emit({ e: "sfx", n: "drink", x: u.x }); emit({ e: "temblor", v: .4 }); chispas(u.x, u.y - 10, "#80ff40", 18, 70);
+      avisar("Goo se trago a " + h.nombre); emit({ e: "sfx", n: "tragar", x: u.x }); emit({ e: "temblor", v: .4 }); chispas(u.x, u.y - 10, "#80ff40", 18, 70);
     }
     if (h.tragado === u.id) {
       h.x = u.x; h.y = u.y; h.stun = Math.max(h.stun, .2); h.tDanado = 3;

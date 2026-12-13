@@ -93,23 +93,30 @@ function pedir(c, a) {
 
 // ------------------------------------------------------------ eventos de la partida -> sonido y efectos
 function chispa(x, y, c, n, f) {
+  if (fx.efectos.length > 110) n = Math.ceil(n / 3);   // en una pelea grande ya hay chispas de sobra
   for (let i = 0; i < n; i++) fx.efectos.push({ tipo: "chispa", x, y, vx: (Math.random() - .5) * f * 2, vy: -Math.random() * f, g: 130, c, t: .25 + Math.random() * .25 });
 }
 function procesarEventos() {
   if (!yo) return;
+  const conVoz = J.ev.filter(e => e.e === "hab" || e.e === "obj" || e.e === "bicho");   // traen su propio sonido
   for (const e of J.ev) {
     if (e.para && (!yo || e.para !== yo.id)) continue;
-    if (e.e === "sfx") { if (e.x === undefined || Math.abs(e.x - yo.x) < 260) sonar(e.n, e.n.startsWith("hit") ? .35 : .55); }
+    if (e.e === "sfx") {
+      if (GENERICOS.includes(e.n) && conVoz.some(v => e.x === undefined || Math.abs(v.x - e.x) < 200 || Math.abs(v.x2 - e.x) < 200)) continue;
+      if (CAMBIADOS[e.n]) sinte(CAMBIADOS[e.n], .6);
+      else if (R[e.n]) sonarEn(e.n, e.x, e.y, .6);
+      else if (e.x === undefined || Math.abs(e.x - yo.x) < 260) sonar(e.n, e.n.startsWith("hit") ? .35 : .55);
+    }
     else if (e.e === "msg") { fx.aviso = e.s; fx.tAviso = 2.5; }
     else if (e.e === "ch") chispa(e.x, e.y, e.c, e.n, e.f);
     else if (e.e === "num") { if (e.a === yo.id || e.de === yo.id) fx.textos.push({ x: e.x + (Math.random() - .5) * 8, y: e.y - 20, s: e.v, color: e.a === yo.id ? "#ff6050" : WHITE, t: .8 }); }
     else if (e.e === "txt") fx.textos.push({ x: e.x, y: e.y - 22, s: e.s, color: e.c, t: 1 });
     else if (e.e === "moneda") fx.efectos.push({ tipo: "moneda", x: e.x, y: e.y, t: .5 });
     else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, u: J.u.find(u => u.id === e.id), t: .9 });
-    else if (e.e === "hab") efectoHab(e);
-    else if (e.e === "obj") efectoObj(e);
+    else if (e.e === "hab") { efectoHab(e); sonidoDeHabilidad(e); }
+    else if (e.e === "obj") { efectoObj(e); sonidoDeObjeto(e); }
     else if (e.e === "fx2") efecto2(e);
-    else if (e.e === "bicho") efectoBicho(e);
+    else if (e.e === "bicho") { efectoBicho(e); sonidoDeBicho(e); }
     else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, u: J.u.find(u => u.id === e.id), t: .35 });
     else if (e.e === "senal") recibirSenal(e);
     else if (e.e === "rugido") { fx.rugido = 1.6; if (Math.abs(e.x - yo.x) < 420) rugido(); }
@@ -184,7 +191,7 @@ function tabla() {
 
 // ------------------------------------------------------------ pantallas
 // ------------------------------------------------------------ menu principal
-const VERSION = "v40";
+const VERSION = "v41";
 let heroeMenu = 0, relojMenu = 0, habMenu = 0;
 const encima = (x, y, w, h) => modoPC && raton && raton.x >= x && raton.x <= x + w && raton.y >= y && raton.y <= y + h;
 function botonMenu(titulo, ic, x, y, w, h, accion, tono = "#8a8e78", fondo = "rgba(18,21,24,.92)") {

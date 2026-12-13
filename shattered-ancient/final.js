@@ -22,7 +22,7 @@ function avanzarFinal(dt) {
     f.estallo = true; fx.temblor = 1.1; sonar("blast", 1); sonar("lightning", .8);
     chispa(f.x, f.y - 20, col, 90, 170); chispa(f.x, f.y - 20, "#fff", 50, 120); chispa(f.x, f.y - 8, "#9a9c92", 40, 90);
     for (const r of [50, 90, 140]) fx.efectos.push({ tipo: "onda", u: { x: f.x, y: f.y }, r, c: col, t: .5 });
-    setTimeout(() => sonar(J.ganador === yo.team ? "mastery" : "death", 1), 700);
+    setTimeout(() => sinte(J.ganador === yo.team ? "victoria" : "derrota", .9), 700);
   } else if (Math.random() < dt * 5 && f.t < 5) { chispa(f.x + (Math.random() - .5) * 60, f.y - Math.random() * 20, "#ff9030", 10, 60); sonar("puff", .4); }
   if (f.t >= DURA_FINAL) pantalla = "fin";
 }

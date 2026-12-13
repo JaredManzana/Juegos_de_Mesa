@@ -1,10 +1,11 @@
 // Shattered Ancient: dibujo, interfaz y controles. Licencia GPLv3, ver LEEME.md
 "use strict";
 
-const cv = document.getElementById("c"), g = cv.getContext("2d");
+const cv = document.getElementById("c"), lienzoPantalla = cv.getContext("2d");
+let g = lienzoPantalla;   // cambia un momento para pintar en capas aparte (el minimapa)
 
 // ------------------------------------------------------------ recursos
-const IMG = {}, SND = {};
+const IMG = {};
 let pendientes = 0;
 for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES.filter(c => !CLASES[c].cuerpo), "rat", "gnoll", "shaman", "slime", "crab", "goo", "bat", "snake", "skeleton", "ghoul", "monk", "wraith", "king", "elemental", "necromancer", "imp", "warlock", "wandmaker", "shopkeeper", "succubus", "crystal_guardian", "thief", "tengu", "dm100", "guard", "piranha", "ratking", "gnoll_guard", "gnoll_geomancer", "blacksmith", "undead", "swarm", "ripper", "eye", "statue", "dm200", "spinner", "brute", "scorpio", "golem", "sheep", "pylon", "spire", "feat", "bosque", "wfeat", "arboles", "over", "barril", "carpet", "flag", "portal", "logo-oscuro"]) {
   const im = new Image();
@@ -13,7 +14,6 @@ for (const n of ["tiles", "water", "items", "font", ...ORDEN_CLASES.filter(c => 
   im.src = "img/" + n + (n === "logo-oscuro" ? ".svg" : ".png");
   IMG[n] = im;
 }
-for (const n of ["click", "hit", "hit_slash", "hit_strong", "hit_stab", "hit_magic", "hit_crush", "atk_spiritbow", "atk_crossbow", "zap", "evoke", "teleport", "charms", "shatter", "lightning", "mastery", "bell", "falling", "boss", "challenge", "beacon", "health_warn", "puff", "meld", "chargeup", "death", "levelup", "drink", "blast", "rocks", "badge", "gold"]) SND[n] = new Audio("audio/" + n + ".mp3");
 
 // ------------------------------------------------------------ ajustes guardados
 const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["izq", "Izquierda", "KeyA"], ["der", "Derecha", "KeyD"],
@@ -32,14 +32,12 @@ function guardar() { try { localStorage.setItem("sa-ajustes", JSON.stringify(aju
 const nombreTecla = c => c === "Backquote" ? "Barra" : c.replace("Key", "").replace("Digit", "").replace("Space", "Espacio").replace("Arrow", "").replace("Left", " izq").replace("Right", " der").replace("Numpad", "Num ");
 
 const ultimo = {};
+// grabaciones sueltas (golpes, clics): salen del mismo mezclador que lo demas, sin retraso
 function sonar(n, vol = .5) {
   const t = performance.now();
-  if (!ajustes.volS || !SND[n] || t - (ultimo[n] || 0) < 90) return;
+  if (!ajustes.volS || !ac || ac.state !== "running" || !CRUDOS[n] || t - (ultimo[n] || 0) < 90) return;
   ultimo[n] = t;
-  const a = SND[n].cloneNode();
-  a.volume = Math.min(1, vol * ajustes.volS);
-  if (n.startsWith("hit") || n.startsWith("atk")) { a.preservesPitch = false; a.playbackRate = .9 + Math.random() * .2; }   // que no suene siempre igual
-  a.play().catch(() => {});
+  tocarBuffer(CRUDOS[n], vol, 0, n.startsWith("hit") || n.startsWith("atk") ? .9 + Math.random() * .2 : 1, n.startsWith("hit") || n.startsWith("atk") ? 0 : 1);
 }
 
 // ------------------------------------------------------------ letra del juego
@@ -63,21 +61,50 @@ function hojaDeColor(color, n) {
   return tintes[clave];
 }
 const anchoTexto = s => [...String(s)].reduce((a, ch) => a + (ch === " " ? 3 : (LETRA[ch.charCodeAt(0) - 33] || [0, 3])[1] - 1), 1);
+const TIRAS = new Map();
+function tiraDeTexto(s, color, n) {
+  const clave = n + color + "|" + s;
+  let c = TIRAS.get(clave);
+  if (!c) {
+    const hoja = hojaDeColor(color, n);
+    let ancho = 1;
+    for (const ch of s) { const l = LETRA[ch.charCodeAt(0) - 33]; ancho += ch === " " || !l ? 3 : l[1] - 1; }
+    c = lienzo(ancho * n, 8 * n);
+    const m = c.getContext("2d"); m.imageSmoothingEnabled = false;
+    let x = 0;
+    for (const ch of s) {
+      const i = ch.charCodeAt(0) - 33, l = LETRA[i];
+      if (ch === " " || !l) { x += 3; continue; }
+      m.drawImage(hoja, SITIO[i] * n, 0, l[1] * n, 8 * n, x * n, 0, l[1] * n, 8 * n);
+      x += l[1] - 1;
+    }
+    TIRAS.set(clave, c);
+    if (TIRAS.size > 700) TIRAS.delete(TIRAS.keys().next().value);
+  }
+  return c;
+}
 function texto(s, x, y, color = WHITE, centro = false, k = 1) {
   s = String(s);
   const T = g.getTransform(), ex = Math.abs(T.a) || 1;
   let px = ex * k;                                          // pixeles de pantalla por cada pixel de la letra
   if (Math.abs(px - Math.round(px)) < .13 && px > .9) { px = Math.round(px); k = px / ex; }
   if (centro) x -= anchoTexto(s) * k / 2;
-  const n = Math.max(1, Math.min(8, Math.ceil(px - .01))), hoja = hojaDeColor(color, n);
+  const n = Math.max(1, Math.min(8, Math.ceil(px - .01)));
   if (T.a > 0 && T.d > 0) { x = (Math.round(T.a * x + T.e) - T.e) / T.a; y = (Math.round(T.d * y + T.f) - T.f) / T.d; }
+  if (!s) return;
   const antes = g.imageSmoothingEnabled;
   g.imageSmoothingEnabled = px !== n;
-  for (const ch of s) {
-    const i = ch.charCodeAt(0) - 33, l = LETRA[i];
-    if (ch === " " || !l) { x += 3 * k; continue; }
-    g.drawImage(hoja, SITIO[i] * n, 0, l[1] * n, 8 * n, x, y, l[1] * k, 8 * k);
-    x += (l[1] - 1) * k;
+  if (/\d/.test(s)) {
+    const hoja = hojaDeColor(color, n);
+    for (const ch of s) {
+      const i = ch.charCodeAt(0) - 33, l = LETRA[i];
+      if (ch === " " || !l) { x += 3 * k; continue; }
+      g.drawImage(hoja, SITIO[i] * n, 0, l[1] * n, 8 * n, x, y, l[1] * k, 8 * k);
+      x += (l[1] - 1) * k;
+    }
+  } else {
+    const tira = tiraDeTexto(s, color, n);
+    g.drawImage(tira, x, y, tira.width / n * k, 8 * k);
   }
   g.imageSmoothingEnabled = antes;
 }
@@ -167,7 +194,29 @@ function ovalo(x, y, rx, ry, color, relleno, grosor = 1) {
 }
 function caja(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
 // circulos de pixeles (un cuadrito por pixel del mundo, como los sprites). trazo: rayitas; fase: para que giren
+const GUARDADOS = new Map(), PEDIDOS = new Set();
+function guardado(clave, w, h, pinta, ya) {
+  let c = GUARDADOS.get(clave);
+  if (!c) {
+    // lo que solo se pide una vez no vale la pena: se guarda a la segunda
+    if (!ya && !PEDIDOS.has(clave)) { PEDIDOS.add(clave); if (PEDIDOS.size > 4000) PEDIDOS.clear(); return null; }
+    c = lienzo(w, h);
+    const antes = g; g = c.getContext("2d"); pinta(); g = antes;
+    GUARDADOS.set(clave, c);
+    if (GUARDADOS.size > 1500) GUARDADOS.delete(GUARDADOS.keys().next().value);
+  }
+  return c;
+}
 function anilloPx(x, y, rx, ry, color, grosor = 1, trazo = 0, fase = 0, desde = 0, hasta = 6.2832) {
+  const redondo = v => v > 18 ? Math.round(v / 3) * 3 : Math.round(Math.max(0, v));   // los aros grandes van de 3 en 3: no se nota
+  const a = redondo(rx), b = redondo(ry);
+  if (desde !== 0 || hasta !== 6.2832 || a > 200 || b > 200) return anilloDirecto(x, y, rx, ry, color, grosor, trazo, fase, desde, hasta);
+  const f = trazo ? Math.floor((((fase % 2) + 2) % 2) * 4) / 4 : 0, m = Math.ceil(grosor) + 1;
+  const hecho = guardado("a" + a + "," + b + "," + color + "," + grosor + "," + trazo + "," + f, 2 * (a + m), 2 * (b + m), () => anilloDirecto(a + m, b + m, a, b, color, grosor, trazo, f, 0, 6.2832));
+  if (!hecho) return anilloDirecto(x, y, rx, ry, color, grosor, trazo, fase, desde, hasta);
+  g.drawImage(hecho, Math.round(x) - a - m, Math.round(y) - b - m);
+}
+function anilloDirecto(x, y, rx, ry, color, grosor, trazo, fase, desde, hasta) {
   const r = Math.max(rx, ry, 1), n = Math.ceil(r * (hasta - desde) * 1.3);
   g.fillStyle = color;
   let antes = "";
@@ -180,6 +229,13 @@ function anilloPx(x, y, rx, ry, color, grosor = 1, trazo = 0, fase = 0, desde = 
   }
 }
 function discoPx(x, y, rx, ry, color) {
+  const a = Math.round(rx), b = Math.round(ry);
+  if (a < 7 || a > 200 || b < 0 || b > 200) return discoDirecto(x, y, rx, ry, color);
+  const hecho = guardado("d" + a + "," + b + "," + color, 2 * a + 1, 2 * b + 1, () => discoDirecto(a, b, a, b, color));
+  if (!hecho) return discoDirecto(x, y, rx, ry, color);
+  g.drawImage(hecho, Math.round(x) - a, Math.round(y) - b);
+}
+function discoDirecto(x, y, rx, ry, color) {
   g.fillStyle = color;
   const cx = Math.round(x), cy = Math.round(y), alto = Math.round(ry);
   for (let j = -alto; j <= alto; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (alto + .5)) ** 2))); g.fillRect(cx - w, cy + j, 2 * w + 1, 1); }
@@ -381,9 +437,7 @@ function dibujarMundo() {
   const parpadeo = Math.floor(J.t * 8);
   for (const [x, y] of antorchas) {
     if (!en(x)) continue;
-    const r = 29 + Math.sin(J.t * 11 + x) * 2, luz = g.createRadialGradient(x, y - 3, 2, x, y - 3, r);
-    luz.addColorStop(0, "rgba(255,150,40,.32)"); luz.addColorStop(1, "rgba(255,150,40,0)");
-    g.fillStyle = luz; g.fillRect(x - 32, y - 35, 64, 64);
+    destello("255,150,40", .06, x, y - 3, 29 + Math.sin(J.t * 11 + x) * 2, .32);
     caja(x, y, 2, 6, "#5c3e22");
     const alto = 5 + (parpadeo + x) % 3;
     caja(x - 1, y - alto + 2, 4, alto - 2, "#ff8c1e"); caja(x, y - 3, 2, 3, "#ffe678");
@@ -420,15 +474,26 @@ function dibujarMundo() {
   for (const [x, wy, r] of vistas) {
     const px = x - cam, y = wy - camy;
     if (px < -r - 30 || px > nw + r + 30) continue;
-    const gr = ng.createRadialGradient(px, y, r * .65, px, y, r + 25);
-    gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-    ng.fillStyle = gr; ng.fillRect(px - r - 25, y - r - 25, 2 * r + 50, 2 * r + 50);
+    const R = r + 25;
+    ng.drawImage(manchaDe("0,0,0", Math.round(r * .65 / R * 40) / 40), px - R, y - R, 2 * R, 2 * R);
   }
   if (pantalla !== "final") { sombraMesetas(cam, camy); oscurecer(cam, camy, en, lista); g.drawImage(niebla, cam, camy); }
   // numeros flotantes encima de todo
   for (const s of fx.textos) if (en(s.x)) { g.globalAlpha = Math.min(1, s.t * 2.5); g.save(); g.translate(s.x, s.y); const z = saltoTexto(s); g.scale(z, z); texto(s.s, 0, 0, s.color, true); g.restore(); g.globalAlpha = 1; }
 }
 
+// una mancha de luz redonda (opaca hasta "dentro" y se apaga hasta el borde), pintada una sola vez
+const manchaDe = (rgb, dentro) => guardado("m" + rgb + "," + dentro, 96, 96, () => {
+  const gr = g.createRadialGradient(48, 48, 48 * dentro, 48, 48, 48);
+  gr.addColorStop(0, "rgba(" + rgb + ",1)"); gr.addColorStop(1, "rgba(" + rgb + ",0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 96, 96);
+}, true);
+function destello(rgb, dentro, x, y, r, alfa) {
+  const antes = g.globalAlpha, liso = g.imageSmoothingEnabled;
+  g.globalAlpha = antes * Math.min(1, alfa); g.imageSmoothingEnabled = true;
+  g.drawImage(manchaDe(rgb, dentro), x - r, y - r, 2 * r, 2 * r);
+  g.globalAlpha = antes; g.imageSmoothingEnabled = liso;
+}
 // de noche todo se pone azul oscuro y las antorchas, los cristales y los heroes alumbran
 function oscurecer(cam, camy, en, lista) {
   const n = noche();
@@ -436,7 +501,7 @@ function oscurecer(cam, camy, en, lista) {
   g.globalCompositeOperation = "multiply";
   g.globalAlpha = n; caja(cam - 4, camy - 4, VW + 8, VH + 8, "#8690d4"); g.globalAlpha = 1;
   g.globalCompositeOperation = "lighter";
-  const luz = (x, y, r, color) => { const gr = g.createRadialGradient(x, y, 1, x, y, r); gr.addColorStop(0, "rgba(" + color + "," + .38 * n + ")"); gr.addColorStop(1, "rgba(" + color + ",0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  const luz = (x, y, r, color) => destello(color, .03, x, y, r, .38 * n);
   for (const [x, y] of antorchas) if (en(x)) luz(x + 1, y - 3, 46 + Math.sin(J.t * 9 + x) * 3, "255,140,40");
   for (const u of lista) if (u.hp > 0 && (estructura(u) || u.tipo === "heroe")) luz(u.x, u.y - (u.tipo === "heroe" ? 8 : 22), u.tipo === "heroe" ? 24 : 42, u.tipo === "heroe" ? "120,150,220" : u.team ? "255,120,70" : "80,170,255");
   g.globalCompositeOperation = "source-over";

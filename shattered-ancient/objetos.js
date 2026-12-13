@@ -67,7 +67,7 @@ function comprar(h, id) {
   else h.inv[h.inv.findIndex(x => !x)] = { id, n: 1 };
   if (h.meta === id) h.meta = null;
   recalcular(h);
-  emit({ e: "sfx", n: "gold", para: h.id });
+  emit({ e: "sfx", n: "compra", para: h.id });
   return true;
 }
 function vender(h, i) {
