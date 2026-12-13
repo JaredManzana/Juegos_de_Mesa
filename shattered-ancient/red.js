@@ -263,13 +263,13 @@ function datosHeroe(h) {
     h.kills, h.muertes, h.last, h.negados, Math.ceil(h.corazon || 0), h.habla, DEC(h.tHabla), h.fijo, Math.round(h.escudo), DEC(h.cura), DEC(h.portal), DEC(h.tInv), Math.round(h.dmg), h.bot ? 1 : 0,
     h.pid, DEC(h.stun), DEC(h.raiz), DEC(h.tFreno), DEC(h.tPrisa), DEC(h.tGuardia), DEC(h.tSello), DEC(h.tGoo), DEC(h.tDanado), h.ven ? DEC(h.ven.t) : 0, h.cdo, h.negar, DEC(h.tEscudo),
     Math.round(h.dh), Math.round(h.dest), Math.round(h.cur), Math.round(h.ganado), DEC(h.claro), DEC(h.hierba), DEC(h.tFase), DEC(h.tEspinas), h.cargas,
-    DEC(h.tOveja), DEC(h.tAire), DEC(h.tBkb), DEC(h.tSatanico || 0), DEC(h.tPipa || 0), DEC(h.tCorroe), Math.round(h.rescate), Math.round(h.armadura), Math.round(h.vel), Math.round(h.rango), h.orbes || 0, h.cls === "arcanista" ? h.cdh : 0, h.tragado || 0];
+    DEC(h.tOveja), DEC(h.tAire), DEC(h.tBkb), DEC(h.tSatanico || 0), DEC(h.tPipa || 0), DEC(h.tCorroe), Math.round(h.rescate), Math.round(h.armadura), Math.round(h.vel), Math.round(h.rango), h.orbes || 0, h.cls === "arcanista" ? h.cdh : 0, h.tragado || 0, h.tomada || 0];
 }
 function ponerHeroe(h, a) {
   [, h.mana, h.maxMana, h.lv, h.xp, h.puntos, h.niv, h.hab, h.oro] = a;
   h.inv = a[9].map(x => x && { id: x[0], n: x[1] });
   [h.meta, h.muerto, h.kills, h.muertes, h.last, h.negados] = a.slice(10, 16);
-  [h.corazon, h.habla, h.tHabla, h.fijo, h.escudo, h.cura, h.portal, h.tInv, h.dmg, h.bot, h.pid, h.stun, h.raiz, h.tFreno, h.tPrisa, h.tGuardia, h.tSello, h.tGoo, h.tDanado, h.tVen, h.cdo, h.negar, h.tEscudo, h.dh, h.dest, h.cur, h.ganado, h.claro, h.hierba, h.tFase, h.tEspinas, h.cargas, h.tOveja, h.tAire, h.tBkb, h.tSatanico, h.tPipa, h.tCorroe, h.rescate, h.armadura, h.vel, h.rango, h.orbes, h.cdh, h.tragado] = a.slice(16);
+  [h.corazon, h.habla, h.tHabla, h.fijo, h.escudo, h.cura, h.portal, h.tInv, h.dmg, h.bot, h.pid, h.stun, h.raiz, h.tFreno, h.tPrisa, h.tGuardia, h.tSello, h.tGoo, h.tDanado, h.tVen, h.cdo, h.negar, h.tEscudo, h.dh, h.dest, h.cur, h.ganado, h.claro, h.hierba, h.tFase, h.tEspinas, h.cargas, h.tOveja, h.tAire, h.tBkb, h.tSatanico, h.tPipa, h.tCorroe, h.rescate, h.armadura, h.vel, h.rango, h.orbes, h.cdh, h.tragado, h.tomada] = a.slice(16);
 }
 const fijos = u => [u.id, u.tipo, u.team, u.r, u.spr, u.fw, u.fh, u.grande ? 1 : 0, u.jefe ? 1 : 0, u.cls, u.nombre, u.tier, u.clase, u.rango, u.pid, u.dmg, u.armadura, u.vel, u.bicho, u.carril];
 function foto() {
@@ -279,7 +279,7 @@ function foto() {
     u.push([x.id, DEC(x.x), DEC(x.y), Math.ceil(x.hp), Math.round(x.max), DEC(Math.max(0, x.tAtq) * 10) / 10, x.dir, x.quieto < .09 ? 1 : 0, x.stun > 0 ? 1 : 0, x.golpe > 0 ? 1 : 0, x.o && x.o.id || 0, (x.tOveja > 0 ? 1 : 0) + (x.tAire > 0 ? 2 : 0), x.team, x.amo || 0]);
   }
   return { k: "s", t: DEC(J.t), i: DEC(J.intro), m: J.minuto, n: nuevos, u, h: J.heroes.map(datosHeroe),
-    c: J.cosas.map(c => [c.hay, c.v, c.team]), g: [J.glifo, J.fort], s: J.suelo.map(s => [Math.round(s.x), Math.round(s.y)]),
+    c: J.cosas.map(c => [c.hay, c.v, c.team]), g: [J.glifo, J.fort], x: J.exist, s: J.suelo.map(s => [Math.round(s.x), Math.round(s.y)]),
     b: J.balas.map(b => [Math.round(b.x), Math.round(b.y), b.c, b.tp || 0, DEC(b.a || 0)]), z: J.zonas.filter(z => z.r && z.t > .15).map(z => [Math.round(z.x), Math.round(z.y), z.r, z.c]),
     ev: red.eventos.splice(0) };
 }
@@ -297,7 +297,7 @@ function partidaEspejo(ids) {
 }
 function aplicarFoto(s) {
   J.t = s.t; J.minuto = s.m; J.intro = s.i;
-  [J.glifo, J.fort] = s.g; J.suelo = s.s.map(([x, y]) => ({ x, y }));
+  [J.glifo, J.fort] = s.g; J.exist = s.x; J.suelo = s.s.map(([x, y]) => ({ x, y }));
   for (const [id, tipo, team, r, spr, fw, fh, grande, jefe, cls, nombre, tier, clase, rango, pid, dmg, armadura, vel, bicho, carril] of s.n) {
     if (!porId.has(id)) porId.set(id, { id, tipo, team, r, spr, fw, fh, grande, jefe, cls, nombre, tier, clase, rango, pid, dmg, armadura, vel, bicho, carril, x: null, y: 0, pasos: 0, quieto: 1, tAtq: 0, nacido: s.t, golpe: 0, stun: 0, nace: tipo === "neutral" ? .5 : 0,
       niv: [0, 0, 0, 0], hab: [0, 0, 0, 0], inv: [], mando: { x: 0, y: 0, atk: false }, orden: {} });

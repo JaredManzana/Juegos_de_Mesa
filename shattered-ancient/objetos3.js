@@ -307,6 +307,7 @@ Object.assign(USOS2, {
   humo: h => { equipoCerca(h, 90, c => { c.tInv = 8; chispas(c.x, c.y - 8, "#b0b0c0", 10); }); return h; },
   polvo: h => { const g = ponerGuarda(h, "cen", h.x, h.y); g.dura = 10; g.hp = 9; return h; },
   consumir: (h, a) => {
+    if (a.da.cdr) h.tomada = 1;   // la esquirla solo una vez por heroe
     const P = h.perm = h.perm || {};
     for (const [k, v] of Object.entries(a.da)) P[k] = k === "agha" ? 1 : (P[k] || 0) + v;
     recalcular(h); avisar("Mejora permanente", h); return h;

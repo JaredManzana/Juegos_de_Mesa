@@ -82,7 +82,9 @@ function actualizarObjetos2(dt) {
     const bots = J.heroes.filter(h => h.team === team && h.bot && vivo(h) && !enFuente(h, h.team));
     if (!bots.length || J.u.filter(u => u.tipo === "guarda" && u.team === team && u.hp > 0).length >= 3) continue;
     const h = bots[Math.floor(Math.random() * bots.length)], clase = relojGuardas % 3 === 0 ? "cen" : "obs";
-    if (clase === "cen") { if (h.oro < OBJETOS.centry.precio) continue; h.oro -= OBJETOS.centry.precio; }
+    const cual = clase === "cen" ? "centry" : "centinela";   // salen de las mismas existencias que las tuyas
+    if (h.oro < OBJETOS[cual].precio || !quedan(team, cual)) continue;
+    h.oro -= OBJETOS[cual].precio; sacar(team, cual);
     ponerGuarda(h, clase, h.x, h.y);
   }
 }

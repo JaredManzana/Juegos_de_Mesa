@@ -167,7 +167,7 @@ function interfazPC(h, cx) {
   zona({ x: ox, y: oy, w: 62, h: 25, accion: () => abrirTienda() });
   const p = siguientePieza(h);
   if (p) {
-    const c = cotizar(h, p).precio, listo = h.oro >= c;
+    const c = cotizar(h, p).precio, listo = h.oro >= c && !sinExistencias(h, p);
     panel(ox, oy - 27, 62, 25, listo ? "#54d64a" : "#6c705e"); objeto(p, ox + 13, oy - 15);
     mini(OBJETOS[p].n.split(" ")[0], ox + 24, oy - 23, WHITE, false, .7);
     mini(listo ? "Comprar (" + nombreTecla(ajustes.teclas.rapida) + ")" : "faltan " + Math.ceil(c - h.oro), ox + 24, oy - 13, listo ? "#80ff70" : GOLD, false, .6);

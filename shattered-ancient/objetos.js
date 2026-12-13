@@ -11,10 +11,10 @@ const OBJETOS = {};
 const precioTotal = id => OBJETOS[id].de ? OBJETOS[id].receta + OBJETOS[id].de.reduce((a, c) => a + precioTotal(c), 0) : OBJETOS[id].precio;
 // cuanto falta pagar y que huecos se consumen
 function cotizar(h, id) {
-  const usados = [];
+  const usados = [], bases = [];   // bases: lo que hay que sacar de la tienda
   const costo = k => {
     const o = OBJETOS[k];
-    if (!o.de) return o.precio;
+    if (!o.de) { bases.push(k); return o.precio; }
     let s = o.receta;
     for (const c of o.de) {
       const i = h.inv.findIndex((x, j) => x && x.id === c && !usados.includes(j));
@@ -22,15 +22,45 @@ function cotizar(h, id) {
     }
     return s;
   };
-  return { precio: costo(id), usados };
+  return { precio: costo(id), usados, bases };
 }
+// ------------------------------------------------------------ existencias, como en Dota: son de todo el equipo
+// [maximo en la tienda, cada cuantos segundos vuelve uno, cuantos hay al empezar]
+const EXISTENCIAS = {
+  hierba: [10, 120, 10], pocion: [5, 120, 5], claridad: [5, 120, 5], mango: [4, 120, 4],
+  granada: [3, 150, 2], humo: [4, 330, 2], centinela: [4, 135, 2], centry: [8, 70, 3], gema: [1, 600, 1],
+};
+const SALE_EN = { gota: 270, esquirla: 990 };   // estos no salen hasta cierto momento de la partida
+const nuevasExistencias = () => [0, 1].map(() => Object.fromEntries(Object.entries(EXISTENCIAS).map(([id, [, , al]]) => [id, [al, 0]])));
+const quedan = (team, id) => J.exist ? J.exist[team][id][0] : EXISTENCIAS[id][2];
+const tiempoCorto = s => (s = Math.max(1, Math.ceil(s))) < 60 ? s + " s" : (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0");
+function reponer(dt) {
+  if (!J.exist) return;
+  for (const equipo of J.exist) for (const [id, [max, cada]] of Object.entries(EXISTENCIAS)) {
+    const e = equipo[id];
+    if (e[0] >= max) e[1] = 0;
+    else if ((e[1] += dt) >= cada) { e[0]++; e[1] = 0; }
+  }
+}
+// por que la tienda no puede dar estas piezas ahora (o "" si si puede): texto corto para el boton
+function falta_(h, bases) {
+  for (const id of new Set(bases)) {
+    if (SALE_EN[id] && J.t < SALE_EN[id]) return "Sale en " + tiempoCorto(SALE_EN[id] - J.t);
+    if (id === "esquirla" && (h.tomada || h.inv.some(x => x && x.id === id))) return "Ya la tienes";
+    if (EXISTENCIAS[id] && quedan(h.team, id) < bases.filter(b => b === id).length) return "Agotado " + tiempoCorto(EXISTENCIAS[id][1] - (J.exist ? J.exist[h.team][id][1] : 0));
+  }
+  return "";
+}
+const sinExistencias = (h, id) => falta_(h, cotizar(h, id).bases);
+function sacar(team, id) { if (J.exist && EXISTENCIAS[id]) J.exist[team][id][0]--; }
 function puedeGuardar(h, id, usados) {
   return h.inv.some((x, i) => !x || usados.includes(i) || (OBJETOS[id].uso && x.id === id));
 }
 function comprar(h, id) {
-  const { precio, usados } = cotizar(h, id);
-  if (h.oro < precio || !puedeGuardar(h, id, usados)) return false;
+  const { precio, usados, bases } = cotizar(h, id);
+  if (h.oro < precio || !puedeGuardar(h, id, usados) || falta_(h, bases)) return false;
   h.oro -= precio;
+  for (const b of bases) sacar(h.team, b);
   for (const i of usados) h.inv[i] = null;
   const igual = OBJETOS[id].uso && h.inv.find(x => x && x.id === id);
   if (igual) igual.n++;

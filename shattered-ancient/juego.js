@@ -132,6 +132,7 @@ function nuevaPartida(jugadores, dif) {
   J.camps = CAMPOS.map(c => Object.assign({}, c));
   J.goo = Object.assign({}, CUEVA_ABAJO);
   J.cosas = nuevasCosas();
+  J.exist = nuevasExistencias();
   Object.assign(J, { relojBotin: 20, relojRuna: 120, relojLoto: 180, relojSabio: 420, relojTormento: 600 });
   avisar("Aprende una habilidad con el boton +");
 }
@@ -676,7 +677,7 @@ function ejecutar(h, c, a) {
   else if (c === "negar") h.negar = !h.negar;
   else if (c === "lanzar") { if (typeof a === "number") lanzar(h, a); else lanzar(h, a[0], { x: a[1], y: a[2] }); }
   else if (c === "aprender") aprender(h, a);
-  else if (c === "comprar") { if (OBJETOS[a] && !comprar(h, a)) avisar(h.oro < cotizar(h, a).precio ? "Todavia no te alcanza" : "No tienes espacio", h); }
+  else if (c === "comprar") { if (OBJETOS[a] && !comprar(h, a)) avisar(sinExistencias(h, a) || (h.oro < cotizar(h, a).precio ? "Todavia no te alcanza" : "No tienes espacio"), h); }
   else if (c === "vender") vender(h, a);
   else if (c === "usar") { if (typeof a === "number") usar(h, a); else usar(h, a[0], { x: a[1], y: a[2] }); }
   else if (c === "meta") { if (OBJETOS[a]) h.meta = a; }
@@ -996,6 +997,7 @@ function actualizar(dt) {
   if (J.fin) return;
   if (J.intro > 0) { J.intro -= dt; return; }   // presentacion antes de empezar
   J.t += dt;
+  reponer(dt);
   if (J.eraNoche !== undefined && J.eraNoche !== esNoche()) { avisar(esNoche() ? "Cae la noche: se ve mucho menos" : "Amanece"); emit({ e: "sfx", n: esNoche() ? "beacon" : "mastery" }); }
   J.eraNoche = esNoche();
   if ((J.prox -= dt) <= 0) { oleada(); J.prox = 30; }

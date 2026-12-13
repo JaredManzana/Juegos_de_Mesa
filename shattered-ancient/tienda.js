@@ -65,11 +65,17 @@ function elegir(id) {
 // casilla de un objeto en la lista: apagada si no alcanza, verde si ya lo tienes
 function casillaTienda(h, id, x, y, lado) {
   const tengo = loTengo(h, id) && !OBJETOS[id].uso, alcanza = h.oro >= cotizar(h, id).precio;
-  const borde = vista.elegido === id && vista.vender === null ? WHITE : tengo ? "#54d64a" : alcanza ? GOLD : "#4a4e46";
+  const no = sinExistencias(h, id);
+  const borde = vista.elegido === id && vista.vender === null ? WHITE : tengo ? "#54d64a" : no ? "#8a3a34" : alcanza ? GOLD : "#4a4e46";
   panel(x, y, lado, lado, borde, tengo ? "#14260f" : "#101210");
-  g.globalAlpha = alcanza || tengo ? 1 : .55;
+  g.globalAlpha = no ? .3 : alcanza || tengo ? 1 : .55;
   objeto(id, x + lado / 2, y + lado / 2, Math.min(1, (lado - 4) / 16));
   g.globalAlpha = 1;
+  if (EXISTENCIAS[id]) {
+    const n = quedan(h.team, id);
+    caja(x + lado - 7, y + lado - 7, 7, 7, n ? "#16240f" : "#4a1512");
+    mini("" + n, x + lado - 3.5, y + lado - 6, n ? "#c0ffb0" : "#ff8070", true, .7);
+  }
   zona({ x, y, w: lado, h: lado, accion: () => elegir(id) });
 }
 function listaGuia(h, x, y) {
@@ -137,15 +143,19 @@ function fichaObjeto(h, x, y, w, alto) {
   if (o.act) { mini("Se toca para usarlo. Espera " + o.act.cd + " s", x + 6, cy, "#90e0ff", false, .8); cy += 9; }
   cy += 3;
   if (cy < y + alto - 44) { caja(x + 6, cy - 2, w - 12, 1, "#4a4e46"); mini("Cuando sacarlo:", x + 6, cy + 1, GOLD, false, .8); cy += 10; }
-  for (const r of renglones(cuando, w - 12, .85)) { if (cy > y + alto - 32) break; mini(r, x + 6, cy, "#c8c8b8", false, .85); cy += 9; }
+  for (const r of renglones(cuando, w - 12, .85)) { if (cy > y + alto - (EXISTENCIAS[id] ? 40 : 32)) break; mini(r, x + 6, cy, "#c8c8b8", false, .85); cy += 9; }
   // botones
-  const by = y + alto - 22;
+  const by = y + alto - 22, no = vende ? "" : sinExistencias(h, id);
+  if (EXISTENCIAS[id] && !vende) {
+    const [max, cada] = EXISTENCIAS[id];
+    mini("En tienda: " + quedan(h.team, id) + " de " + max + " para tu equipo. Vuelve 1 cada " + tiempoCorto(cada), x + 6, by - 10, "#ffc890", false, .75);
+  }
   if (vende) {
     boton("Vender +" + Math.floor(precioTotal(vende.id) * vende.n / 2), x + w / 2, by, w - 12, () => { pedir("vender", vista.vender); vista.vender = null; }, ENEMY, "#5c1e1a", 19);
     return;
   }
   const q = cotizar(h, id).precio, puede = h.oro >= q;
-  boton(puede ? "Comprar " + q : "Faltan " + Math.ceil(q - h.oro), x + 49, by, 88, () => pedir("comprar", id), puede ? "#54d64a" : "#80604a", puede ? "#245022" : "#2a2420", 19);
+  boton(no || (puede ? "Comprar " + q : "Faltan " + Math.ceil(q - h.oro)), x + 49, by, 88, () => pedir("comprar", id), puede && !no ? "#54d64a" : "#80604a", puede && !no ? "#245022" : "#2a2420", 19);
   boton(h.meta === id ? "Es tu meta" : "Fijar meta", x + w - 49, by, 88, () => { h.meta = id; pedir("meta", id); }, h.meta === id ? GOLD : "#969c8a", "rgba(36,38,34,.97)", 19);
 }
 function casillaPieza(id, x, y, tengo) {

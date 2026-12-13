@@ -178,3 +178,8 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 
 - Al revivir, la camara vuelve a tu heroe y suena una campana con un acorde.
 - Escaleras de piedra nuevas en 3/4 (escaleras.js): con peldanos, costados y sombra, orientadas segun la subida, tambien en diagonal.
+
+## Version 40
+
+- Existencias como en Dota, compartidas por equipo: Hierba 10, Pocion 5, Claridad 5, Mango 4, Granada 3, Humo 4, Centinela 4, Centry 8 y Gema 1; cada una vuelve sola con su tiempo.
+- Las Gotas magicas salen desde el 4:30 y la Esquirla desde el 16:30, una por heroe.

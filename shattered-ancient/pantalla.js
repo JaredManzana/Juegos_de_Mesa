@@ -544,7 +544,7 @@ function interfazTactil(h, cx, editando) {
   const p = siguientePieza(h);
   texto(h.meta ? "Tu meta" : "Sugerido", x0s + 5, 36, h.meta ? GREY : "#80ff70");
   if (p) {
-    const c = cotizar(h, p).precio, listoC = h.oro >= c;
+    const c = cotizar(h, p).precio, listoC = h.oro >= c && !sinExistencias(h, p);
     panel(x0s + 4, 47, 20, 20, listoC ? "#54d64a" : GOLD, "#101214"); objeto(p, x0s + 14, 57);
     texto(OBJETOS[p].n.split(" ")[0], x0s + 28, 49);
     texto(listoC ? "Comprar!" : Math.floor(h.oro) + "/" + c, x0s + 28, 58, listoC ? "#80ff70" : GOLD);
