@@ -174,8 +174,15 @@ function usar(h, i, p) {
     h.cura = 5;
     emit({ e: "sfx", n: "drink", para: h.id });
   } else {
+    // sin punto: a la fuente. Con punto: junto a la torre tuya mas cercana a el
+    h.destino = null;
+    if (p) {
+      const t = torreCerca(h.team, p, 140);
+      if (!t) return false;
+      h.destino = [30, 44, 58, 20].map(d => haciaCasa(t.x, t.y, h.team, d)).find(q => transitable(q.x, q.y)) || { x: t.x, y: t.y + 14 };
+    }
     h.portal = 2.5; h.orden = {}; h.pend = null;
-    avisar("Canalizando portal", h);
+    avisar(p ? "Portal a tu torre" : "Portal a tu fuente", h);
   }
   avisa();
   if (--x.n <= 0) h.inv[i] = null;

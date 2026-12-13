@@ -118,12 +118,14 @@ const celda = (x, y) => {
   const c = Math.floor((x - GX0) / T), f = Math.floor((y - GY0) / T);
   return c < 0 || f < 0 || c >= COLS || f >= FILAS ? "#" : REJA[f][c];
 };
-const libre = (x, y) => celda(x, y) !== "#";
+// "X" son las construcciones de la base: tampoco se pisan
+const muro = v => v === "#" || v === "X";
+const libre = (x, y) => !muro(celda(x, y));
 const transitable = (x, y) => libre(x, y) && libre(x, y - 5) && libre(x - 3, y) && libre(x + 3, y);
 const enJungla = (x, y) => "#.^=g".includes(celda(x, y)) && aLinea(x, y) > 90;
 
 // alturas: el rio es bajo, las lineas y la jungla medias, las mesetas y las bases altas
-const NIVEL = { "~": 0, g: 0, r: 0, "^": 2, "=": 1, A: 2, E: 1 };
+const NIVEL = { "~": 0, g: 0, r: 0, "^": 2, "=": 1, A: 2, E: 1, X: 2 };
 const nivelDe = u => { const c = NIVEL[celda(u.x, u.y)]; return c === undefined ? 1 : c; };
 const nivelMira = u => "=E".includes(celda(u.x, u.y)) ? 2 : nivelDe(u);
 
@@ -133,7 +135,7 @@ function recta(x0, y0, x1, y1) {
   for (let i = 1; i <= n; i++) if (!transitable(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
   return true;
 }
-const abierta = k => REJA[k / COLS | 0][k % COLS] !== "#";
+const abierta = k => !muro(REJA[k / COLS | 0][k % COLS]);
 const rutas = new Map();
 // distancia en pasos desde cada casilla hasta la de destino (se guarda para no repetirlo)
 function campoHasta(meta) {
@@ -153,9 +155,9 @@ function campoHasta(meta) {
 const centro = k => ({ x: GX0 + (k % COLS) * T + 8, y: GY0 + (k / COLS | 0) * T + 10 });
 function casillaDe(x, y) {
   const c = Math.max(0, Math.min(COLS - 1, Math.floor((x - GX0) / T))), f = Math.max(0, Math.min(FILAS - 1, Math.floor((y - GY0) / T)));
-  if (REJA[f][c] !== "#") return f * COLS + c;
+  if (!muro(REJA[f][c])) return f * COLS + c;
   for (let r = 1; r < 6; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++)
-    if (REJA[f + j] && REJA[f + j][c + i] && REJA[f + j][c + i] !== "#") return (f + j) * COLS + c + i;
+    if (REJA[f + j] && REJA[f + j][c + i] && !muro(REJA[f + j][c + i])) return (f + j) * COLS + c + i;
   return f * COLS + c;
 }
 // siguiente punto al que caminar para llegar a (x, y) rodeando muros
@@ -204,16 +206,16 @@ function pintarMapa() {
   const bola = (x, y, rx, ry, c) => { m.fillStyle = c; m.beginPath(); m.ellipse(x, y, rx, ry, 0, 0, 7); m.fill(); };
   const en = (x, y) => celda(x + 8, y + 8), arboles = [];
   const LADOS = [[-16, 0], [16, 0], [0, -16], [0, 16]], agua = c => c === "~";
-  const alto = v => v === "^" || v === "A";
+  const alto = v => v === "^" || v === "A" || v === "X";
 
   for (let y = -256; y < MAPH + 256; y += 16) for (let x = -320; x < MAPW + 320; x += 16) {
     const c = en(x, y);
     oscuro = ladoOscuro(x + 8, y + 8);
     if (agua(c)) continue;                       // el agua se dibuja en movimiento
-    if ("LrAE".includes(c)) {                    // piedra: lineas y bases
+    if ("LrAEX".includes(c)) {                    // piedra: lineas y bases
       piso(x, y);
       if (oscuro) { rect(x, y, 16, 16, "rgba(48,14,42,.5)"); if (r() < .07) { rect(x + 3, y + 7, 9, 1, "#1a0a18"); rect(x + 8, y + 4, 1, 4, "#1a0a18"); } }
-      if (c === "A") {
+      if (c === "A" || c === "X") {
         rect(x, y, 16, 16, oscuro ? "rgba(150,40,60,.16)" : "rgba(255,222,140,.22)");
         if (aLinea(x + 8, y + 8) > 46) rect(x, y, 16, 16, oscuro ? "rgba(10,0,14,.28)" : "rgba(60,90,50,.2)");   // fuera de la calzada, mas apagado
       }
@@ -305,7 +307,7 @@ function pintarMapa() {
     if (!"~r".includes(celda(x, y))) antorchas.push([x, y]);
   }
   for (const k of [CUEVA_ABAJO, CUEVA_ARRIBA]) antorchas.push([k.x - 56, k.y - 50], [k.x + 54, k.y + 46]);
-  for (const p of [[110, 1790], [258, 1938]]) antorchas.push(p, girar(p));
+  adornar(m);
 }
 // luciernagas en la jungla: amarillas de un lado, almas moradas del otro
 function luciernagas(cam, camy) {

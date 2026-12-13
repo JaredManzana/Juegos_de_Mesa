@@ -44,8 +44,8 @@ function minimapa() {
     miniFondo = lienzo(an * 3, al * 3);
     const m = miniFondo.getContext("2d");
     // dibujado por casillas para que se entienda de un vistazo
-    const oscuro = { "#": "#1a1020", ".": "#4a3a4e", "^": "#8a6a92", "=": "#6a5470", "~": "#4a3070", g: "#3f8a5a", r: "#5a4a80", L: "#6e5a70", A: "#8a6a78", E: "#7a5a68" };
-    const color = { "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c", A: "#a8a488", E: "#8e8c78" };
+    const oscuro = { "#": "#1a1020", ".": "#4a3a4e", "^": "#8a6a92", "=": "#6a5470", "~": "#4a3070", g: "#3f8a5a", r: "#5a4a80", L: "#6e5a70", A: "#8a6a78", E: "#7a5a68", X: "#4a3040" };
+    const color = { "#": "#12241a", ".": "#56663e", "^": "#a39a62", "=": "#7c7a52", "~": "#2c7390", g: "#3f8a5a", r: "#4a8088", L: "#74766c", A: "#a8a488", E: "#8e8c78" , X: "#8a8468" };
     const k = an * 3 / COLS, ky = al * 3 / FILAS;
     REJA.forEach((fila, f) => fila.forEach((c, i) => { m.fillStyle = (i > f ? oscuro : color)[c]; m.fillRect(i * k, f * ky, k + 1, ky + 1); }));
     miniNiebla = lienzo(an * 2, al * 2);

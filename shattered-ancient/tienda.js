@@ -4,7 +4,7 @@
 // ------------------------------------------------------------ que hace cada objeto y cuando conviene
 const DETALLE = {
   pocion: ["Al usarla recuperas 260 de vida poco a poco en 5 segundos.", "Llevala al empezar, para no volver a base a cada rato."],
-  portal: ["Tras 2.5 segundos quietos vuelves a tu base. Si un heroe te pega se corta.", "Siempre uno encima: para curarte o defender."],
+  portal: ["2.5 segundos quietos y vas a una torre tuya. Tocalo dos veces: a tu fuente.", "Siempre uno encima: para curarte o defender."],
   claridad: ["Recuperas 150 de mana en 10 segundos. Se corta si te pegan.", "Al empezar, si gastas mucha habilidad."],
   mango: ["Da 120 de mana al instante, incluso en plena pelea.", "Cuando te falta mana para rematar."],
   hierba: ["Recuperas 120 de vida en 8 segundos. No se corta al recibir golpes.", "La curacion barata de los primeros minutos."],

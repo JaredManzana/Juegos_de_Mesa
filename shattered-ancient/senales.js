@@ -136,6 +136,15 @@ function senalesBorde() {
 
 // ------------------------------------------------------------ canalizando: solo se puede cancelar
 function canalizando() {
+  if (elegirTp !== null) {
+    if (!vivo(yo) || yo.portal > 0 || !(yo.inv[elegirTp] && yo.inv[elegirTp].id === "portal")) elegirTp = null;
+    else {
+      const cx = UIW / 2;
+      texto("Toca una de tus torres (mapa o minimapa)", cx, 44, "#80d0ff", true);
+      texto("El pergamino otra vez: a tu fuente", cx, 54, WHITE, true);
+      boton("Cancelar", cx, 64, 70, () => { elegirTp = null; }, "#ff5040", "#5c1e1a", 17);
+    }
+  }
   if (!(yo.portal > 0) || !vivo(yo)) return;
   const cx = UIW / 2, y = AL - 84;
   caja(cx - 61, y - 9, 122, 6, "#000"); caja(cx - 60, y - 8, 120 * Math.max(0, 1 - yo.portal / 2.5), 4, "#80d0ff");

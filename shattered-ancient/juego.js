@@ -743,6 +743,8 @@ function botHabilidades(h, o, huye) {
 }
 // las torres de un bando que siguen en pie
 const torresDe = team => [...J.est[team].t4, ...J.est[team].carril.flatMap(c => [c.t1, c.t2, c.t3])].filter(t => t.hp > 0);
+// la torre propia en pie mas cercana a un punto
+const torreCerca = (team, p, max) => torresDe(team).filter(t => dist(t, p) < max).sort((a, b) => dist(a, p) - dist(b, p))[0];
 // un punto a cierta distancia de h, camino a su fuente
 function haciaCasa(x, y, team, largo) { const f = fuente(team), d = Math.hypot(f.x - x, f.y - y) || 1; return { x: x + (f.x - x) / d * largo, y: y + (f.y - y) / d * largo }; }
 // la linea por donde conviene empujar en equipo: la que tiene menos torres rivales
@@ -1014,7 +1016,7 @@ function actualizar(dt) {
       if (u.hierba > 0) u.hp = Math.min(u.max, u.hp + 15 * dt);
       if (u.claro > 0) { if (u.tDanado > 0) u.claro = 0; else u.mana = Math.min(u.maxMana, u.mana + 15 * dt); }
       if (u.portal > 0 && u.stun > 0) u.portal = 0;
-      if (u.portal > 0 && (u.portal -= dt) <= 0) { chispas(u.x, u.y - 8, "#80d0ff", 16); Object.assign(u, casa(u)); chispas(u.x, u.y - 8, "#80d0ff", 16); u.orden = {}; }
+      if (u.portal > 0 && (u.portal -= dt) <= 0) { chispas(u.x, u.y - 8, "#80d0ff", 16); Object.assign(u, u.destino || casa(u)); u.destino = null; chispas(u.x, u.y - 8, "#80d0ff", 16); u.orden = {}; }
       if (!u.bot) revisarFijo(u);
       if (u.stun <= 0 && !forzado(u, dt)) (u.bot ? bot : humano)(u, dt);
     } else if (u.hp > 0 && u.stun <= 0 && !forzado(u, dt)) {

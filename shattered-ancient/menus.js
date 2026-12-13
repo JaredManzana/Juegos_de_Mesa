@@ -35,7 +35,7 @@ function decorado() {
   crearPartida([{ team: 0, cls: "warrior", nombre: "a", pid: "h" }, { team: 1, cls: "rogue", nombre: "b", pid: "x" }]);
   J.ev.length = 0; yo = J.heroes[0]; reiniciarFx();
 }
-function reiniciarFx() { seleccion = []; presion = null; limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; faseIntro = 0; inspecto = 0; marcador = false; fx.chat = []; }
+function reiniciarFx() { seleccion = []; presion = null; limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; elegirTp = null; faseIntro = 0; inspecto = 0; marcador = false; fx.chat = []; }
 function entrarSala(accion) { accion(); pantalla = "sala"; }
 function seCayo(razon) { const s = razon || "Se perdio la conexion con la sala"; cerrarRed(); decorado(); red.estado = s; pantalla = "inicio"; }
 function comenzarJuego() {
@@ -73,7 +73,20 @@ function alCliente(d) {
   } else if (d.k === "no") seCayo(d.razon);
 }
 // lo que el jugador quiere hacer: aqui mismo o enviado al anfitrion
+// con el pergamino: el primer toque deja elegir torre, el segundo te lleva a la fuente
+let elegirTp = null;
+function portalA(p, margen) {
+  const t = torreCerca(yo.team, p, margen);
+  if (!t) { fx.aviso = "Toca una de tus torres"; fx.tAviso = 2; return; }
+  const i = elegirTp;
+  elegirTp = null;
+  pedir("usar", [i, Math.round(t.x), Math.round(t.y)]);
+}
 function pedir(c, a) {
+  if (c === "usar" && typeof a === "number" && yo.inv[a] && yo.inv[a].id === "portal") {
+    if (elegirTp !== a) { if (vivo(yo) && !(yo.portal > 0)) { elegirTp = a; sonar("click"); } return; }
+    elegirTp = null;
+  }
   if (red.modo === "cliente") { if (red.conn && red.conn.open) red.conn.send({ k: "c", c, a }); }
   else ejecutar(yo, c, a);
 }
@@ -171,7 +184,7 @@ function tabla() {
 
 // ------------------------------------------------------------ pantallas
 // ------------------------------------------------------------ menu principal
-const VERSION = "v23";
+const VERSION = "v24";
 let heroeMenu = 0, relojMenu = 0, habMenu = 0;
 const encima = (x, y, w, h) => modoPC && raton && raton.x >= x && raton.x <= x + w && raton.y >= y && raton.y <= y + h;
 function botonMenu(titulo, ic, x, y, w, h, accion, tono = "#8a8e78", fondo = "rgba(18,21,24,.92)") {
@@ -425,7 +438,7 @@ addEventListener("keydown", e => {
     return;
   }
   if (e.code === "Escape") {
-    if (rueda) rueda = null; else if (apunta) apunta = null; else if (tienda) tienda = null; else if (marcador) marcador = false;
+    if (rueda) rueda = null; else if (elegirTp !== null) elegirTp = null; else if (apunta) apunta = null; else if (tienda) tienda = null; else if (marcador) marcador = false;
     else if (inspecto) inspecto = 0; else if (document.fullscreenElement) { salioDeCompleta = true; document.exitFullscreen(); } else abrirAjustes();
     return;
   }
@@ -498,6 +511,12 @@ cv.addEventListener("pointerdown", e => {
     if (z && z.mueve) { const b = MOVIBLES[z.mueve](); arrastre = { id: e.pointerId, n: z.mueve, bx: b.x, by: b.y }; }
     else if (z && z.accion && z.w === 100) { sonar("click"); z.accion(); }
     return;
+  }
+  if (elegirTp !== null && enPartida && pantalla === "juego") {
+    if (raton_ && e.button === 2) { elegirTp = null; return; }
+    if (z && z.mapa) { portalA(mundoDeMini(x, y), 260); return; }
+    const j = lugar("joy");
+    if (!z && (raton_ || !(x < UIW * .4 && y > AL * .4) && Math.hypot(x - j.x, y - j.y) >= 70)) { portalA({ x: x * ku / kw + fx.camX, y: y * ku / kw + fx.camY }, 90); return; }
   }
   if (raton_ && e.button !== 0) {
     if (!enPartida) return;

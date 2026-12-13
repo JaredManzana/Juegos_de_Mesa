@@ -107,6 +107,7 @@ function caeTormento(o, de) {
 
 // ------------------------------------------------------------ dibujo
 function dibujarCosas(cam, camy) {
+  if (elegirTp !== null) for (const t of torresDe(yo.team)) { anilloPx(t.x, t.y, 22 + Math.sin(J.t * 7) * 2, 11, "#80d0ff", 2, 4, J.t * 3); anilloPx(t.x, t.y, 30, 15, "#ffffff", 1, 3, -J.t * 2); }
   for (const c of J.cosas || []) {
     const x = c.x, y = c.y;
     if (x < cam - 50 || x > cam + VW + 50 || y < camy - 50 || y > camy + VH + 60) continue;
@@ -162,6 +163,7 @@ function dibujarTormento(u) {
 }
 // marcas en el minimapa
 function cosasMinimapa(mmx, mmy) {
+  if (elegirTp !== null) for (const t of torresDe(yo.team)) anilloPx(mmx(t.x), mmy(t.y), 4 + Math.sin(J.t * 7), 4 + Math.sin(J.t * 7), "#ffffff", 1, 1, 0);
   for (const c of J.cosas || []) {
     const x = mmx(c.x), y = mmy(c.y);
     if (c.k === "vigia") caja(x - 1, y - 2, 2, 4, c.team === 0 ? ALLY : c.team === 1 ? ENEMY : "#8a8c80");

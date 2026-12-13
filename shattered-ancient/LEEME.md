@@ -106,3 +106,8 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
   (quedate quieto encima) y el Tormento (min 10, siempre del lado contrario a Goo; devuelve parte del dano).
 - El centinela (ward amarillo) es gratis.
 - Ping de cada persona (en la sala, en la tabla y bajo su retrato): verde bien, amarillo regular, rojo malo.
+
+## Version 24
+- El pergamino de portal lleva a cualquiera de tus torres: tocalo y luego toca la torre (en el mapa o en el minimapa).
+  Tocalo dos veces para ir a tu fuente.
+- Las bases tienen construcciones y adornos (decorado.js), y los caminos tambien.
