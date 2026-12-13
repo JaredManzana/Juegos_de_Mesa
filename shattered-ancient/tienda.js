@@ -49,6 +49,7 @@ const DETALLE = {
   pipa: ["Al usarla tu equipo recibe mucho menos dano magico por 8 segundos.", "Cuando el rival tiene magos fuertes."],
   capaF: ["Al usarla vuelve invisible 4 segundos al aliado mas herido (o a ti) y lo protege de la magia.", "Para salvar companeros."],
   refresco: ["Al usarlo todas tus habilidades y objetos quedan listos otra vez.", "Muy tarde: dos definitivas en la misma pelea."],
+  dominador: ["Al usarlo dominas un monstruo o tropa cercana: pelea a tu lado con sus habilidades. Solo una a la vez.", "Para farmear, empujar torres y tener quien aguante golpes."],
   midas: ["Al usarla mata al instante una tropa o monstruo cercano y te da oro y experiencia extra.", "Temprano, si la partida va larga."],
   baculo: ["Tus habilidades pegan y curan un 45% mas.", "Objeto principal de dano para magos."],
   cetro: ["Al usarlo estalla hielo a tu alrededor: dana y frena.", "Si los rivales se te pegan."],
@@ -94,7 +95,7 @@ const DETALLE = {
 const COLUMNAS = {
   basicos: [["Consumibles", 2, ["pocion", "hierba", "claridad", "mango", "portal"]], ["Vida, mana", 2, ["rama", "escudo", "cinturon", "ogro", "amuleto", "anillo", "runa", "varita", "bastonB"]],
     ["Ataque", 2, ["espada", "diente", "presteza", "vara", "guante", "sombraA", "mascara", "gelido"]], ["Defensa", 2, ["botas", "daga", "malla", "capa"]],
-    ["Raras", 2, ["mitril", "filo", "mistico", "orbe", "talisman", "aguila", "reliquia", "hiper", "potenciador", "reaver"]]],
+    ["Raras", 2, ["dominador", "mitril", "filo", "mistico", "orbe", "talisman", "aguila", "reliquia", "hiper", "potenciador", "reaver"]]],
   mejoras: [["Apoyo", 2, ["veloces", "arcanas", "estandarte", "bendita", "lente", "midas", "sello", "impulso", "pipa", "capaF", "refresco"]],
     ["Magia", 2, ["baculo", "cetro", "atos", "eul", "vyse", "dagon", "octarino", "aghanim", "linken"]],
     ["Aguante", 2, ["sange", "coraza", "corazon", "espinas", "bkb", "asalto", "skadi"]],

@@ -35,7 +35,7 @@ function decorado() {
   crearPartida([{ team: 0, cls: "warrior", nombre: "a", pid: "h" }, { team: 1, cls: "rogue", nombre: "b", pid: "x" }]);
   J.ev.length = 0; yo = J.heroes[0]; reiniciarFx();
 }
-function reiniciarFx() { limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; faseIntro = 0; inspecto = 0; marcador = false; fx.chat = []; }
+function reiniciarFx() { seleccion = []; presion = null; limpiarSenales(); fx.efectos = []; fx.textos = []; fx.cuerpos = []; fx.temblor = 0; fx.tAviso = 0; fx.camX = null; fx.libre = null; apunta = null; faseIntro = 0; inspecto = 0; marcador = false; fx.chat = []; }
 function entrarSala(accion) { accion(); pantalla = "sala"; }
 function seCayo(razon) { const s = razon || "Se perdio la conexion con la sala"; cerrarRed(); decorado(); red.estado = s; pantalla = "inicio"; }
 function comenzarJuego() {
@@ -90,6 +90,9 @@ function procesarEventos() {
     else if (e.e === "txt") fx.textos.push({ x: e.x, y: e.y - 22, s: e.s, color: e.c, t: 1 });
     else if (e.e === "moneda") fx.efectos.push({ tipo: "moneda", x: e.x, y: e.y, t: .5 });
     else if (e.e === "nivel") fx.efectos.push({ tipo: "nivel", id: e.id, u: J.u.find(u => u.id === e.id), t: .9 });
+    else if (e.e === "hab") efectoHab(e);
+    else if (e.e === "obj") efectoObj(e);
+    else if (e.e === "bicho") efectoBicho(e);
     else if (e.e === "giro") fx.efectos.push({ tipo: "giro", id: e.id, u: J.u.find(u => u.id === e.id), t: .35 });
     else if (e.e === "senal") recibirSenal(e);
     else if (e.e === "rugido") { fx.rugido = 1.6; if (Math.abs(e.x - yo.x) < 420) rugido(); }
@@ -136,18 +139,6 @@ function casillas(h, x, y, lado = 16) {
     if (it) objeto(it.id, bx + lado / 2, y + lado / 2, (lado - 2) / 16);
   }
 }
-function ficha() {
-  const u = J.heroes.find(h => h.id === inspecto);
-  if (!u || u === yo || !visible(u)) { inspecto = 0; return; }
-  const cx = UIW / 2, col = u.team ? ENEMY : ALLY;
-  panel(cx - 90, 42, 180, 52, col, "rgba(20,22,20,.94)");
-  zona({ x: cx - 90, y: 42, w: 180, h: 52, accion: () => { inspecto = 0; } });
-  sprite(u.cls, u.team, cx - 74, 70, 1.5);
-  texto(u.nombre + "  " + CLASES[u.cls].n + " " + u.lv, cx - 60, 47, col);
-  mini("vida " + Math.ceil(u.hp) + "/" + Math.round(u.max) + "   " + u.kills + "/" + u.muertes + (u.muerto > 0 ? "   muerto" : ""), cx - 60, 57, WHITE, false);
-  casillas(u, cx - 60, 68, 18);
-  texto("X", cx + 78, 46, GREY);
-}
 function tabla() {
   const cx = UIW / 2;
   const filas = [0, 1].map(t => J.heroes.filter(h => h.team === t));
@@ -173,24 +164,77 @@ function tabla() {
 }
 
 // ------------------------------------------------------------ pantallas
+// ------------------------------------------------------------ menu principal
+const VERSION = "v19";
+let heroeMenu = 0, relojMenu = 0, habMenu = 0;
+const encima = (x, y, w, h) => modoPC && raton && raton.x >= x && raton.x <= x + w && raton.y >= y && raton.y <= y + h;
+function botonMenu(titulo, ic, x, y, w, h, accion, tono = "#8a8e78", fondo = "rgba(18,21,24,.92)") {
+  const sobre = encima(x, y, w, h), d = sobre ? 3 : 0;
+  caja(x + d, y, w, h, "#000"); caja(x + d + 1, y + 1, w - 2, h - 2, sobre ? "#fff0b0" : tono);
+  caja(x + d + 2, y + 2, w - 4, h - 4, "#000"); caja(x + d + 2, y + 2, w - 4, h - 4, fondo);
+  caja(x + d + 2, y + 2, w - 4, 2, "rgba(255,255,255,.10)"); caja(x + d + 2, y + h - 4, w - 4, 2, "rgba(0,0,0,.45)");
+  if (sobre) caja(x + d + 2, y + 2, w - 4, h - 4, "rgba(255,230,150,.10)");
+  g.drawImage(IMG.items, ic[0] * 16, ic[1] * 16, 16, 16, x + d + 7, y + h / 2 - 8, 16, 16);
+  texto(titulo, x + d + 29, y + h / 2 - 4, sobre ? "#fff4c0" : WHITE);
+  zona({ x, y, w: w + 3, h, accion });
+}
 function menuInicio() {
-  const cx = UIW / 2, cy = AL / 2;
-  velo(.7);
-  g.drawImage(IMG.spire, 0, 0, 30, 41, cx - 132, cy - 100, 30, 41);
-  g.drawImage(IMG.spire, 0, 82, 30, 41, cx + 102, cy - 100, 30, 41);
-  texto("SHATTERED", cx, cy - 106, GOLD, true, 3);
-  texto("ANCIENT", cx, cy - 78, WHITE, true, 3);
-  ORDEN_CLASES.forEach((c, i) => sprite(c, i < 3 ? 0 : 1, cx - 75 + i * 30, cy - 34, 1.3));
-  boton("Jugar contra bots", cx, cy - 26, 150, () => entrarSala(() => jugarSolo(miNombre())), GOLD, "#245022", 22);
-  boton("Crear sala", cx - 40, cy + 2, 70, () => entrarSala(() => crearSala(miNombre())), "#969c8a", "#1d3550", 22);
-  boton("Unirse", cx + 40, cy + 2, 70, () => { codigoLink = ""; red.estado = ""; pantalla = "unirse"; }, "#969c8a", "#1d3550", 22);
-  boton("Nombre: " + miNombre(), cx, cy + 30, 150, () => pedirTexto(ajustes.nombre, "tu nombre", v => { ajustes.nombre = v; guardar(); }), "#666a5e", "#101210", 16);
-  boton("Controles", cx, cy + 49, 150, () => { volverA = "inicio"; pantalla = "controles"; }, "#666a5e", "#101210", 16);
+  const x = 20, w = 178;
+  zonas = [];
+  // sombra hacia la izquierda para que se lea, y vinieta
+  const gr = g.createLinearGradient(0, 0, UIW, 0);
+  gr.addColorStop(0, "rgba(3,4,8,.96)"); gr.addColorStop(.36, "rgba(3,4,8,.82)"); gr.addColorStop(.7, "rgba(3,4,8,.38)"); gr.addColorStop(1, "rgba(3,4,8,.72)");
+  g.fillStyle = gr; g.fillRect(0, 0, UIW, AL);
+  // brasas que suben
+  for (let i = 0; i < 34; i++) { const v = (performance.now() / (5200 + i * 190) + i * .137) % 1; g.globalAlpha = Math.sin(v * Math.PI) * .8; caja(Math.round((i * 97.3) % UIW + Math.sin(v * 9 + i) * 6), Math.round(AL + 4 - v * (AL * .75)), i % 5 ? 1 : 2, i % 5 ? 1 : 2, i % 3 ? "#ff9a30" : "#ffd870"); }
+  g.globalAlpha = 1;
+  // titulo
+  texto("SHATTERED", x, 14, GOLD, false, 3); texto("ANCIENT", x, 41, WHITE, false, 3);
+  caja(x, 68, 162, 1, GOLD); caja(x, 70, 100, 1, "#8a6a20");
+  mini("Batalla de cristales  -  5 contra 5", x, 75, "#c8c4a8", false, .8);
+  botonMenu("Jugar contra bots", [2, 7], x, 90, w, 28, () => entrarSala(() => jugarSolo(miNombre())), GOLD, "rgba(36,80,34,.95)");
+  botonMenu("Crear sala", [2, 1], x, 122, w, 22, () => entrarSala(() => crearSala(miNombre())), "#6a90c0", "rgba(24,44,72,.94)");
+  botonMenu("Unirse a una sala", [0, 19], x, 147, w, 22, () => { codigoLink = ""; red.estado = ""; pantalla = "unirse"; }, "#6a90c0", "rgba(24,44,72,.94)");
+  botonMenu("Controles", [3, 3], x, 172, w, 19, () => { volverA = "inicio"; pantalla = "controles"; });
+  botonMenu(miNombre(), [1, 2], x, 194, w, 19, () => pedirTexto(ajustes.nombre, "tu nombre", v => { ajustes.nombre = v; guardar(); }));
+  mini("cambiar", x + w - 20, 200, GREY, true, .65);
   const antes = salaGuardada();
-  if (antes) boton("Volver a la sala " + antes, cx, cy + 68, 150, () => { codigoLink = antes; unirse(antes, miNombre()); pantalla = "unirse"; }, "#54d64a", "#245022", 16);
-  if (red.estado) texto(red.estado, cx, cy + 88, "#ff8070", true);
+  if (antes) botonMenu("Volver a la sala " + antes, [0, 19], x, 216, w, 19, () => { codigoLink = antes; unirse(antes, miNombre()); pantalla = "unirse"; }, "#54d64a", "rgba(36,80,34,.95)");
+  if (red.estado) texto(red.estado, x, AL - 12, "#ff8070");
+  else mini(VERSION, x, AL - 9, "#666a5e", false, .7);
+  vitrina(Math.max(x + w + 122, Math.min(UIW - 120, UIW * .68)));
   const l = IMG["logo-oscuro"];
-  if (l.width) { const lh = 36, lw = lh * l.width / l.height; g.imageSmoothingEnabled = true; g.drawImage(l, cx - lw / 2, AL - lh - 4, lw, lh); g.imageSmoothingEnabled = false; }
+  if (l.width) { const lh = 30, lw = lh * l.width / l.height; g.imageSmoothingEnabled = true; g.drawImage(l, UIW - lw - 8, 6, lw, lh); g.imageSmoothingEnabled = false; }
+}
+// los heroes van pasando: su dibujo grande, para que sirve y que hace cada habilidad
+function vitrina(cx) {
+  const ahora = performance.now();
+  if (ahora - relojMenu > 6000) { heroeMenu = relojMenu ? (heroeMenu + 1) % ORDEN_CLASES.length : 0; habMenu = 0; relojMenu = ahora; }
+  const cls = ORDEN_CLASES[heroeMenu], c = CLASES[cls], top = Math.max(38, AL / 2 - 104), pie = top + 88;
+  const paso = n => () => { heroeMenu = (heroeMenu + n + ORDEN_CLASES.length) % ORDEN_CLASES.length; habMenu = 0; relojMenu = performance.now(); };
+  // pedestal de luz
+  const gr = g.createRadialGradient(cx, pie - 26, 4, cx, pie - 26, 66);
+  gr.addColorStop(0, "rgba(255,200,90,.30)"); gr.addColorStop(1, "rgba(255,200,90,0)");
+  g.fillStyle = gr; g.fillRect(cx - 66, pie - 92, 132, 132);
+  discoPx(cx, pie, 30, 7, "rgba(0,0,0,.55)"); anilloPx(cx, pie, 34, 9, GOLD, 1, 4, ahora / 300);
+  figura(cls, [0, 0, 0, 1, 0, 0, 1, 1][Math.floor(ahora / 420) % 8], 12, 15, FILA, cx, pie, { k: 5, borde: ALLY });
+  for (const [dx, n, s] of [[-66, -1, "<"], [66, 1, ">"]]) {
+    const sobre = encima(cx + dx - 10, pie - 40, 20, 24);
+    panel(cx + dx - 10, pie - 40, 20, 24, sobre ? GOLD : "#6c705e", "rgba(18,21,24,.9)"); texto(s, cx + dx, pie - 32, sobre ? GOLD : WHITE, true);
+    zona({ x: cx + dx - 10, y: pie - 40, w: 20, h: 24, accion: paso(n) });
+  }
+  texto(c.n, cx, pie + 14, GOLD, true, 2);
+  mini(c.rol, cx, pie + 31, "#c8c4a8", true, .8);
+  c.hab.forEach((s, i) => {
+    const bx = cx - 62 + i * 32, by = pie + 42;
+    if (encima(bx, by, 28, 28)) { habMenu = i; relojMenu = ahora; }
+    panel(bx, by, 28, 28, i === habMenu ? GOLD : "#6c705e", "rgba(14,16,14,.95)");
+    g.drawImage(IMG.items, s.ic[0] * 16, s.ic[1] * 16, 16, 16, bx + 4, by + 4, 20, 20);
+    zona({ x: bx, y: by, w: 28, h: 28, accion: () => { habMenu = i; relojMenu = performance.now(); } });
+  });
+  const s = c.hab[habMenu];
+  texto(s.n, cx, pie + 76, habMenu === 3 ? GOLD : WHITE, true);
+  mini(s.d, cx, pie + 87, "#d8dacc", true, .8);
 }
 function menuUnirse() {
   const cx = UIW / 2, cy = AL / 2;
@@ -288,8 +332,9 @@ function menus() {
     const si = v => v ? "si" : "no", nivel = v => v ? Math.round(v * 100) + "%" : "no", sube = v => v >= 1 ? 0 : v >= .7 ? 1 : v >= .4 ? .7 : .4;
     boton("Musica: " + nivel(ajustes.volM), cx, cy - 82, 160, () => { ajustes.volM = sube(ajustes.volM); guardar(); });
     boton("Sonidos: " + nivel(ajustes.volS), cx, cy - 59, 160, () => { ajustes.volS = sube(ajustes.volS); guardar(); });
-    boton("Pantalla completa: " + si(ajustes.completa), cx, cy - 36, 160, () => { ajustes.completa = !ajustes.completa; guardar(); if (!ajustes.completa && document.fullscreenElement) document.exitFullscreen(); });
-    boton("Teclas (PC)", cx, cy - 13, 160, () => { volverA = "ajustes"; pantalla = "controles"; });
+    boton("Pantalla completa: " + si(document.fullscreenElement), cx, cy - 36, 160, () => { ajustes.completa = !document.fullscreenElement; salioDeCompleta = false; guardar(); if (document.fullscreenElement) document.exitFullscreen(); else pantallaCompleta(); });
+    boton("Teclas (PC)", cx - 41, cy - 13, 78, () => { volverA = "ajustes"; pantalla = "controles"; });
+    boton("Auto ataque: " + si(ajustes.auto), cx + 41, cy - 13, 78, () => { ajustes.auto = !ajustes.auto; guardar(); }, ajustes.auto ? "#54d64a" : "#80604a");
     boton("Mover botones", cx, cy + 10, 160, () => { pantalla = "mover"; });
     boton("Volver al juego", cx, cy + 33, 160, () => { pantalla = "juego"; }, GOLD);
     boton(confirmar === 1 ? "Toca otra vez para rendirte" : "Rendirse", cx, cy + 62, 160, () => { if (confirmar === 1) { pantalla = "juego"; pedir("rendir"); } else confirmar = 1; }, ENEMY, "#5c1e1a");
@@ -300,13 +345,13 @@ function menus() {
     texto("TECLAS", cx, cy - 112, GOLD, true, 2);
     texto(esperando ? "Pulsa la nueva tecla (Esc cancela)" : "Toca una accion para cambiar su tecla", cx, cy - 93, esperando ? "#80ff70" : GREY, true);
     ACCIONES.forEach(([id, n], i) => {
-      const col = i < 10 ? 0 : 1, x = cx - 82 + col * 164, y = cy - 82 + (i % 10) * 17;
-      boton(n + ":  " + (esperando === id ? "..." : nombreTecla(ajustes.teclas[id])), x, y, 156, () => { esperando = id; }, esperando === id ? GOLD : "#666a5e", "#101210", 15);
+      const col = i < 12 ? 0 : 1, x = cx - 82 + col * 164, y = cy - 82 + (i % 12) * 13;
+      boton(n + ":  " + (esperando === id ? "..." : nombreTecla(ajustes.teclas[id])), x, y, 156, () => { esperando = id; }, esperando === id ? GOLD : "#666a5e", "#101210", 12);
     });
-    mini("Ctrl+tecla sube habilidad. Clic derecho: mover y atacar. Alt+clic: senales.", cx - 72, cy + 89, GREY, true, .6);
-    mini("Rueda: tienda. Enter: chat. Arrastra objetos para ordenarlos.", cx - 72, cy + 97, GREY, true, .6);
-    boton("De fabrica", cx + 46, cy + 89, 80, () => { ajustes.teclas = teclasDeFabrica(); guardar(); esperando = null; }, "#969c8a", "#101210", 18);
-    boton("Listo", cx + 128, cy + 89, 70, () => { pantalla = volverA; esperando = null; }, GOLD, "#245022", 18);
+    mini("Ctrl+tecla sube habilidad. Clic derecho: mover y atacar. Alt+clic: senales.", cx, cy + 77, GREY, true, .7);
+    mini("Rueda: zoom (apretarla: tienda). Enter: chat. Barra es la tecla |.", cx, cy + 85, GREY, true, .7);
+    boton("De fabrica", cx - 46, cy + 94, 80, () => { ajustes.teclas = teclasDeFabrica(); guardar(); esperando = null; }, "#969c8a", "#101210", 18);
+    boton("Listo", cx + 46, cy + 94, 80, () => { pantalla = volverA; esperando = null; }, GOLD, "#245022", 18);
   } else if (pantalla === "mover") {
     texto("Arrastra los botones y el joystick a tu gusto", cx, cy - 34, GOLD, true);
     boton("Listo", cx - 56, cy - 18, 100, () => { pantalla = "ajustes"; guardar(); }, GOLD, "#245022");
@@ -326,8 +371,9 @@ const teclas = {}, stick = { x: 0, y: 0, activo: false, id: null, cx: 0, cy: 0 }
 let idAtaque = null, arrastre = null, paneo = null, atacando = false, ultimoMando = "", toqueAtaque = -1e9;
 function leerMando() {
   const T = ajustes.teclas, t = n => teclas[T[n]] ? 1 : 0;
-  const x = stick.x + Math.max(t("der"), teclas.ArrowRight ? 1 : 0) - Math.max(t("izq"), teclas.ArrowLeft ? 1 : 0);
-  const y = stick.y + Math.max(t("abajo"), teclas.ArrowDown ? 1 : 0) - Math.max(t("arriba"), teclas.ArrowUp ? 1 : 0);
+  moverCamara();
+  const x = modoPC ? 0 : stick.x + Math.max(t("der"), teclas.ArrowRight ? 1 : 0) - Math.max(t("izq"), teclas.ArrowLeft ? 1 : 0);
+  const y = modoPC ? 0 : stick.y + Math.max(t("abajo"), teclas.ArrowDown ? 1 : 0) - Math.max(t("arriba"), teclas.ArrowUp ? 1 : 0);
   if (idAtaque !== null) toqueAtaque = performance.now();
   atacando = performance.now() - toqueAtaque < 650;   // tocar seguido vale como dejarlo apretado
   if (x || y) fx.libre = null;   // al moverte la camara vuelve a tu heroe
@@ -340,13 +386,14 @@ function enviarMando() {
   else if (s !== ultimoMando) pedir("mando", m);
   ultimoMando = s;
 }
-function soltarTodo() { rueda = null; derecho = null; moviendo = null; toqueAtaque = -1e9; for (const k in teclas) teclas[k] = false; stick.activo = false; stick.x = stick.y = 0; stick.id = idAtaque = null; arrastre = null; apunta = null; paneo = null; jalando = null; }
+function soltarTodo() { presion = null; rueda = null; derecho = null; moviendo = null; toqueAtaque = -1e9; for (const k in teclas) teclas[k] = false; stick.activo = false; stick.x = stick.y = 0; stick.id = idAtaque = null; arrastre = null; apunta = null; paneo = null; jalando = null; }
 function abrirAjustes() {
   if (pantalla === "juego") { pantalla = "ajustes"; confirmar = 0; tienda = null; chatAbierto = false; marcador = false; soltarTodo(); }
   else if (pantalla === "ajustes" || pantalla === "mover") pantalla = "juego";
 }
+let salioDeCompleta = false;   // si saliste con Escape, no se vuelve a poner sola
 function pantallaCompleta() {
-  if (!ajustes.completa || document.fullscreenElement || alEscribir) return;
+  if (!ajustes.completa || document.fullscreenElement || alEscribir || (modoPC && salioDeCompleta)) return;
   const d = document.documentElement, pedirla = d.requestFullscreen || d.webkitRequestFullscreen;
   if (!pedirla) return;
   const p = pedirla.call(d);
@@ -356,6 +403,7 @@ addEventListener("keydown", e => {
   if (e.target === campo) return;
   // dentro de una partida o sala, el navegador no hace caso a sus atajos (Ctrl+R, Ctrl+F, Alt...)
   if ((pantalla === "juego" || dentro()) && e.code !== "F11" && e.code !== "F12") e.preventDefault();
+  ponerModo(true);
   if (e.code !== "Escape") pantallaCompleta();
   if (pantalla === "controles") {
     e.preventDefault();
@@ -367,7 +415,11 @@ addEventListener("keydown", e => {
     }
     return;
   }
-  if (e.code === "Escape") { if (rueda) rueda = null; else if (apunta) apunta = null; else if (tienda) tienda = null; else if (marcador) marcador = false; else abrirAjustes(); return; }
+  if (e.code === "Escape") {
+    if (rueda) rueda = null; else if (apunta) apunta = null; else if (tienda) tienda = null; else if (marcador) marcador = false;
+    else if (inspecto) inspecto = 0; else if (document.fullscreenElement) { salioDeCompleta = true; document.exitFullscreen(); } else abrirAjustes();
+    return;
+  }
   if (pantalla !== "juego") return;
   teclas[e.code] = true;
   if (e.repeat) return;
@@ -390,7 +442,10 @@ addEventListener("keydown", e => {
   else if (id === "rapida") compraRapida();
   else if (id === "chat") { if (rueda) rueda = null; else abrirRueda("frases", raton ? raton.x : UIW / 2, raton ? raton.y : AL / 2, null, e.code); }
   else if (id === "fijar") pedir("fijar");
-  else if (id === "centrar") fx.libre = null;
+  else if (id === "todas") elegirTodas();
+  else if (id === "alternar") alternarUnidad();
+  else if (id === "senalar") { if (rueda) rueda = null; else if (raton) senalPC(raton.x, raton.y, e.code); }
+  else if (id === "centrar") elegirHeroe();
   else if (id === "marcador") marcador = !marcador;
 });
 addEventListener("keyup", e => {
@@ -402,8 +457,14 @@ addEventListener("keyup", e => {
 // ni zoom con Ctrl+rueda, ni desplazamiento con la rueda apretada, ni atras/adelante con los botones del raton
 addEventListener("wheel", e => e.preventDefault(), { passive: false });
 for (const ev of ["mousedown", "mouseup", "auxclick"]) addEventListener(ev, e => { if (e.button !== 0) e.preventDefault(); });
-// en pantalla completa (Chrome y Edge) tambien se atrapan Ctrl+W, Ctrl+T y compania
-document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock().catch(() => {}); });
+// en pantalla completa (Chrome y Edge) tambien se atrapan Ctrl+W, Ctrl+T y compania. Escape NO se atrapa: sirve para salir
+const TECLAS_ATRAPADAS = ["KeyW", "KeyT", "KeyN", "KeyR", "KeyQ", "KeyE", "KeyF", "KeyS", "KeyD", "KeyA", "KeyB", "KeyK", "KeyG", "Tab", "Digit1", "Digit2", "Digit3", "Digit4"];
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) { salioDeCompleta = true; soltarTodo(); }
+  else if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(TECLAS_ATRAPADAS).catch(() => {});
+});
+// la rueda del raton aleja y acerca la camara
+addEventListener("wheel", e => { if (pantalla === "juego" && !tienda && !marcador && e.deltaY) ponerZoom(ajustes.zoom + (e.deltaY > 0 ? .1 : -.1)); }, { passive: true });
 addEventListener("blur", soltarTodo);
 addEventListener("contextmenu", e => e.preventDefault());
 function punto(e) {
@@ -415,6 +476,7 @@ cv.addEventListener("pointerdown", e => {
   if (alEscribir) { cerrarCampo(true); return; }
   const { x, y } = punto(e);
   const raton_ = e.pointerType === "mouse", enPartida = pantalla === "juego" && !(J.intro > 0);
+  if (e.pointerType === "touch") ponerModo(false);
   if (raton_) raton = { x, y, t: performance.now() };
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   let z = null;
@@ -441,17 +503,15 @@ cv.addEventListener("pointerdown", e => {
   if (enPartida) {
     if (rueda) { usarRueda(elegidaRueda(x, y)); return; }
     if (z && z.senal !== undefined) { empezarSenal(z.senal, e.pointerId, x, y); return; }
-    if (e.altKey) {   // Alt+clic: dice o marca lo que toques; en el suelo, abre la rueda
-      const d = destinoSenal(x, y);
-      if (d && d.di) anunciar(d.di);
-      else if (d && d.u && (d.u.team !== yo.team || d.u.tipo === "heroe")) mandarSenal(d.u.team !== yo.team ? 0 : 2, d.u, d.u.id);
-      else if (d && d.p) abrirRueda("senal", x, y, d.p);
-      return;
-    }
+    if (e.altKey) { senalPC(x, y); return; }
     if (z && z.di && abierto) { anunciar(z.di()); return; }   // con las senales abiertas, tocar tu vida o una habilidad la anuncia
     if (raton_ && z && z.ranura !== undefined && yo.inv[z.ranura]) { moviendo = { id: e.pointerId, i: z.ranura, x, y, bx: x, by: y, lejos: false }; return; }
   }
   if (z) {
+    if (e.pointerType !== "mouse" && z.ayuda && pantalla === "juego") {
+      presion = { id: e.pointerId, x, y, t: performance.now(), f: z.ayuda, ver: false, accion: z.apunta ? null : z.accion };
+      if (!z.apunta) return;   // se usa al soltar, por si solo querias leer
+    }
     if (z.mapa) { paneo = { id: e.pointerId, mapa: true }; fx.libre = mundoDeMini(x, y); }
     else if (z.ataque) { idAtaque = e.pointerId; toqueAtaque = performance.now(); }
     else if (z.apunta) empezarMira(z.apunta[0], z.apunta[1], { id: e.pointerId, bx: x, by: y, px: x, py: y });
@@ -473,14 +533,21 @@ cv.addEventListener("pointerdown", e => {
 // clic derecho: atacar lo que hay ahi, o ir hasta alli
 let derecho = null, ultimaOrden = 0, moviendo = null;
 function ordenDerecha(x, y, siguiendo) {
-  const wx = x * ku / kw + fx.camX, wy = y * ku / kw + fx.camY, u = siguiendo ? null : unidadEn(wx, wy);
-  ultimaOrden = performance.now(); fx.libre = null;
-  if (u && atacable(u) && (u.team !== yo.team || (yo.negar && negable(yo, u)))) {
-    if (u.team !== yo.team) yo.fijo = u.id;
-    pedir("atacar", u.id); marcaAlcance = performance.now() + 700; derecho = null;
+  const wx = x * ku / kw + fx.camX, wy = y * ku / kw + fx.camY;
+  const sirve = u => u && atacable(u) && (u.team !== yo.team || (yo.negar && negable(yo, u)));
+  const junto = u => Math.hypot(u.x - wx, u.y - 9 - wy) - u.r;
+  let u = siguiendo ? null : unidadEn(wx, wy);
+  if (!siguiendo && !sirve(u)) u = J.u.filter(o => o.team !== yo.team && atacable(o) && visible(o) && junto(o) < 20).sort((a, b) => junto(a) - junto(b))[0] || u;
+  ultimaOrden = performance.now();
+  if (!modoPC) fx.libre = null;
+  const sel = seleccionados(), tropas = sel.filter(s => s !== yo).map(s => s.id), heroe = sel.includes(yo);
+  if (tropas.length) pedir("tropa", sirve(u) ? [tropas, "atacar", u.id] : [tropas, "mover", [Math.round(wx), Math.round(wy)]]);
+  if (sirve(u)) {
+    if (heroe) { if (u.team !== yo.team) yo.fijo = u.id; pedir("atacar", u.id); marcaAlcance = performance.now() + 700; }
+    derecho = null;
     fx.efectos.push({ tipo: "clic", x: u.x, y: u.y - 4, c: "#ff5040", t: .45 });
   } else {
-    pedir("mover", [Math.round(wx), Math.round(wy)]);
+    if (heroe) pedir("mover", [Math.round(wx), Math.round(wy)]);
     if (!siguiendo) fx.efectos.push({ tipo: "clic", x: wx, y: wy, c: "#80ff70", t: .45 });
   }
 }
@@ -489,7 +556,10 @@ function tocarMundo(x, y, soloMirar) {
   const toca = (u, m) => u !== yo && vivo(u) && visible(u) && Math.abs(wx - u.x) < u.r + m && wy > u.y - 24 - m && wy < u.y + m;
   // los heroes tienen prioridad y una zona mas grande
   const heroe = J.heroes.find(u => toca(u, 11));
-  inspecto = heroe ? heroe.id : 0;
+  const elegida = heroe || J.u.filter(u => toca(u, 6)).sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0];
+  inspecto = elegida ? elegida.id : 0;
+  if (elegida && elegida.tipo === "tropa" && elegida.amo === yo.id) seleccion = [elegida.id];
+  else if (Math.abs(wx - yo.x) < 10 && wy > yo.y - 26 && wy < yo.y + 4) seleccion = [yo.id];
   if (soloMirar) return;   // con raton, el clic izquierdo solo mira: se ataca con el derecho
   const puede = u => atacable(u) && (u.team !== yo.team || (yo.negar && negable(yo, u)));
   const o = heroe ? (puede(heroe) ? heroe : null) : J.u.filter(u => toca(u, 6) && puede(u)).sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0];
@@ -498,6 +568,7 @@ function tocarMundo(x, y, soloMirar) {
 cv.addEventListener("pointermove", e => {
   const { x, y } = punto(e);
   if (e.pointerType === "mouse") raton = { x, y, t: performance.now() };
+  if (presion && e.pointerId === presion.id && !presion.ver && Math.hypot(x - presion.x, y - presion.y) > 9) presion = null;
   if (derecho === e.pointerId) { if (performance.now() - ultimaOrden > 150) ordenDerecha(x, y, true); return; }
   if (moviendo && e.pointerId === moviendo.id) { Object.assign(moviendo, { x, y }); if (Math.hypot(x - moviendo.bx, y - moviendo.by) > 8) moviendo.lejos = true; return; }
   if (arrastre && e.pointerId === arrastre.id) { ajustes.pos[arrastre.n] = [Math.round(x - arrastre.bx), Math.round(y - arrastre.by)]; return; }
@@ -525,6 +596,10 @@ for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, e => {
   if (e.pointerId === stick.id) Object.assign(stick, { activo: false, id: null, x: 0, y: 0 });
   if (e.pointerId === idAtaque) idAtaque = null;
   if (jalando && e.pointerId === jalando.id) { if (ev === "pointerup") soltarSenal(); else jalando = null; }
+  if (presion && e.pointerId === presion.id) {
+    const p = presion; presion = null;
+    if (p.ver) apunta = null; else if (p.accion && ev === "pointerup") p.accion();
+  }
   if (derecho === e.pointerId) derecho = null;
   if (rueda && e.pointerType === "mouse" && ev === "pointerup" && ruedaMovida()) { const { x, y } = punto(e), i = elegidaRueda(x, y); if (i >= 0) usarRueda(i); }   // arrastrar y soltar
   if (moviendo && e.pointerId === moviendo.id) {
@@ -602,7 +677,7 @@ function unCuadro() {
   if (W !== Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 3)) || H !== Math.round(cv.clientHeight * Math.min(devicePixelRatio || 1, 3))) medir();
   g.setTransform(1, 0, 0, 1, 0, 0);
   caja(0, 0, W, H, "#0a0b0d");
-  if (H > W) {
+  if (H > W && !modoPC) {
     zonas = [];
     g.setTransform(W / 200, 0, 0, W / 200, 0, H / 2); g.imageSmoothingEnabled = false;
     texto("Gira tu celular", 100, -8, GOLD, true, 2);
@@ -615,9 +690,10 @@ function unCuadro() {
     else if (yo && (pantalla === "juego" || pantalla === "ajustes" || pantalla === "mover")) {
       interfaz();
       if (pantalla === "juego") {
-        if (inspecto) ficha();
+        if (inspecto && !modoPC) fichaUnidad();
         if (tienda) ventanaTienda();
         if (marcador) tabla();
+        dibujarAyuda();
       }
     }
     menus();

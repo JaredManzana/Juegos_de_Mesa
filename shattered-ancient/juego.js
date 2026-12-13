@@ -1,7 +1,8 @@
 // Shattered Ancient: reglas del juego (sin dibujo). Licencia GPLv3, ver LEEME.md
 "use strict";
 
-const MAPW = 2240, VH = 183;
+const MAPW = 2240;
+let VH = 183;   // alto del mundo que se ve (crece al alejar la camara)
 const ALLY = "#46aaff", ENEMY = "#f03c32", NEUTRAL = "#e6be3c", GOLD = "#ffd650", WHITE = "#fff", GREY = "#a5a8a0";
 const EQUIPOS = ["Azul", "Rojo"];
 
@@ -88,7 +89,8 @@ function poblar(c) {
   CAMPAMENTOS[c.tipo].forEach((tipo, i, l) => {
     const t = TIPOS_NEUTRAL[tipo];
     const x = c.x + (l.length === 1 ? 0 : [-11, 12, 1][i]), y = c.y + (l.length === 1 ? 0 : [-3, 4, 9][i]);
-    const u = unidad(Object.assign({ tipo: "neutral", team: 2, x, y, hx: x, hy: y, cad: 1.2, vel: 34, odio: null, camp: c, vuelve: false, nace: .5, pisoton: 4 }, t));
+    const u = unidad(Object.assign({ tipo: "neutral", bicho: tipo, team: 2, x, y, hx: x, hy: y, cad: 1.2, vel: 34, odio: null, camp: c, vuelve: false, nace: .5, pisoton: 4 }, t));
+    if (tipo === "crab" || tipo === "crabR") u.armadura = (u.armadura || 0) + 6;
     if (t.jefe) { u.hp = u.max = Math.round(t.hp * (1 + J.t / 700)); u.dmg = t.dmg * (1 + J.t / 1500); }
   });
   return true;
@@ -144,11 +146,22 @@ function cercano(u, radio, filtro) {
 }
 const enAlcance = (u, o) => dist(u, o) - o.r <= u.rango;
 const negable = (h, o) => o.tipo === "creep" && o.team === h.team && vivo(o) && o.hp < o.max * .5;
-const RADIO_VISTA = { heroe: 110, creep: 66, torre: 110, base: 120, cuartel: 80 };
+const RADIO_VISTA = { heroe: 110, creep: 66, tropa: 80, torre: 110, base: 120, cuartel: 80 };
+// ------------------------------------------------------------ dia y noche, como en Dota: 4 minutos cada uno
+const DURA_DIA = 240;
+// 0 de dia, 1 de noche, con unos segundos de atardecer y amanecer
+function noche() {
+  const t = J.t % (DURA_DIA * 2), suave = v => Math.max(0, Math.min(1, v));
+  return t < DURA_DIA ? (J.t < DURA_DIA ? 0 : 1 - suave(t / 6)) : suave((t - DURA_DIA) / 6);
+}
+const esNoche = () => J.t % (DURA_DIA * 2) >= DURA_DIA;
+// cuanto pierde la vista de noche cada quien (el picaro y la cazadora casi nada)
+const CEGUERA = { heroe: .38, creep: .3, tropa: .25, torre: .2, cuartel: .2, base: .1 };
+const radioVista = u => RADIO_VISTA[u.tipo] * (1 - noche() * (u.cls === "rogue" || u.cls === "huntress" ? .08 : CEGUERA[u.tipo] || 0));
 const veEquipo = (team, u) => u.team === team || estructura(u) || (!oculto(u, team) && J.u.some(v => {
   if (v.team !== team || !vivo(v)) return false;
   const d = Math.hypot(u.x - v.x, u.y - v.y);
-  return d < RADIO_VISTA[v.tipo] && (d < 30 || nivelDe(u) <= nivelMira(v));   // desde abajo no se ve lo de arriba
+  return d < radioVista(v) && (d < 30 || nivelDe(u) <= nivelMira(v));   // desde abajo no se ve lo de arriba
 }));
 
 const ARMADURA_EDIFICIO = { torre: 6, cuartel: 5, base: 8 };
@@ -177,6 +190,7 @@ function herir(o, dmg, de, extra = {}) {
   if (o.escudo > 0) { const q = Math.min(o.escudo, dmg); o.escudo -= q; dmg -= q; }
   if (de && de.tipo === "heroe") { if (o.tipo === "heroe") de.dh += Math.min(dmg, o.hp); else if (estructura(o)) de.dest += Math.min(dmg, o.hp); }
   o.hp -= dmg;
+  if (o.bicho === "golem" && de && de !== o && !extra.rebote && !estructura(de)) herir(de, dmg * .15, o, { rebote: true });
   o.golpe = .14;
   if (o.jefe && !o.rabia && o.hp < o.max * .5) { o.rabia = true; o.cad = .8; o.dmg *= 1.25; avisar("Goo esta furioso!"); emit({ e: "sfx", n: "challenge" }); emit({ e: "temblor", v: .5 }); }
   if (o.tipo === "neutral" && de) for (const n of J.u) if (n.camp === o.camp && n.tipo === "neutral" && (n === o || !n.odio)) { n.odio = de; n.vuelve = false; }
@@ -259,8 +273,11 @@ function morir(o, de) {
     if (negado) { if (de.tipo === "heroe") { de.negados++; emit({ e: "txt", x: o.x, y: o.y, s: "Negado", c: "#c0ffc0", para: 0 }); } }
     else if (de && de.tipo === "heroe") { de.last++; pagar(de, o.grande ? 70 : 40, o); emit({ e: "moneda", x: o.x, y: o.y }); }
     caer(o);
+  } else if (o.tipo === "tropa") {
+    if (de && de.tipo === "heroe" && de.team !== o.team) { repartirXp(de.team, o, o.xp || 40); de.last++; pagar(de, o.oro || 40, o); }
+    muerteBicho(o); caer(o);
   } else if (o.tipo === "neutral") {
-    o.odio = null;
+    o.odio = null; muerteBicho(o);
     if (de && de.tipo === "heroe") {
       repartirXp(de.team, o, o.jefe ? 320 : o.xp); de.last++; pagar(de, o.jefe ? 260 : o.oro, o);
       if (o.jefe) {
@@ -319,7 +336,7 @@ function pegar(u, o) {
   if (u.tipo === "heroe" && o.tipo === "heroe") for (const c of J.u)     // las tropas enemigas te persiguen
     if (c.tipo === "creep" && c.team === o.team && vivo(c) && dist(c, u) < 60) { c.fijo = u; c.tFijo = 2; }
 }
-function disparar(de, o, dmg, color, extra) { J.balas.push(Object.assign({ x: de.x, y: de.y - (de.tipo === "torre" ? 26 : 8), o, dmg, de, c: color, v: 190 }, extra)); }
+function disparar(de, o, dmg, color, extra) { J.balas.push(Object.assign({ x: de.x, y: de.y - (de.tipo === "torre" ? 26 : 8), o, dmg, de, c: color, v: 190, tp: balaDe(de) }, extra)); }
 function golpear(u, o, dmg, magia) {
   if (o.tAire > 0) return;
   if (u.tGoo > 0) dmg *= 1.15;
@@ -337,7 +354,7 @@ function golpear(u, o, dmg, magia) {
   const robo = (u.robo || 0) + (u.tSatanico > 0 ? 1 : 0);
   if (robo && !estructura(o)) u.hp = Math.min(u.max, u.hp + hecho * robo);
   if (u.veneno && u.tipo === "neutral" && vivo(o)) o.ven = { t: 3, acum: 0, dps: u.veneno, de: u };
-  if (!magia) efectosGolpe(u, o, dmg);
+  if (!magia) { efectosGolpe(u, o, dmg); golpeBicho(u, o); }
 }
 function impacto(u) {
   const o = u.pend.o;
@@ -427,6 +444,7 @@ function lanzar(h, i, p) {
     if (p && !aliado) { o = cercaDe(h, p, alcance, u => enemigos(h, u)); if (!o) { avisar("Nadie ahi", h); return false; } }
     else if (!p && (!aliado || aliado.hp > aliado.max * .9)) { o = blanco(h, alcance); if (!o && !aliado) { avisar("Nadie a quien curar", h); return false; } if (o) aliado = null; }
   }
+  const antes = { x: h.x, y: h.y };
   h.mana -= s.m[n]; h.hab[i] = s.cd[n] * (1 - (h.cdr || 0)) * (agha ? .75 : 1); h.pend = null;
   for (const o of J.heroes) if (o.team !== h.team && vivo(o) && dist(h, o) < 150 && o.inv.some(x => x && x.id === "bendita")) o.cargas = Math.min(10, o.cargas + 1); h.tAtq = .36;
   if (s.t !== "invis" && s.t !== "salto") h.tInv = 0;
@@ -458,7 +476,7 @@ function lanzar(h, i, p) {
     area(h, h.x, h.y, 62, v * magia, { aturde: 1.4 + .3 * n }); emit({ e: "onda", x: h.x, y: h.y, r: 62, c: "#ff7a30" }); emit({ e: "temblor", v: .35 });
     chispas(h.x, h.y, "#ff9030", 30, 90); emit({ e: "sfx", n: "blast", x: h.x });
   } else if (s.t === "proyectil") {
-    const carga = { v: 230, veneno: s.veneno && s.veneno[n] * magia, gordo: true, magia: true };
+    const carga = { v: 230, veneno: s.veneno && s.veneno[n] * magia, gordo: true, magia: true, tp: { mage: "misil", rogue: "dardo", huntress: "lanza" }[h.cls] };
     if (tiro) {   // tiro libre: vuela en linea y golpea al primero que toque
       const d = Math.hypot(p.x - h.x, p.y - h.y) || 1;
       J.balas.push(Object.assign({ x: h.x, y: h.y - 8, dx: (p.x - h.x) / d, dy: (p.y - h.y) / d, resta: alcance, dmg: v * magia, de: h, c: s.color }, carga));
@@ -499,6 +517,8 @@ function lanzar(h, i, p) {
     area(h, h.x, h.y, s.radio, v * magia * .5);
     emit({ e: "onda", x: h.x, y: h.y, r: s.radio, c: "#fff0a0" }); avisar(h.nombre + " hizo un Milagro"); emit({ e: "sfx", n: "mastery" });
   }
+  const meta = aliado || o || (s.t === "curar" ? h : null), fin = meta && s.t !== "dash" && s.t !== "salto" ? meta : h;
+  emit({ e: "hab", id: h.id, cls: h.cls, i, x: antes.x, y: antes.y, x2: fin.x, y2: fin.y, ob: aliado ? aliado.id : 0 });
   return true;
 }
 
@@ -552,7 +572,7 @@ function humano(h, dt) {
   }
   let o = ord.atacar;
   if (!o && atk) { const f = J.u.find(u => u.id === h.fijo); o = f && validoAtacar(h, f) && veEquipo(h.team, f) && dist(h, f) < 170 ? f : objetivoBoton(h); }
-  if (!o && h.tInv <= 0) o = cercano(h, h.rango, e => elegible(h, e));
+  if (!o && h.tInv <= 0 && h.auto !== false) o = cercano(h, h.rango, e => elegible(h, e));
   if (!o) return;
   if (enAlcance(h, o)) pegar(h, o);
   else if (!x && !y) irA(h, o.x, o.y, dt);
@@ -581,6 +601,9 @@ function ejecutar(h, c, a) {
   else if (c === "vender") vender(h, a);
   else if (c === "usar") { if (typeof a === "number") usar(h, a); else usar(h, a[0], { x: a[1], y: a[2] }); }
   else if (c === "meta") { if (OBJETOS[a]) h.meta = a; }
+  else if (c === "auto") h.auto = !!a;
+  else if (c === "tropa") { const [ids, que, x] = a, o = que === "atacar" && J.u.find(u => u.id === x);
+    for (const u of misTropas(h)) if (ids.includes(u.id)) u.orden = o ? { atacar: o } : que === "mover" ? { mover: { x: +x[0] || 0, y: +x[1] || 0 } } : u.orden; }
   else if (c === "fijar") fijarSiguiente(h);
   else if (c === "ordenar") { const [i, j] = a; [h.inv[i], h.inv[j]] = [h.inv[j], h.inv[i]]; }
   else if (c === "chat") decirChat(h, a[0], a[1]);
@@ -757,6 +780,8 @@ function pensarNeutral(u, dt) {
   if (u.jefe && u.golpeSalto) { saltoGoo(u, dt); return; }
   if (o && lejos < (u.jefe ? 75 : 135) && !u.vuelve) {     // Goo no se aleja de su guarida
     u.odio = o;
+    if (u.bicho === "bat" || u.bicho === "spinner") u.as = esNoche() ? .35 : 0;   // cazan de noche
+    if (!u.jefe && usarBicho(u, o, dt)) return;
     if (u.jefe) {
       if (!u.rugio) rugirGoo(u);
       if (u.carga > 0) { u.carga -= dt; return; }
@@ -834,6 +859,8 @@ function actualizar(dt) {
   if (J.fin) return;
   if (J.intro > 0) { J.intro -= dt; return; }   // presentacion antes de empezar
   J.t += dt;
+  if (J.eraNoche !== undefined && J.eraNoche !== esNoche()) { avisar(esNoche() ? "Cae la noche: se ve mucho menos" : "Amanece"); emit({ e: "sfx", n: esNoche() ? "beacon" : "mastery" }); }
+  J.eraNoche = esNoche();
   if ((J.prox -= dt) <= 0) { oleada(); J.prox = 24; }
   if (J.t >= J.minuto) { J.camps.forEach(poblar); J.minuto = J.minuto === 30 ? 60 : J.minuto + 60; }
   if (J.t >= J.proxGoo && !J.u.some(u => u.jefe && u.hp > 0)) { if (poblar(J.goo)) { avisar("Goo ha aparecido"); J.proxGoo = 1e9; } else J.proxGoo = J.t + 10; }
@@ -887,13 +914,14 @@ function actualizar(dt) {
       if (!u.bot) revisarFijo(u);
       if (u.stun <= 0) (u.bot ? bot : humano)(u, dt);
     } else if (u.hp > 0 && u.stun <= 0) {
-      if (u.tipo === "neutral") pensarNeutral(u, dt);
+      if (u.tipo === "tropa") pensarDominado(u, dt);
+      else if (u.tipo === "neutral") pensarNeutral(u, dt);
       else if (u.tipo === "creep") pensarTropa(u, dt);
       else if (u.tipo === "torre") pensarTorre(u);
     }
   }
   // que las tropas no se amontonen
-  const tropas = J.u.filter(u => (u.tipo === "creep" || u.tipo === "neutral") && u.hp > 0);
+  const tropas = J.u.filter(u => (u.tipo === "creep" || u.tipo === "neutral" || u.tipo === "tropa") && u.hp > 0);
   for (let i = 0; i < tropas.length; i++) for (let k = i + 1; k < tropas.length; k++) {
     const a = tropas[i], b = tropas[k], dx = b.x - a.x, dy = b.y - a.y;
     if (dx > 10 || dx < -10 || dy > 10 || dy < -10) continue;
@@ -922,17 +950,20 @@ function actualizar(dt) {
       const o = J.u.find(u => u.team !== b.de.team && atacable(u) && !estructura(u) && Math.hypot(u.x - b.x, u.y - 8 - b.y) < u.r + 5);
       if (o) { golpear(b.de, o, b.dmg, b.magia); if (b.veneno && vivo(o)) o.ven = { t: 4, acum: 0, dps: b.veneno, de: b.de }; chispas(b.x, b.y, b.c, 10); }
       if (o || b.resta <= 0) b.fuera = true;
+      b.a = Math.atan2(b.dy, b.dx);
       continue;
     }
     if (!vivo(b.o)) { b.fuera = true; continue; }
     const dx = b.o.x - b.x, dy = b.o.y - 8 - b.y, d = Math.hypot(dx, dy);
+    b.a = Math.atan2(dy, dx);
     if (d < 6) {
       b.fuera = true;
-      if (b.de.tipo === "heroe") golpear(b.de, b.o, b.dmg, b.magia); else herir(b.o, b.dmg, b.de);
+      if (b.de.tipo === "heroe") golpear(b.de, b.o, b.dmg, b.magia); else { herir(b.o, b.dmg, b.de); golpeBicho(b.de, b.o); }
+      if (b.aturde && vivo(b.o) && !inmune(b.o)) { b.o.stun = Math.max(b.o.stun, b.aturde * (1 - (b.o.tenaz || 0))); b.o.pend = null; }
       if (b.veneno && vivo(b.o)) b.o.ven = { t: 4, acum: 0, dps: b.veneno, de: b.de };
       chispas(b.x, b.y, b.c, 8);
     } else { const p = Math.min(d, b.v * dt); b.x += dx / d * p; b.y += dy / d * p; }
   }
   J.balas = J.balas.filter(b => !b.fuera);
-  J.u = J.u.filter(u => !((u.tipo === "creep" || u.tipo === "neutral") && u.hp <= 0));
+  J.u = J.u.filter(u => !((u.tipo === "creep" || u.tipo === "neutral" || u.tipo === "tropa") && u.hp <= 0));
 }

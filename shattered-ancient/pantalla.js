@@ -19,17 +19,16 @@ for (const n of ["click", "hit", "hit_slash", "hit_strong", "hit_stab", "hit_mag
 const ACCIONES = [["arriba", "Arriba", "KeyW"], ["abajo", "Abajo", "KeyS"], ["izq", "Izquierda", "KeyA"], ["der", "Derecha", "KeyD"],
   ["h0", "Habilidad 1", "KeyQ"], ["h1", "Habilidad 2", "KeyE"], ["h2", "Habilidad 3", "KeyR"], ["h3", "Definitiva", "KeyF"],
   ["o0", "Objeto 1", "Digit2"], ["o1", "Objeto 2", "Digit3"], ["o2", "Objeto 3", "Digit4"], ["o3", "Objeto 4", "KeyZ"], ["o4", "Objeto 5", "KeyX"], ["o5", "Objeto 6", "KeyC"],
-  ["tienda", "Tienda", "KeyB"], ["rapida", "Compra rapida", "KeyN"], ["chat", "Mensajes", "KeyK"], ["fijar", "Cambiar blanco", "KeyG"], ["centrar", "Ver mi heroe", "Space"], ["marcador", "Ver marcador", "Tab"]];
-const esPC = !!(window.matchMedia && matchMedia("(pointer: fine)").matches);   // con raton y teclado
+  ["tienda", "Tienda", "KeyB"], ["rapida", "Compra rapida", "KeyN"], ["chat", "Mensajes", "KeyK"], ["fijar", "Cambiar blanco", "KeyG"], ["senalar", "Senalar", "KeyV"], ["centrar", "Mi heroe", "Space"], ["todas", "Todas mis tropas", "Digit1"], ["alternar", "Alternar tropas", "Tab"], ["marcador", "Ver a todos", "Backquote"]];
 const teclasDeFabrica = () => Object.fromEntries(ACCIONES.map(a => [a[0], a[2]]));
-const ajustes = { volM: .7, volS: 1, completa: true, nombre: "", teclas: teclasDeFabrica(), pos: {}, v: 2 };
+const ajustes = { volM: .7, volS: 1, completa: true, nombre: "", teclas: teclasDeFabrica(), pos: {}, zoom: 1, auto: true, v: 4 };
 try {
   const g0 = JSON.parse(localStorage.getItem("sa-ajustes") || "{}");
-  if (g0.v !== 2) { delete g0.teclas; g0.v = 2; }   // las teclas cambiaron: se empieza de las nuevas
+  if (g0.v !== 4) { delete g0.teclas; g0.v = 4; }   // las teclas cambiaron: se empieza de las nuevas
   Object.assign(ajustes, g0, { teclas: Object.assign(teclasDeFabrica(), g0.teclas), pos: g0.pos || {} });
 } catch (_) {}
 function guardar() { try { localStorage.setItem("sa-ajustes", JSON.stringify(ajustes)); } catch (_) {} }
-const nombreTecla = c => c.replace("Key", "").replace("Digit", "").replace("Space", "Espacio").replace("Arrow", "").replace("Left", " izq").replace("Right", " der").replace("Numpad", "Num ");
+const nombreTecla = c => c === "Backquote" ? "Barra" : c.replace("Key", "").replace("Digit", "").replace("Space", "Espacio").replace("Arrow", "").replace("Left", " izq").replace("Right", " der").replace("Numpad", "Num ");
 
 const ultimo = {};
 function sonar(n, vol = .5) {
@@ -144,8 +143,8 @@ function medir() {
   const d = Math.min(window.devicePixelRatio || 1, 3);
   W = cv.width = Math.round(cv.clientWidth * d);
   H = cv.height = Math.round(cv.clientHeight * d);
-  kw = H / VH; VW = W / kw;
-  ku = Math.min(H / 244, W / 470); UIW = W / ku; AL = H / ku;
+  VH = Math.round(183 * ajustes.zoom); kw = H / VH; VW = W / kw;
+  ku = modoPC ? Math.min(H / 300, W / 560) : Math.min(H / 244, W / 470); UIW = W / ku; AL = H / ku;
 }
 addEventListener("resize", medir);
 
@@ -268,7 +267,7 @@ function dibujarEstructura(u) {
   const an = cristal ? 32 : 24, ay = y - (cristal ? 47 : 39);
   caja(x - an / 2 - 1, ay, an + 2, 4, "#000");
   caja(x - an / 2, ay + 1, an * u.hp / u.max, 2, col);
-  if (cristal && protegido(u)) texto("protegido", x, ay - 9, GREY, true);
+  if (cristal && protegido(u) && pantalla === "juego") texto("protegido", x, ay - 9, GREY, true);
   if (!cristal && u.o && vivo(u.o)) ovalo(u.o.x, u.o.y - 1, 10, 5, "#ff9040");
 }
 function dibujarCuerpo(c) {
@@ -279,7 +278,8 @@ function dibujarCuerpo(c) {
 }
 function dibujarEfecto(e) {
   if (e.id && !e.u) return;
-  if (e.tipo === "chispa") caja(e.x, e.y, 1.5, 1.5, e.c);
+  if (e.tipo === "fx") e.d(Math.max(0, Math.min(1, 1 - e.t / e.dur)), e);
+  else if (e.tipo === "chispa") caja(e.x, e.y, 1.5, 1.5, e.c);
   else if (e.tipo === "rayo") {
     g.strokeStyle = e.c; g.lineWidth = 1.6; g.beginPath(); g.moveTo(e.x, e.y);
     for (let i = 1; i < 6; i++) g.lineTo(e.x + (e.x2 - e.x) * i / 6 + (Math.random() - .5) * 9, e.y + (e.y2 - e.y) * i / 6 + (Math.random() - .5) * 9);
@@ -328,7 +328,7 @@ function escudoEdificio(u) {
 function dibujarMundo() {
   // el heroe del jugador siempre al medio
   // si moviste la camara (arrastrando o por el minimapa) se queda ahi hasta que muevas al heroe
-  const foco = pantalla === "final" ? { x: ultimoFin.x, y: ultimoFin.y - 26 } : J.intro > 0 && J.est ? camaraIntro() : fx.libre || { x: yo.x, y: yo.y - 8 };
+  const foco = pantalla === "final" ? { x: ultimoFin.x, y: ultimoFin.y - 26 } : J.intro > 0 && J.est ? camaraIntro() : ["inicio", "unirse"].includes(pantalla) ? { x: yo.x + 130 + Math.sin(performance.now() / 14000) * 110, y: yo.y - 8 } : fx.libre || { x: yo.x, y: yo.y - 8 };
   const mx = foco.x - VW / 2, my = foco.y - VH / 2;
   if (fx.camX === null || J.intro > 0 || Math.hypot(fx.camX - mx, fx.camY - my) > 90) { fx.camX = mx; fx.camY = my; }
   else { fx.camX += (mx - fx.camX) * .3; fx.camY += (my - fx.camY) * .3; }
@@ -353,27 +353,28 @@ function dibujarMundo() {
     g.globalAlpha = 1 - f; caja(x + Math.sin(f * 9 + x) * 3, y - 6 - f * 16, 1, 1, "#ffb040"); g.globalAlpha = 1;
   }
   dibujarFuentes();
-  const vistas = J.u.filter(u => u.team === yo.team && vivo(u)).map(u => [u.x, u.y, RADIO_VISTA[u.tipo] - 6]);
+  const vistas = J.u.filter(u => u.team === yo.team && vivo(u)).map(u => [u.x, u.y, radioVista(u) - 6]);
   vistas.push([fuente(yo.team).x, 116, 74]);
   for (const c of fx.cuerpos) if (en(c.x) && (c.team === yo.team || vistas.some(v => Math.hypot(c.x - v[0], c.y - v[1]) < v[2]))) dibujarCuerpo(c);
   for (const z of J.zonas) if (z.r && z.t > 0) { g.globalAlpha = .18; discoPx(z.x, z.y, z.r, z.r * .65, z.c); g.globalAlpha = 1; anilloPx(z.x, z.y, z.r, z.r * .65, z.c, 2, 4, J.t * 3); }
   const lista = J.u.filter(u => (estructura(u) || vivo(u)) && en(u.x) && visible(u)).sort((a, b) => a.y - b.y);
   for (const s of J.suelo || []) if (en(s.x)) corazonSuelo(s);
+  if (pantalla === "juego") { marcaSeleccion(); marcaMias(); }
   for (const u of lista) (u.tipo === "heroe" ? dibujarHeroe : estructura(u) ? dibujarEstructura : dibujarTropa)(u);
   for (const u of lista) if (estructura(u) && u.hp > 0 && J.fort && J.fort[u.team] > J.t) escudoEdificio(u);
   // polvo al correr
   for (const u of lista) if (u.tipo === "heroe" && u.quieto < .09) for (let i = 0; i < 3; i++) { const f = (u.pasos / 14 + i / 3) % 1; g.globalAlpha = .5 * (1 - f); caja(u.x - u.dir * (5 + f * 9), u.y - 1 - f * 3 + i, 2, 2, "#b0b0a0"); g.globalAlpha = 1; }
-  for (const b of J.balas) { ovalo(b.x, b.y, 3.5, 3.5, b.c, true); caja(b.x - 1, b.y - 1, 2, 2, WHITE); }
+  for (const b of J.balas) dibujarBala(b);
   for (const e of fx.efectos) dibujarEfecto(e);
   if (pantalla === "juego" && !(J.intro > 0)) { dibujarBlanco(); dibujarMira(); }
   if (pantalla === "juego" && (atacando || performance.now() < marcaAlcance) && vivo(yo)) alcancePx(yo.x, yo.y, yo.rango + 6);
   senalesMundo(); finalMundo();
   // niebla de guerra
   const nw = Math.ceil(VW);
-  if (niebla.width !== nw) { niebla.width = nw; niebla.height = VH + 1; }
+  if (niebla.width !== nw || niebla.height !== VH + 1) { niebla.width = nw; niebla.height = VH + 1; }
   ng.globalCompositeOperation = "source-over";
   ng.clearRect(0, 0, nw, VH + 1);
-  ng.fillStyle = "rgba(4,6,16,.64)"; ng.fillRect(0, 0, nw, VH + 1);
+  ng.fillStyle = "rgba(4,6,16," + (.64 + noche() * .08) + ")"; ng.fillRect(0, 0, nw, VH + 1);
   ng.globalCompositeOperation = "destination-out";
   for (const [x, wy, r] of vistas) {
     const px = x - cam, y = wy - camy;
@@ -382,11 +383,28 @@ function dibujarMundo() {
     gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
     ng.fillStyle = gr; ng.fillRect(px - r - 25, y - r - 25, 2 * r + 50, 2 * r + 50);
   }
-  if (pantalla !== "final") { sombraMesetas(cam, camy); g.drawImage(niebla, cam, camy); }
+  if (pantalla !== "final") { sombraMesetas(cam, camy); oscurecer(cam, camy, en, lista); g.drawImage(niebla, cam, camy); }
   // numeros flotantes encima de todo
   for (const s of fx.textos) if (en(s.x)) { g.globalAlpha = Math.min(1, s.t * 2.5); g.save(); g.translate(s.x, s.y); g.scale(.8, .8); texto(s.s, 0, 0, s.color, true); g.restore(); g.globalAlpha = 1; }
 }
 
+// de noche todo se pone azul oscuro y las antorchas, los cristales y los heroes alumbran
+function oscurecer(cam, camy, en, lista) {
+  const n = noche();
+  if (n <= 0) return;
+  g.globalCompositeOperation = "multiply";
+  g.globalAlpha = n; caja(cam - 4, camy - 4, VW + 8, VH + 8, "#8690d4"); g.globalAlpha = 1;
+  g.globalCompositeOperation = "lighter";
+  const luz = (x, y, r, color) => { const gr = g.createRadialGradient(x, y, 1, x, y, r); gr.addColorStop(0, "rgba(" + color + "," + .38 * n + ")"); gr.addColorStop(1, "rgba(" + color + ",0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  for (const [x, y] of antorchas) if (en(x)) luz(x + 1, y - 3, 46 + Math.sin(J.t * 9 + x) * 3, "255,140,40");
+  for (const u of lista) if (u.hp > 0 && (estructura(u) || u.tipo === "heroe")) luz(u.x, u.y - (u.tipo === "heroe" ? 8 : 22), u.tipo === "heroe" ? 24 : 42, u.tipo === "heroe" ? "120,150,220" : u.team ? "255,120,70" : "80,170,255");
+  g.globalCompositeOperation = "source-over";
+}
+// solecito o luna junto al reloj
+function astro(x, y) {
+  if (esNoche()) { discoPx(x, y, 4, 4, "#d8e0ff"); discoPx(x + 2, y - 1, 3, 3, "#101218"); }
+  else { discoPx(x, y, 2, 2, "#ffe060"); for (let i = 0; i < 8; i++) caja(Math.round(x + Math.cos(i * .785) * 5), Math.round(y + Math.sin(i * .785) * 5), 1, 1, "#ffb030"); }
+}
 // ------------------------------------------------------------ piezas de la interfaz
 let pantalla = "carga", zonas = [], confirmar = 0, tienda = null, chatAbierto = false, esperando = null;
 function zona(o) { zonas.push(o); }
@@ -437,23 +455,32 @@ function teclaEn(accion, x, y) {
 }
 // ------------------------------------------------------------ interfaz de la partida
 function interfaz() {
-  const h = yo, cx = UIW / 2, editando = pantalla === "mover";
-  // el minimapa baja si los retratos de arriba no le dejan sitio
-  MM.y = cx - 40 - J.heroes.filter(p => !p.team).length * 19 < MM.x + MM.w + 4 ? 30 : 5;
-  minimapa();
-  const mw = MM.w;
-  panel(MM.x, MM.y + 60, mw, 13);
-  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, MM.x + mw / 2, MM.y + 62, WHITE, true);
-  // marcador
+  const h = yo, cx = UIW / 2, editando = pantalla === "mover", enPC = modoPC && !editando;
+  if (h.autoEnviado !== ajustes.auto) { h.autoEnviado = ajustes.auto; pedir("auto", ajustes.auto); }
+  arribaComun(h, cx);
+  if (enPC) { interfazPC(h, cx); circulo(17, 17, 12); engranaje(17, 17); zona({ x: 17, y: 17, r: 14, accion: abrirAjustes }); botonSenales(); senalesBorde(); }
+  else interfazTactil(h, cx, editando);
+  abajoComun(h, cx, enPC);
+}
+// marcador, reloj y retratos: igual en celular y en computadora
+function arribaComun(h, cx) {
   panel(cx - 38, 2, 76, 26);
   const muertes = team => J.heroes.filter(p => p.team !== team).reduce((a, p) => a + p.muertes, 0);
   texto(muertes(0), cx - 26, 8, ALLY, true, 2); texto(muertes(1), cx + 26, 8, ENEMY, true, 2);
   zona({ x: cx - 38, y: 2, w: 76, h: 26, accion: () => { marcador = !marcador; } });
-  texto(reloj(J.t), cx, 7, WHITE, true);
+  texto(reloj(J.t), cx + 3, 7, WHITE, true); astro(cx - 14, 10);
   const falta = Math.ceil(J.minuto - J.t);
   mini("bichos " + falta, cx, 18, GREY, true, .75);
   barraHeroes();
   if (fx.tAviso > 0) texto(fx.aviso, cx, 33, GOLD, true);
+}
+function interfazTactil(h, cx, editando) {
+  // el minimapa baja si los retratos de arriba no le dejan sitio
+  MM.x = 34; MM.y = cx - 40 - J.heroes.filter(p => !p.team).length * 19 < MM.x + MM.w + 4 ? 30 : 5;
+  minimapa();
+  const mw = MM.w;
+  panel(MM.x, MM.y + 60, mw, 13);
+  texto(h.kills + " / " + h.muertes + "  tropas " + h.last + "  neg " + h.negados, MM.x + mw / 2, MM.y + 62, WHITE, true);
   // fortificar: tus edificios no reciben dano unos segundos
   const fo = lugar("fort"), espera = Math.ceil((J.glifo ? J.glifo[h.team] : 0) - J.t);
   circulo(fo.x, fo.y, fo.r, espera > 0 ? "#666a5e" : "#ffe080");
@@ -523,8 +550,8 @@ function interfaz() {
       g.arc(b.x, b.y, b.r - 1, -1.57, -1.57 + 6.283 * Math.min(1, h.hab[i] / s.cd[n - 1])); g.fill();
       texto(Math.ceil(h.hab[i]), b.x, b.y - 8, WHITE, true, 2);
     }
-    if (esPC) teclaEn("h" + i, b.x + b.r - 6, b.y - b.r - 1);
-    zona({ x: b.x, y: b.y, r: b.r, mueve: "h" + i, apunta: ["h", i], di: () => diceHabilidad(i) });
+    if (modoPC) teclaEn("h" + i, b.x + b.r - 6, b.y - b.r - 1);
+    zona({ x: b.x, y: b.y, r: b.r, mueve: "h" + i, apunta: ["h", i], di: () => diceHabilidad(i), ayuda: () => ayudaHab(h.cls, i, h.niv[i]) });
     if (puedeAprender(h, i)) {
       const px = b.x - 14, py = b.y - 15, r = 8 + Math.sin(performance.now() / 160);
       circulo(px, py, r, GOLD); caja(px - 4, py - 1, 9, 2, GOLD); caja(px - 1, py - 4, 2, 9, GOLD);
@@ -546,8 +573,8 @@ function interfaz() {
       if (it.n > 1) texto(it.n, x + 15, y0 + 14);
       if (it.id === "pocion" && h.cura > 0) caja(x + 2, y0 + 2, 20, 20 * h.cura / 5, "rgba(0,0,0,.6)");
     }
-    if (esPC) teclaEn("o" + i, x + 5, y0 - 6);
-    zona({ x, y: y0, w: 24, h: 24, ranura: i, apunta: act && act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i), di: it ? () => diceObjeto(i) : null });
+    if (modoPC) teclaEn("o" + i, x + 5, y0 - 6);
+    zona({ x, y: y0, w: 24, h: 24, ranura: i, apunta: act && act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i), di: it ? () => diceObjeto(i) : null, ayuda: it ? () => ayudaObjeto(it.id) : null });
   }
   caja(x0 + 12, y0 + 26, 154, 2, "#000"); caja(x0 + 12, y0 + 26, 154 * (h.lv >= NIVEL_MAX ? 1 : h.xp / xpPara(h.lv)), 2, GOLD);
   // barras delgadas de vida y mana
@@ -559,14 +586,18 @@ function interfaz() {
   // tocar tus barras se lo dice a tu equipo
   for (const [y, di] of [[AL - 23, diceVida], [AL - 12, diceMana]]) zona({ x: x0 + 12, y: y - 1, w: 154, h: 11, di, accion: () => anunciar(di()) });
   botonesDeObjetos(h);
-  estadosActivos(y0 - 23);
+}
+function abajoComun(h, cx, enPC) {
+  const bc = enPC ? { x: 17, y: 45, r: 12 } : lugar("chat");
+  if (enPC) { circulo(bc.x, bc.y, bc.r - 1); caja(bc.x - 6, bc.y - 5, 13, 8, "#dee0d4"); caja(bc.x - 3, bc.y + 3, 3, 3, "#dee0d4"); zona({ x: bc.x, y: bc.y, r: bc.r, accion: () => { chatAbierto = !chatAbierto; } }); }
+  estadosActivos(enPC ? AL - 104 : AL - 75);
   canalizando();
   chat(bc);
   senalEnDedo();
   if (moviendo && moviendo.lejos && h.inv[moviendo.i]) objeto(h.inv[moviendo.i].id, moviendo.x, moviendo.y, 1.3);
   dibujarRueda();
   if (apunta && !apunta.tecla && apunta.arrastrado) { const no = cancelando(apunta); circulo(cx + 70, 52, 15, no ? "#ff5040" : "#969c8a"); texto("X", cx + 70, 44, no ? "#ff5040" : WHITE, true, 2); mini("cancelar", cx + 70, 68, GREY); }
-  if (fx.libre) texto("Mueve el joystick para volver a tu heroe", cx, AL - 98, "#c8c8b8", true);
+  if (fx.libre) texto(enPC ? "Espacio: volver a tu heroe" : "Mueve el joystick para volver a tu heroe", cx, enPC ? AL - 117 : AL - 98, "#c8c8b8", true);
   if (h.muerto > 0) {
     texto("Revives en " + Math.ceil(h.muerto), cx, AL / 2 - 40, WHITE, true, 2);
     const queda = (h.rescate || 0) - J.t, cuesta = costeRevivir(h);
@@ -588,7 +619,7 @@ function escribirChat(todos) {
 }
 function chat(bc) {
   const lista = fx.chat.filter(m => chatAbierto || m.t > 0).slice(chatAbierto ? -6 : -4);
-  let y = chatAbierto ? bc.y + 108 : MM.y + 76;
+  let y = chatAbierto ? bc.y + 108 : modoPC ? AL - 148 : MM.y + 76;
   for (const m of lista) {
     const s = (m.todos ? "[Todos] " : "[Equipo] ") + m.n + ": " + m.s;
     g.globalAlpha = chatAbierto ? 1 : Math.min(1, m.t);

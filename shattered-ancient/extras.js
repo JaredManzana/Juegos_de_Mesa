@@ -56,7 +56,7 @@ function minimapa() {
   ng2.setTransform(2, 0, 0, 2, 0, 0);
   ng2.globalCompositeOperation = "source-over"; ng2.clearRect(0, 0, an, al); ng2.fillStyle = "rgba(2,4,12,.6)"; ng2.fillRect(0, 0, an, al);
   ng2.globalCompositeOperation = "destination-out"; ng2.fillStyle = "#000";
-  for (const u of J.u) if (u.team === yo.team && vivo(u)) { ng2.beginPath(); ng2.ellipse(mmx(u.x) - x0, mmy(u.y) - y0, RADIO_VISTA[u.tipo] / MM_ANCHO * an, RADIO_VISTA[u.tipo] / (FILAS * T) * al, 0, 0, 7); ng2.fill(); }
+  for (const u of J.u) if (u.team === yo.team && vivo(u)) { ng2.beginPath(); ng2.ellipse(mmx(u.x) - x0, mmy(u.y) - y0, radioVista(u) / MM_ANCHO * an, radioVista(u) / (FILAS * T) * al, 0, 0, 7); ng2.fill(); }
   g.drawImage(miniNiebla, x0, y0, an, al);
   const col = t => t === 0 ? ALLY : t === 1 ? ENEMY : NEUTRAL;
   // campamentos: amarillo si ya los viste vivos
@@ -185,7 +185,7 @@ function barraHeroes() {
     }
     if (u.corazon > 0) caja(x + 13, y + 1, 4, 4, "#ff3060");
     zona({ x, y, w: 18, h: 25, unidad: u.id, accion: () => {
-      if (u === yo) { fx.libre = null; return; }
+      if (u === yo) { fx.libre = null; inspecto = 0; return; }
       inspecto = u.id;
       if (u.team === yo.team || muerto) return;
       if (dist(yo, u) > 150) { fx.aviso = "Esta muy lejos para fijarlo"; fx.tAviso = 2; return; }
@@ -206,7 +206,7 @@ function botonesDeObjetos(h) {
     if (it.n > 1) texto(it.n, b.x + 5, b.y + 3);
     if (it.id === "bendita") texto(h.cargas || 0, b.x + 4, b.y + 3, "#90e0ff");
     if (espera > 0) { ovalo(b.x, b.y, b.r - 1, b.r - 1, "rgba(0,0,0,.7)", true); texto(Math.ceil(espera), b.x, b.y - 4, WHITE, true); }
-    zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n, apunta: o.act && o.act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i), di: () => diceObjeto(i) });
+    zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n, apunta: o.act && o.act.mira === "punto" ? ["o", i] : null, accion: () => pedir("usar", i), di: () => diceObjeto(i), ayuda: () => ayudaObjeto(it.id) });
     n++;
   });
   if (pantalla === "mover") for (; n < 6; n++) { const b = lugar("i" + n); circulo(b.x, b.y, b.r); texto("obj", b.x, b.y - 4, GREY, true); zona({ x: b.x, y: b.y, r: b.r, mueve: "i" + n }); }
@@ -234,33 +234,38 @@ function estadosActivos(y) {
 }
 
 // ------------------------------------------------------------ presentacion antes de empezar
-const DURA_INTRO = 6;
+const DURA_INTRO = 7, CORTE_INTRO = 2.6;
 let faseIntro = 0;
 function camaraIntro() {
-  // recorre desde el cristal rival hasta el tuyo
-  const k = Math.max(0, Math.min(1, (1 - J.intro / DURA_INTRO) * 1.35)), s = k * k * (3 - 2 * k);
-  const de = J.est[1 - yo.team].base, a = J.est[yo.team].base;
-  return { x: de.x + (a.x - de.x) * s, y: de.y - 12 };
+  const t = DURA_INTRO - J.intro, suave = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  // primero el cristal rival, casi quieto
+  if (t < CORTE_INTRO) { const b = J.est[1 - yo.team].base; return { x: b.x + (yo.team ? 1 : -1) * (30 - 60 * t / CORTE_INTRO), y: b.y - 14 }; }
+  // despues el tuyo, bajando despacio hasta tu heroe
+  const b = J.est[yo.team].base, k = suave((t - CORTE_INTRO - .6) / (DURA_INTRO - CORTE_INTRO - .8));
+  return { x: b.x + (yo.x - b.x) * k, y: b.y - 14 + (yo.y - 8 - b.y + 14) * k };
 }
 function dibujarIntro() {
   const t = DURA_INTRO - J.intro, cx = UIW / 2, barra = Math.min(1, t * 2) * 44;
   if (faseIntro === 0) { faseIntro = 1; sonar("challenge", .9); }
+  // fundidos: al empezar y al cambiar de base
+  const negro = Math.max(1 - t / .6, 1 - Math.abs(t - CORTE_INTRO) / .45);
+  if (negro > 0) caja(0, 0, UIW, AL, "rgba(0,0,0," + Math.min(1, negro) + ")");
   caja(0, 0, UIW, barra, "#000"); caja(0, AL - barra, UIW, barra, "#000");
   texto("SHATTERED ANCIENT", cx, barra - 30, GOLD, true, 2);
-  if (t > .5 && J.intro > 1.4) {
+  if (t > CORTE_INTRO + .3 && J.intro > 1.4) {
     for (const team of [0, 1]) J.heroes.filter(h => h.team === team).forEach((h, i) => {
-      const entra = Math.min(1, Math.max(0, (t - .5 - i * .18) * 2.5)), suave = 1 - (1 - entra) * (1 - entra);
+      const entra = Math.min(1, Math.max(0, (t - CORTE_INTRO - .3 - i * .15) * 1.6)), suave = 1 - (1 - entra) * (1 - entra);
       const x = team ? UIW + 60 - suave * (60 + 58 + i * 50) : -60 + suave * (60 + 58 + i * 50);
       const y = AL / 2 + 14 + (i % 2) * 10;
       ovalo(x, y, 20, 7, team ? "rgba(240,60,50,.4)" : "rgba(70,170,255,.4)", true);
       figura(h.cls, 0, 12, 15, FILA, x, y, { k: 3, dir: team ? -1 : 1, borde: team ? ENEMY : ALLY });
       mini(h.nombre.slice(0, 9), x, y + 5, h === yo ? GOLD : WHITE, true, .75);
     });
-    if (J.heroes.length <= 6 && t > 1.2) texto("VS", cx, AL / 2 - 12, WHITE, true, 4);
+    if (J.heroes.length <= 6 && t > CORTE_INTRO + 1) texto("VS", cx, AL / 2 - 12, WHITE, true, 4);
   }
   if (J.intro <= 1.4) {
     if (faseIntro === 1) { faseIntro = 2; sonar("beacon", .9); fx.temblor = .4; }
-    const k = 3 + Math.max(0, J.intro - 1.1) * 8;
+    const k = 3 + Math.max(0, J.intro - 1.1) * 3;
     texto("A LA BATALLA!", cx, AL / 2 - 4 * k, GOLD, true, k);
   }
   texto("Destruye el cristal enemigo", cx, AL - barra + 14, GREY, true);

@@ -61,6 +61,7 @@ const OBJETOS = {
   pipa:     rec("Pipa", [1, 15], ["amuleto", "capa", "escudo"], 500, { resmag: .3, regenVida: 12, vida: 200 }, act("pipa", 40, { radio: 90 })),
   capaF:    rec("Capa fulgurante", [2, 15], ["sombraA", "capa"], 350, { resmag: .25, cad: .15 }, act("velo", 18, { radio: 90 })),
   refresco: rec("Orbe revigorizante", [4, 28], ["anillo", "potenciador"], 900, { vida: 250, regenVida: 8, regenMana: 8 }, act("refrescar", 90)),
+  dominador: obj("Casco Dominador", [12, 3], 1500, { vida: 180, dmg: 8, armadura: 3 }, apuntado("dominar", 40, 85)),
   midas:    rec("Mano de Midas", [5, 29], ["guante"], 900, { cad: .3 }, act("midas", 70, { r: 70 })),
   // ---------------- magia
   baculo:   rec("Baculo", [2, 13], ["varita", "runa"], 480, { poder: .45, mana: 240 }),
@@ -151,6 +152,7 @@ function usar(h, i, p) {
   if (!x || !vivo(h) || h.stun > 0 || h.portal > 0 || h.tOveja > 0) return false;
   if (OBJETOS[x.id].act) return activar(h, x.id, p);
   if (!OBJETOS[x.id].uso) return false;
+  const bebida = x.id, avisa = () => emit({ e: "obj", id: h.id, it: bebida, x: h.x, y: h.y, x2: h.x, y2: h.y });
   if (x.id === "claridad") {
     if (h.mana >= h.maxMana || h.claro > 0 || h.tDanado > 0) return false;
     h.claro = 10;
@@ -171,6 +173,7 @@ function usar(h, i, p) {
     h.portal = 2.5; h.orden = {}; h.pend = null;
     avisar("Canalizando portal", h);
   }
+  avisa();
   if (--x.n <= 0) h.inv[i] = null;
   return true;
 }
@@ -186,7 +189,7 @@ const blancoMidas = h => J.u.filter(u => (u.tipo === "creep" || u.tipo === "neut
 
 // objetos con boton propio
 function activar(h, id, p) {
-  const a = OBJETOS[id].act;
+  const a = OBJETOS[id].act, antes = { x: h.x, y: h.y };
   if (h.cdo[id] > 0 || h.tOveja > 0) return false;
   let dx = p ? p.x - h.x : h.mando.x, dy = p ? p.y - h.y : h.mando.y;
   if (!dx && !dy) dx = h.dir;
@@ -201,7 +204,12 @@ function activar(h, id, p) {
   }
   const equipo = (radio, f) => { for (const c of J.heroes) if (c.team === h.team && vivo(c) && dist(h, c) < radio) { f(c); emit({ e: "cura", id: c.id }); } emit({ e: "sfx", n: "charms", x: h.x }); };
   const onda = (x, y, r, c) => emit({ e: "onda", x, y, r, c });
-  if (a.t === "salto") {
+  let midasEn = h;
+  if (a.t === "dominar") {
+    const t = dominar(h, p, a.r);
+    if (!t) return false;
+    midasEn = { x: t.x, y: t.y }; emit({ e: "sfx", n: "mastery", x: h.x });
+  } else if (a.t === "salto") {
     if (h.tDanado > 0) { avisar("Te acaban de pegar, espera", h); return false; }
     const d = Math.hypot(dx, dy) || 1, largo = p ? Math.min(a.r, d) : a.r;
     chispas(h.x, h.y - 8, "#80d0ff", 14);
@@ -240,6 +248,7 @@ function activar(h, id, p) {
   } else if (a.t === "midas") {
     const t = blancoMidas(h);
     if (!t) { avisar("No hay tropa ni monstruo cerca", h); return false; }
+    midasEn = { x: t.x, y: t.y };
     emit({ e: "moneda", x: t.x, y: t.y }); chispas(t.x, t.y - 8, "#ffd650", 20); emit({ e: "sfx", n: "gold", x: t.x });
     morir(t, h); pagar(h, 130, t); darXp(h, 40);
   } else if (a.t === "cargas") {
@@ -268,6 +277,8 @@ function activar(h, id, p) {
     emit({ e: "rayo", x: h.x, y: h.y - 10, x2: o.x, y2: o.y - 8, c: "#c060ff" }); emit({ e: "sfx", n: "zap", x: o.x });
   }
   h.cdo[id] = a.cd * (1 - (h.cdr || 0));
+  const fin = o || (a.t === "midas" || a.t === "dominar" ? midasEn : h);
+  emit({ e: "obj", id: h.id, it: id, x: antes.x, y: antes.y, x2: fin.x, y2: fin.y });
   return true;
 }
 
@@ -318,7 +329,7 @@ const BOT_USA = {
   abismo: (h, r, a) => r && dist(h, r) < a.r, frenar: (h, r, a) => r && dist(h, r) < a.r, tornado: (h, r, a) => r && h.hp < h.max * .5 && dist(h, r) < a.r,
   emboscada: (h, r) => h.huye && r, refrescar: (h, r) => r && h.hab[3] > 20, bkb: (h, r) => r && h.hp < h.max * .7 && dist(h, r) < 80,
   satanico: (h, r) => r && h.hp < h.max * .5, pipa: (h, r) => r && h.hp < h.max * .8, velo: (h, r) => r && h.hp < h.max * .4,
-  midas: h => !!blancoMidas(h),
+  midas: h => !!blancoMidas(h), dominar: () => false,
 };
 
 // lo que van comprando los bots, en orden

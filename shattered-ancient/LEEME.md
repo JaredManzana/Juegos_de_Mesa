@@ -54,3 +54,24 @@ La conexion entre jugadores usa PeerJS (licencia MIT).
 - Escudo de fortificar, alcance de ataque, áreas de habilidades y zonas en pixel art.
 - PC: habilidades Q E R F (Ctrl + tecla para subirlas), objetos 2 3 4 Z X C (se ordenan arrastrando), lanzado rápido donde está el cursor (mantener muestra el alcance), clic derecho para mover y atacar, rueda para la tienda, K rueda de mensajes, Enter chat, Alt + clic para señales, G cambiar blanco, Espacio volver a tu héroe.
 - Dentro de la partida el navegador no usa sus atajos; en pantalla completa con Chrome o Edge tampoco Ctrl+W.
+
+## Versión 17
+- Modo computadora: se activa al usar el teclado (y se apaga al tocar la pantalla). Menú inferior como en Dota, con el mapa abajo a la izquierda y el oro y la tienda abajo a la derecha.
+- Clic en un enemigo, aliado, tropa o torre: el menú muestra su vida, maná, habilidades y objetos.
+- Rueda del ratón para alejar la cámara. Escape sale de la pantalla completa.
+- Tab cambia de blanco; la tecla | (arriba de Tab) muestra a todos. V, Ctrl+clic o Alt+clic para señales.
+- Auto ataque que se puede apagar (ajustes o botón del menú). Clic derecho cerca de un enemigo también lo ataca.
+- Flechas, lanzas, dardos y bolas de energía en los disparos; animación propia para cada habilidad y objeto, con su dibujo y nombre sobre el héroe.
+
+## Versión 18
+- Explicación de cada habilidad y objeto al poner el ratón encima, o manteniendo el dedo en el celular.
+- Los monstruos de la jungla tienen habilidades (activas y pasivas); los más fuertes dos o tres.
+- Casco Dominador: controlas un monstruo o tropa. 1 selecciona todo, Tab alterna, Espacio tu héroe, clic derecho les da órdenes.
+- En computadora W A S D (y flechas) mueven la cámara; el héroe va con clic derecho.
+- Señales solo con Alt + clic (o V). Cambiar blanco pasa a la G.
+
+## Versión 19
+- Arreglado: las tropas de línea no avanzaban (error de la versión 18).
+- Día y noche de 4 minutos cada uno. De noche se ve menos (el pícaro y la cazadora casi no pierden vista), antorchas, héroes y edificios alumbran, y murciélagos y arañas atacan más rápido.
+- Intro sin paseo rápido: dos tomas lentas con fundido.
+- Menú principal nuevo, con los héroes y sus habilidades.

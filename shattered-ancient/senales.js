@@ -50,6 +50,14 @@ function destinoSenal(x, y) {
   const p = { x: x * ku / kw + fx.camX, y: y * ku / kw + fx.camY }, u = unidadEn(p.x, p.y);
   return { p: u || p, u };
 }
+// senalar con el raton (Alt o Ctrl + clic, o la tecla): dice o marca lo que toques; en el suelo abre la rueda
+function senalPC(x, y, tecla) {
+  const d = destinoSenal(x, y);
+  if (!d) return;
+  if (d.di) anunciar(d.di);
+  else if (d.u && (d.u.team !== yo.team || d.u.tipo === "heroe")) mandarSenal(d.u.team !== yo.team ? 0 : 2, d.u, d.u.id);
+  else if (d.p) abrirRueda("senal", x, y, d.p, tecla);
+}
 function empezarSenal(t, id, x, y) { jalando = { t, id, bx: x, by: y, px: x, py: y, lejos: false }; }
 function moverSenal(x, y) { Object.assign(jalando, { px: x, py: y }); if (Math.hypot(x - jalando.bx, y - jalando.by) > 14) jalando.lejos = true; }
 function soltarSenal() {
