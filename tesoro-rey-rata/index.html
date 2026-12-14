@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>El Tesoro del Rey Rata · Juegos Amigos</title>
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../marca/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=1">
+</head>
+<body>
+<canvas id="lienzo" aria-label="El calabozo"></canvas>
+
+<div id="hud" hidden>
+  <div class="arriba">
+    <div class="placa" id="caja-bolsa"><small>Tu bolsa</small><b id="bolsa">0/10</b></div>
+    <div class="placa centro"><small id="piso"></small><div class="riel"><i id="barra"></i><b id="meta"></b></div><span id="antojo" hidden></span></div>
+    <div class="botones">
+      <button id="musica" title="Música">♪</button>
+      <button id="menu" title="Pausa (Esc)">☰</button>
+    </div>
+  </div>
+  <canvas id="mini" title="Toca para ir"></canvas>
+  <div id="aviso" hidden></div>
+  <div id="rey-dice" hidden></div>
+  <p id="ayuda"></p>
+  <div class="mandos">
+    <button id="rey" title="Ir con el Rey (R)"><span>👑</span><small>Al Rey</small></button>
+    <button id="hab" title="Habilidad (Espacio)"><span class="dib"></span><small></small></button>
+  </div>
+</div>
+
+<div id="capa"><div id="hoja"></div></div>
+
+<div id="girar"><div><b>Gira tu celular</b><p>El calabozo se juega echado.</p></div></div>
+
+<script src="../comun/horizontal.js"></script>
+<script src="logica.js?v=1"></script>
+<script src="sonido.js?v=1"></script>
+<script src="dibujo.js?v=2"></script>
+<script src="ui.js?v=1"></script>
+</body>
+</html>
