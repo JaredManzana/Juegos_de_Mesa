@@ -50,7 +50,7 @@ const PAGINAS = [
 ['Opciones de la sala', `${d('pocion')}<ul><li><b>Dinero inicial:</b> 1000, 1500 o 2000.</li><li><b>Subastas:</b> se pueden apagar.</li><li><b>Límite de tiempo:</b> para partidas cortas.</li><li><b>Repartir 2 propiedades</b> al empezar (partida rápida).</li><li><b>Doble en La Entrada:</b> caer justo da 400.</li><li><b>Bote en la fogata.</b></li><li><b>El preso no cobra.</b></li><li><b>Hay que pedir el alquiler.</b></li></ul>`],
 ['Si algo falla', `${d('m_ghost').replace('class="dibujo"', 'class="dibujo" style="width:88px;height:44px;object-fit:cover;object-position:left"')}<ul><li><b>No conecta:</b> revisen el código. El anfitrión debe tener el juego abierto en pantalla. Con datos móviles, prueben wifi.</li>
 <li><b>Me salí:</b> entra con el mismo código y el mismo nombre.</li><li><b>Se cerró al anfitrión:</b> que abra el juego y toque «Retomar la partida».</li>
-<li><b>Pantalla completa en iPhone:</b> Compartir → «Agregar a inicio» y ábrelo desde ese icono.</li><li><b>Sin sonido:</b> mira en ☰ Menú y el volumen del celular.</li><li><b>Se ve raro tras un cambio:</b> recarga la página.</li></ul>`]
+<li><b>Pantalla completa en iPhone:</b> Compartir → «Agregar a inicio» y ábrelo desde ese icono.</li><li><b>Música:</b> el botón ♪ la apaga o la prende; en ☰ Menú eliges la canción. Suena tras el primer toque.</li><li><b>Sin sonido:</b> mira en ☰ Menú y el volumen del celular.</li><li><b>Se ve raro tras un cambio:</b> recarga la página.</li></ul>`]
 ];
 let pag = 0;
 function pinta() {

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../comun/mazmorra.css?v=1">
-<link rel="stylesheet" href="estilo.css?v=1">
+<link rel="stylesheet" href="estilo.css?v=2">
 <script src="../comun/sprites.js?v=2"></script>
 <script src="../comun/mazmorra.js?v=1"></script>
 </head>
@@ -105,16 +105,21 @@
     <div class="barra">
       <button class="chip" id="bMenu">☰ Menú</button>
       <span class="banca" id="banca"></span>
+      <button class="chip solo-pc" id="bAyuda">? Cómo se juega</button>
+      <button class="chip" id="bMusica" aria-label="Música">♪</button>
       <button class="chip" id="bFull" aria-label="Pantalla completa">⛶</button>
     </div>
     <div class="jugadores" id="jugadores"></div>
+    <div class="suceso" id="suceso" aria-live="polite"></div>
+    <div class="mano" id="mano"></div>
     <div class="registro" id="registro"></div>
+    <p class="guia" id="guia"></p>
     <nav class="acciones">
       <button class="principal" id="bMain">…</button>
-      <button id="bProps"><img src="img/puesto0.png?v=1" alt="">Mis salas</button>
-      <button id="bTrato"><img src="img/oro.png?v=1" alt="">Tratos<i class="globo" id="gTrato" hidden></i></button>
-      <button id="bChat"><img src="img/pergamino.png?v=1" alt="">Chat<i class="globo" id="gChat" hidden></i></button>
-      <button id="bSkip" disabled><img src="img/antorcha.png?v=1" alt=""><span>Saltar</span></button>
+      <button id="bProps"><img src="img/puesto0.png?v=1" alt="">Mis salas<small>construir, hipotecar</small></button>
+      <button id="bTrato"><img src="img/oro.png?v=1" alt="">Tratos<small>cambiar con otros</small><i class="globo" id="gTrato" hidden></i></button>
+      <button id="bChat"><img src="img/pergamino.png?v=1" alt="">Chat<small>hablar</small><i class="globo" id="gChat" hidden></i></button>
+      <button id="bSkip" disabled><img src="img/antorcha.png?v=1" alt=""><span>Saltar</span><small>si alguien se demora</small></button>
     </nav>
   </aside>
   <p class="girar">Gira el celular para verlo más grande ⟳</p>
@@ -132,9 +137,9 @@
 <div class="efectos" id="efectos" aria-hidden="true"></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="reglas.js?v=1"></script>
-<script src="libro.js?v=1"></script>
-<script src="ui.js?v=1"></script>
-<script src="red.js?v=1"></script>
+<script src="reglas.js?v=2"></script>
+<script src="libro.js?v=2"></script>
+<script src="ui.js?v=2"></script>
+<script src="red.js?v=2"></script>
 </body>
 </html>

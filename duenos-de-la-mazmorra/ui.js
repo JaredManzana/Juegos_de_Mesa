@@ -11,6 +11,29 @@ const art = (n, cls = '') => n.startsWith('m_')
   : `<img class="${cls}" src="img/${n}.png?v=1" alt="">`;
 const oro = n => `<img src="img/oro.png?v=1" alt="oro" style="width:1em;height:1em;vertical-align:-.1em">${n}`;
 
+/* la carta de una casilla, como se ve en la mano y en las escenas */
+function naipe(sq, o = {}) {
+  const c = C[sq], p = o.v && o.v.props[sq];
+  const edif = p && p.h ? (p.h === 5 ? `<img src="img/castillo${o.col}.png?v=1" alt="castillo">` : Array(p.h).fill(`<img src="img/puesto${o.col}.png?v=1" alt="puesto">`).join('')) : '';
+  return `<span class="naipe ${p && p.m ? 'hip' : ''}" style="--g:${c.g != null ? G[c.g].col : '#6b5340'}"><span class="cab">${c.g != null ? G[c.g].n : c.t === 'portal' ? 'Portal' : c.t === 'serv' ? 'Servicio' : 'Casilla'}</span>${art(c.arte, 'dib')}<b>${c.c}</b><span class="pie">${o.pie || ''}</span>${edif ? `<span class="edif">${edif}</span>` : ''}</span>`;
+}
+
+/* ---------- música de fondo (canciones de los Pixel Dungeon) ---------- */
+const PISTAS = [['pueblo', 'Pueblo'], ['tema', 'Tema de la mazmorra'], ['ciudad', 'Ciudad enana'], ['cloacas', 'Cloacas'], ['salones', 'Salones demoníacos']];
+let musica = null, suena = '', conMusica = localStorage.getItem('dm-musica') !== 'no', pista = localStorage.getItem('dm-pista') || 'pueblo', tocado = false;
+function ambiente() {
+  if (!tocado) return;
+  if (!musica) { musica = new Audio(); musica.loop = true }
+  const enJuego = document.body.classList.contains('ingame');
+  const quiere = !enJuego ? 'tema' : V && V.fase !== 'fin' && (V.subasta || V.deudas.length) ? 'tension' : pista;
+  if (!conMusica || mudo || document.hidden) { musica.pause(); return }
+  if (quiere !== suena) { suena = quiere; musica.src = 'mus/' + quiere + '.mp3?v=1'; musica.volume = .28 }
+  if (musica.paused) musica.play().catch(() => {});
+}
+addEventListener('pointerdown', () => { tocado = true; ambiente() }, true);
+document.addEventListener('visibilitychange', ambiente);
+setInterval(ambiente, 800);
+
 /* ---------- sonido: grabaciones de la biblioteca ---------- */
 let ac = null, mudo = localStorage.getItem('dm-mute') === 'true';
 const buf = {};
@@ -89,7 +112,7 @@ async function ruedan(d) {
 let V = null, yo = 0, donde = [], presos = [], idPartida = '', visto = 0;
 const cola = []; let ocupado = false, actual = '';
 /* solo estas animaciones frenan los botones; una construcción ajena no estorba tu turno */
-const FRENAN = ['orden', 'dados', 'mover', 'preso', 'carta', 'turno', 'alquiler'];
+const FRENAN = ['orden', 'dados', 'mover', 'preso', 'carta', 'turno', 'alquiler', 'compra', 'martillo', 'trato'];
 const critico = () => FRENAN.includes(actual) || cola.some(e => FRENAN.includes(e.t));
 function lugarFicha(i) {
   const sq = donde[i], juntos = V.players.map((p, j) => j).filter(j => !V.players[j].quebrado && donde[j] === sq);
@@ -136,7 +159,7 @@ async function camina(i, de, a, atras) {
   if (!pasos.length) return;
   const corre = () => { f.querySelector('.spr').outerHTML = window.SPR.html(V.players[i].ficha, 'correr', { semilla: 0, voltear: false }) };
   corre(); f.style.zIndex = 4;
-  const t = Math.max(75, Math.min(170, 1500 / pasos.length));
+  const t = Math.max(110, Math.min(230, 2200 / pasos.length));
   for (const s of pasos) {
     const [x0] = lugarFicha(i); donde[i] = s; const [x, y] = lugarFicha(i);
     const spr = f.querySelector('.spr'); if (x < x0 - .5) spr.style.scale = '-1 1'; else if (x > x0 + .5) spr.style.scale = '1 1';
@@ -171,14 +194,14 @@ function monedas(de, a, monto) {
       { transform: `translate(${x0 - 10}px,${y0 - 10}px) scale(.4)`, opacity: 0 },
       { transform: `translate(${cx}px,${cy}px) scale(1.4) rotate(180deg)`, opacity: 1, offset: .5 },
       { transform: `translate(${x1 - 10}px,${y1 - 10}px) scale(.8) rotate(360deg)`, opacity: 1 }
-    ], { duration: 620, delay: k * 45, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }).onfinish = () => m.remove();
-    setTimeout(() => m.remove(), 1600);
+    ], { duration: 950, delay: k * 70, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }).onfinish = () => m.remove();
+    setTimeout(() => m.remove(), 2600);
   }
   son('moneda', .5);
   setTimeout(() => {
     if (a != null) { const p = medio(elJug(a)); pon('flota', p[0], p[1] - 12, `<span style="color:#8dff9b">+${monto}</span>`, 1300); son('moneda', .35, 1.3) }
     if (de != null) { const p = medio(elJug(de)); pon('flota', p[0], p[1] - 12, `<span style="color:#ff8a70">−${monto}</span>`, 1300) }
-  }, 520);
+  }, 800);
 }
 function cartel(t) { if (!document.hidden) pon('cartel', 0, 0, esc(t), 1500).style.cssText = '' }
 function tiembla() { const t = $('#tablero'); t.classList.remove('sacude'); void t.offsetWidth; t.classList.add('sacude') }
@@ -197,6 +220,42 @@ function cartaVelo(html, ms) {
     const fin = () => { if (!v.isConnected) return res(); v.remove(); cierraCarta = null; res() };
     cierraCarta = fin; v.onclick = fin; setTimeout(fin, document.hidden ? 0 : ms);
   });
+}
+
+/* ---------- escenas: qué pasó, quién, cuánto y por qué ---------- */
+let cierraEscena = null, sucesos = [];
+function escena({ sello, tono = '', cartas = [], titulo, porque = '', ms = 2800 }) {
+  sucesos.unshift({ sello, tono, titulo, porque, sq: cartas[0] }); sucesos.length = Math.min(sucesos.length, 3);
+  pintaSuceso();
+  if (document.hidden) return Promise.resolve();
+  return new Promise(res => {
+    cierraEscena?.();
+    const d = document.createElement('div'); d.className = 'vitrina ' + tono; d.setAttribute('role', 'status');
+    d.innerHTML = `<b class="sello">${sello}</b>${cartas.length ? `<div class="naipes ${cartas.length > 1 ? 'varias' : ''}">${cartas.slice(0, 6).map(s => naipe(s, { v: V, col: color(V.props[s]?.o), pie: C[s].precio ? oro(C[s].precio) : '' })).join('')}</div>` : ''}<p>${titulo}</p>${porque ? `<small>${porque}</small>` : ''}<i class="resta" style="animation-duration:${ms}ms"></i>`;
+    $('#tablero').appendChild(d);
+    const fin = () => { if (cierraEscena === fin) cierraEscena = null; if (d.isConnected) { d.classList.add('sale'); setTimeout(() => d.remove(), 260) } res() };
+    cierraEscena = fin; d.onclick = e => { e.stopPropagation(); fin() }; setTimeout(fin, ms);
+  });
+}
+function pintaSuceso() {
+  const [s, ...antes] = sucesos;
+  pinta($('#suceso'), s ? `<div class="ahora ${s.tono}">${s.sq != null ? art(C[s.sq].arte, 'dib') : ''}<div><b>${s.titulo}</b><small>${s.porque}</small></div></div>${antes.map(a => `<small class="antes">${a.titulo}</small>`).join('')}` : '<div class="ahora"><div><b>Empieza la partida</b><small>Aquí verás quién compra, vende o paga, y por qué.</small></div></div>');
+}
+const quien = i => i == null ? 'la banca' : i === yo ? 'Tú' : esc(V.players[i].name);
+const verbo = (i, ella, tu) => i === yo ? tu : ella;
+function porqueRenta(sq) {
+  const c = C[sq], p = V.props[sq];
+  if (c.t === 'portal') { const n = R.PORTALES.filter(s => V.props[s].o === p.o).length; return `Cayó en su portal y tiene ${n} portal${n > 1 ? 'es' : ''}.` }
+  if (c.t === 'serv') return 'Cayó en su servicio: se paga según los dados.';
+  if (p.h === 5) return 'Cayó en una sala con castillo.';
+  if (p.h) return `Cayó en una sala con ${p.h} puesto${p.h > 1 ? 's' : ''}.`;
+  return R.tieneGrupo(V, p.o, c.g) ? 'Tiene todo el color: cobra el doble.' : 'Cayó en su sala: alquiler simple.';
+}
+/* junta lo seguido del mismo jugador para contarlo de una vez */
+function lote(e, igual, dePaso) {
+  const todos = [e];
+  while (cola.length && (igual(cola[0]) || (cola[0].t === 'plata' && dePaso.includes(cola[0].porque)))) { const x = cola.shift(); if (x.t === e.t) todos.push(x) }
+  return todos;
 }
 
 /* ---------- las animaciones, en orden ---------- */
@@ -221,7 +280,15 @@ async function anima(e) {
       await espera(380); tiembla(); polvo(10, 12); await espera(350); break;
     }
     case 'libre': presos[e.p] = false; ponFichas(); son('libre', .7); polvo(10, 8); await espera(250); break;
-    case 'plata': monedas(e.de, e.a, e.monto); await espera(e.porque === 'alquiler' ? 650 : 280); break;
+    case 'plata': {
+      monedas(e.de, e.a, e.monto);
+      if (e.porque === 'impuesto') { const sq = V.players[e.de].pos; await escena({ sello: 'IMPUESTO', tono: 'malo', cartas: C[sq].t === 'impuesto' ? [sq] : [], titulo: `${quien(e.de)} ${verbo(e.de, 'paga', 'pagas')} ${e.monto} a la banca`, porque: C[sq].t === 'impuesto' ? 'Cayó en ' + C[sq].n + '.' : '' }) }
+      else if (e.porque === 'entrada') await escena({ sello: 'LA ENTRADA', tono: 'bueno', titulo: `${quien(e.a)} ${verbo(e.a, 'cobra', 'cobras')} ${e.monto}`, porque: 'Por pasar por La Entrada.', ms: 1700 });
+      else if (e.porque === 'bote') await escena({ sello: 'BOTE', tono: 'bueno', titulo: `${quien(e.a)} ${verbo(e.a, 'se lleva', 'te llevas')} ${e.monto}`, porque: 'Cayó en la fogata.' });
+      else if (e.porque === 'multa') await escena({ sello: 'MULTA', tono: 'malo', titulo: `${quien(e.de)} ${verbo(e.de, 'paga', 'pagas')} ${e.monto}`, porque: 'Para salir del calabozo.', ms: 2000 });
+      else await espera(e.porque === 'alquiler' ? 900 : 450);
+      break;
+    }
     case 'alquiler': {
       const p = medio(fichaEl(e.de)), o = medio($(`.cas[data-sq="${e.sq}"]`));
       const m = pon('flota', o[0], o[1], art(C[e.sq].arte, 'icono-fx'), 600);
@@ -231,34 +298,57 @@ async function anima(e) {
       await espera(380);
       pon('golpe', p[0], p[1], '', 460); son('golpe', .7); tiembla(); vibra(60);
       fichaEl(e.de).animate([{ filter: 'brightness(4)' }, { filter: 'brightness(1)', translate: '-30% -50%' }, { translate: '-70% -50%' }, { translate: '-50% -50%' }], { duration: 320 });
-      await espera(260); break;
+      await escena({ sello: 'ALQUILER', tono: e.de === yo ? 'malo' : e.a === yo ? 'bueno' : '', cartas: [e.sq], titulo: `${quien(e.de)} ${verbo(e.de, 'paga', 'pagas')} ${e.monto} a ${e.a === yo ? 'ti' : quien(e.a)}`, porque: porqueRenta(e.sq), ms: 3200 }); break;
     }
     case 'compra': {
-      render(); const c = $(`.cas[data-sq="${e.sq}"]`);
+      render(); if (e.como === 'reparto') break;
+      const c = $(`.cas[data-sq="${e.sq}"]`);
       son('comprar', .6);
+      if (e.como !== 'trato') await escena({ sello: e.como === 'subasta' ? '¡SUBASTA GANADA!' : '¡COMPRADA!', tono: 'bueno', cartas: [e.sq], titulo: `${quien(e.p)} ${verbo(e.p, 'compra', 'compras')} ${C[e.sq].n} por ${e.monto}`, porque: e.como === 'subasta' ? 'Fue la puja más alta.' : 'Cayó en la casilla y no tenía dueño.' });
       if (c && !document.hidden) {
         const [x, y] = medio(c), [x1, y1] = medio(elJug(e.p));
         const m = pon('moneda', 0, 0, '', 700); m.style.cssText = `left:0;top:0;width:34px;height:46px;background:${C[e.sq].g != null ? G[C[e.sq].g].col : '#f1e0ba'};border:3px solid #120b08;border-radius:5px`;
-        m.animate([{ transform: `translate(${x - 17}px,${y - 23}px) scale(1.7) rotate(-12deg)` }, { transform: `translate(${x1 - 17}px,${y1 - 23}px) scale(.3) rotate(340deg)` }], { duration: 650, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+        m.animate([{ transform: `translate(${x - 17}px,${y - 23}px) scale(1.7) rotate(-12deg)` }, { transform: `translate(${x1 - 17}px,${y1 - 23}px) scale(.3) rotate(340deg)` }], { duration: 900, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
       }
-      await espera(e.trato ? 150 : 450); break;
+      await espera(e.como === 'trato' ? 150 : 700); break;
     }
-    case 'edificio': render(); son(e.venta ? 'moneda' : e.h === 5 ? 'castillo' : 'puesto', .7); polvo(e.sq, 10); if (e.h === 5 && !e.venta) { tiembla(); cartel('¡Castillo!') } await espera(e.venta ? 150 : 500); break;
-    case 'hipoteca': render(); son('hipoteca', .6); await espera(300); break;
+    case 'edificio': {
+      const l = lote(e, x => x.t === 'edificio' && x.p === e.p && !!x.venta === !!e.venta, ['edificio', 'venta']), salas = [...new Set(l.map(x => x.sq))];
+      render(); son(e.venta ? 'moneda' : l.some(x => x.h === 5) ? 'castillo' : 'puesto', .7); salas.forEach(q => polvo(q, 10));
+      const cast = !e.venta && l.some(x => x.h === 5); if (cast) tiembla();
+      const g = G[C[e.sq].g], total = l.length * g.casa / (e.venta ? 2 : 1), deuda = V.deudas.some(d => d.p === e.p);
+      await escena(e.venta
+        ? { sello: 'VENTA', tono: 'malo', cartas: salas, titulo: `${quien(e.p)} ${verbo(e.p, 'vende', 'vendes')} ${l.length > 1 ? 'edificios' : 'un edificio'} y ${verbo(e.p, 'recibe', 'recibes')} ${total}`, porque: deuda ? 'Para juntar el dinero de una deuda.' : 'La banca paga la mitad de lo que costó.' }
+        : { sello: cast ? '¡CASTILLO!' : 'NUEVO PUESTO', tono: 'bueno', cartas: salas, titulo: `${quien(e.p)} ${verbo(e.p, 'construye', 'construyes')} en ${salas.map(q => C[q].c).join(', ')}`, porque: `Tiene todo el color ${g.n}. Ahora ${salas.length > 1 ? 'esas salas cobran' : 'cobra'} más.` });
+      break;
+    }
+    case 'hipoteca': {
+      const l = lote(e, x => x.t === 'hipoteca' && x.p === e.p && x.si === e.si, ['hipoteca']), salas = l.map(x => x.sq);
+      render(); son('hipoteca', .6);
+      const total = salas.reduce((t, q) => t + (e.si ? R.hipoteca(q) : R.levantar(q)), 0), deuda = V.deudas.some(d => d.p === e.p);
+      await escena(e.si
+        ? { sello: 'HIPOTECA', tono: 'malo', cartas: salas, titulo: `${quien(e.p)} ${verbo(e.p, 'hipoteca', 'hipotecas')} ${salas.map(q => C[q].c).join(', ')} y ${verbo(e.p, 'recibe', 'recibes')} ${total}`, porque: (deuda ? 'Para juntar el dinero de una deuda. ' : '') + 'Mientras tanto no cobra alquiler.' }
+        : { sello: 'RECUPERADA', tono: 'bueno', cartas: salas, titulo: `${quien(e.p)} ${verbo(e.p, 'levanta', 'levantas')} la hipoteca por ${total}`, porque: 'Vuelve a cobrar alquiler.' });
+      break;
+    }
     case 'carta': {
       const c = R.CARTAS[e.mazo][e.id];
       son(e.mazo === 'cofre' ? 'cofre' : 'carta', .7);
-      await cartaVelo(`<img src="img/${e.mazo === 'cofre' ? 'cofre' : 'pergamino'}.png?v=1" alt=""><h2>${e.mazo === 'cofre' ? 'Cofre' : 'Pergamino'}</h2><p>${esc(c.x)}</p><small>${esc(n(e.p))}${e.p === yo ? ' · toca para seguir' : ''}</small>`, e.p === yo ? 6000 : 2800);
+      await cartaVelo(`<img src="img/${e.mazo === 'cofre' ? 'cofre' : 'pergamino'}.png?v=1" alt=""><h2>${e.mazo === 'cofre' ? 'Cofre' : 'Pergamino'}</h2><p>${esc(c.x)}</p><small>${esc(n(e.p))}${e.p === yo ? ' · toca para seguir' : ''}</small>`, e.p === yo ? 9000 : 4500);
       if (c.k === 'portal' || c.k === 'serv' || c.k === 'ir') son('portal', .5);
       break;
     }
     case 'turno': render(); cartel(e.p === yo ? '¡Tu turno!' : 'Turno de ' + n(e.p)); if (e.p === yo) { son('turno', .8); vibra([60, 40, 60]) } await espera(250); break;
     case 'subasta': son('martillo', .8); cartel('¡Subasta!'); await espera(600); break;
     case 'puja': son('moneda', .5, 1 + Math.random() * .4); break;
-    case 'martillo': son('martillo', .9); if (e.quien != null) cartel(n(e.quien) + ' se la lleva'); await espera(700); break;
+    case 'martillo': son('martillo', .9); if (e.quien == null) await escena({ sello: 'SIN PUJAS', titulo: 'Nadie la quiso', porque: 'La sala se queda en la banca.', ms: 1800 }); else await espera(500); break;
     case 'oferta': if (e.para === yo) { son('turno', .5); vibra(80) } break;
-    case 'trato': son('comprar', .7); cartel('¡Trato hecho!'); await espera(500); break;
-    case 'quiebra': son('quiebra', .9); tiembla(); cartel(n(e.p) + ' quebró'); await espera(1400); ponFichas(); break;
+    case 'trato': {
+      son('comprar', .7);
+      const da = l => [...l.props.map(q => C[q].c), l.plata ? l.plata + ' de oro' : '', l.llaves ? 'una llave' : ''].filter(Boolean).join(', ') || 'nada';
+      await escena({ sello: '¡TRATO HECHO!', tono: 'bueno', cartas: [...e.da.props, ...e.pide.props], titulo: `${quien(e.de)} ${verbo(e.de, 'entrega', 'entregas')}: ${da(e.da)}`, porque: `A cambio, ${quien(e.para)} ${verbo(e.para, 'entrega', 'entregas')}: ${da(e.pide)}.`, ms: 4000 }); break;
+    }
+    case 'quiebra': son('quiebra', .9); tiembla(); await escena({ sello: 'QUIEBRA', tono: 'malo', titulo: `${quien(e.p)} ${verbo(e.p, 'quebró', 'quebraste')}`, porque: e.a != null ? `No pudo pagar: sus salas pasan a ${quien(e.a)}.` : 'Sus salas vuelven a la banca y se subastan.', ms: 3200 }); ponFichas(); break;
     case 'gana': son('gana', .9); confeti(); await espera(400); break;
   }
 }
@@ -281,7 +371,7 @@ function recibe(v, mio) {
   V = v; yo = mio;
   if (nueva) {
     idPartida = v.id; cola.length = 0; cierraCarta?.(); $('#capa').innerHTML = ''; hoja = null; trato = null; ignorados.clear();
-    donde = v.players.map(() => 0); presos = v.players.map(() => false);
+    donde = v.players.map(() => 0); presos = v.players.map(() => false); sucesos = []; cierraEscena?.(); setTimeout(pintaSuceso);
     /* partida recién empezada: se ve todo; al reconectar, solo lo nuevo */
     visto = v.turnNo === 1 && v.seq < 12 ? 0 : v.seq;
     if (visto) v.players.forEach((p, i) => { donde[i] = p.pos; presos[i] = p.preso });
@@ -370,7 +460,32 @@ function botones() {
   const tr = V.tratos.filter(x => x.para === yo).length; $('#gTrato').hidden = !tr; $('#gTrato').textContent = tr;
   $('#banca').innerHTML = `Banca: ${V.casas} puestos · ${V.castillos} castillos${V.cfg.bote ? ' · bote ' + V.bote : ''}${V.fin ? ' · ⏳ ' + Math.max(0, Math.ceil((V.fin - window.App.ahora()) / 60000)) + ' min' : ''}`;
 }
-function panel() { jugadores(); botones(); centro() }
+/* tus cartas a la vista (en PC) y una frase que dice qué hacer */
+function mano() {
+  const m = V.players[yo], mias = R.COMPRABLES.filter(s => V.props[s].o === yo).sort((a, b) => (C[a].g ?? 9) - (C[b].g ?? 9) || a - b);
+  const llaves = Array(m.llaves.length).fill('<span class="naipe llave" style="--g:#a8730c"><span class="cab">Llave</span><img class="dib" src="img/llave.png?v=1" alt=""><b>Calabozo</b><span class="pie">te saca</span></span>').join('');
+  const cartas = mias.map(s => {
+    const c = C[s], p = V.props[s], puede = c.t === 'calle' && !R.puedeEdificar(V, yo, s);
+    const pie = p.m ? 'hipotecada' : c.t === 'serv' ? 'según dados' : 'cobra ' + R.renta(V, s, 7);
+    return `<button class="carta-mano ${puede ? 'puede' : ''}" data-ver="${s}" title="${esc(c.n)}">${naipe(s, { v: V, col: color(yo), pie })}${puede ? '<em>+ construir</em>' : ''}</button>`;
+  }).join('');
+  pinta($('#mano'), `<h3>Tus cartas <small>${mias.length ? 'toca una para construir o hipotecar' : ''}</small></h3><div class="abanico">${cartas}${llaves}${mias.length || m.llaves.length ? '' : '<p>Todavía no tienes salas. Cuando caigas en una libre podrás comprarla y aparecerá aquí.</p>'}</div>`);
+}
+function guia() {
+  const m = V.players[yo], esp = R.esperando(V), mi = esp.includes(yo);
+  let t;
+  if (V.fase === 'fin') t = 'La partida terminó.';
+  else if (m.quebrado) t = 'Quebraste: puedes seguir mirando y conversar.';
+  else if (V.subasta) t = mi ? 'Subasta: sube la puja con +1, +10, +50 o +100, o retírate.' : 'Hay una subasta en curso.';
+  else if (mi && V.deudas.length) t = 'No te alcanza: hipoteca o vende en tus cartas, o propón un trato.';
+  else if (mi && V.fase === 'comprar') t = 'Sala libre: cómprala, o deja que todos pujen por ella.';
+  else if (V.turn === yo && m.preso && !V.rolled) t = 'Estás preso: paga 50, usa una llave o intenta sacar dobles.';
+  else if (V.turn === yo && (!V.rolled || V.again)) t = 'Es tu turno: toca «Tirar dados».';
+  else if (V.turn === yo) t = 'Si quieres, construye o haz un trato. Luego «Terminar turno».';
+  else t = `Espera a ${esc(V.players[V.turn].name)}. Mientras, puedes construir o proponer tratos.`;
+  pinta($('#guia'), '💡 ' + t);
+}
+function panel() { jugadores(); botones(); centro(); mano(); guia() }
 function render() {
   if (!V) return;
   casillas(); panel();
@@ -433,7 +548,7 @@ function vTrato() {
     ${V.players[q].llaves.length ? `<label><input type="checkbox" data-llave="${lado}" ${l.llaves ? 'checked' : ''}>Llave del calabozo</label>` : ''}</div>`;
   };
   const pendientes = V.tratos.filter(t => t.de === yo).map(t => `<div class="sal" style="--g:#888"><span class="n">Esperando a ${esc(V.players[t.para].name)}…</span><button data-a="rechazar" data-id="${t.id}">Retirar</button></div>`).join('');
-  return `${equis}<h2>Tratos</h2>${pendientes}<div class="pestanas">${otros.map(i => `<button data-para="${i}" class="${i === trato.para ? 'sel' : ''}" style="--c:${V.players[i].color}">${esc(V.players[i].name)}</button>`).join('')}</div>
+  return `${equis}<h2>Tratos</h2><p class="pasos-trato"><b>1.</b> Elige con quién · <b>2.</b> Marca lo que das y lo que pides · <b>3.</b> Envía. La otra persona decide.</p>${pendientes}<div class="pestanas">${otros.map(i => `<button data-para="${i}" class="${i === trato.para ? 'sel' : ''}" style="--c:${V.players[i].color}">${esc(V.players[i].name)}</button>`).join('')}</div>
   <div class="lados">${col('da', yo, 'Tú das')}${col('pide', trato.para, 'Tú pides')}</div><div class="fila"><button class="go" data-enviar>Enviar oferta</button></div>`;
 }
 function resumen(l) {
@@ -479,7 +594,7 @@ function modales() {
     if (tipo === 'salas') h = vSalas();
     else if (tipo === 'escritura') h = equis + '<div style="clear:both"></div>' + escritura(hoja.sq);
     else if (tipo === 'trato') h = m.quebrado || V.fase === 'fin' ? '' : vTrato();
-    else if (tipo === 'menu') h = `${equis}<h2>Menú</h2><div class="fila"><button data-menu="completa">${completa() ? 'Salir de pantalla completa' : 'Pantalla completa'}</button><button data-menu="mudo">${mudo ? '🔇 Sin sonido' : '🔊 Con sonido'}</button><button data-menu="libro">📖 El libro</button><button data-menu="tema">Día / noche</button></div><div class="fila">${!m.quebrado && V.fase !== 'fin' ? '<button class="no" data-hoja="quiebra">Rendirme</button>' : ''}<button data-salir>Salir al inicio</button></div><h3>Qué pasó</h3>${V.log.slice(-30).reverse().map(t => `<div>${esc(t)}</div>`).join('')}`;
+    else if (tipo === 'menu') h = `${equis}<h2>Menú</h2><div class="fila"><button data-menu="completa">${completa() ? 'Salir de pantalla completa' : 'Pantalla completa'}</button><button data-menu="mudo">${mudo ? '🔇 Sin sonido' : '🔊 Con sonido'}</button><button data-menu="libro">📖 El libro</button><button data-menu="tema">Día / noche</button></div><div class="fila musica"><button data-menu="musica">${conMusica ? '🎵 Música sí' : '🎵 Música no'}</button><select data-pista aria-label="Canción de fondo">${PISTAS.map(([k, t]) => `<option value="${k}" ${k === pista ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fila">${!m.quebrado && V.fase !== 'fin' ? '<button class="no" data-hoja="quiebra">Rendirme</button>' : ''}<button data-salir>Salir al inicio</button></div><h3>Qué pasó</h3>${V.log.slice(-30).reverse().map(t => `<div>${esc(t)}</div>`).join('')}`;
     else if (tipo === 'quiebra') h = m.quebrado ? '' : `${equis}<h2>¿Declarar quiebra?</h2><p>Sales de la partida y pierdes tus salas y tu dinero. No se puede deshacer.</p><div class="fila"><button class="no" data-a="quebrar">Sí, me retiro</button><button data-x>No, sigo</button></div>`;
   }
   velo.hidden = !h;
@@ -498,6 +613,8 @@ document.addEventListener('click', e => {
   if (b.closest('#libroVelo,#chat,#lost')) return;
   const d = b.dataset, App = window.App;
   if (b.id === 'bMenu') return abre({ tipo: 'menu' });
+  if (b.id === 'bAyuda') return window.Libro.abre();
+  if (b.id === 'bMusica') { conMusica = !conMusica; localStorage.setItem('dm-musica', conMusica ? 'si' : 'no'); b.classList.toggle('callado', !conMusica); toast(conMusica ? 'Música activada' : 'Música apagada'); return ambiente() }
   if (b.id === 'bFull') { if (completa()) { salioAdrede = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document) } else { salioAdrede = false; ponCompleta().then(ok => { if (!ok) toast('En iPhone: Compartir → «Agregar a inicio» y ábrelo desde ese icono.') }) } return }
   if (b.id === 'bProps') { verDe = yo; return abre({ tipo: 'salas' }) }
   if (b.id === 'bTrato') { ignorados.forEach(x => x !== 'fin' && ignorados.delete(x)); hoja = null; if (!V.tratos.some(t => t.para === yo)) hoja = { tipo: 'trato' }; return modales() }
@@ -522,6 +639,7 @@ document.addEventListener('click', e => {
     if (d.menu === 'completa') { $('#bFull').click(); return cierra() }
     if (d.menu === 'mudo') { mudo = !mudo; localStorage.setItem('dm-mute', mudo); return modales() }
     if (d.menu === 'libro') return window.Libro.abre();
+    if (d.menu === 'musica') { $('#bMusica').click(); return modales() }
     if (d.menu === 'tema') { const n = document.documentElement.dataset.tema === 'noche' ? 'dia' : 'noche'; document.documentElement.dataset.tema = n; localStorage.setItem('ja-tema', n); return }
   }
   const a = d.a; if (!a) return;
@@ -536,6 +654,7 @@ document.addEventListener('click', e => {
 });
 $('#caja').addEventListener('change', e => {
   const t = e.target, d = t.dataset;
+  if ('pista' in d) { pista = t.value; localStorage.setItem('dm-pista', pista); conMusica = true; localStorage.setItem('dm-musica', 'si'); $('#bMusica').classList.remove('callado'); ambiente() }
   if (d.plata) { const q = d.plata === 'da' ? yo : trato.para; trato[d.plata].plata = Math.max(0, Math.min(V.players[q].cash, t.value | 0)); modales() }
   if (d.prop) { const l = trato[d.prop], s = +t.value; l.props = l.props.filter(x => x !== s); if (t.checked) l.props.push(s) }
   if (d.llave) trato[d.llave].llaves = t.checked ? 1 : 0;
@@ -554,8 +673,10 @@ function apurado(quien) {
   son('apura', 1); setTimeout(() => son('apura', .8, 1.2), 250); vibra([150, 80, 150, 80, 250]);
 }
 
+$('#bMusica').classList.toggle('callado', !conMusica);
+
 /* reloj suave: cuentas atrás de apurar */
 setInterval(() => { if (V && !$('#game').hidden) botones() }, 1000);
 
-window.UI = { recibe, render, toast, apurado, son, esc, COLORES, FICHAS, pausa: () => critico(), reinicia: () => { idPartida = ''; V = null; cola.length = 0; hoja = null; $('#modal').hidden = true; claveModal = '' } };
+window.UI = { recibe, render, toast, apurado, son, esc, COLORES, FICHAS, pausa: () => ocupado, reinicia: () => { idPartida = ''; V = null; cola.length = 0; hoja = null; $('#modal').hidden = true; claveModal = '' } };
 })();

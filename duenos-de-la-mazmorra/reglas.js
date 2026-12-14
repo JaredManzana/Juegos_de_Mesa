@@ -136,7 +136,7 @@ function nueva(jugadores, cfg, now) {
   anota(S, nom(S, S.turn) + ' sacó el número más alto y empieza.');
   if (S.cfg.repartir) {
     const libres = barajar(COMPRABLES.slice());
-    for (let k = 0; k < 2; k++) S.players.forEach((p, i) => { const s = libres.pop(); if (s != null) { S.props[s].o = i; p.cash -= CASILLAS[s].precio; ev(S, { t: 'compra', p: i, sq: s }) } });
+    for (let k = 0; k < 2; k++) S.players.forEach((p, i) => { const s = libres.pop(); if (s != null) { S.props[s].o = i; p.cash -= CASILLAS[s].precio; ev(S, { t: 'compra', p: i, sq: s, como: 'reparto', monto: CASILLAS[s].precio }) } });
     anota(S, 'Se repartieron 2 propiedades a cada uno y cada quien pagó las suyas.');
   }
   return S;
@@ -319,7 +319,7 @@ function cierraSubasta(S) {
   const i = a.quien;
   ev(S, { t: 'martillo', quien: i, puja: a.puja, sq: a.sq });
   if (a.tipo === 'prop') {
-    paga(S, i, null, a.puja, 'subasta'); S.props[a.sq].o = i; ev(S, { t: 'compra', p: i, sq: a.sq });
+    paga(S, i, null, a.puja, 'subasta'); S.props[a.sq].o = i; ev(S, { t: 'compra', p: i, sq: a.sq, como: 'subasta', monto: a.puja });
     anota(S, nom(S, i) + ' gana la subasta de ' + CASILLAS[a.sq].n + ' con ' + a.puja + '.');
   } else {
     const sq = a.lotes[i];
@@ -423,7 +423,7 @@ function jugada(S, i, a, now) {
       miTurno(); if (S.fase !== 'comprar') throw E('No hay nada que comprar.');
       const s = p.pos, c = CASILLAS[s]; if (p.cash < c.precio) throw E('No te alcanza. Hipoteca algo o manda a subasta.');
       paga(S, i, null, c.precio, 'compra'); S.props[s].o = i; S.fase = 'jugar';
-      ev(S, { t: 'compra', p: i, sq: s }); anota(S, p.name + ' compró ' + c.n + ' por ' + c.precio + '.'); break;
+      ev(S, { t: 'compra', p: i, sq: s, como: 'compra', monto: c.precio }); anota(S, p.name + ' compró ' + c.n + ' por ' + c.precio + '.'); break;
     }
     case 'noComprar':
       miTurno(); if (S.fase !== 'comprar' || S.subasta) throw E('Ahora no.');
@@ -484,20 +484,20 @@ function jugada(S, i, a, now) {
     case 'hipotecar': {
       const mal = puedeHipotecar(S, i, sq); if (mal) throw E(mal);
       if (S.subasta && S.subasta.sq === sq) throw E('Está en subasta.');
-      S.props[sq].m = true; paga(S, null, i, hipoteca(sq), 'hipoteca'); ev(S, { t: 'hipoteca', sq, si: true });
+      S.props[sq].m = true; paga(S, null, i, hipoteca(sq), 'hipoteca'); ev(S, { t: 'hipoteca', sq, si: true, p: i });
       anota(S, p.name + ' hipotecó ' + CASILLAS[sq].n + '.'); break;
     }
     case 'levantar': {
       const pr = S.props[sq]; if (!pr || pr.o !== i || !pr.m) throw E('No está hipotecada.');
       if (S.pendHip.some(x => x.sq === sq)) throw E('Responde primero el aviso de esa hipoteca.');
       if (p.cash < levantar(sq)) throw E('No te alcanza: cuesta ' + levantar(sq) + '.');
-      pr.m = false; paga(S, i, null, levantar(sq), 'hipoteca'); ev(S, { t: 'hipoteca', sq, si: false });
+      pr.m = false; paga(S, i, null, levantar(sq), 'hipoteca'); ev(S, { t: 'hipoteca', sq, si: false, p: i });
       anota(S, p.name + ' levantó la hipoteca de ' + CASILLAS[sq].n + '.'); break;
     }
     case 'hipQuedar': case 'hipLevantar': {
       const k = S.pendHip.findIndex(x => x.p === i && x.sq === sq); if (k < 0) throw E('No hay nada pendiente.');
       S.pendHip.splice(k, 1);
-      if (a.t === 'hipLevantar') { if (p.cash < levantar(sq)) { S.pendHip.splice(k, 0, { p: i, sq }); throw E('No te alcanza.') } S.props[sq].m = false; paga(S, i, null, levantar(sq), 'hipoteca'); ev(S, { t: 'hipoteca', sq, si: false }) }
+      if (a.t === 'hipLevantar') { if (p.cash < levantar(sq)) { S.pendHip.splice(k, 0, { p: i, sq }); throw E('No te alcanza.') } S.props[sq].m = false; paga(S, i, null, levantar(sq), 'hipoteca'); ev(S, { t: 'hipoteca', sq, si: false, p: i }) }
       else cobra(S, i, null, interes(sq), 'interés');
       break;
     }
@@ -547,12 +547,12 @@ function haceTrato(S, t) {
   const pasa = (de, a, l) => {
     if (l.plata) paga(S, de, a, l.plata, 'trato');
     for (let k = 0; k < l.llaves; k++) S.players[a].llaves.push(S.players[de].llaves.shift());
-    for (const s of l.props) { S.props[s].o = a; ev(S, { t: 'compra', p: a, sq: s, trato: true }); S.pendHip = S.pendHip.filter(x => x.sq !== s); if (S.props[s].m) S.pendHip.push({ p: a, sq: s }) }
+    for (const s of l.props) { S.props[s].o = a; ev(S, { t: 'compra', p: a, sq: s, como: 'trato' }); S.pendHip = S.pendHip.filter(x => x.sq !== s); if (S.props[s].m) S.pendHip.push({ p: a, sq: s }) }
   };
   pasa(t.de, t.para, t.da); pasa(t.para, t.de, t.pide);
   if (S.cobro) S.cobro = null;
   anota(S, nom(S, t.de) + ' y ' + nom(S, t.para) + ' cerraron un trato.');
-  ev(S, { t: 'trato', de: t.de, para: t.para });
+  ev(S, { t: 'trato', de: t.de, para: t.para, da: t.da, pide: t.pide });
 }
 function cierraDisputa(S, now) {
   const d = S.disputa; S.disputa = null;

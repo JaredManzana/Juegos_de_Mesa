@@ -138,6 +138,8 @@ function motor() {
     const a = R.bot(S, i, esSalto); if (!a) continue;
     if (L[i].bot && a.t === 'ofrecer') continue;
     try { R.jugada(S, i, a, now) } catch (e) { continue }
+    /* un bot construye todo de una vez, para mostrarlo en una sola escena */
+    for (let k = 0, b; a.t === 'edificar' && k < 12 && (b = R.bot(S, i)) && b.t === 'edificar'; k++) try { R.jugada(S, i, b, now) } catch (e) { break }
     if (a.t === 'pujar') S.ultimaPuja = now;
     if (esSalto && (a.t === 'terminar' || !R.esperando(S).includes(i))) S.saltar = null;
     botDesde = now + (a.t === 'tirar' ? 2600 : 1000);
