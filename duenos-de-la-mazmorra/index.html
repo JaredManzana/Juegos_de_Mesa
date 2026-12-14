@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1512">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Dueños de la Mazmorra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../marca/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../marca/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comun/mazmorra.css?v=1">
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="../comun/sprites.js?v=2"></script>
+<script src="../comun/mazmorra.js?v=1"></script>
+</head>
+<body data-mudo="dm-mute">
+
+<!-- INICIO -->
+<main class="home" id="home">
+  <header class="cabecera">
+    <a class="pildora" href="../" data-suena>‹ Juegos</a>
+    <a class="logo" href="https://github.com/JaredManzana" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="../marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="../marca/logo-oscuro.svg" alt="Jared Manzana"></a>
+    <button class="redondo" data-tema-btn aria-label="Cambiar entre día y noche"><svg class="ico-luna" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="ico-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
+  </header>
+  <div class="inicio">
+    <div class="portada">
+      <h1 class="letrero">Dueños <span>de la Mazmorra</span></h1>
+      <img class="postal" src="img/portada.png?v=1" alt="Héroes, castillos y monedas en la mazmorra">
+      <p class="lead">Compra salas, cobra alquiler, levanta castillos y deja sin una moneda a los demás.</p>
+    </div>
+    <div class="ficha">
+      <label class="rotulo" for="myName">¿Cómo te llamas?</label>
+      <input id="myName" maxlength="14" placeholder="Ej. Jared" autocomplete="off">
+      <button class="pri big" id="btnHost">Crear sala nueva</button>
+      <div class="o"><span>o entra a la de un amigo</span></div>
+      <div class="unirse"><input id="joinCode" maxlength="4" placeholder="CÓDIGO" aria-label="Código de la sala" autocomplete="off"><button class="go big" id="btnJoin">Unirme</button></div>
+      <div class="err" id="homeErr" role="status"></div>
+      <div id="resumeBox" hidden></div>
+      <p class="small">¿Te saliste? Pon el mismo código y el mismo nombre y vuelves con todo lo tuyo.</p>
+      <button id="btnBookHome"><img class="ic" src="img/libro.png?v=1" alt="">El libro: cómo se juega</button>
+    </div>
+    <p class="creditos">Dibujos y sonidos: <b>Shattered Pixel Dungeon</b> (Evan Debenham) y <b>Pixel Dungeon</b> (Watabou). Este juego va con licencia <a href="../LICENSE">GPLv3</a>.</p>
+  </div>
+</main>
+
+<!-- SALA DE ESPERA -->
+<main class="home" id="lobby" hidden>
+  <header class="cabecera">
+    <button class="pildora" id="btnLeave">‹ Salir</button>
+    <a class="logo" href="https://github.com/JaredManzana" target="_blank" rel="noopener" aria-label="Hecho por Jared Manzana"><img class="de-dia" src="../marca/logo-claro.svg" alt="Jared Manzana"><img class="de-noche" src="../marca/logo-oscuro.svg" alt="Jared Manzana"></a>
+    <div class="grupo">
+      <button class="redondo txt" id="btnChatLobby">Chat</button>
+      <button class="redondo" id="btnBookLobby" aria-label="Libro"><img class="ic" src="img/libro.png?v=1" alt=""></button>
+      <button class="redondo" data-tema-btn aria-label="Cambiar entre día y noche"><svg class="ico-luna" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="ico-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
+    </div>
+  </header>
+  <div class="sala">
+    <div class="columna">
+      <section class="boleto">
+        <p class="rotulo" id="lobbyTop">Código de la sala</p>
+        <div class="code" id="codeOut">····</div>
+        <p class="small" id="lobbyHint">Pásales este código a tus amigos. Ellos abren el juego, ponen su nombre y tocan «Unirme».</p>
+        <div class="dos"><button id="btnCopy">Copiar código</button><button class="go" id="btnShare">Compartir link</button></div>
+      </section>
+      <section class="ficha">
+        <h2>En la mazmorra <span id="lobbyCount"></span></h2>
+        <div id="lobbyList" class="asientos"></div>
+        <button id="btnBot">+ Añadir un bot</button>
+        <p class="rotulo">Tu personaje</p>
+        <div id="fichas" class="fichas"></div>
+      </section>
+    </div>
+    <section class="ficha">
+      <h2>Reglas de la sala</h2>
+      <div id="opciones"></div>
+    </section>
+  </div>
+  <div class="arranque"><button class="pri big" id="btnStart">¡Empezar partida!</button><p class="small" id="startHint"></p></div>
+</main>
+
+<!-- JUEGO -->
+<section id="game" hidden>
+  <div class="zona">
+    <div class="tablero" id="tablero">
+      <div class="centro" id="centro">
+        <i class="antorcha t1"></i><i class="antorcha t2"></i>
+        <div class="titulo">Dueños<small>de la Mazmorra</small></div>
+        <button class="mazo perg" data-mazo="perg" tabindex="-1"><img src="img/pergamino.png?v=1" alt=""><span>Pergaminos</span></button>
+        <button class="mazo cof" data-mazo="cofre" tabindex="-1"><img src="img/cofre.png?v=1" alt=""><span>Cofres</span></button>
+        <div class="dados" id="dados"><div class="cubo" id="d1"></div><div class="cubo" id="d2"></div></div>
+        <div class="aviso" id="aviso" role="status"></div>
+        <div class="decide" id="decide"></div>
+      </div>
+      <div class="capa" id="capa"></div>
+    </div>
+  </div>
+  <aside class="panel">
+    <div class="barra">
+      <button class="chip" id="bMenu">☰ Menú</button>
+      <span class="banca" id="banca"></span>
+      <button class="chip" id="bFull" aria-label="Pantalla completa">⛶</button>
+    </div>
+    <div class="jugadores" id="jugadores"></div>
+    <div class="registro" id="registro"></div>
+    <nav class="acciones">
+      <button class="principal" id="bMain">…</button>
+      <button id="bProps"><img src="img/puesto0.png?v=1" alt="">Mis salas</button>
+      <button id="bTrato"><img src="img/oro.png?v=1" alt="">Tratos<i class="globo" id="gTrato" hidden></i></button>
+      <button id="bChat"><img src="img/pergamino.png?v=1" alt="">Chat<i class="globo" id="gChat" hidden></i></button>
+      <button id="bSkip" disabled><img src="img/antorcha.png?v=1" alt=""><span>Saltar</span></button>
+    </nav>
+  </aside>
+  <p class="girar">Gira el celular para verlo más grande ⟳</p>
+</section>
+
+<div class="velo" id="modal" hidden><div class="hoja" id="caja" role="dialog" aria-modal="true"></div></div>
+<div class="velo" id="libroVelo" hidden><div class="libro" id="libro" role="dialog" aria-label="Cómo se juega"></div></div>
+<div class="velo" id="lost" hidden><div class="hoja" style="text-align:center"><h2>Se cortó la conexión</h2><p id="lostText">Intentando volver a entrar…</p><button class="pri" id="btnRetry">Reintentar ahora</button><button id="btnLostHome">Salir al inicio</button></div></div>
+<div id="chat" class="chat" hidden role="dialog" aria-label="Chat">
+  <header><b>Chat</b><button id="chatX" aria-label="Cerrar">✕</button></header>
+  <div class="chatlog" id="chatLog" aria-live="polite"></div>
+  <div class="rapidas" id="rapidas"></div>
+  <form id="chatForm"><input id="chatIn" maxlength="160" placeholder="Escribe algo…" autocomplete="off"><button class="pri">Enviar</button></form>
+</div>
+<div class="efectos" id="efectos" aria-hidden="true"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="reglas.js?v=1"></script>
+<script src="libro.js?v=1"></script>
+<script src="ui.js?v=1"></script>
+<script src="red.js?v=1"></script>
+</body>
+</html>
