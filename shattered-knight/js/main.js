@@ -147,6 +147,16 @@ function pintarAjustes(origen) {
 function pintarPausa() {
   mostrar("pausa", `<div class="caja"><h2>Pausa</h2><div class="botones"><button data-a="reanudar" class="grande">Seguir jugando</button><button data-a="ajustesJuego">Sonido</button><button data-a="salirPartida">Abandonar partida</button></div><p class="desc">${red.modo === "solo" ? "El juego está detenido." : "En línea el juego no se detiene."}</p></div>`);
 }
+// ranking de la comunidad: una sola fila por partida (la base limita a una cada 3 s).
+// Solo en solitario cuenta el récord (tiempo de victoria en Fácil..Calvario; jefes vencidos en Avalancha; pisos en Imposible); en equipo se guarda victoria/derrota.
+const SLUG_DIF = ["facil", "normal", "dificil", "pesadilla", "calvario", "imposible", "avalancha"];
+function guardarEnCuenta(vic, ult, dif, mio) {
+  const modo = SLUG_DIF[dif.id] || "normal", solo = ult.j.length === 1, kills = mio ? mio.k : 0, extra = { piso: ult.piso, kills, jugadores: ult.j.length, heroe: mio ? mio.h : 0, tiempo: Math.round(ult.t) };
+  if (!solo) return Cuenta.guardar(ID_JUEGO, { resultado: vic ? "victoria" : "derrota", puntaje: ult.piso, modo, extra });
+  if (dif.id === 5 || dif.id === 6) { const n = dif.id === 6 ? ult.piso - 1 : ult.piso;            // Avalancha: jefes vencidos · Imposible: pisos alcanzados
+    return n > 0 ? Cuenta.guardar(ID_JUEGO, { resultado: "record", puntaje: n, modo, extra }) : Cuenta.guardar(ID_JUEGO, { resultado: "derrota", puntaje: 0, modo, extra }); }
+  return vic ? Cuenta.guardar(ID_JUEGO, { resultado: "record", puntaje: Math.max(45, Math.round(ult.t)), modo, extra }) : Cuenta.guardar(ID_JUEGO, { resultado: "derrota", puntaje: ult.piso, modo, extra });
+}
 function pintarFin(vic) {
   const ult = ultimoV || V; if (!ult) return;
   const dif = DIFICULTADES[ult.dif];
@@ -155,7 +165,7 @@ function pintarFin(vic) {
   if (!fin.guardado) {
     fin.guardado = true; guardado.gemas += gemasBase; guardado.partidas++; if (vic) guardado.victorias++;
     guardado.mejor[dif.id] = Math.max(guardado.mejor[dif.id] || 0, ult.piso - (vic ? 0 : 1) + (vic ? 0 : 0)); guardarDatos();
-    try { if (window.Cuenta && Cuenta.guardar) Cuenta.guardar(ID_JUEGO, { resultado: vic ? "victoria" : "derrota", puntaje: ult.piso * 1000 + (mio ? mio.k : 0), modo: dif.nom, extra: { piso: ult.piso, kills: mio ? mio.k : 0, jugadores: ult.j.length } }); } catch (_) {}
+    try { if (window.Cuenta && Cuenta.guardar && !(typeof J !== "undefined" && J && J.demo)) guardarEnCuenta(vic, ult, dif, mio); } catch (_) {}
   }
   mostrar("fin", `
     <div class="caja ancha">
