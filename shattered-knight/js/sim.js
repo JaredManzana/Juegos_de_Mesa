@@ -199,7 +199,7 @@ function matar(e, p) {
   if (!J.demo) { J.combo = (J.combo || 0) + 1; J.comboT = 3.2; if (J.combo % 8 === 0) { ev("msg", e.x, e.y - 16, "¡Combo x" + J.combo + "!"); for (let i = 0; i < 3; i++) soltar("oro", e.x, e.y, 2 + Math.floor(J.combo / 8) * 2); if (J.combo === 24) soltar("gema", e.x, e.y, 1); } }   // racha: cada 8 bajas seguidas (3 s entre una y otra) suelta oro
   ev("muere", e.x, e.y, (e.jefe ? 2 : e.elite ? 1 : 0) + 4 * (e.grande ? 1 : 0) + 8 * ((e.dirx < 0 ? 1 : 0) + 2 * (e.jefe ? 0 : ENEMIGOS_IDX.indexOf(e.tipo) + 1)), palIdx(e.jefe ? e.def.color : "#c0302a"));
   sfx(e.jefe ? "monster_roar" : "die_" + (MAT[e.tipo] || "flesh"), e.x, e.y); if (!e.jefe && VOZ[e.tipo]) sfx(VOZ[e.tipo], e.x, e.y, .6);
-  if (e.jefe) { ev("shake", 0, 0, 8); J.stats.jefes++; for (const o of J.en) if (o !== e && !o.muerto && o.sala === e.sala) matar(o, null); }
+  if (e.jefe) { ev("shake", 0, 0, 8); J.hs = Math.max(J.hs || 0, 1.1); if (!J.demo) { for (let i = 0; i < 12; i++) soltar("oro", e.x, e.y, 3 + (J.piso >> 1)); if (Math.random() < .5) soltar("gema", e.x, e.y, 1); } J.stats.jefes++; for (const o of J.en) if (o !== e && !o.muerto && o.sala === e.sala) matar(o, null); }
   const matador = p || J.jug[0];
   if (matador) matador.kills++;
   // botín
@@ -900,7 +900,7 @@ function comprobarFin() { if (J.jug.every(p => p.caido)) terminar(false); }
 function terminar(victoria) {
   if (J.fin) return;
   J.fin = { victoria, piso: J.piso, t: J.t, kills: J.stats.kills, jefes: J.stats.jefes, dif: J.dif };
-  J.finT = 0; ev("fin", 0, 0, victoria ? 1 : 0); sfx(victoria ? "mastery" : "death", 0, 0);
+  J.finT = 0; if (!victoria) J.hs = 1.5; ev("fin", 0, 0, victoria ? 1 : 0); sfx(victoria ? "mastery" : "death", 0, 0);
 }
 
 // ------------------------------------------------------------ bucle principal

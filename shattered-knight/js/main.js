@@ -227,13 +227,13 @@ async function entrarASala(code) {
 }
 function salirAlMenu() {
   try { if (window.Cuenta && Cuenta.sala) Cuenta.sala(ID_JUEGO, ""); } catch (_) {}
-  cerrarRed(); J = null; V = null; yo = null; ultimoV = null; fin.activo = false; fin.guardado = false; pausa = false; Audio_.musica("theme_1"); Audio_.ambiente(""); mensajeMenu = ""; pintarMenu();
+  CINE.c = null; cerrarRed(); J = null; V = null; yo = null; ultimoV = null; fin.activo = false; fin.guardado = false; pausa = false; Audio_.musica("theme_1"); Audio_.ambiente(""); mensajeMenu = ""; pintarMenu();
 }
 window.alDesconectar = () => { mensajeMenu = "Se perdió la conexión con el anfitrión"; J = null; V = null; pantalla = "x"; Audio_.musica("theme_1"); pintarMenu(); };
 
 // ------------------------------------------------------------ empezar partida
 function iniciarPartida(cfg) {
-  fin.activo = false; fin.guardado = false; pausa = false; pisoVisto = 0; V = null; yo = null; ultimoV = null; numeros.length = 0; fx.length = 0; vistos.clear();
+  CINE.c = null; fin.activo = false; fin.guardado = false; pausa = false; pisoVisto = 0; V = null; yo = null; ultimoV = null; numeros.length = 0; fx.length = 0; vistos.clear();
   if (red.modo === "cliente") { red.snaps = []; J = { mapa: null, ev: [], jug: [], en: [], bal: [] }; }
   else { JEFE_ELEGIDO = id => id; nuevaPartida(cfg); if (cfg.demo) { J.demo = true; J.d = Object.assign({}, J.d, { pisos: 1 }); window.__sinNiebla = false; } }
   setMulti(cfg.jugadores.length > 1);
@@ -245,7 +245,8 @@ window.alCambiarMusica = modo => {
   const b = bioma, base = (pisoVisto * 7 + (pisoVisto >> 1)), pick = (l, k) => l[((k % l.length) + l.length) % l.length];
   Audio_.musica(modo === "jefe" ? pick(b.mjefes || [b.mjefe], pisoVisto * 3 + (J && J.mapa ? J.mapa.semilla : 0)) : modo === "combate" ? pick(b.mcombate || b.musica, base + (J ? J.t | 0 : 0) * 0 + pisoVisto) : pick(b.musica, base));
 };
-window.alTerminar = vic => { fin.activo = true; fin.t = 0; fin.vic = vic; Audio_.musica(vic ? "theme_finale" : "theme_1"); };
+window.alTerminar = vic => { fin.activo = true; fin.t = 0; fin.vic = vic; Audio_.musica(vic ? "theme_finale" : "theme_1");
+  const u = ultimoV || V, mi = u && (u.j.find(p => p.pid === red.pid) || u.j[0]); cineIniciar(vic ? "victoria" : "derrota", { dif: u && DIFICULTADES[u.dif] ? DIFICULTADES[u.dif].nom : "", piso: u ? u.piso : 0, kills: mi ? mi.k : 0 }); };
 
 // ------------------------------------------------------------ controles
 function pausar() { if (pantalla === "pausa") { pausa = false; mostrar("juego", ""); } else if (pantalla === "juego") { pausa = true; pintarPausa(); } }
@@ -402,9 +403,11 @@ function jugar(dt, ahora) {
   if (yo && yo.hp / yo.hm < .3 && !(yo.f & 1)) { const a = .18 + .1 * Math.sin(tiempoJuego * 6); g.fillStyle = `rgba(200,0,20,${a})`; g.fillRect(0, 0, W, H); }
   if (V.tr) { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); }
   // interfaz
+  UI.cr = camR; UI.Zc = Z; UI.cx = camR.x + W / Z / 2; UI.cy = camR.y + H / Z / 2;
   dibujarHUD(g, V, yo, W, H, hs, ctrl, { mobil, mapa: MAPA, vis: visitadas, pantalla: (x, y) => [(x - camR.x) * Z, (y - camR.y) * Z] });
+  dibujarCine(g, W, H, hs, dt);
   // fin de partida
-  if (fin.activo && pantalla === "juego") { fin.t += dt; if (fin.t > 2.4) pintarFin(fin.vic); }
+  if (fin.activo && pantalla === "juego") { fin.t += dt; if (fin.t > (fin.vic ? 6.4 : 5.2)) pintarFin(fin.vic); }
 }
 function actualizarEntradaLocal() {
   const p = J.jug.find(q => q.pid === red.pid) || J.jug[0]; if (!p) return;

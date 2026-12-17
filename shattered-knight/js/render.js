@@ -114,7 +114,7 @@ function procesarEventos(evs) {
       a = a_; const n = nn;
       for (let i = 0; i < n; i++) pts.push([Math.random() * TAU, 20 + Math.random() * 60, Math.random() < .5 ? c : "#e8e0d0"]);
       efecto(a === 2 ? 1.1 : .55, (g, k) => { for (const [an, v, col] of pts) { const r = v * k * (a === 2 ? 1.6 : 1); px(g, x + Math.cos(an) * r, y + Math.sin(an) * r + 14 * k * k - 4, 2, 2, col); } if (a === 2) { g.globalAlpha = (1 - k) * .6; anilloPx(g, x, y, 10 + k * 70, "#fff", 2); g.globalAlpha = 1; } });
-      if (a === 2) UI.flash = .5;
+      if (a === 2) { UI.flash = .5; if (typeof cineIniciar === "function") cineIniciar("jefe", { x, y, nom: (UI.ultJefe || {}).nom, col: (UI.ultJefe || {}).col }); }
     }
     else if (t === "nace") efecto(.9, (g, k) => { const r = 9 * (1 - k * .4); anilloPx(g, x, y + 4, r, k < .7 ? "#c04040" : "#ffd0d0", 1); for (let i = 0; i < 4; i++) { const an = i * 1.57 + k * 5; px(g, x + Math.cos(an) * r * .7, y + 4 + Math.sin(an) * r * .5 - k * 8, 1, 2, "#ff7060"); } });
     else if (t === "puff") efecto(.4, (g, k) => { for (let i = 0; i < 6; i++) { const an = i / 6 * TAU, r = 3 + k * 10; px(g, x + Math.cos(an) * r, y + Math.sin(an) * r - 4, 3 - (k * 2) | 0, 3 - (k * 2) | 0, "#b8b0c0"); } });
@@ -132,10 +132,10 @@ function procesarEventos(evs) {
     }
     else if (t === "rastro") { const h = HEROES[a]; efecto(.25, (g, k) => { sprite(g, h.spr, 0, x, y + 6, Math.cos(b / 10) < 0, 1, ["#80d0ff", .6], (1 - k) * .5); }); }
     else if (t === "caido") efecto(.8, (g, k) => { anilloPx(g, x, y, 6 + k * 24, "#ff4050", 2); });
-    else if (t === "limpia") { UI.banner = { txt: b ? "¡JEFE DERROTADO!" : "¡Sala despejada!", sub: "", t: 0, d: b ? 3.2 : 1.4, col: b ? "#ffd860" : "#9cff8c" }; }
+    else if (t === "limpia") { if (!b) UI.banner = { txt: b ? "¡JEFE DERROTADO!" : "¡Sala despejada!", sub: "", t: 0, d: b ? 3.2 : 1.4, col: b ? "#ffd860" : "#9cff8c" }; }
     else if (t === "fase") { UI.banner = { txt: "¡Se enfurece!", sub: "", t: 0, d: 1.6, col: "#ff6048" }; }
-    else if (t === "jefeIntro") { const j = JEFES[a]; UI.banner = { txt: j ? j.nom : "¡Jefe!", sub: "JEFE", t: 0, d: 3.2, col: "#ff6048" }; UI.shake = 6; }
-    else if (t === "piso") { const bio = BIOMAS.find(q => q.id === b); UI.banner = { txt: "Piso " + a, sub: bio ? bio.nom : "", t: 0, d: 2.6, col: "#f0e8d0" }; if (window.alCambiarPiso) window.alCambiarPiso(a, b); }
+    else if (t === "jefeIntro") { const j = JEFES[a]; UI.banner = { txt: j ? j.nom : "¡Jefe!", sub: "JEFE", t: 0, d: 3.2, col: "#ff6048" }; UI.ultJefe = { nom: j ? j.nom : "", col: j ? j.color : "#ffd860" }; UI.shake = 6; }
+    else if (t === "piso") { const bio = BIOMAS.find(q => q.id === b); if (a === 1 && typeof cineIniciar === "function") cineIniciar("inicio", { heroe: (typeof yo !== "undefined" && yo && HEROES[yo.h]) ? HEROES[yo.h].nom : "El héroe", bio: bio ? bio.nom : "" }); else UI.banner = { txt: "Piso " + a, sub: bio ? bio.nom : "", t: 0, d: 2.6, col: "#f0e8d0" }; if (window.alCambiarPiso) window.alCambiarPiso(a, b); }
     else if (t === "musica" && window.alCambiarMusica) window.alCambiarMusica(a);
     else if (t === "fin" && window.alTerminar) window.alTerminar(!!a);
   }
