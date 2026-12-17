@@ -17,7 +17,8 @@
   var JUEGOS = {
     "pueblos": "Pueblos y Caminos", "batalla-naval": "Batalla Naval", "shattered-ancient": "Shattered Ancient",
     "coronas-de-niebla": "Coronas de Niebla", "siesta-de-cangrejos": "Siesta de Cangrejos",
-    "tesoro-rey-rata": "El Tesoro del Rey Rata", "duenos-de-la-mazmorra": "Dueños de la Mazmorra"
+    "tesoro-rey-rata": "El Tesoro del Rey Rata", "duenos-de-la-mazmorra": "Dueños de la Mazmorra",
+    "shattered-knight": "Shattered Knight"
   };
   var yo = null, sala = { juego: "", codigo: "" }, renovando = null;
   var carpeta = (location.pathname.match(/\/([^/]+)\/(?:index\.html)?$/) || [])[1] || "";
