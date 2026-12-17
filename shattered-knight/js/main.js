@@ -133,7 +133,7 @@ function pintarAyuda() {
         <p>Salas especiales: cofres con armas, tienda (oro), altares de reliquias (mejoras para toda la partida) y fuentes de curación. Si un compañero cae, acércate a él para levantarlo.</p></div>
       <div class="col"><h3>Controles (teclado y ratón)</h3>
         <p><b>WASD / flechas</b> moverte · <b>Ratón</b> apuntar · <b>Clic izquierdo</b> atacar<br><b>Espacio</b> habilidad · <b>Q</b> cambiar de arma · <b>E</b> recoger / abrir / comprar / portal · <b>Esc</b> pausa</p>
-        <h3>Controles (celular)</h3><p>Joystick a la izquierda · botón ⚔ ataca (apunta solo al enemigo más cercano; arrástralo para apuntar tú) · ★ habilidad · ⇄ cambiar arma · ✋ interactuar.</p>
+        <h3>Controles (celular)</h3><p>Joystick a la izquierda · el botón grande con tu arma ataca (apunta solo al enemigo más cercano; arrástralo para apuntar tú) · el botón con el icono de tu habilidad la usa · el de arriba cambia de arma · ✋ interactuar. Al tocar la pantalla se pone en pantalla completa y horizontal.</p>
         <h3>Consejos</h3><p>Las balas enemigas tienen borde oscuro: esquívalas. Los enemigos parpadean en blanco justo antes de atacar. Las armas legendarias (naranja) y los sufijos (veloz, ardiente…) cambian mucho una partida: prueba todas.</p></div>
       <div class="fila"><button data-a="menu" class="grande">Volver</button></div>
     </div>`);
@@ -429,3 +429,13 @@ async function arrancar() {
   document.addEventListener("pointerdown", () => { Audio_.iniciar(); if (pantalla === "menu") Audio_.musica("theme_1"); }, { once: true });
 }
 arrancar();
+
+// celular: al primer toque pasa a pantalla completa y bloquea en horizontal (si el navegador lo permite)
+if (mobil) {
+  const completa = () => {
+    const el = document.documentElement;
+    try { if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).then(() => { try { screen.orientation.lock("landscape").catch(() => {}); } catch (_) {} }).catch(() => {}); else if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); } catch (_) {}
+  };
+  addEventListener("pointerup", completa, { passive: true });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) { /* al salir, el siguiente toque vuelve a pedirla */ } });
+}
