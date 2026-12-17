@@ -13,11 +13,12 @@ const PAL = ["#ffffff"];
   const ver = c => { if (c && !PAL.includes(c)) PAL.push(c); };
   for (const a of Object.values(ARMAS)) ver(a.color);
   for (const e of Object.values(ENEMIGOS)) if (e.disp) ver(e.disp[4]);
-  for (const j of Object.values(JEFES)) for (const a of j.ataques) ver(a.color);
+  for (const j of Object.values(JEFES)) { ver(j.color); for (const a of j.ataques) ver(a.color); }
+  for (const a of Object.values(ARMAS)) { ver(a.color); if (a.charco) ver("#ff6a20"); }
   ["#7fe8ff", "#ff7a28", "#ffe070", "#ffd860", "#ff3050", "#60e8ff"].forEach(ver);
 })();
 const palIdx = c => Math.max(0, PAL.indexOf(c));
-const ESTILOS = ["orbe", "flecha", "fuego", "rayo", "hielo", "veneno", "sombra", "hueso", "sangre", "onda", "shuriken", "meteoro", "hacha", "dardo", "roca", "telarana", "gas", "corazon", "cristal"];
+const ESTILOS = ["orbe", "flecha", "fuego", "rayo", "hielo", "veneno", "sombra", "hueso", "sangre", "onda", "shuriken", "meteoro", "hacha", "dardo", "roca", "telarana", "gas", "corazon", "cristal", "bomba", "molotov", "granada", "cuchillo", "arpon", "gravedad", "bumeran"];
 const estiloIdx = s => Math.max(0, ESTILOS.indexOf(s));
 
 function ev(tipo, x, y, a, b) { J.ev.push([tipo, Math.round(x), Math.round(y), a === undefined ? 0 : a, b === undefined ? 0 : b]); }
@@ -66,7 +67,11 @@ function nuevoPiso(piso) {
     p.sala = -1;
   });
   ini.estado = 2;
-  if (J.d.rush) { const sj = m.salas.find(q => q.tipo === "jefe"); if (sj) { J.jug.forEach((p, i) => { p.x = (sj.cx + (i % 2) * 2 - 1) * T + 8; p.y = (sj.y + sj.h - 3 + (i >> 1)) * T; }); ev("msg", sj.cx * T, sj.cy * T, "¡Avalancha! Jefe " + piso); } }
+  if (J.d.rush) {   // 17-12-2026: antes aparecías ya dentro de la sala del jefe; ahora en la sala de al lado (despejada) para respirar y prepararte
+    const ij = m.salas.findIndex(q => q.tipo === "jefe"), sj = m.salas[ij], sv = ij > 0 ? m.salas[ij - 1] : null;
+    if (sv) { sv.estado = 2; sv.olas = 0; J.jug.forEach((p, i) => { p.x = (sv.cx + (i % 2) * 1.5 - .75) * T + 8; p.y = (sv.cy + (i >> 1) * 1.5 - .5) * T + 8; }); ev("msg", sv.cx * T, sv.cy * T - 20, "¡Avalancha! Jefe " + piso + " · prepárate, el jefe está en la sala de al lado"); }
+    else if (sj) { J.jug.forEach((p, i) => { p.x = (sj.cx + (i % 2) * 2 - 1) * T + 8; p.y = (sj.y + sj.h - 3 + (i >> 1)) * T; }); ev("msg", sj.cx * T, sj.cy * T, "¡Avalancha! Jefe " + piso); }
+  }
   for (const s of m.salas) {
     if (s.tipo === "combate" || s.tipo === "jefe") {
       s.olas = s.tipo === "jefe" ? 1 : (piso < 3 ? R.int(1, 2) : R.int(2, 3)); s.ola = 0; s.t = 0;
@@ -136,17 +141,18 @@ function actualizarTrampas(dt) {
     } else { o.tm -= dt; if (o.tm <= 0) o.st = 0; }
   }
 }
-function rarezaAzar(sesgo, suerte) {
-  const R = Math.random() * (suerte ? 1 : 1), s = (sesgo || 1) * (1 + (suerte || 0));
-  const x = Math.random() ** (1 / s * 1.0);
-  return x > .97 ? 3 : x > .85 ? 2 : x > .55 ? 1 : 0;
+// rarezas (17-12-2026, «siempre te dan un arma legendaria»): casi todo común o raro; lo épico cuesta y lo legendario es una rareza. Sube MUY poco con el piso.
+function rarezaArma(sesgo, piso, suerte) {
+  const s = (sesgo || 1) * (1 + (suerte || 0)), pf = Math.min(piso || 1, 40);
+  const p3 = Math.min(.05, (.012 + .0009 * pf) * s), p2 = Math.min(.16, (.06 + .0028 * pf) * s), p1 = Math.min(.38, (.25 + .0025 * pf) * s);
+  const r = Math.random(); return r < p3 ? 3 : r < p3 + p2 ? 2 : r < p3 + p2 + p1 ? 1 : 0;
 }
+function rarezaAzar(sesgo, suerte) { return rarezaArma(sesgo, J ? J.piso : 1, suerte); }
 function armaAzar(R, piso, sesgo) {
   const todas = Object.keys(ARMAS), dist_ = Math.random() < .5, lista = todas.filter(k => (ARMAS[k].tipo === "melee") === !dist_);
   const id = R ? R.pick(lista) : lista[(Math.random() * lista.length) | 0];
-  const r = Math.min(3, Math.floor(Math.max(0, Math.random() ** (1 / ((sesgo || 1) * (1 + piso * .06))) * 1.6 - .1) * 1.9));
-  const rar = Math.min(3, r > 2 && Math.random() < .35 ? 3 : Math.min(2, r));
-  return { id, r: rar, suf: rar >= 1 && Math.random() < .7 ? SUFIJOS[(Math.random() * SUFIJOS.length) | 0].id : null };
+  const rar = rarezaArma(sesgo, piso);
+  return { id, r: rar, suf: rar >= 1 && Math.random() < .6 ? SUFIJOS[(Math.random() * SUFIJOS.length) | 0].id : null };
 }
 
 // ------------------------------------------------------------ colisiones con el mapa
@@ -181,14 +187,19 @@ function danarJugador(p, d, x, y, efecto) {
 }
 const MAT = { skeleton: "bone", undead: "bone", guard: "metal", crystal: "metal", dm200: "metal", golem: "stone", statue: "stone", slime: "slime", swarm: "bug", bee: "bug", spinner: "bug", crab: "bug", scorpio: "bug", wraith: "ghost", necromancer: "ghost", succubus: "ghost", fire_elemental: "fire", elemental: "fire" };
 const VOZ = { rat: "voz_rat", gnoll: "voz_dog", brute: "voz_dog", ripper: "voz_dog", bat: "voz_bat", ghoul: "voz_dog", gnoll_guard: "voz_dog", monk: "voz_dog" };
-function sonidoDanoEnemigo(e, fuerte) { if (e.jefe) { sfx("hit_flesh", e.x, e.y, .5); return; } const m = MAT[e.tipo] || "flesh"; sfx("hit_" + m, e.x, e.y, fuerte ? .7 : .5); if (VOZ[e.tipo] && Math.random() < .3) sfx(VOZ[e.tipo], e.x, e.y, .45); }
+function sonidoDanoEnemigo(e, fuerte) { if (e.jefe) { sfx("jv_" + (e.def.fam || "bestia") + "_hit", e.x, e.y, fuerte ? .75 : .5); if (Math.random() < .12) sfx("jv_" + (e.def.fam || "bestia") + "_roar", e.x, e.y, .35); return; } const m = MAT[e.tipo] || "flesh"; sfx("hit_" + m, e.x, e.y, fuerte ? .7 : .5); if (VOZ[e.tipo] && Math.random() < .3) sfx(VOZ[e.tipo], e.x, e.y, .45); }
 function danarEnemigo(e, d, p, crit, tipoEfecto) {
   if (e.muerto || e.nace > 0 || e.invul) return;
+  if (e.jefe) {
+    if (e.cana) { d *= 1.35; e.cana.rec += d; if (e.cana.rec > e.hpMax * .045) interrumpirCanal(e); }
+    if (e.escudo > 0) { d = absorberEscudo(e, d); if (d <= 0.01) return; }
+  }
+  if (J.ejecutaMin && !e.jefe && e.hp / e.hpMax < J.ejecutaMin) d = e.hp + 1;
   e.hp -= d; e.golpe = .12; if (p) p.dano += d;
   ev("num", e.x, e.y - e.r - 4, Math.round(d), crit ? 1 : 0); if (e.hp > 0) sonidoDanoEnemigo(e, crit || d > 40);
   { const q = p ? Math.atan2(e.y - p.y, e.x - p.x) : Math.random() * TAU; ev("golpe", e.x, e.y, Math.round(q * 100), (crit ? 1 : 0) + (d > 40 ? 2 : 0) + (tipoEfecto === "quemar" ? 4 : tipoEfecto === "congelar" ? 8 : tipoEfecto === "veneno" ? 16 : 0)); }
   if (e.jefe) e.flash = .08;
-  if (tipoEfecto === "quemar") e.burn = 3; else if (tipoEfecto === "congelar") e.lento = 2.2; else if (tipoEfecto === "veneno") e.veneno = 4;
+  if (tipoEfecto === "quemar") e.burn = 3; else if (tipoEfecto === "congelar") e.lento = 2.2; else if (tipoEfecto === "veneno") e.veneno = 4; else if (tipoEfecto === "sangrar") e.sangra = 4.5;
   if (e.hp <= 0) matar(e, p);
   else if (e.def && e.def.ia === "cuerpo" && !e.agro) e.agro = true;
 }
@@ -198,7 +209,7 @@ function matar(e, p) {
   J.stats.kills++;
   if (!J.demo) { J.combo = (J.combo || 0) + 1; J.comboT = 3.2; if (J.combo % 8 === 0) { ev("msg", e.x, e.y - 16, "¡Combo x" + J.combo + "!"); for (let i = 0; i < 3; i++) soltar("oro", e.x, e.y, 2 + Math.floor(J.combo / 8) * 2); if (J.combo === 24) soltar("gema", e.x, e.y, 1); } }   // racha: cada 8 bajas seguidas (3 s entre una y otra) suelta oro
   ev("muere", e.x, e.y, (e.jefe ? 2 : e.elite ? 1 : 0) + 4 * (e.grande ? 1 : 0) + 8 * ((e.dirx < 0 ? 1 : 0) + 2 * (e.jefe ? 0 : ENEMIGOS_IDX.indexOf(e.tipo) + 1)), palIdx(e.jefe ? e.def.color : "#c0302a"));
-  sfx(e.jefe ? "monster_roar" : "die_" + (MAT[e.tipo] || "flesh"), e.x, e.y); if (!e.jefe && VOZ[e.tipo]) sfx(VOZ[e.tipo], e.x, e.y, .6);
+  sfx(e.jefe ? "jv_" + (e.def.fam || "bestia") + "_die" : "die_" + (MAT[e.tipo] || "flesh"), e.x, e.y); if (!e.jefe && VOZ[e.tipo]) sfx(VOZ[e.tipo], e.x, e.y, .6);
   if (e.jefe) { ev("shake", 0, 0, 8); J.hs = Math.max(J.hs || 0, 1.1); if (!J.demo) { for (let i = 0; i < 12; i++) soltar("oro", e.x, e.y, 3 + (J.piso >> 1)); if (Math.random() < .5) soltar("gema", e.x, e.y, 1); } J.stats.jefes++; for (const o of J.en) if (o !== e && !o.muerto && o.sala === e.sala) matar(o, null); }
   const matador = p || J.jug[0];
   if (matador) matador.kills++;
@@ -234,8 +245,8 @@ function romperBarril(b, p) {
 // ------------------------------------------------------------ balas
 function disparo(p, a, st, i) {
   const spd = st.vel * (1 + (p.furia > 0 ? .1 : 0));
-  const b = { id: J.idc++, x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8 - 2, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: st.estilo === "fuego" ? 3 : 2.5, dano: st.danoFinal, vida: st.alc * (1 + p.mods.alcance) / spd, de: 1, est: st.estilo, col: st.color,
-    perf: (st.perfora || 0) + p.mods.perfora, efecto: st.efecto, expl: st.explota, tele: st.teledirigida, dueno: p.id, crit: st.critFlag, golp: [], quema: p.mods.quema };
+  const b = { id: J.idc++, x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8 - 2, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: st.estilo === "fuego" ? 3 : 2.5, dano: st.danoFinal, vida: (st.distMax || st.alc * (1 + p.mods.alcance)) / spd, de: 1, est: st.estilo, col: st.color,
+    perf: (st.perfora || 0) + p.mods.perfora, efecto: st.efecto, vuelve: st.vuelve, arr: st.arrastra, salta: st.salta, reb: st.rebota, fin: (st.explota || st.charco || st.aturde || st.pozo) ? { charco: st.charco, aturde: st.aturde, pozo: st.pozo } : null, mdm: 1 + p.mods.dano, grande: st.pozo ? 1 : 0, expl: st.explota, tele: st.teledirigida, dueno: p.id, crit: st.critFlag, golp: [], quema: p.mods.quema };
   J.bal.push(b); return b;
 }
 function disparoEnemigo(e, a, v, est, col, danoMult, efecto, tele) {
@@ -255,10 +266,14 @@ function actualizarBalas(dt) {
         const a1 = a0 + clamp(da, -2.6 * dt, 2.6 * dt); b.vx = Math.cos(a1) * sp; b.vy = Math.sin(a1) * sp;
       }
     }
+    const ox = b.x, oy = b.y;
+    if (b.volvio) { const dueno = J.jug.find(q => q.id === b.dueno); if (!dueno || dueno.caido) { b.muerta = true; continue; } const sp = Math.max(160, Math.hypot(b.vx, b.vy)), aa = Math.atan2(dueno.y - b.y, dueno.x - b.x); b.vx = Math.cos(aa) * sp; b.vy = Math.sin(aa) * sp; if (Math.hypot(dueno.x - b.x, dueno.y - b.y) < 9) { b.muerta = true; continue; } }
     b.x += b.vx * dt; b.y += b.vy * dt; b.vida -= dt;
-    if (b.vida <= 0) { b.muerta = true; if (b.expl) explosion(b.x, b.y, b.expl, b.dano * .8, J.jug.find(p => p.id === b.dueno), true); continue; }
+    if (b.vida <= 0) { if (b.vuelve && !b.volvio) { volverBala(b); continue; } b.muerta = true; finBala(b); continue; }
     if (bloqueado(b.x, b.y)) {
-      b.muerta = true; ev("chispa", b.x, b.y, palIdx(b.col)); if (b.expl) explosion(b.x, b.y, b.expl, b.dano * .8, J.jug.find(p => p.id === b.dueno), true); continue;
+      if (b.reb > 0) { b.reb--; const bx = bloqueado(b.x, oy), by = bloqueado(ox, b.y); if (bx || !by) b.vx = -b.vx; if (by || !bx) b.vy = -b.vy; b.x = ox; b.y = oy; b.golp = []; ev("chispa", b.x, b.y, palIdx(b.col)); sfx("hit_parry", b.x, b.y, .35); continue; }
+      if (b.vuelve && !b.volvio) { b.x = ox; b.y = oy; volverBala(b); continue; }
+      b.muerta = true; ev("chispa", b.x, b.y, palIdx(b.col)); finBala(b); continue;
     }
     if (b.de) {      // bala de jugador
       const p = J.jug.find(q => q.id === b.dueno);
@@ -268,8 +283,9 @@ function actualizarBalas(dt) {
           if (e.invul) { b.muerta = true; break; }
           danarEnemigo(e, b.dano, p, b.crit, b.efecto || (b.quema && Math.random() < b.quema ? "quemar" : null));
           sfx("hit", b.x, b.y); ev("chispa", b.x, b.y, palIdx(b.col)); b.golp.push(e.id);
-          if (b.expl) explosion(b.x, b.y, b.expl, b.dano * .8, p, true);
-          if (b.perf-- <= 0) { b.muerta = true; break; }
+          if (b.salta > 0) cadenaRayo(b, e, p);
+          if (b.arr) arrastrar(e, p);
+          if (b.perf-- <= 0) { b.muerta = true; finBala(b); break; }
         }
       }
       if (!b.muerta) for (const o of J.prop) if (o.k === "barril" && !o.muerto && Math.hypot(o.x - b.x, o.y - b.y) < 7) { romperBarril(o, p); if (b.perf-- <= 0) { b.muerta = true; break; } }
@@ -290,7 +306,8 @@ function statsActual(p) {
   const magica = st.icono[0] === "wands";
   st.danoBase = st.dano;
   st.danoFinal = st.dano * (1 + mod.dano + (melee ? mod.melee : 0));
-  st.cadFinal = st.cad * (1 + mod.cad) * (p.furia > 0 ? 1.8 : 1) * (p.rabia > 0 ? 1.7 : 1);
+  const ramp = st.acelera && J.t - (p.rampaUlt || -9) < 1.3 ? (p.rampaN || 0) * .13 : 0;
+  st.cadFinal = st.cad * (1 + ramp) * (1 + mod.cad) * (p.furia > 0 ? 1.8 : 1) * (p.rabia > 0 ? 1.7 : 1);
   st.costeFinal = st.coste * Math.max(.2, 1 - mod.coste - (magica ? mod.magia : 0));
   st.critP = (st.crit || 0) + mod.crit; return st;
 }
@@ -324,18 +341,21 @@ function atacar(p) {
     const crit = Math.random() < critP; p.critSig = false;
     const d = st.danoFinal * (crit ? 2 : 1);
     ev("tajo", p.x, p.y, Math.round(a * 100), Math.max(0, ["tajo", "estocada", "aplasta"].indexOf(st.golpe)) * 10000 + Math.min(99, Math.round(st.alc)) * 100 + Math.round(st.arco * 10));
-    p.golpeAtq = .12; let pego = false; sfx(SWING[st.sfx] || st.sfx, p.x, p.y);
-    for (const e of J.en) {
-      if (e.muerto || e.nace > 0) continue;
-      const dd = dist(p, e); if (dd > st.alc + e.r) continue;
-      let da = Math.atan2(e.y - p.y, e.x - p.x) - a; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
-      if (da < st.arco / 2 || dd < e.r + 6) { danarEnemigo(e, d, p, crit, st.efecto || (p.mods.quema && Math.random() < p.mods.quema ? "quemar" : null)); if (!e.jefe) { e.kx = Math.cos(a) * 90; e.ky = Math.sin(a) * 90; } if (!pego) { pego = true; sfx(st.sfx, e.x, e.y); } p.en = Math.min(p.enMax, p.en + 1.5); if (crit || st.dano >= 36) J.hs = Math.max(J.hs || 0, crit ? .07 : .05); }
-    }
-    p.vx += Math.cos(a) * 55; p.vy += Math.sin(a) * 55;
-    for (const b of J.bal) if (!b.de) { const dd = Math.hypot(b.x - p.x, b.y - p.y); let da = Math.atan2(b.y - p.y, b.x - p.x) - a; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (dd < st.alc + 8 && da < st.arco / 2) { b.muerta = true; ev("chispa", b.x, b.y, 0); } }
+    p.golpeAtq = .12; sfx(SWING[st.sfx] || st.sfx, p.x, p.y);
+    if (st.acelera) { p.rampaN = Math.min(6, (J.t - (p.rampaUlt || -9) < 1.3 ? (p.rampaN || 0) : 0) + 1); p.rampaUlt = J.t; }
+    let fuerte = false;
+    if (st.combo) { p.comboN = (J.t - (p.comboUlt || -9) < 1.4 ? (p.comboN || 0) : 0) + 1; p.comboUlt = J.t; fuerte = p.comboN % st.combo === 0; if (fuerte) ev("onda", p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, 18, palIdx("#ffffff")); }
+    golpeMelee(p, st, a, d * (fuerte ? 1.7 : 1), crit, fuerte);
+    if (st.doble) { J.difer = J.difer || []; J.difer.push({ t: .11, fn: () => { if (p.caido) return; ev("tajo", p.x, p.y, Math.round((a + .35) * 100), Math.max(0, ["tajo", "estocada", "aplasta"].indexOf(st.golpe)) * 10000 + Math.min(99, Math.round(st.alc)) * 100 + Math.round(st.arco * 10)); sfx(SWING[st.sfx] || st.sfx, p.x, p.y); golpeMelee(p, st, a, d, crit, false); } }); }
+    const imp = st.embiste ? 230 : 55; p.vx += Math.cos(a) * imp; p.vy += Math.sin(a) * imp;
+    for (const b of J.bal) if (!b.de) { const dd = Math.hypot(b.x - p.x, b.y - p.y); let da = Math.atan2(b.y - p.y, b.x - p.x) - a; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (dd < st.alc + 8 && da < st.arco / 2) {
+      if (st.refleja) { b.de = 1; b.vx = -b.vx * 1.25; b.vy = -b.vy * 1.25; b.dueno = p.id; b.golp = []; b.perf = 1; b.dano = Math.max(b.dano, st.danoFinal * .8); b.vida = 3; ev("chispa", b.x, b.y, palIdx("#ffffff")); sfx("hit_parry", b.x, b.y, .6); }
+      else { b.muerta = true; ev("chispa", b.x, b.y, 0); } } }
     for (const o of J.prop) if (o.k === "barril" && !o.muerto && Math.hypot(o.x - p.x, o.y - p.y) < st.alc + 6) romperBarril(o, p);
     if (st.onda) { const b = disparo(p, a, Object.assign({}, st, { vel: st.onda.vel, alc: 120, estilo: st.onda.estilo, color: st.onda.color, danoFinal: d * st.onda.dano, perfora: 2 })); }
   } else {
+    if (st.laser || st.tormenta || st.mina) { armaEspecial(p, st, a, obj, critP); return; }
+    if (st.explota || st.charco || st.aturde || st.pozo) st.distMax = Math.min(st.alc * (1 + p.mods.alcance), (obj ? dist(p, obj) : st.alc) + 4);
     const n = st.bal || 1;
     sfx(st.sfx, p.x, p.y);
     const veces = (p.mods.multi && Math.random() < p.mods.multi) ? 2 : 1;
@@ -550,11 +570,12 @@ function crearEnemigo(tipo, x, y, opt) {
   ev("nace", x, y, 0);
   J.en.push(e); return e;
 }
+const HP_JEFES = 2.1;     // 17-12-2026: «los jefes duran muy poco»
 function crearJefe(id, x, y, sala) {
   const def = JEFES[id], esc = escalas(), nj = J.pj.jefe * (J.mut.has("jefes") ? 1.35 : 1);
   const e = { id: J.idc++, tipo: id, jefe: true, def, x, y, r: def.r, hp: 0, hpMax: 0, mdano: esc.dano * (def.dano / 14), vel: def.vel * (J.d.id >= 3 ? 1.15 : 1), nace: 1.6, t: 0, cd: 2, estado: 0, dirx: 1, golpe: 0, kx: 0, ky: 0, esc: def.esc, sala, fase: 0, cast: null, invul: false };
-  e.hpMax = e.hp = Math.round(def.hp * (1 + .12 * (J.piso / 3 - 1)) * J.d.hp * nj * (J.d.id >= 4 ? 1.1 : 1) * (J.d.rush ? 1 + .55 * Math.floor((J.piso - 1) / 20) : 1));
-  e.nombre = def.nom; J.en.push(e); ev("jefeIntro", x, y, id, 0); sfx("boss", x, y);
+  e.hpMax = e.hp = Math.round(def.hp * HP_JEFES * (1 + .12 * (J.piso / 3 - 1)) * J.d.hp * nj * (J.d.id >= 4 ? 1.1 : 1) * (J.d.rush ? 1 + .55 * Math.floor((J.piso - 1) / 20) : 1));
+  e.nombre = def.nom; J.en.push(e); ev("jefeIntro", x, y, id, 0); sfx("boss", x, y); sfx("jv_" + (def.fam || "bestia") + "_roar", x, y);
   return e;
 }
 function puntoLibreEnSala(s, minDist) {
@@ -640,8 +661,11 @@ function actualizarSalas(dt) {
 let JEFE_ELEGIDO = id => id;
 function jefeVencido(s) {
   const m = J.mapa;
-  J.prop.push({ id: J.idc++, k: "cofre", x: (s.cx - 2) * T + 8, y: s.cy * T + 8, e: 0, r: 3 });
-  J.prop.push({ id: J.idc++, k: "cofre", x: (s.cx + 2) * T + 8, y: s.cy * T + 8, e: 0, r: 2 });
+  // 17-12-2026: antes SIEMPRE caía un cofre legendario + uno épico por jefe. Ahora el premio es bueno pero no roto: épico casi siempre, legendario rara vez
+  // (y en Avalancha, con 47 jefes seguidos, solo un cofre: raro o mejor).
+  const gr = J.d.rush ? (Math.random() < .06 ? 3 : Math.random() < .3 ? 2 : 1) : (Math.random() < .14 ? 3 : 2);
+  J.prop.push({ id: J.idc++, k: "cofre", x: (s.cx - 2) * T + 8, y: s.cy * T + 8, e: 0, r: gr });
+  if (!J.d.rush) J.prop.push({ id: J.idc++, k: "cofre", x: (s.cx + 2) * T + 8, y: s.cy * T + 8, e: 0, r: Math.max(1, rarezaAzar(1.8, J.jug[0].mods.suerte)) });
   J.prop.push({ id: J.idc++, k: "portal", x: s.cx * T + 8, y: (s.cy + 2) * T + 8, activo: true });
   for (const p of J.jug) { p.hp = Math.min(p.hpMax, p.hp + p.hpMax * .3); p.en = Math.min(p.enMax, p.en + 60); }
   for (const e of J.en) if (!e.muerto && !e.jefe) matar(e, null);
@@ -659,6 +683,7 @@ function objetivoDe(e) {
 function estadosEnemigo(e, dt) {
   e.golpe = Math.max(0, e.golpe - dt); e.flash = Math.max(0, (e.flash || 0) - dt);
   if (e.burn > 0) { e.burn -= dt; e.bT = (e.bT || 0) + dt; if (e.bT > .4) { e.bT = 0; danarEnemigo(e, Math.max(2, e.hpMax * .012), null, false); } }
+  if (e.sangra > 0) { e.sangra -= dt; e.sT = (e.sT || 0) + dt; if (e.sT > .45) { e.sT = 0; danarEnemigo(e, Math.max(2, e.hpMax * .018), null, false); ev("chispa", e.x, e.y, palIdx("#c02030")); } }
   if (e.veneno > 0) { e.veneno -= dt; e.vT = (e.vT || 0) + dt; if (e.vT > .5) { e.vT = 0; danarEnemigo(e, Math.max(2, e.hpMax * .015), null, false); } }
   if (e.lento > 0) e.lento -= dt;
   if (e.stun > 0) e.stun -= dt;
@@ -753,9 +778,10 @@ function dispararPatron(e, tg) {
 function actualizarJefe(b, dt) {
   const d = b.def, tg = objetivoDe(b);
   const f = b.hp / b.hpMax, fase = f < .33 ? 2 : f < .66 ? 1 : 0;
-  if (fase > b.fase) { b.fase = fase; ev("fase", b.x, b.y, fase); ev("shake", 0, 0, 6); sfx("howl", b.x, b.y); b.cast = null; b.cd = 1.2; b.salto = null; b.dash = null; if (J.d.id >= 3) { for (let i = 0; i < 16; i++) disparoEnemigo(b, i / 16 * TAU, 70, d.ataques[0].estilo || "orbe", d.color, .8); } }
+  if (fase > b.fase) { b.fase = fase; ev("fase", b.x, b.y, fase); ev("shake", 0, 0, 6); sfx("jv_" + (d.fam || "bestia") + "_roar", b.x, b.y); ev("msg", b.x, b.y - b.r * (d.esc || 2) - 22, fase > 1 ? "¡FURIA TOTAL!" : "¡Se enfurece!"); b.cana = null; b.ond = null; b.torb = null; b.cast = null; b.cd = 1.2; b.salto = null; b.dash = null; if (J.d.id >= 3) { for (let i = 0; i < 16; i++) disparoEnemigo(b, i / 16 * TAU, 70, d.ataques[0].estilo || "orbe", d.color, .8); } }
   const furia = 1 + .28 * b.fase;
   const sala = J.mapa.salas[b.sala];
+  jefeTick(b, dt);
   if (b.rabia > 0) b.rabia -= dt;
   const vel = b.vel * (b.lento > 0 ? .6 : 1) * (1 + .12 * b.fase) * (b.rabia > 0 ? 1.85 : 1);
   b.cd -= dt;
@@ -797,13 +823,14 @@ function actualizarJefe(b, dt) {
     if (s.e <= 0 && tg) { s.e = .11; s.n--; disparoEnemigo(b, ang(b, tg) + (Math.random() - .5) * .12, s.v, s.estilo, s.color, .9); sfx("hit_arrow", b.x, b.y); if (s.n <= 0) { b.salva = null; b.cd = 1.4 / furia; } }
     return;
   }
+  if (estadosJefe2(b, dt, tg, furia)) return;
   if (b.cast) {
     b.cast.t += dt; b.aviso = b.cast.dur - b.cast.t; b.avisoMax = b.cast.dur;
     if (b.cast.t >= b.cast.dur) { const c = b.cast; b.cast = null; ejecutarAtaque(b, c.a, tg, sala, fase); }
     return;
   }
   // moverse
-  if (tg && vel > 0) {
+  if (tg && vel > 0 && !(b.fijo > 0)) {
     const dd = dist(b, tg), a = ang(b, tg);
     if (tg.x < b.x - 2) b.dirx = -1; else if (tg.x > b.x + 2) b.dirx = 1;
     const ideal = 70 + b.r;
@@ -817,7 +844,8 @@ function actualizarJefe(b, dt) {
     const tot = d.ataques.reduce((s, a) => s + a.p, 0); let r = Math.random() * tot, at = d.ataques[0];
     for (const a of d.ataques) { r -= a.p; if (r <= 0) { at = a; break; } }
     if (at === b.ultAt && Math.random() < .6) at = d.ataques[(Math.random() * d.ataques.length) | 0];
-    b.ultAt = at; b.cast = { a: at, t: 0, dur: (at.t === "embestida" ? .15 : at.t === "lluvia" ? .7 : .8) * Math.pow(.88, b.fase) };
+    b.ultAt = at; b.cast = { a: at, t: 0, dur: (at.t === "embestida" ? .15 : at.t === "lluvia" ? .7 : at.t === "canaliza" || at.t === "escudo" ? .5 : .8) * Math.pow(.88, b.fase) };
+    if (at.x) ev("msg", b.x, b.y - b.r * (d.esc || 2) - 14, at.x); sfx("jv_" + (d.fam || "bestia") + "_atk", b.x, b.y);
     if (at.t === "salto") b.cast.dur = .55;
   }
 }
@@ -860,21 +888,11 @@ function ejecutarAtaque(b, at, tg, sala, fase) {
       if (tg) { for (let i = 0; i < 12; i++) { const a2 = Math.random() * TAU, r = 70 + Math.random() * 50, x = tg.x + Math.cos(a2) * r, y = tg.y + Math.sin(a2) * r; if (!bloqueado(x, y) && !bloqueado(x + 8, y) && !bloqueado(x - 8, y) && !bloqueado(x, y + 8) && !bloqueado(x, y - 8)) { ev("puff", b.x, b.y, 0); b.x = x; b.y = y; ev("puff", x, y, 0); break; } }
         const n = at.n + fase * 2, a = ang(b, tg); for (let i = 0; i < n; i++) disparoEnemigo(b, a + (i / (n - 1) - .5) * at.abre * 2, at.v, at.estilo, at.color, .85); sfx("hit_magic", b.x, b.y); }
       b.cd = 1.3; break; }
+    default: ataqueNuevo(b, at, tg, sala, fase);
   }
 }
 
-// ------------------------------------------------------------ zonas de aviso (meteoros, lluvia de jefes)
-function actualizarZonas(dt) {
-  for (const z of J.zon) {
-    z.t += dt;
-    if (z.t >= z.warn && !z.hecha) {
-      z.hecha = true; ev("boom", z.x, z.y, z.r); sfx(z.meteoro ? "blast" : "debris", z.x, z.y); ev("shake", 0, 0, 2);
-      if (z.de) { const p = J.jug.find(q => q.id === z.dueno); for (const e of J.en) if (!e.muerto && e.nace <= 0 && Math.hypot(e.x - z.x, e.y - z.y) < z.r + e.r) danarEnemigo(e, z.dano, p, false, "quemar"); }
-      else for (const p of J.jug) if (!p.caido && Math.hypot(p.x - z.x, p.y - z.y) < z.r + 3) danarJugador(p, z.dano, z.x, z.y);
-    }
-  }
-  J.zon = J.zon.filter(z => !z.hecha || z.t < z.warn + .35);
-}
+// (las zonas de aviso, charcos, minas y láseres viven en jefes2.js)
 function actualizarPickups(dt) {
   for (const k of J.pk) {
     k.t += dt; k.x += k.vx * dt; k.y += k.vy * dt; const fr = Math.pow(.04, dt); k.vx *= fr; k.vy *= fr;
@@ -919,6 +937,7 @@ function actualizar(dt) {
   for (const p of J.jug) { if (p.caido || p.dash) continue; for (const e of J.en) { if (e.muerto || e.nace > 0 || e.fantasma) continue;
     const dx = e.x - p.x, dy = e.y - p.y, dd = Math.hypot(dx, dy), mn = e.r * .85 + 7; if (dd >= mn) continue; const nx = dd > .01 ? dx / dd : 1, ny = dd > .01 ? dy / dd : 0, f = mn - dd;
     if (e.jefe) mover(p, -nx * f, -ny * f, 4); else { e.chocaX = e.chocaY = false; const ox = e.x, oy = e.y; mover(e, nx * f * .8, ny * f * .8, e.r * .7); const hecho = Math.hypot(e.x - ox, e.y - oy); if (hecho < f * .5) mover(p, -nx * (f - hecho) * .6, -ny * (f - hecho) * .6, 4); } } }
+  if (J.difer && J.difer.length) { for (const x of J.difer) { x.t -= dt; if (x.t <= 0) { x.hecho = true; x.fn(); } } J.difer = J.difer.filter(x => !x.hecho); }
   actualizarBalas(dt); actualizarZonas(dt); actualizarPinchos(); actualizarTrampas(dt); actualizarEspinas(dt); actualizarPasto(); actualizarPickups(dt);
   J.en = J.en.filter(e => !e.muerto);
   J.prop = J.prop.filter(o => !o.muerto);

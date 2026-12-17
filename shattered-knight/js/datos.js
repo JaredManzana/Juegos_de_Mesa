@@ -5,7 +5,7 @@ const VERSION = "1.0";
 
 // ------------------------------------------------------------ dificultades
 // hp/dano: multiplicador de enemigos; elite: probabilidad de enemigo élite; pisos: cuántos pisos tiene la partida (Infinity = sin fin)
-const RUSH_ORDEN = () => BIOMAS.flatMap(b => b.jefes);   // orden de la Avalancha: los 20 jefes, bioma por bioma
+const RUSH_ORDEN = () => BIOMAS.flatMap(b => b.jefes);   // orden de la Avalancha: todos los jefes, bioma por bioma
 const DIFICULTADES = [
   { id: 0, nom: "Fácil",     color: "#7fd16a", pisos: 6,        hp: .75, dano: .6,  elite: 0,    cant: .8,  gemas: 1,   desc: "Para aprender. 6 pisos y 2 jefes." },
   { id: 1, nom: "Normal",    color: "#e8d36a", pisos: 9,        hp: 1,   dano: 1,   elite: .05,  cant: 1,   gemas: 1.6, desc: "La aventura de verdad. 9 pisos y 3 jefes." },
@@ -13,7 +13,7 @@ const DIFICULTADES = [
   { id: 3, nom: "Pesadilla", color: "#e8604a", pisos: 15,       hp: 2,   dano: 1.7, elite: .3,   cant: 1.3, gemas: 3.5, desc: "Los 5 biomas completos, con 5 jefes brutales." },
   { id: 4, nom: "Calvario",  color: "#c060e0", pisos: 18,       hp: 2.8, dano: 2.3, elite: .5,   cant: 1.45, gemas: 5,  desc: "Casi todos son élites. 18 pisos y 6 jefes." },
   { id: 5, nom: "Imposible", color: "#ff3050", pisos: Infinity, hp: 3.6, dano: 3,   elite: .7,   cant: 1.6, gemas: 8,  desc: "Sin final. Cada piso es más duro que el anterior." },
-  { id: 6, nom: "Avalancha", color: "#ff9a30", pisos: Infinity, rush: true, hp: 1.25, dano: 1.2, elite: 0, cant: 1, gemas: 7, desc: "Jefe tras jefe, sin parar. Los 20 jefes y luego otra vuelta, más duros. Entre uno y otro: cofres, portal y un respiro." },
+  { id: 6, nom: "Avalancha", color: "#ff9a30", pisos: Infinity, rush: true, hp: 1.25, dano: 1.2, elite: 0, cant: 1, gemas: 7, desc: "Jefe tras jefe, sin parar. Los 47 jefes y luego otra vuelta, más duros. Entre uno y otro: cofres, portal y un respiro." },
 ];
 // cuánto sube todo al jugar con más gente (1 a 4 jugadores)
 const porJugadores = n => ({ hp: 1 + .65 * (n - 1), cant: 1 + .35 * (n - 1), jefe: 1 + .85 * (n - 1), botin: 1 + .25 * (n - 1) });
@@ -74,9 +74,9 @@ const AURAS = ["#ffe070", "#50d8ff", "#ff6a9a", "#78f070"];
 // ------------------------------------------------------------ rarezas y armas
 const RAREZAS = [
   { id: 0, nom: "Común",      color: "#d8d8d8", mult: 1 },
-  { id: 1, nom: "Rara",       color: "#5aa8ff", mult: 1.25 },
-  { id: 2, nom: "Épica",      color: "#c070ff", mult: 1.55 },
-  { id: 3, nom: "Legendaria", color: "#ffb020", mult: 2 },
+  { id: 1, nom: "Rara",       color: "#5aa8ff", mult: 1.12 },
+  { id: 2, nom: "Épica",      color: "#c070ff", mult: 1.28 },
+  { id: 3, nom: "Legendaria", color: "#ffb020", mult: 1.55 },
 ];
 // tipo: melee (arco de golpe) | disp (proyectiles). cad = ataques por segundo. coste = energía por disparo
 // icono: [hoja, cuadro]. estilo: forma de la bala. efecto: quemar, congelar, veneno
@@ -92,7 +92,7 @@ const ARMAS = {
   daga:           { nom: "Daga",            tipo: "melee", icono: ["items", 3, 6],  dano: 9,  cad: 5.5, alc: 18, arco: 1.4, coste: 0, sfx: "hit_stab", golpe: "estocada", crit: .15 },
   hoz:            { nom: "Hoz",             tipo: "melee", icono: ["items", 13, 6], dano: 13, cad: 4.4, alc: 21, arco: 2.4, coste: 0, sfx: "hit_slash", golpe: "tajo", crit: .2 },
   hacha:          { nom: "Hacha",           tipo: "melee", icono: ["items", 9, 6],  dano: 26, cad: 1.9, alc: 25, arco: 2,   coste: 0, sfx: "chop", golpe: "tajo" },
-  hacha_guerra:   { nom: "Hacha de guerra", tipo: "melee", icono: ["items", 9, 7],  dano: 41, cad: 1.2, alc: 30, arco: 2.6, coste: 2, sfx: "chop", golpe: "aplasta" },
+  hacha_guerra:   { nom: "Hacha de guerra", tipo: "melee", icono: ["items", 9, 7],  dano: 30, cad: 1.35, alc: 30, arco: 6.3, coste: 2, sfx: "chop", golpe: "aplasta", desc: "Gira y golpea a todos los que te rodean" },
   maza:           { nom: "Maza",            tipo: "melee", icono: ["items", 1, 6],  dano: 30, cad: 1.5, alc: 25, arco: 2,   coste: 1, sfx: "hit_crush", golpe: "aplasta" },
   martillo:       { nom: "Martillo de guerra", tipo: "melee", icono: ["items", 1, 8], dano: 54, cad: .9, alc: 28, arco: 2.4, coste: 3, sfx: "hammer", golpe: "aplasta" },
   lanza:          { nom: "Lanza",           tipo: "melee", icono: ["items", 10, 6], dano: 22, cad: 2,   alc: 41, arco: .6,  coste: 0, sfx: "hit_stab", golpe: "estocada" },
@@ -108,7 +108,7 @@ const ARMAS = {
   baston:         { nom: "Bastón largo",    tipo: "melee", icono: ["items", 5, 6],  dano: 14, cad: 3,   alc: 38, arco: 1.1, coste: 0, sfx: "hit_crush", golpe: "estocada" },
   guantelete:     { nom: "Guantelete",      tipo: "melee", icono: ["items", 2, 6],  dano: 11, cad: 5.2, alc: 15, arco: 1.6, coste: 0, sfx: "hit_crush", golpe: "aplasta" },
   honda:          { nom: "Honda",           tipo: "disp", icono: ["items", 8, 9],  dano: 11, cad: 3.2, vel: 220, alc: 170, desp: .06, coste: .5, estilo: "roca", color: "#a89880", sfx: "miss" },
-  bumeran:        { nom: "Bumerán",         tipo: "disp", icono: ["items", 12, 9], dano: 16, cad: 2,   vel: 250, alc: 160, desp: .04, coste: 1, estilo: "shuriken", color: "#e8c060", perfora: 2, sfx: "miss" },
+  bumeran:        { nom: "Bumerán",         tipo: "disp", icono: ["items", 12, 9], dano: 16, cad: 2,   vel: 250, alc: 160, desp: .04, coste: 1, estilo: "shuriken", color: "#e8c060", perfora: 2, vuelve: 1, sfx: "miss", desc: "Vuelve a tu mano y pega otra vez" },
   arco_compuesto: { nom: "Arco compuesto",  tipo: "disp", icono: ["ranged", 2, 0], dano: 15, cad: 2.4, vel: 250, alc: 210, desp: .03, coste: 1, estilo: "flecha", color: "#e8d8a0", perfora: 1, sfx: "hit_arrow" },
   ballesta_pesada:{ nom: "Ballesta pesada", tipo: "disp", icono: ["ranged", 3, 0], dano: 52, cad: .75, vel: 330, alc: 290, desp: .01, coste: 4, estilo: "flecha", color: "#c8c8d8", perfora: 3, sfx: "atk_crossbow" },
   arco_veneno:    { nom: "Arco ponzoñoso",  tipo: "disp", icono: ["ranged", 6, 0], dano: 12, cad: 2.4, vel: 240, alc: 200, desp: .05, coste: 2, estilo: "flecha", color: "#88e848", efecto: "veneno", sfx: "hit_arrow" },
@@ -131,6 +131,31 @@ const ARMAS = {
   dardos:         { nom: "Dardos",          tipo: "disp", icono: ["ammo", 1, 0],   dano: 9,  cad: 4.6, vel: 280, alc: 170, desp: .08, coste: 1, estilo: "dardo", color: "#c0c0c0", sfx: "miss" },
   jabalina:       { nom: "Jabalinas",       tipo: "disp", icono: ["ammo", 5, 0],  dano: 30, cad: 1.2, vel: 300, alc: 230, desp: .02, coste: 2, estilo: "flecha", color: "#c8b080", perfora: 3, sfx: "hit_arrow" },
   hachas_arroj:   { nom: "Hachas arrojadizas", tipo: "disp", icono: ["gnoll_tomahawks", 0, 0], dano: 22, cad: 1.7, vel: 210, alc: 170, desp: .06, coste: 2, estilo: "hacha", color: "#d0d0d0", perfora: 1, sfx: "chop" },
+  // ---- armas nuevas (17-12-2026): cada una con su mecánica y su dibujo propio. desc = lo que se lee al mirarla
+  rodela:         { nom: "Rodela",          tipo: "melee", icono: ["items", 3, 7],  dano: 16, cad: 2.3, alc: 21, arco: 2.2, coste: 0, sfx: "hit_crush", golpe: "aplasta", refleja: 1, desc: "Devuelve los proyectiles enemigos que alcanza" },
+  espadas_gemelas:{ nom: "Espadas gemelas", tipo: "melee", icono: ["items", 4, 7],  dano: 11, cad: 2.5, alc: 24, arco: 1.9, coste: 0, sfx: "hit_slash", golpe: "tajo", doble: 1, desc: "Cada ataque da dos tajos seguidos" },
+  latigo:         { nom: "Látigo de cadena", tipo: "melee", icono: ["items", 10, 7], dano: 13, cad: 2.8, alc: 56, arco: .5, coste: 0, sfx: "hit_slash", golpe: "estocada", jala: 1, desc: "Muy largo; acerca a los enemigos que golpea" },
+  pico:           { nom: "Pico de minero",  tipo: "melee", icono: ["items", 13, 7], dano: 23, cad: 1.7, alc: 24, arco: 1.7, coste: 0, sfx: "chop", golpe: "aplasta", rompe: 2.4, desc: "Rompe escudos y corazas: daño x2,4 contra ellos" },
+  kris:           { nom: "Daga ondulada",   tipo: "melee", icono: ["daggers", 3, 0], dano: 9, cad: 4.4, alc: 19, arco: 1.4, coste: 0, sfx: "hit_stab", golpe: "estocada", efecto: "sangrar", crit: .1, desc: "Las heridas sangran y siguen dañando" },
+  daga_verdugo:   { nom: "Daga del verdugo", tipo: "melee", icono: ["items", 4, 6], dano: 13, cad: 3.2, alc: 20, arco: 1.3, coste: 0, sfx: "hit_stab", golpe: "estocada", ejecuta: .2, desc: "Remata a los enemigos con menos del 20% de vida" },
+  espada_vampira: { nom: "Espada vampírica", tipo: "melee", icono: ["swords", 2, 0], dano: 19, cad: 2.4, alc: 27, arco: 1.9, coste: 0, sfx: "hit_magic", golpe: "tajo", robo: .07, desc: "Te cura el 7% del daño que hace" },
+  pica:           { nom: "Pica de caballería", tipo: "melee", icono: ["items", 2, 8], dano: 18, cad: 1.7, alc: 58, arco: .45, coste: 0, sfx: "hit_stab", golpe: "estocada", punta: 1.9, desc: "Largo alcance: duele el doble con la punta" },
+  bo:             { nom: "Bastón de monje", tipo: "melee", icono: ["items", 11, 6], dano: 12, cad: 3.6, alc: 33, arco: 1.7, coste: 0, sfx: "hit_crush", golpe: "tajo", combo: 3, desc: "Cada tercer golpe es más fuerte y aturde" },
+  escudo_asalto:  { nom: "Escudo de asalto", tipo: "melee", icono: ["items", 4, 8], dano: 20, cad: 1.6, alc: 22, arco: 1.8, coste: 1, sfx: "hit_strong", golpe: "aplasta", embiste: 1, desc: "Embistes al atacar y aturdes a quien topas" },
+  punos_hierro:   { nom: "Manoplas de hierro", tipo: "melee", icono: ["items", 5, 8], dano: 8, cad: 3.4, alc: 16, arco: 1.7, coste: 0, sfx: "hit_crush", golpe: "aplasta", acelera: 1, desc: "Cada golpe seguido te hace más veloz" },
+  espada_plata:   { nom: "Espada de plata", tipo: "melee", icono: ["swords", 9, 0], dano: 20, cad: 2.5, alc: 28, arco: 1.9, coste: 0, sfx: "hit_slash", golpe: "tajo", bendito: 1.7, desc: "Daño x1,7 contra muertos vivientes y espectros" },
+  // a distancia
+  bomba:          { nom: "Bomba de mano",   tipo: "disp", icono: ["items", 0, 5],  dano: 12, cad: .85, vel: 125, alc: 125, desp: .03, coste: 3, estilo: "bomba", color: "#ff9a30", explota: 34, sfx: "miss", desc: "Estalla al caer: daño en área" },
+  molotov:        { nom: "Cóctel molotov",  tipo: "disp", icono: ["items", 2, 5],  dano: 8,  cad: .9,  vel: 125, alc: 125, desp: .03, coste: 3, estilo: "molotov", color: "#ff6a20", charco: { r: 24, dur: 5, efecto: "fuego", dano: 14 }, sfx: "miss", desc: "Deja un charco de fuego que arde 5 s" },
+  granada_cegadora:{ nom: "Granada cegadora", tipo: "disp", icono: ["items", 7, 5], dano: 6, cad: .9,  vel: 130, alc: 125, desp: .03, coste: 3, estilo: "granada", color: "#ffe070", aturde: { r: 36, t: 2 }, sfx: "miss", desc: "Estalla en luz: aturde a todos los cercanos" },
+  cuchillos:      { nom: "Cuchillos de lanzar", tipo: "disp", icono: ["items", 12, 6], dano: 9, cad: 2.1, vel: 290, alc: 150, desp: .3, bal: 3, coste: 1.5, estilo: "cuchillo", color: "#d8d8e8", crit: .25, sfx: "miss", desc: "Tres cuchillos en abanico; pegan críticos" },
+  arpon:          { nom: "Arpón",           tipo: "disp", icono: ["items", 10, 9], dano: 26, cad: 1,   vel: 320, alc: 210, desp: .015, coste: 2, estilo: "arpon", color: "#e8d070", arrastra: 1, sfx: "hit_arrow", desc: "Clava y arrastra al enemigo hasta ti" },
+  varita_cadena:  { nom: "Varita de cadena", tipo: "disp", icono: ["wands", 4, 0], dano: 15, cad: 2.2, vel: 280, alc: 190, desp: .04, coste: 3, estilo: "rayo", color: "#9ad0ff", salta: 4, sfx: "snd_lightning", desc: "El rayo salta a 4 enemigos cercanos más" },
+  varita_gravedad:{ nom: "Varita de gravedad", tipo: "disp", icono: ["wands", 11, 0], dano: 10, cad: .8, vel: 140, alc: 170, desp: .03, coste: 4, estilo: "gravedad", color: "#9060d0", pozo: { r: 52, dur: 2.4, dano: 60 }, sfx: "ghost", desc: "Crea un pozo que atrae a todos y estalla" },
+  baston_tormenta:{ nom: "Báculo de tormenta", tipo: "disp", icono: ["wands", 5, 0], dano: 34, cad: .75, vel: 0, alc: 200, desp: 0, coste: 4, estilo: "rayo", color: "#fff070", tormenta: { n: 4, r: 15 }, sfx: "snd_lightning", desc: "Llama 4 rayos sobre los enemigos" },
+  varita_rebote:  { nom: "Varita rebotante", tipo: "disp", icono: ["wands", 2, 0],  dano: 11, cad: 3.2, vel: 200, alc: 360, desp: .06, coste: 1.5, estilo: "orbe", color: "#a0ff90", rebota: 3, perfora: 1, sfx: "zap", desc: "El disparo rebota 3 veces en las paredes" },
+  varita_laser:   { nom: "Varita láser",    tipo: "disp", icono: ["wands", 6, 0],  dano: 22, cad: 1.6, vel: 0, alc: 250, desp: 0, coste: 3, estilo: "rayo", color: "#ff5070", laser: 1, sfx: "snd_ray", desc: "Haz instantáneo que atraviesa a todos" },
+  minas:          { nom: "Minas de pólvora", tipo: "disp", icono: ["items", 1, 5], dano: 60, cad: 1.1, vel: 0, alc: 0, desp: 0, coste: 3, estilo: "bomba", color: "#ff9a30", mina: { r: 26, dur: 14 }, sfx: "trap", desc: "Las dejas en el suelo: estallan al pisarlas" },
 };
 // cómo suena y se ve cada sufijo de las armas raras
 const SUFIJOS = [
@@ -225,63 +250,173 @@ const ENEMIGOS = {
 // ataques de jefe: t = tipo (lo ejecuta sim.js), p = peso, el resto son parámetros
 const BIOMAS = [
   { id: "alcantarillas", nom: "Alcantarillas", tiles: "tiles_sewers", alt: "tiles_sewers_oozy", musica: ["sewers_1", "sewers_2", "sewers_3", "sewers_1_pt", "sewers_2_pt"], mcombate: ["sewers_tense", "prison_tense", "boss_trial"], mjefe: "sewers_boss", mjefes: ["sewers_boss", "ost_boss_fight"], hierba: 1, fondo: "#000000", luz: "#aac8a0",
-    enem: ["rat", "goblin", "snake", "gnoll", "kobold", "crab", "slime", "swarm", "gnoll_sapper"], elite: ["crab", "gnoll"], jefes: ["goo", "ratking", "crabking", "slimeking"] },
+    enem: ["rat", "goblin", "snake", "gnoll", "kobold", "crab", "slime", "swarm", "gnoll_sapper"], elite: ["crab", "gnoll"], jefes: ["goo", "ratking", "crabking", "slimeking", "giantcrab", "gnoll_sapper", "bee", "seagirl"] },
   { id: "prision", nom: "Prisión", tiles: "tiles_prison", musica: ["prison_1", "prison_2", "prison_3", "prison_1_pt", "prison_2_pt"], mcombate: ["prison_tense", "caves_tense", "boss_trial"], mjefe: "prison_boss", mjefes: ["prison_boss", "ost_boss_fight"], fondo: "#000000", luz: "#e0c8a0",
-    enem: ["skeleton", "thief", "brigand", "guard", "shaman", "bat", "skullshaman", "brute", "mummy", "bloodbat"], elite: ["guard", "brute"], jefes: ["tengu", "thiefking", "huntsman", "skeletonking"] },
+    enem: ["skeleton", "thief", "brigand", "guard", "shaman", "bat", "skullshaman", "brute", "mummy", "bloodbat"], elite: ["guard", "brute"], jefes: ["tengu", "thiefking", "huntsman", "skeletonking", "guard_captain", "statue", "skullshaman", "minotaur", "mimic"] },
   { id: "cuevas", nom: "Cuevas", tiles: "tiles_caves", alt: "tiles_caves_crystal", musica: ["caves_1", "caves_2", "caves_3", "caves_1_pt", "caves_2_pt"], mcombate: ["caves_tense", "city_tense", "boss_trial"], mjefe: "caves_boss", mjefes: ["caves_boss", "ost_boss_fight", "caves_boss_finale"], hierba: 1, fondo: "#000000", luz: "#c0b8d8",
-    enem: ["spinner", "gnoll_guard", "slugger", "geomante", "dm200", "fungal_spinner", "bat", "brute", "spiderbot", "minotaur"], elite: ["dm200", "gnoll_guard"], jefes: ["dm300", "firedragon", "shadowyog", "qliphoth"] },
+    enem: ["spinner", "gnoll_guard", "slugger", "geomante", "dm200", "fungal_spinner", "bat", "brute", "spiderbot", "minotaur"], elite: ["dm200", "gnoll_guard"], jefes: ["dm300", "firedragon", "shadowyog", "qliphoth", "crystal_guardian", "fungal_spinner", "spiderbot", "dmspider"] },
   { id: "ciudad", nom: "Ciudad enana", tiles: "tiles_city", alt: "tiles_gold", musica: ["city_1", "city_2", "city_3", "city_1_pt", "city_2_pt", "level_ancity"], mcombate: ["city_tense", "halls_tense", "boss_trial"], mjefe: "city_boss", mjefes: ["city_boss", "ost_boss_fight", "city_boss_finale"], fondo: "#000000", luz: "#d8b8c8",
-    enem: ["ghoul", "warlock", "goblinsand", "monk", "golem", "elemental", "necromancer", "goblinfat", "guard_captain", "minotaur"], elite: ["golem", "monk"], jefes: ["king", "bossnecro", "diamondking", "coldguard"] },
+    enem: ["ghoul", "warlock", "goblinsand", "monk", "golem", "elemental", "necromancer", "goblinfat", "guard_captain", "minotaur"], elite: ["golem", "monk"], jefes: ["king", "bossnecro", "diamondking", "coldguard", "dwarfgeneral", "golem", "goblinfat", "dm640", "mummy"] },
   { id: "salones", nom: "Salones demoníacos", tiles: "tiles_halls", alt: "tiles_fire", musica: ["halls_1", "halls_2", "halls_3", "halls_1_pt", "halls_2_pt"], mcombate: ["halls_tense", "city_tense", "boss_trial"], mjefe: "halls_boss", mjefes: ["halls_boss", "ost_boss_fight", "halls_boss_finale"], fondo: "#000000", luz: "#ffb090",
-    enem: ["succubus", "eye", "demon_fodder", "scorpio", "ripper", "wraith", "fire_elemental", "deathknight", "dreadknight", "bloodbat"], elite: ["ripper", "scorpio"], jefes: ["icegirl", "firewitch", "swordling", "slimeprincess"] },
+    enem: ["succubus", "eye", "demon_fodder", "scorpio", "ripper", "wraith", "fire_elemental", "deathknight", "dreadknight", "bloodbat"], elite: ["ripper", "scorpio"], jefes: ["icegirl", "firewitch", "swordling", "slimeprincess", "deathknight", "dreadknight", "yogs_eye", "yogs_brain", "yogs_heart", "yogs_teeth", "yogfist_fire", "yogfist_rock", "yogfist_rot"] },
 ];
 BIOMAS.forEach((b, i) => { b.idx = i; });
 
+// Cada jefe tiene SUS ataques (17-12-2026): lo que hace encaja con lo que es. fam = familia de sonido (audio.js, jv_*).
+// Ataques ya existentes: salto, lluvia, anillo, invoca, embestida, rafaga, muro, espiral, salva, persigue, teleport, barrido, cruz, terremoto, rabia, dispersion.
+// Ataques nuevos (js/jefes2.js): meteoros, grieta, charcos, minas, laser, ondas, atrae, gancho, escudo, canaliza, torbellino, rayos. x = texto que aparece al prepararlo.
 const JEFES = {
-  goo: { nom: "Goo, el Pantano Vivo", spr: "goo", esc: 2.4, hp: 900, vel: 34, r: 14, dano: 14, color: "#58c050", ataques: [
-    { t: "salto", p: 3, dano: 1.3 }, { t: "lluvia", p: 2, n: 9, rad: 22, color: "#70e040" }, { t: "anillo", p: 2, n: 14, v: 85, estilo: "veneno", color: "#70e040" }, { t: "invoca", p: 1, tipo: "slime", n: 2 }] },
-  ratking: { nom: "Rey Rata", spr: "ratking", esc: 2.2, hp: 800, vel: 58, r: 11, dano: 14, color: "#c8a060", ataques: [
-    { t: "embestida", p: 3, v: 220 }, { t: "invoca", p: 2, tipo: "rat", n: 4 }, { t: "rafaga", p: 2, n: 5, abre: .7, v: 120, estilo: "hueso", color: "#d8c8a0" }, { t: "anillo", p: 1, n: 12, v: 90, estilo: "hueso", color: "#d8c8a0" }] },
-  crabking: { nom: "Rey Cangrejo", spr: "crabking", esc: 2.4, hp: 1000, vel: 40, r: 12, dano: 15, color: "#f06048", ataques: [
-    { t: "rafaga", p: 3, n: 3, abre: .35, v: 150, estilo: "orbe", color: "#ff7a5a" }, { t: "salto", p: 2, dano: 1.2 }, { t: "muro", p: 2, hueco: 3, v: 70, estilo: "orbe", color: "#ff7a5a" }, { t: "anillo", p: 2, n: 16, v: 80, estilo: "orbe", color: "#ff7a5a" }] },
-  slimeking: { nom: "Rey Limo", spr: "slimeking", esc: 2.4, hp: 950, vel: 36, r: 12, dano: 14, color: "#4a90e0", ataques: [
-    { t: "invoca", p: 3, tipo: "slime", n: 3 }, { t: "espiral", p: 2, brazos: 3, dur: 2.6, v: 80, estilo: "veneno", color: "#60b0ff" }, { t: "lluvia", p: 2, n: 8, rad: 22, color: "#60b0ff" }, { t: "salto", p: 2, dano: 1.2 }] },
+  // ---------------------------------------------------------------- ALCANTARILLAS
+  goo: { nom: "Goo, el Pantano Vivo", fam: "slime", spr: "goo", esc: 2.4, hp: 900, vel: 34, r: 14, dano: 14, color: "#58c050", ataques: [
+    { t: "salto", p: 3, dano: 1.3, x: "¡Chapoteo!" }, { t: "charcos", p: 3, n: 5, rad: 20, dur: 7, efecto: "veneno", color: "#70e040", x: "¡Moco ácido!" }, { t: "anillo", p: 2, n: 14, v: 85, estilo: "veneno", color: "#70e040" },
+    { t: "invoca", p: 1, tipo: "slime", n: 2 }, { t: "canaliza", p: 2, pct: .06, dur: 2.6, color: "#70e040", x: "Absorbe el pantano" }, { t: "lluvia", p: 2, n: 9, rad: 22, color: "#70e040", x: "¡Gotas de ácido!" }] },
+  ratking: { nom: "Rey Rata", fam: "bestia", spr: "ratking", esc: 2.2, hp: 800, vel: 58, r: 11, dano: 14, color: "#c8a060", ataques: [
+    { t: "embestida", p: 3, v: 220 }, { t: "invoca", p: 3, tipo: "rat", n: 5, x: "¡A mí, mi corte!" }, { t: "rafaga", p: 2, n: 5, abre: .7, v: 120, estilo: "hueso", color: "#d8c8a0" },
+    { t: "minas", p: 2, n: 5, rad: 13, dur: 7, color: "#c8a060", x: "¡Ratoneras!" }, { t: "ondas", p: 2, n: 3, huecos: 2, v: 85, estilo: "hueso", color: "#d8c8a0", x: "¡Chillido!" }] },
+  crabking: { nom: "Rey Cangrejo", fam: "bicho", spr: "crabking", esc: 2.4, hp: 1000, vel: 40, r: 12, dano: 15, color: "#f06048", ataques: [
+    { t: "rafaga", p: 3, n: 3, abre: .35, v: 150, estilo: "orbe", color: "#ff7a5a", x: "¡Burbujas!" }, { t: "salto", p: 2, dano: 1.2, x: "¡Aplastar!" }, { t: "muro", p: 2, hueco: 3, v: 70, estilo: "orbe", color: "#ff7a5a", x: "¡Marea!" },
+    { t: "gancho", p: 3, color: "#f06048", x: "¡Pinza!" }, { t: "escudo", p: 2, pct: .1, dur: 6, color: "#f06048", x: "Se encierra en el caparazón" }, { t: "grieta", p: 2, n: 9, rad: 13, color: "#f06048", x: "¡Pinzazo al suelo!" }] },
+  slimeking: { nom: "Rey Limo", fam: "slime", spr: "slimeking", esc: 2.4, hp: 950, vel: 36, r: 12, dano: 14, color: "#4a90e0", ataques: [
+    { t: "invoca", p: 3, tipo: "slime", n: 3, x: "¡Se divide!" }, { t: "espiral", p: 2, brazos: 3, dur: 2.6, v: 80, estilo: "veneno", color: "#60b0ff" }, { t: "charcos", p: 3, n: 5, rad: 20, dur: 7, efecto: "veneno", color: "#60b0ff", x: "¡Baba!" },
+    { t: "salto", p: 2, dano: 1.2 }, { t: "atrae", p: 2, rad: 90, dur: 1.8, color: "#60b0ff", x: "¡Te traga!" }, { t: "escudo", p: 1, pct: .08, dur: 6, color: "#60b0ff", x: "Se endurece" }] },
+  giantcrab: { nom: "Cangrejo Colosal", fam: "bicho", spr: "giantcrab", esc: 2.4, hp: 1100, vel: 44, r: 14, dano: 16, color: "#e04030", ataques: [
+    { t: "salto", p: 3, dano: 1.4, x: "¡Pisotón!" }, { t: "torbellino", p: 2, dur: 2.4, v: 70, brazos: 4, estilo: "orbe", color: "#ff6a50", x: "¡Giro de pinzas!" }, { t: "gancho", p: 2, color: "#e04030", x: "¡Atrapa!" },
+    { t: "grieta", p: 2, n: 10, rad: 14, color: "#e04030", x: "¡Golpe de pinza!" }, { t: "escudo", p: 2, pct: .12, dur: 6, color: "#e04030", x: "Caparazón de acero" }, { t: "muro", p: 2, hueco: 3, v: 75, estilo: "orbe", color: "#ff6a50" }] },
+  gnoll_sapper: { nom: "Zapador Gnoll", fam: "bestia", spr: "gnoll_sapper", esc: 3, hp: 850, vel: 52, r: 9, dano: 14, color: "#d0a050", ataques: [
+    { t: "minas", p: 3, n: 6, rad: 15, dur: 8, color: "#ffb030", x: "¡Minas!" }, { t: "meteoros", p: 3, n: 7, rad: 18, color: "#ffb030", fuego: 0, x: "¡Dinamita!" }, { t: "invoca", p: 2, tipo: "gnoll", n: 3, x: "¡Cuadrilla!" },
+    { t: "rafaga", p: 2, n: 4, abre: .5, v: 130, estilo: "hacha", color: "#d0d0d0" }, { t: "terremoto", p: 2, rad: 18, color: "#d0a050", x: "¡Derrumbe!" }] },
+  bee: { nom: "Abeja Reina", fam: "bicho", spr: "bee", esc: 3.2, hp: 800, vel: 70, r: 10, dano: 13, color: "#f0c030", vuela: 1, ataques: [
+    { t: "persigue", p: 3, n: 5, v: 80, estilo: "dardo", color: "#f0c030", x: "¡Aguijones!" }, { t: "torbellino", p: 2, dur: 2.6, v: 90, brazos: 3, estilo: "dardo", color: "#f0c030", x: "¡Enjambre!" },
+    { t: "charcos", p: 2, n: 4, rad: 18, dur: 7, efecto: "veneno", color: "#f0c030", x: "¡Miel pegajosa!" }, { t: "invoca", p: 2, tipo: "bee", n: 4 }, { t: "salva", p: 2, n: 8, v: 170, estilo: "dardo", color: "#f0c030" }] },
+  seagirl: { nom: "Hechicera de las Mareas", fam: "agua", spr: "seagirl", esc: 2.6, hp: 950, vel: 46, r: 11, dano: 14, color: "#58a8ff", ataques: [
+    { t: "ondas", p: 3, n: 3, huecos: 2, v: 80, estilo: "hielo", color: "#58a8ff", x: "¡Marejada!" }, { t: "lluvia", p: 2, n: 10, rad: 20, color: "#58a8ff", x: "¡Aguacero!" }, { t: "atrae", p: 3, rad: 95, dur: 1.9, color: "#58a8ff", x: "¡Remolino!" },
+    { t: "charcos", p: 2, n: 5, rad: 20, dur: 7, efecto: "hielo", color: "#58a8ff", x: "¡Inundación!" }, { t: "rafaga", p: 2, n: 5, abre: .8, v: 130, estilo: "hielo", color: "#9fd0ff" }, { t: "muro", p: 1, hueco: 3, v: 80, estilo: "hielo", color: "#58a8ff", x: "¡Ola gigante!" }] },
 
-  tengu: { nom: "Tengu, el Asesino", spr: "tengu", esc: 2.4, hp: 1100, vel: 52, r: 10, dano: 15, color: "#d0d0d8", ataques: [
-    { t: "teleport", p: 3, n: 5, abre: .8, v: 125, estilo: "orbe", color: "#f0f0ff" }, { t: "rafaga", p: 2, n: 7, abre: 1.1, v: 135, estilo: "orbe", color: "#f0f0ff" }, { t: "anillo", p: 2, n: 18, v: 90, estilo: "rayo", color: "#e0e0ff" }, { t: "lluvia", p: 2, n: 10, rad: 20, color: "#ffc060" }] },
-  thiefking: { nom: "Rey de los Ladrones", spr: "thiefking", esc: 2.4, hp: 1000, vel: 62, r: 10, dano: 16, color: "#e04050", ataques: [
-    { t: "embestida", p: 3, v: 240 }, { t: "invoca", p: 2, tipo: "thief", n: 3 }, { t: "salva", p: 2, n: 8, v: 150, estilo: "flecha", color: "#d0d0d0" }, { t: "muro", p: 1, hueco: 3, v: 80, estilo: "flecha", color: "#d0d0d0" }] },
-  huntsman: { nom: "El Gran Cazador", spr: "huntsman", esc: 2.4, hp: 1050, vel: 56, r: 10, dano: 15, color: "#c05030", ataques: [
-    { t: "salva", p: 3, n: 10, v: 190, estilo: "flecha", color: "#e8d8a0" }, { t: "rafaga", p: 2, n: 9, abre: 1.6, v: 140, estilo: "flecha", color: "#e8d8a0" }, { t: "muro", p: 2, hueco: 3, v: 100, estilo: "flecha", color: "#e8d8a0" }, { t: "embestida", p: 1, v: 230 }] },
-  skeletonking: { nom: "Rey Esqueleto", spr: "skeletonking", esc: 2.6, hp: 1200, vel: 34, r: 12, dano: 17, color: "#e8e0d0", ataques: [
-    { t: "invoca", p: 3, tipo: "skeleton", n: 3 }, { t: "anillo", p: 2, n: 20, v: 85, estilo: "hueso", color: "#e8e0d0" }, { t: "espiral", p: 2, brazos: 4, dur: 3, v: 85, estilo: "hueso", color: "#e8e0d0" }, { t: "lluvia", p: 2, n: 10, rad: 20, color: "#d0d0c0" }] },
+  // ---------------------------------------------------------------- PRISIÓN
+  tengu: { nom: "Tengu, el Asesino", fam: "metal", spr: "tengu", esc: 2.4, hp: 1100, vel: 52, r: 10, dano: 15, color: "#d0d0d8", ataques: [
+    { t: "teleport", p: 3, n: 5, abre: .8, v: 125, estilo: "orbe", color: "#f0f0ff", x: "¡Desaparece!" }, { t: "rafaga", p: 2, n: 7, abre: 1.1, v: 135, estilo: "shuriken", color: "#f0f0ff", x: "¡Shuriken!" }, { t: "anillo", p: 2, n: 18, v: 90, estilo: "shuriken", color: "#e0e0ff" },
+    { t: "minas", p: 3, n: 5, rad: 15, dur: 7, color: "#ffc060", x: "¡Bombas de humo!" }, { t: "meteoros", p: 2, n: 6, rad: 15, color: "#ffc060", fuego: 0, x: "¡Lluvia de bombas!" }] },
+  thiefking: { nom: "Rey de los Ladrones", fam: "metal", spr: "thiefking", esc: 2.4, hp: 1000, vel: 62, r: 10, dano: 16, color: "#e04050", ataques: [
+    { t: "embestida", p: 3, v: 240 }, { t: "invoca", p: 2, tipo: "thief", n: 3, x: "¡Mi banda!" }, { t: "salva", p: 2, n: 8, v: 150, estilo: "dardo", color: "#d0d0d0", x: "¡Cuchillos!" },
+    { t: "minas", p: 2, n: 5, rad: 13, dur: 8, color: "#e04050", x: "¡Cepos!" }, { t: "gancho", p: 2, color: "#e04050", x: "¡Lazo!" }, { t: "lluvia", p: 2, n: 9, rad: 16, color: "#ffd050", x: "¡Monedas explosivas!" }] },
+  huntsman: { nom: "El Gran Cazador", fam: "bestia", spr: "huntsman", esc: 2.4, hp: 1050, vel: 56, r: 10, dano: 15, color: "#c05030", ataques: [
+    { t: "salva", p: 3, n: 10, v: 190, estilo: "flecha", color: "#e8d8a0", x: "¡Fuego a discreción!" }, { t: "rafaga", p: 2, n: 9, abre: 1.6, v: 140, estilo: "flecha", color: "#e8d8a0" }, { t: "muro", p: 2, hueco: 3, v: 100, estilo: "flecha", color: "#e8d8a0", x: "¡Red de flechas!" },
+    { t: "minas", p: 3, n: 6, rad: 13, dur: 8, color: "#c05030", x: "¡Trampas de caza!" }, { t: "lluvia", p: 2, n: 10, rad: 14, color: "#e8d8a0", x: "¡Flechas del cielo!" }, { t: "embestida", p: 1, v: 230 }] },
+  skeletonking: { nom: "Rey Esqueleto", fam: "hueso", spr: "skeletonking", esc: 2.6, hp: 1200, vel: 34, r: 12, dano: 17, color: "#e8e0d0", ataques: [
+    { t: "invoca", p: 3, tipo: "skeleton", n: 4, x: "¡Levantaos!" }, { t: "anillo", p: 2, n: 20, v: 85, estilo: "hueso", color: "#e8e0d0" }, { t: "espiral", p: 2, brazos: 4, dur: 3, v: 85, estilo: "hueso", color: "#e8e0d0" },
+    { t: "grieta", p: 3, n: 10, rad: 13, color: "#e8e0d0", x: "¡Huesos del suelo!" }, { t: "ondas", p: 2, n: 3, huecos: 2, v: 80, estilo: "hueso", color: "#e8e0d0", x: "¡Ola de huesos!" }, { t: "canaliza", p: 2, pct: .05, dur: 2.6, color: "#e8e0d0", x: "Se reensambla" }] },
+  guard_captain: { nom: "Capitana de la Guardia", fam: "metal", spr: "guard_captain", esc: 2.9, hp: 1150, vel: 56, r: 10, dano: 16, color: "#8aa0c8", ataques: [
+    { t: "invoca", p: 3, tipo: "guard", n: 2, x: "¡Guardias, a mí!" }, { t: "salva", p: 2, n: 8, v: 170, estilo: "flecha", color: "#c8c8d8", x: "¡Ballestas!" }, { t: "gancho", p: 2, color: "#8aa0c8", x: "¡Cadena!" },
+    { t: "muro", p: 2, hueco: 3, v: 85, estilo: "flecha", color: "#c8c8d8", x: "¡Formación!" }, { t: "escudo", p: 2, pct: .1, dur: 6, color: "#8aa0c8", x: "¡Escudos en alto!" }, { t: "minas", p: 2, n: 5, rad: 13, dur: 8, color: "#8aa0c8", x: "¡Cepos!" }, { t: "embestida", p: 2, v: 230 }] },
+  statue: { nom: "Estatua Viviente", fam: "piedra", spr: "statue", esc: 3, hp: 1250, vel: 30, r: 10, dano: 17, color: "#a8a8b8", ataques: [
+    { t: "grieta", p: 3, n: 11, rad: 14, color: "#a8a8b8", x: "¡Puñetazo de piedra!" }, { t: "muro", p: 2, hueco: 3, v: 70, estilo: "roca", color: "#a8a8b8" }, { t: "escudo", p: 2, pct: .12, dur: 6, color: "#a8a8b8", x: "Piel de granito" },
+    { t: "salto", p: 2, dano: 1.5, x: "¡Se desploma!" }, { t: "terremoto", p: 2, rad: 18, color: "#a8a8b8" }, { t: "ondas", p: 2, n: 3, huecos: 2, v: 75, estilo: "roca", color: "#a8a8b8", x: "¡Onda de piedra!" }] },
+  skullshaman: { nom: "Chamán Calavera", fam: "hueso", spr: "skullshaman", esc: 3, hp: 1100, vel: 44, r: 9, dano: 15, color: "#b8e0a0", ataques: [
+    { t: "invoca", p: 3, tipo: "skeleton", n: 4, x: "¡Alzad las calaveras!" }, { t: "persigue", p: 3, n: 5, v: 75, estilo: "hueso", color: "#b8e0a0", x: "¡Calaveras voladoras!" }, { t: "lluvia", p: 2, n: 10, rad: 16, color: "#b8e0a0" },
+    { t: "ondas", p: 2, n: 3, huecos: 2, v: 80, estilo: "hueso", color: "#b8e0a0" }, { t: "charcos", p: 2, n: 4, rad: 20, dur: 7, efecto: "sombra", color: "#7aa060", x: "¡Tierra maldita!" }, { t: "canaliza", p: 1, pct: .05, dur: 2.6, color: "#b8e0a0", x: "Roba almas" }] },
+  minotaur: { nom: "Minotauro del Laberinto", fam: "bestia", spr: "minotaur", esc: 3.1, hp: 1250, vel: 50, r: 11, dano: 19, color: "#c07040", ataques: [
+    { t: "embestida", p: 4, v: 290, veces: 2, x: "¡Cornada!" }, { t: "salto", p: 2, dano: 1.4, x: "¡Pisotón!" }, { t: "grieta", p: 2, n: 9, rad: 14, color: "#c07040", x: "¡Hachazo!" },
+    { t: "torbellino", p: 2, dur: 2.4, v: 80, brazos: 3, estilo: "roca", color: "#c07040", x: "¡Hacha giratoria!" }, { t: "rabia", p: 2, x: "¡Se enfurece!" }, { t: "terremoto", p: 1, rad: 16, color: "#c07040" }] },
+  mimic: { nom: "Rey Mímico", fam: "carne", spr: "mimic", esc: 3.2, hp: 1150, vel: 46, r: 11, dano: 16, color: "#e8b830", ataques: [
+    { t: "lluvia", p: 3, n: 10, rad: 16, color: "#ffd050", x: "¡Lluvia de monedas!" }, { t: "gancho", p: 2, color: "#e8b830", x: "¡Lengua!" }, { t: "embestida", p: 2, v: 230 },
+    { t: "minas", p: 2, n: 5, rad: 13, dur: 8, color: "#e8b830", x: "¡Cofres trampa!" }, { t: "canaliza", p: 2, pct: .06, dur: 2.6, color: "#e8b830", x: "Se traga el oro" }, { t: "invoca", p: 1, tipo: "thief", n: 3 }] },
 
-  dm300: { nom: "DM-300", spr: "dm300", esc: 2.4, hp: 1500, vel: 28, r: 15, dano: 18, color: "#e8d040", ataques: [
-    { t: "espiral", p: 3, brazos: 2, dur: 3, v: 95, estilo: "rayo", color: "#ffe040" }, { t: "lluvia", p: 3, n: 12, rad: 24, color: "#ff8030" }, { t: "salto", p: 2, dano: 1.4 }, { t: "invoca", p: 1, tipo: "dm200", n: 1 }, { t: "rafaga", p: 2, n: 4, abre: .3, v: 160, estilo: "rayo", color: "#ffe040" }] },
-  firedragon: { nom: "Dragón Ígneo", spr: "firedragon", esc: 2.5, hp: 1500, vel: 44, r: 16, dano: 18, color: "#ff5020", ataques: [
-    { t: "rafaga", p: 3, n: 11, abre: 1.4, v: 130, estilo: "fuego", color: "#ff7a28", efecto: "quemar" }, { t: "lluvia", p: 2, n: 12, rad: 24, color: "#ff5020" }, { t: "embestida", p: 2, v: 240 }, { t: "anillo", p: 2, n: 20, v: 95, estilo: "fuego", color: "#ff7a28" }] },
-  shadowyog: { nom: "Sombra de Yog", spr: "shadowyog", esc: 2.2, hp: 1400, vel: 30, r: 14, dano: 17, color: "#9070c0", ataques: [
-    { t: "persigue", p: 3, n: 4, v: 70, estilo: "sombra", color: "#a070e0" }, { t: "espiral", p: 2, brazos: 3, dur: 3, v: 80, estilo: "sombra", color: "#a070e0" }, { t: "anillo", p: 2, n: 16, v: 85, estilo: "sombra", color: "#a070e0" }, { t: "invoca", p: 1, tipo: "eye", n: 1 }] },
-  qliphoth: { nom: "Corazón Qliphoth", spr: "qliphoth", esc: 1.7, hp: 1600, vel: 0, r: 16, dano: 18, color: "#d02040", ataques: [
-    { t: "espiral", p: 3, brazos: 5, dur: 3.2, v: 80, estilo: "sangre", color: "#ff3050" }, { t: "lluvia", p: 3, n: 14, rad: 22, color: "#ff3050" }, { t: "invoca", p: 2, tipo: "bat", n: 5 }, { t: "muro", p: 2, hueco: 3, v: 75, estilo: "sangre", color: "#ff3050" }] },
+  // ---------------------------------------------------------------- CUEVAS
+  dm300: { nom: "DM-300", fam: "maquina", spr: "dm300", esc: 2.4, hp: 1500, vel: 28, r: 15, dano: 18, color: "#e8d040", ataques: [
+    { t: "meteoros", p: 3, n: 9, rad: 20, color: "#a09080", fuego: 0, x: "¡Se derrumba el techo!" }, { t: "terremoto", p: 2, rad: 19, color: "#e8d040", x: "¡Terremoto!" }, { t: "laser", p: 3, n: 2, dur: 3.2, spin: .9, warn: 1, color: "#ff5030", x: "¡Láser del taladro!" },
+    { t: "minas", p: 3, n: 6, rad: 17, dur: 8, color: "#e8d040", x: "¡Cargas de minero!" }, { t: "espiral", p: 2, brazos: 2, dur: 3, v: 95, estilo: "rayo", color: "#ffe040" }, { t: "rafaga", p: 2, n: 4, abre: .3, v: 160, estilo: "rayo", color: "#ffe040" },
+    { t: "invoca", p: 1, tipo: "dm200", n: 1 }, { t: "escudo", p: 2, pct: .1, dur: 6, color: "#e8d040", x: "Blindaje reforzado" }, { t: "grieta", p: 2, n: 11, rad: 15, color: "#a09080", x: "¡Taladro!" }] },
+  firedragon: { nom: "Dragón Ígneo", fam: "fuego", spr: "firedragon", esc: 2.5, hp: 1500, vel: 44, r: 16, dano: 18, color: "#ff5020", ataques: [
+    { t: "rafaga", p: 3, n: 11, abre: 1.4, v: 130, estilo: "fuego", color: "#ff7a28", efecto: "quemar", x: "¡Aliento de fuego!" }, { t: "meteoros", p: 3, n: 8, rad: 20, color: "#ff5020", fuego: 1, x: "¡Lluvia de meteoros!" }, { t: "embestida", p: 2, v: 240 },
+    { t: "barrido", p: 2, v: 120, estilo: "fuego", color: "#ff7a28", x: "¡Barrido de llamas!" }, { t: "charcos", p: 2, n: 5, rad: 22, dur: 7, efecto: "fuego", color: "#ff5020", x: "¡Tierra ardiente!" }, { t: "salto", p: 2, dano: 1.4, x: "¡Cae en picada!" }, { t: "anillo", p: 1, n: 20, v: 95, estilo: "fuego", color: "#ff7a28" }] },
+  shadowyog: { nom: "Sombra de Yog", fam: "sombra", spr: "shadowyog", esc: 2.2, hp: 1400, vel: 30, r: 14, dano: 17, color: "#9070c0", ataques: [
+    { t: "persigue", p: 3, n: 4, v: 70, estilo: "sombra", color: "#a070e0", x: "¡Sombras hambrientas!" }, { t: "espiral", p: 2, brazos: 3, dur: 3, v: 80, estilo: "sombra", color: "#a070e0" }, { t: "atrae", p: 3, rad: 100, dur: 2, color: "#a070e0", x: "¡El vacío te llama!" },
+    { t: "ondas", p: 2, n: 4, huecos: 2, v: 80, estilo: "sombra", color: "#a070e0", x: "¡Ecos oscuros!" }, { t: "charcos", p: 2, n: 5, rad: 20, dur: 7, efecto: "sombra", color: "#7050b0", x: "¡Sombra reptante!" }, { t: "invoca", p: 1, tipo: "eye", n: 1 }] },
+  qliphoth: { nom: "Corazón Qliphoth", fam: "carne", spr: "qliphoth", esc: 1.7, hp: 1600, vel: 0, r: 16, dano: 18, color: "#d02040", ataques: [
+    { t: "ondas", p: 4, n: 4, huecos: 2, v: 75, estilo: "sangre", color: "#ff3050", x: "¡Latido!" }, { t: "espiral", p: 2, brazos: 5, dur: 3.2, v: 80, estilo: "sangre", color: "#ff3050" }, { t: "charcos", p: 3, n: 6, rad: 22, dur: 8, efecto: "sangre", color: "#d02040", x: "¡Sangre ardiente!" },
+    { t: "invoca", p: 2, tipo: "bat", n: 5 }, { t: "canaliza", p: 2, pct: .06, dur: 2.6, color: "#ff3050", x: "El corazón late más fuerte" }, { t: "atrae", p: 2, rad: 100, dur: 1.8, color: "#ff3050", x: "¡Succión!" }, { t: "muro", p: 1, hueco: 3, v: 75, estilo: "sangre", color: "#ff3050" }] },
+  crystal_guardian: { nom: "Guardián de Cristal", fam: "cristal", spr: "crystal_guardian", esc: 3.1, hp: 1450, vel: 36, r: 11, dano: 18, color: "#70e0ff", ataques: [
+    { t: "laser", p: 3, n: 3, dur: 3, spin: -.7, warn: 1, color: "#70e0ff", x: "¡Refracción!" }, { t: "meteoros", p: 3, n: 8, rad: 15, color: "#70e0ff", fuego: 0, x: "¡Cristales del techo!" }, { t: "muro", p: 2, hueco: 3, v: 85, estilo: "rayo", color: "#70e0ff" },
+    { t: "escudo", p: 2, pct: .12, dur: 6, color: "#70e0ff", x: "Facetas de diamante" }, { t: "espiral", p: 2, brazos: 4, dur: 3, v: 90, estilo: "rayo", color: "#70e0ff" }, { t: "ondas", p: 2, n: 3, huecos: 2, v: 85, estilo: "rayo", color: "#70e0ff", x: "¡Resonancia!" }] },
+  fungal_spinner: { nom: "Madre Fúngica", fam: "planta", spr: "fungal_spinner", esc: 3, hp: 1400, vel: 24, r: 11, dano: 17, color: "#80d070", ataques: [
+    { t: "charcos", p: 4, n: 6, rad: 22, dur: 8, efecto: "veneno", color: "#80d070", x: "¡Esporas!" }, { t: "invoca", p: 2, tipo: "spinner", n: 2, x: "¡Crías!" }, { t: "persigue", p: 2, n: 5, v: 70, estilo: "veneno", color: "#80d070", x: "¡Esporas buscadoras!" },
+    { t: "gancho", p: 2, color: "#e8f0e8", x: "¡Telaraña!" }, { t: "anillo", p: 2, n: 18, v: 80, estilo: "veneno", color: "#80d070" }, { t: "ondas", p: 1, n: 3, huecos: 2, v: 75, estilo: "veneno", color: "#80d070" }] },
+  spiderbot: { nom: "Araña Mecánica Prime", fam: "maquina", spr: "spiderbot", esc: 3.1, hp: 1500, vel: 62, r: 11, dano: 17, color: "#b0b8c8", ataques: [
+    { t: "salto", p: 3, dano: 1.3, x: "¡Salta!" }, { t: "rafaga", p: 2, n: 5, abre: .6, v: 140, estilo: "telarana", color: "#e8f0e8", x: "¡Red!" }, { t: "laser", p: 2, n: 1, dur: 2.6, spin: 1.5, warn: .9, color: "#ff4060", x: "¡Barrido láser!" },
+    { t: "minas", p: 3, n: 6, rad: 14, dur: 8, color: "#b0b8c8", x: "¡Minas de proximidad!" }, { t: "gancho", p: 2, color: "#e8f0e8", x: "¡Cable de arrastre!" }, { t: "invoca", p: 1, tipo: "dm200", n: 1 }] },
+  dmspider: { nom: "DM-300 Araña de Guerra", fam: "maquina", spr: "dmspider", esc: 3.2, hp: 1600, vel: 56, r: 14, dano: 19, color: "#e04050", ataques: [
+    { t: "salto", p: 3, dano: 1.4, x: "¡Aplasta!" }, { t: "laser", p: 3, n: 2, dur: 3, spin: .8, warn: .9, color: "#ff2040", x: "¡Cañones láser!" }, { t: "rafaga", p: 2, n: 6, abre: .7, v: 150, estilo: "rayo", color: "#ff4060" },
+    { t: "gancho", p: 2, color: "#e04050", x: "¡Garra!" }, { t: "meteoros", p: 2, n: 7, rad: 16, color: "#ff4060", fuego: 0, x: "¡Misiles!" }, { t: "escudo", p: 2, pct: .1, dur: 6, color: "#e04050", x: "Blindaje" }] },
 
-  king: { nom: "Rey de los Enanos", spr: "king", esc: 2.6, hp: 1700, vel: 56, r: 11, dano: 20, color: "#f0c040", ataques: [
-    { t: "embestida", p: 3, v: 230 }, { t: "salto", p: 2, dano: 1.4 }, { t: "invoca", p: 2, tipo: "undead", n: 3 }, { t: "anillo", p: 2, n: 18, v: 95, estilo: "orbe", color: "#ffd860" }] },
-  bossnecro: { nom: "Gran Nigromante", spr: "bossnecro", esc: 2.4, hp: 1500, vel: 40, r: 11, dano: 17, color: "#7040c0", ataques: [
-    { t: "invoca", p: 3, tipo: "skeleton", n: 4 }, { t: "persigue", p: 2, n: 5, v: 75, estilo: "sombra", color: "#8a50d0" }, { t: "lluvia", p: 2, n: 12, rad: 22, color: "#8a50d0" }, { t: "rafaga", p: 2, n: 7, abre: 1, v: 125, estilo: "sombra", color: "#8a50d0" }] },
-  diamondking: { nom: "Rey Diamante", spr: "diamondking", esc: 2.4, hp: 1800, vel: 40, r: 12, dano: 19, color: "#40e0f0", ataques: [
-    { t: "muro", p: 3, hueco: 3, v: 85, estilo: "rayo", color: "#60e8ff" }, { t: "rafaga", p: 3, n: 8, abre: 1.2, v: 150, estilo: "rayo", color: "#60e8ff" }, { t: "salto", p: 2, dano: 1.4 }, { t: "espiral", p: 2, brazos: 4, dur: 3, v: 90, estilo: "rayo", color: "#60e8ff" }] },
-  coldguard: { nom: "Guardia Gélido", spr: "coldguard", esc: 2.5, hp: 1700, vel: 46, r: 11, dano: 18, color: "#90c8f0", ataques: [
-    { t: "rafaga", p: 3, n: 5, abre: .6, v: 140, estilo: "hielo", color: "#b0ecff", efecto: "lento" }, { t: "anillo", p: 2, n: 22, v: 90, estilo: "hielo", color: "#b0ecff", efecto: "lento" }, { t: "embestida", p: 2, v: 240 }, { t: "muro", p: 2, hueco: 3, v: 85, estilo: "hielo", color: "#b0ecff" }] },
+  // ---------------------------------------------------------------- CIUDAD ENANA
+  king: { nom: "Rey de los Enanos", fam: "metal", spr: "king", esc: 2.6, hp: 1700, vel: 56, r: 11, dano: 20, color: "#f0c040", ataques: [
+    { t: "embestida", p: 3, v: 230 }, { t: "salto", p: 2, dano: 1.4 }, { t: "invoca", p: 2, tipo: "undead", n: 3, x: "¡Mi guardia eterna!" },
+    { t: "grieta", p: 3, n: 11, rad: 15, color: "#f0c040", x: "¡Martillazo real!" }, { t: "torbellino", p: 2, dur: 2.4, v: 80, brazos: 4, estilo: "orbe", color: "#ffd860", x: "¡Remolino real!" }, { t: "escudo", p: 2, pct: .12, dur: 6, color: "#f0c040", x: "Armadura de oro" }, { t: "anillo", p: 1, n: 18, v: 95, estilo: "orbe", color: "#ffd860" }] },
+  bossnecro: { nom: "Gran Nigromante", fam: "sombra", spr: "bossnecro", esc: 2.4, hp: 1500, vel: 40, r: 11, dano: 17, color: "#7040c0", ataques: [
+    { t: "invoca", p: 3, tipo: "skeleton", n: 4, x: "¡Levantaos de vuestras tumbas!" }, { t: "persigue", p: 2, n: 5, v: 75, estilo: "sombra", color: "#8a50d0", x: "¡Almas!" }, { t: "charcos", p: 3, n: 5, rad: 21, dur: 8, efecto: "sombra", color: "#6a40a0", x: "¡Cementerio!" },
+    { t: "canaliza", p: 3, pct: .07, dur: 2.8, color: "#8a50d0", x: "Cosecha de almas" }, { t: "atrae", p: 2, rad: 95, dur: 1.9, color: "#8a50d0", x: "¡Tus almas me pertenecen!" }, { t: "rafaga", p: 2, n: 7, abre: 1, v: 125, estilo: "sombra", color: "#8a50d0" }, { t: "lluvia", p: 2, n: 12, rad: 18, color: "#8a50d0" }] },
+  diamondking: { nom: "Rey Diamante", fam: "cristal", spr: "diamondking", esc: 2.4, hp: 1800, vel: 40, r: 12, dano: 19, color: "#40e0f0", ataques: [
+    { t: "muro", p: 3, hueco: 3, v: 85, estilo: "rayo", color: "#60e8ff" }, { t: "laser", p: 3, n: 4, dur: 3.2, spin: .6, warn: 1.1, color: "#60e8ff", x: "¡Prisma!" }, { t: "meteoros", p: 3, n: 8, rad: 17, color: "#60e8ff", fuego: 0, x: "¡Esquirlas de diamante!" },
+    { t: "salto", p: 2, dano: 1.4 }, { t: "escudo", p: 3, pct: .14, dur: 6, color: "#60e8ff", x: "Coraza de diamante" }, { t: "espiral", p: 2, brazos: 4, dur: 3, v: 90, estilo: "rayo", color: "#60e8ff" }] },
+  coldguard: { nom: "Guardia Gélido", fam: "hielo", spr: "coldguard", esc: 2.5, hp: 1700, vel: 46, r: 11, dano: 18, color: "#90c8f0", ataques: [
+    { t: "rafaga", p: 3, n: 5, abre: .6, v: 140, estilo: "hielo", color: "#b0ecff", efecto: "lento", x: "¡Lanzas de hielo!" }, { t: "anillo", p: 2, n: 22, v: 90, estilo: "hielo", color: "#b0ecff", efecto: "lento" }, { t: "embestida", p: 2, v: 240, x: "¡Carga helada!" },
+    { t: "charcos", p: 3, n: 5, rad: 22, dur: 8, efecto: "hielo", color: "#b0ecff", x: "¡Suelo helado!" }, { t: "escudo", p: 3, pct: .12, dur: 6, color: "#b0ecff", x: "Muralla de hielo" }, { t: "ondas", p: 2, n: 3, huecos: 2, v: 85, estilo: "hielo", color: "#b0ecff", x: "¡Ola de escarcha!" }] },
+  dwarfgeneral: { nom: "General Enano", fam: "metal", spr: "dwarfgeneral", esc: 3.2, hp: 1750, vel: 54, r: 11, dano: 19, color: "#d05040", ataques: [
+    { t: "embestida", p: 3, v: 250, veces: 2, x: "¡Carga!" }, { t: "invoca", p: 2, tipo: "guard", n: 3, x: "¡A formar!" }, { t: "muro", p: 2, hueco: 3, v: 90, estilo: "flecha", color: "#e0c0a0", x: "¡Descarga de ballestas!" },
+    { t: "grieta", p: 3, n: 11, rad: 15, color: "#d05040", x: "¡Hachazo de guerra!" }, { t: "escudo", p: 2, pct: .1, dur: 6, color: "#d05040", x: "¡Escudos arriba!" }, { t: "rabia", p: 2, x: "¡Por el rey!" }, { t: "salva", p: 2, n: 9, v: 180, estilo: "flecha", color: "#e0c0a0" }] },
+  golem: { nom: "Gólem Ancestral", fam: "piedra", spr: "golem", esc: 3, hp: 1900, vel: 30, r: 13, dano: 22, color: "#a09080", ataques: [
+    { t: "meteoros", p: 3, n: 9, rad: 20, color: "#a09080", fuego: 0, x: "¡Lluvia de rocas!" }, { t: "grieta", p: 3, n: 12, rad: 16, color: "#a09080", x: "¡Puño de roca!" }, { t: "terremoto", p: 3, rad: 20, color: "#a09080", x: "¡Terremoto!" },
+    { t: "salto", p: 2, dano: 1.6, x: "¡Se desploma!" }, { t: "escudo", p: 2, pct: .14, dur: 6, color: "#a09080", x: "Piel de roca" }, { t: "muro", p: 1, hueco: 3, v: 70, estilo: "roca", color: "#a09080" }] },
+  goblinfat: { nom: "Rey Goblin Glotón", fam: "bestia", spr: "goblinfat", esc: 3.3, hp: 1700, vel: 44, r: 12, dano: 18, color: "#90b050", ataques: [
+    { t: "salto", p: 3, dano: 1.4, x: "¡Barrigazo!" }, { t: "meteoros", p: 3, n: 8, rad: 17, color: "#ffa040", fuego: 1, x: "¡Bombas goblin!" }, { t: "minas", p: 2, n: 6, rad: 15, dur: 8, color: "#ffa040", x: "¡Barriles trampa!" },
+    { t: "invoca", p: 2, tipo: "goblin", n: 3, x: "¡Mi tribu!" }, { t: "canaliza", p: 3, pct: .07, dur: 2.8, color: "#90b050", x: "¡A comer!" }, { t: "embestida", p: 2, v: 220 }] },
+  dm640: { nom: "DM-640 Dorado", fam: "maquina", spr: "dm640", esc: 3.3, hp: 1850, vel: 32, r: 15, dano: 20, color: "#ffc820", ataques: [
+    { t: "meteoros", p: 3, n: 9, rad: 18, color: "#ffc820", fuego: 1, x: "¡Misiles de oro!" }, { t: "laser", p: 3, n: 3, dur: 3.2, spin: .8, warn: 1, color: "#ffe050", x: "¡Cañón dorado!" }, { t: "minas", p: 2, n: 7, rad: 16, dur: 8, color: "#ffc820" },
+    { t: "espiral", p: 2, brazos: 3, dur: 3, v: 95, estilo: "rayo", color: "#ffe050" }, { t: "escudo", p: 3, pct: .14, dur: 6, color: "#ffc820", x: "Placas de oro" }, { t: "invoca", p: 1, tipo: "dm200", n: 2 }, { t: "terremoto", p: 2, rad: 19, color: "#ffc820" }] },
+  mummy: { nom: "Faraón Momia", fam: "hueso", spr: "mummy", esc: 3.1, hp: 1750, vel: 40, r: 11, dano: 19, color: "#d8c890", ataques: [
+    { t: "atrae", p: 3, rad: 100, dur: 2, color: "#d8c890", x: "¡Tormenta de arena!" }, { t: "charcos", p: 3, n: 5, rad: 22, dur: 8, efecto: "veneno", color: "#c8b070", x: "¡Arenas movedizas!" }, { t: "invoca", p: 2, tipo: "ghoul", n: 3, x: "¡Mi guardia momificada!" },
+    { t: "ondas", p: 2, n: 3, huecos: 2, v: 80, estilo: "hueso", color: "#d8c890", x: "¡Plaga de langostas!" }, { t: "canaliza", p: 2, pct: .06, dur: 2.8, color: "#d8c890", x: "Se renueva las vendas" }, { t: "lluvia", p: 2, n: 10, rad: 17, color: "#d8c890" }] },
 
-  icegirl: { nom: "Dama de Escarcha", spr: "icegirl", esc: 2.4, hp: 2000, vel: 44, r: 12, dano: 20, color: "#a0e0ff", ataques: [
-    { t: "espiral", p: 3, brazos: 5, dur: 3.4, v: 85, estilo: "hielo", color: "#b0ecff" }, { t: "lluvia", p: 3, n: 14, rad: 22, color: "#a0e0ff" }, { t: "persigue", p: 2, n: 5, v: 75, estilo: "hielo", color: "#b0ecff" }, { t: "anillo", p: 2, n: 24, v: 90, estilo: "hielo", color: "#b0ecff" }] },
-  firewitch: { nom: "Bruja Carmesí", spr: "firewitch", esc: 2.4, hp: 2000, vel: 48, r: 12, dano: 20, color: "#ff6040", ataques: [
-    { t: "rafaga", p: 3, n: 9, abre: 1.3, v: 140, estilo: "fuego", color: "#ff7a28", efecto: "quemar" }, { t: "lluvia", p: 3, n: 14, rad: 24, color: "#ff5020" }, { t: "invoca", p: 2, tipo: "fire_elemental", n: 2 }, { t: "anillo", p: 2, n: 22, v: 95, estilo: "fuego", color: "#ff7a28" }] },
-  swordling: { nom: "Espada Errante", spr: "swordling", esc: 2.4, hp: 1900, vel: 70, r: 10, dano: 21, color: "#c0c8e0", ataques: [
-    { t: "embestida", p: 4, v: 270, veces: 3 }, { t: "salva", p: 2, n: 10, v: 190, estilo: "flecha", color: "#e0e8ff" }, { t: "anillo", p: 2, n: 18, v: 100, estilo: "flecha", color: "#e0e8ff" }, { t: "muro", p: 2, hueco: 3, v: 95, estilo: "flecha", color: "#e0e8ff" }] },
-  slimeprincess: { nom: "Princesa Gelatina", spr: "slimeprincess", esc: 2.8, hp: 2100, vel: 38, r: 12, dano: 20, color: "#f070c0", ataques: [
-    { t: "lluvia", p: 3, n: 14, rad: 24, color: "#f070c0" }, { t: "invoca", p: 3, tipo: "slime", n: 4 }, { t: "espiral", p: 2, brazos: 4, dur: 3, v: 90, estilo: "veneno", color: "#f070c0" }, { t: "salto", p: 2, dano: 1.5 }] },
+  // ---------------------------------------------------------------- SALONES DEMONÍACOS
+  icegirl: { nom: "Dama de Escarcha", fam: "hielo", spr: "icegirl", esc: 2.4, hp: 2000, vel: 44, r: 12, dano: 20, color: "#a0e0ff", ataques: [
+    { t: "espiral", p: 3, brazos: 5, dur: 3.4, v: 85, estilo: "hielo", color: "#b0ecff", x: "¡Ventisca!" }, { t: "lluvia", p: 3, n: 14, rad: 18, color: "#a0e0ff", x: "¡Carámbanos!" }, { t: "persigue", p: 2, n: 5, v: 75, estilo: "hielo", color: "#b0ecff", x: "¡Copos buscadores!" },
+    { t: "charcos", p: 3, n: 5, rad: 22, dur: 8, efecto: "hielo", color: "#a0e0ff", x: "¡Se congela el suelo!" }, { t: "laser", p: 2, n: 2, dur: 3, spin: .7, warn: 1, color: "#b0ecff", x: "¡Rayo glacial!" }, { t: "atrae", p: 2, rad: 100, dur: 1.9, color: "#a0e0ff", x: "¡Vientos helados!" }] },
+  firewitch: { nom: "Bruja Carmesí", fam: "fuego", spr: "firewitch", esc: 2.4, hp: 2000, vel: 48, r: 12, dano: 20, color: "#ff6040", ataques: [
+    { t: "rafaga", p: 3, n: 9, abre: 1.3, v: 140, estilo: "fuego", color: "#ff7a28", efecto: "quemar", x: "¡Bolas de fuego!" }, { t: "meteoros", p: 3, n: 9, rad: 19, color: "#ff5020", fuego: 1, x: "¡Lluvia de brasas!" }, { t: "invoca", p: 2, tipo: "fire_elemental", n: 2, x: "¡Elementales!" },
+    { t: "torbellino", p: 2, dur: 2.6, v: 85, brazos: 4, estilo: "fuego", color: "#ff7a28", x: "¡Tornado de fuego!" }, { t: "charcos", p: 3, n: 5, rad: 22, dur: 8, efecto: "fuego", color: "#ff5020", x: "¡Círculo de llamas!" }, { t: "anillo", p: 2, n: 22, v: 95, estilo: "fuego", color: "#ff7a28" }] },
+  swordling: { nom: "Espada Errante", fam: "metal", spr: "swordling", esc: 2.4, hp: 1900, vel: 70, r: 10, dano: 21, color: "#c0c8e0", ataques: [
+    { t: "embestida", p: 4, v: 270, veces: 3, x: "¡Triple estocada!" }, { t: "salva", p: 2, n: 10, v: 190, estilo: "flecha", color: "#e0e8ff", x: "¡Lluvia de filos!" }, { t: "torbellino", p: 3, dur: 2.6, v: 100, brazos: 3, estilo: "flecha", color: "#e0e8ff", x: "¡Torbellino de acero!" },
+    { t: "teleport", p: 2, n: 6, abre: .6, v: 150, estilo: "flecha", color: "#e0e8ff", x: "¡Tajo desde las sombras!" }, { t: "muro", p: 2, hueco: 3, v: 95, estilo: "flecha", color: "#e0e8ff" }, { t: "anillo", p: 1, n: 18, v: 100, estilo: "flecha", color: "#e0e8ff" }] },
+  slimeprincess: { nom: "Princesa Gelatina", fam: "slime", spr: "slimeprincess", esc: 2.8, hp: 2100, vel: 38, r: 12, dano: 20, color: "#f070c0", ataques: [
+    { t: "lluvia", p: 3, n: 14, rad: 20, color: "#f070c0", x: "¡Llanto de gelatina!" }, { t: "invoca", p: 3, tipo: "slime", n: 4, x: "¡Mis súbditos!" }, { t: "espiral", p: 2, brazos: 4, dur: 3, v: 90, estilo: "veneno", color: "#f070c0" },
+    { t: "salto", p: 2, dano: 1.5 }, { t: "charcos", p: 3, n: 6, rad: 22, dur: 8, efecto: "veneno", color: "#f070c0", x: "¡Charcos de gelatina!" }, { t: "canaliza", p: 2, pct: .06, dur: 2.8, color: "#f070c0", x: "Se relame" }, { t: "gancho", p: 2, color: "#f070c0", x: "¡Lengua pegajosa!" }] },
+  deathknight: { nom: "Caballero de la Muerte", fam: "metal", spr: "deathknight", esc: 3.1, hp: 2100, vel: 56, r: 10, dano: 21, color: "#a070e0", ataques: [
+    { t: "embestida", p: 3, v: 260, veces: 2, x: "¡Carga de la muerte!" }, { t: "grieta", p: 3, n: 12, rad: 15, color: "#a070e0", x: "¡Tajo infernal!" }, { t: "persigue", p: 2, n: 5, v: 75, estilo: "sombra", color: "#a070e0", x: "¡Almas condenadas!" },
+    { t: "torbellino", p: 2, dur: 2.5, v: 100, brazos: 3, estilo: "sombra", color: "#a070e0" }, { t: "escudo", p: 2, pct: .12, dur: 6, color: "#a070e0", x: "Armadura maldita" }, { t: "anillo", p: 2, n: 20, v: 95, estilo: "sombra", color: "#a070e0" }] },
+  dreadknight: { nom: "Caballero del Terror", fam: "sombra", spr: "dreadknight", esc: 3.1, hp: 2150, vel: 54, r: 10, dano: 21, color: "#e04070", ataques: [
+    { t: "barrido", p: 3, v: 115, estilo: "sombra", color: "#e04070", x: "¡Filo del terror!" }, { t: "minas", p: 3, n: 6, rad: 15, dur: 8, color: "#e04070", x: "¡Runas de terror!" }, { t: "atrae", p: 3, rad: 100, dur: 1.9, color: "#e04070", x: "¡Terror absoluto!" },
+    { t: "invoca", p: 2, tipo: "wraith", n: 2, x: "¡Espectros!" }, { t: "rafaga", p: 2, n: 8, abre: 1.1, v: 140, estilo: "sombra", color: "#e04070" }, { t: "embestida", p: 2, v: 260 }, { t: "ondas", p: 2, n: 3, huecos: 2, v: 85, estilo: "sombra", color: "#e04070" }] },
+  yogs_eye: { nom: "Ojo de Yog", fam: "carne", spr: "yogs_eye", esc: 3, hp: 2050, vel: 26, r: 11, dano: 20, color: "#ff4060", vuela: 1, ataques: [
+    { t: "laser", p: 4, n: 3, dur: 3.4, spin: .8, warn: 1.1, color: "#ff4060", x: "¡Mirada de Yog!" }, { t: "persigue", p: 2, n: 5, v: 70, estilo: "sangre", color: "#ff4060", x: "¡Lágrimas de sangre!" }, { t: "ondas", p: 2, n: 3, huecos: 2, v: 85, estilo: "sangre", color: "#ff4060", x: "¡Pulso!" },
+    { t: "atrae", p: 2, rad: 100, dur: 1.9, color: "#ff4060", x: "¡No apartes la vista!" }, { t: "rayos", p: 3, n: 9, rad: 15, color: "#ff4060", x: "¡Rayos del ojo!" }, { t: "invoca", p: 1, tipo: "eye", n: 2 }] },
+  yogs_brain: { nom: "Cerebro de Yog", fam: "sombra", spr: "yogs_brain", esc: 3, hp: 2000, vel: 24, r: 11, dano: 20, color: "#b070e0", vuela: 1, ataques: [
+    { t: "rayos", p: 4, n: 10, rad: 15, color: "#b070e0", x: "¡Descarga psíquica!" }, { t: "persigue", p: 3, n: 5, v: 70, estilo: "sombra", color: "#b070e0", x: "¡Pensamientos intrusivos!" }, { t: "ondas", p: 2, n: 4, huecos: 2, v: 80, estilo: "sombra", color: "#b070e0", x: "¡Onda mental!" },
+    { t: "escudo", p: 2, pct: .12, dur: 6, color: "#b070e0", x: "Barrera mental" }, { t: "atrae", p: 2, rad: 95, dur: 1.9, color: "#b070e0" }, { t: "invoca", p: 1, tipo: "warlock", n: 2 }] },
+  yogs_heart: { nom: "Corazón de Yog", fam: "carne", spr: "yogs_heart", esc: 3, hp: 2100, vel: 0, r: 11, dano: 20, color: "#e02040", ataques: [
+    { t: "ondas", p: 4, n: 4, huecos: 2, v: 75, estilo: "sangre", color: "#e02040", x: "¡Latido!" }, { t: "canaliza", p: 3, pct: .07, dur: 2.8, color: "#e02040", x: "Bombea sangre" }, { t: "charcos", p: 3, n: 6, rad: 22, dur: 8, efecto: "sangre", color: "#e02040", x: "¡Sangre de Yog!" },
+    { t: "invoca", p: 2, tipo: "bloodbat", n: 4 }, { t: "espiral", p: 2, brazos: 5, dur: 3.2, v: 80, estilo: "sangre", color: "#e02040" }, { t: "atrae", p: 2, rad: 100, dur: 1.9, color: "#e02040" }] },
+  yogs_teeth: { nom: "Fauces de Yog", fam: "carne", spr: "yogs_teeth", esc: 3, hp: 2100, vel: 40, r: 11, dano: 22, color: "#ff2030", ataques: [
+    { t: "atrae", p: 4, rad: 105, dur: 1.8, color: "#ff2030", x: "¡Te devora!" }, { t: "salto", p: 3, dano: 1.5, x: "¡Mordisco!" }, { t: "grieta", p: 2, n: 10, rad: 14, color: "#ff2030", x: "¡Colmillos del suelo!" },
+    { t: "rafaga", p: 2, n: 8, abre: 1.2, v: 140, estilo: "sangre", color: "#ff2030", x: "¡Escupe sangre!" }, { t: "charcos", p: 2, n: 5, rad: 20, dur: 7, efecto: "sangre", color: "#ff2030", x: "¡Saliva ácida!" }, { t: "embestida", p: 2, v: 250 }] },
+  yogfist_fire: { nom: "Puño Ardiente de Yog", fam: "fuego", spr: "yogfist_fire", esc: 3, hp: 2000, vel: 46, r: 11, dano: 21, color: "#ffb020", ataques: [
+    { t: "embestida", p: 3, v: 260, veces: 2, x: "¡Puñetazo!" }, { t: "grieta", p: 3, n: 11, rad: 14, color: "#ff8020", x: "¡Golpe de fuego!" }, { t: "meteoros", p: 3, n: 8, rad: 18, color: "#ff8020", fuego: 1, x: "¡Puño de meteoros!" },
+    { t: "torbellino", p: 2, dur: 2.4, v: 90, brazos: 4, estilo: "fuego", color: "#ffb020" }, { t: "charcos", p: 2, n: 5, rad: 21, dur: 8, efecto: "fuego", color: "#ff8020" }] },
+  yogfist_rock: { nom: "Puño de Roca de Yog", fam: "piedra", spr: "yogfist_rock", esc: 3, hp: 2100, vel: 34, r: 11, dano: 22, color: "#8a8a98", ataques: [
+    { t: "salto", p: 3, dano: 1.6, x: "¡Puñetazo de roca!" }, { t: "terremoto", p: 3, rad: 20, color: "#8a8a98", x: "¡Terremoto!" }, { t: "meteoros", p: 3, n: 9, rad: 19, color: "#8a8a98", fuego: 0, x: "¡Lluvia de rocas!" },
+    { t: "escudo", p: 3, pct: .14, dur: 6, color: "#8a8a98", x: "Piel de granito" }, { t: "grieta", p: 2, n: 12, rad: 15, color: "#8a8a98" }, { t: "muro", p: 1, hueco: 3, v: 70, estilo: "roca", color: "#8a8a98" }] },
+  yogfist_rot: { nom: "Puño Podrido de Yog", fam: "planta", spr: "yogfist_rot", esc: 3, hp: 2050, vel: 40, r: 11, dano: 21, color: "#80b060", ataques: [
+    { t: "charcos", p: 4, n: 6, rad: 22, dur: 8, efecto: "veneno", color: "#80b060", x: "¡Putrefacción!" }, { t: "salto", p: 2, dano: 1.4 }, { t: "rafaga", p: 3, n: 7, abre: 1, v: 130, estilo: "veneno", color: "#80b060", x: "¡Esporas podridas!" },
+    { t: "atrae", p: 2, rad: 95, dur: 1.9, color: "#80b060", x: "¡Hedor insoportable!" }, { t: "canaliza", p: 2, pct: .06, dur: 2.6, color: "#80b060", x: "Se regenera" }, { t: "persigue", p: 2, n: 5, v: 70, estilo: "veneno", color: "#80b060" }] },
 };
 
 // ------------------------------------------------------------ mejoras permanentes (se compran con gemas)
@@ -313,7 +448,4 @@ function statsArma(a) {
   return o;
 }
 
-// movimientos extra de jefe (17-12-2026): cada jefe recibe 3 de estos 5 según su lugar en la lista
-Object.keys(JEFES).forEach((id, i) => { const j = JEFES[id], est = (j.ataques.find(a => a.estilo) || { estilo: "orbe" }).estilo, col = j.color;
-  const extra = [{ t: "barrido", p: 2, v: 115, estilo: est, color: col }, { t: "cruz", p: 2, rad: 15, color: col }, { t: "terremoto", p: 2, rad: 19, color: col }, { t: "rabia", p: 1 }, { t: "dispersion", p: 2, v: 95, estilo: est, color: col }];
-  for (let k = 0; k < 3; k++) j.ataques.push(extra[(i + k * 2) % 5]); });
+// (los movimientos genéricos repartidos por índice se quitaron: ahora cada jefe tiene los suyos)

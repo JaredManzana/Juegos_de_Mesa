@@ -116,9 +116,9 @@ function instantanea() {
         k: p.kills, rel: p.reliquias, g: p.gemas || 0, rv: +(p.rv || 0).toFixed(2), dm: rd(p.dano), td: rd(p.timerCaido || 0), mv: p.mov };
     }),
     e: J.en.map(e => ({ i: e.id, k: e.tipo, x: e.x, y: e.y, h: e.hp, m: e.hpMax, f: (e.elite ? e.elite : 0) | (e.grande ? 2048 : 0) | (e.jefe ? 4 : 0) | (e.nace > 0 ? 8 : 0) | (e.golpe > 0 ? 16 : 0) | (e.stun > 0 ? 32 : 0) | (e.burn > 0 ? 64 : 0) | (e.lento > 0 ? 128 : 0) | ((e.estado === 1 || e.avisoT > 0 || e.aviso > 0) ? 256 : 0) | (e.invul ? 512 : 0),
-      d: e.dirx, av: e.avisoMax ? clamp((e.aviso || 0) / e.avisoMax, 0, 1) : 0, al: e.alt || 0, fa: e.fase || 0, nm: e.nombre, na: e.nace > 0 ? e.nace : 0, mv: e.estado === 2 ? 1 : 0 })),
+      d: e.dirx, av: e.avisoMax ? clamp((e.aviso || 0) / e.avisoMax, 0, 1) : 0, al: e.alt || 0, fa: e.fase || 0, nm: e.nombre, sh: e.escudo > 0 ? +(e.escudo / e.escudoMax).toFixed(2) : 0, cn: e.cana ? 1 : 0, na: e.nace > 0 ? e.nace : 0, mv: e.estado === 2 ? 1 : 0 })),
     b: J.bal.map(b => [b.id, rd(b.x * 10) / 10, rd(b.y * 10) / 10, rd(b.vx), rd(b.vy), estiloIdx(b.est), palIdx(b.col), b.r, b.de ? 1 : 0]),
-    z: J.zon.map(z => [z.id, rd(z.x), rd(z.y), z.r, +z.t.toFixed(2), z.warn, palIdx(z.col), z.de ? 1 : 0, z.meteoro ? 1 : 0]),
+    z: J.zon.map(z => [z.id, rd(z.x), rd(z.y), z.r, +z.t.toFixed(2), z.warn, palIdx(z.col), z.de ? 1 : 0, z.meteoro ? 1 : 0, z.kind || 0, z.dur || 0, rd((z.ang || 0) * 100) / 100, z.len || 0, z.spin || 0, z.rayo ? 1 : 0, z.fin ? 1 : 0, palIdx(z.efecto === "fuego" ? "#ff6a20" : z.col)]),
     p: J.prop.map(o => ({ i: o.id, k: o.k, x: o.x, y: o.y, e: o.e, r: o.r, a: o.arma, pr: o.precio, rl: o.rel, c: o.cargas, t: o.tipo, ac: o.activo ? 1 : 0, ex: o.expl ? 1 : 0, v: o.v || 0, st: o.st || 0 })),
     pk: J.pk.map(k => [k.id, k.k, rd(k.x * 10) / 10, rd(k.y * 10) / 10, k.v]),
     ev: [],

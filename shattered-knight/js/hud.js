@@ -70,7 +70,8 @@ function descripcionProp(o, yo) {
     const st = statsArma(o.a), b = ARMAS[o.a.id];
     lin.push([nombreArma(o.a), RAREZAS[o.a.r].color], [(b.tipo === "melee" ? "Cuerpo a cuerpo" : "A distancia") + " · daño " + Math.round(st.dano) + " · " + st.cad.toFixed(1) + "/s", "#ddd"]);
     if (st.coste) lin.push(["Energía por uso: " + (st.coste >= 1 ? Math.round(st.coste) : st.coste.toFixed(1)), "#7ec8ff"]);
-    if (st.efecto) lin.push([{ quemar: "Quema", congelar: "Ralentiza", veneno: "Envenena" }[st.efecto], "#ffb060"]);
+    if (st.efecto) lin.push([{ quemar: "Quema", congelar: "Ralentiza", veneno: "Envenena", sangrar: "Hace sangrar" }[st.efecto], "#ffb060"]);
+    if (b.desc) lin.push([b.desc, "#ffd8a0"]);
     if (yo && yo.a[yo.s]) { const c = statsArma(yo.a[yo.s]); lin.push([(st.dano * st.cad >= c.dano * c.cad ? "▲ mejor que la tuya" : "▼ peor que la tuya") + " (DPS " + Math.round(st.dano * st.cad) + " vs " + Math.round(c.dano * c.cad) + ")", st.dano * st.cad >= c.dano * c.cad ? "#8cff8c" : "#ff9c8c"]); }
     if (o.pr) lin.push([o.pr + " de oro", yo && yo.o >= o.pr ? "#ffe070" : "#ff6050"]);
   } else if (o.k === "reliquia") { const r = RELIQUIAS.find(q => q.id === o.rl); lin.push([r.nom, r.col], [r.desc, "#ddd"]); if (o.pr) lin.push([o.pr + " de oro", yo && yo.o >= o.pr ? "#ffe070" : "#ff6050"]); }
@@ -133,6 +134,8 @@ function dibujarHUD(g, V, yo, W, H, hs, ctrl, opciones) {
     const w = Math.min(W * .6, 200 * hs), bx = cx - w / 2, by = 26 * hs;
     textoPx(g, jefe.nm || JEFES[jefe.k].nom, cx, by + 1 * hs, 8 * hs, "#ffd0b0", "center");
     barra(g, bx, by + 3 * hs, w, 7 * hs, jefe.h / jefe.m, "#b81828", "#f05060", Math.round(jefe.h) + "", hs);
+    if (jefe.sh > 0) { g.fillStyle = "rgba(160,220,255,.9)"; g.fillRect(bx, by + 3 * hs - 2 * hs, w * jefe.sh, 2 * hs); }
+    if (jefe.cn) textoPx(g, "¡Se cura! Pégale fuerte para interrumpirlo", cx, by + 12 * hs, 6 * hs, "#8cff8c", "center");
     for (let i = 1; i < 3; i++) { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(Math.round(bx + w * i / 3), by + 3 * hs, hs, 7 * hs); }
   }
   // ---- minimapa: se revela al explorar y se dibuja sobre un lienzo guardado
