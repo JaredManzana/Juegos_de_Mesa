@@ -3,6 +3,7 @@
 
 const cv = document.getElementById("c"), g = cv.getContext("2d", { alpha: false }), UIel = document.getElementById("ui");
 const ID_JUEGO = "shattered-knight";
+const ES_LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);   // el nivel de pruebas (?demo) solo existe en el equipo de desarrollo, no en la página pública
 const guardado = Object.assign({ gemas: 0, mej: {}, mejor: {}, partidas: 0, victorias: 0, nombre: "", heroe: "warrior", hab: {}, skin: 0, ropas: [0], ini: 0 }, JSON.parse(localStorage.getItem("sk-datos") || "{}"));
 const guardarDatos = () => localStorage.setItem("sk-datos", JSON.stringify(guardado));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -52,7 +53,6 @@ function pintarMenu() {
           <button data-a="taller" class="mp-t morado">${ico("items", 1, 8, 2)}<span><b>Taller</b><small>Mejoras · ◆ ${guardado.gemas}</small></span></button>
           <button data-a="ayuda" class="mp-t verde">${ico("items", 14, 3, 2)}<span><b>Cómo jugar</b><small>Controles</small></span></button>
           <button data-a="ajustes" class="mp-t gris">${ico("items", 5, 2, 2)}<span><b>Sonido</b><small>Volumen</small></span></button>
-          <button data-a="demo" class="mp-t rojo">${ico("items", 3, 3, 2)}<span><b>Demo de nivel</b><small>Para pulir</small></span></button>
           <div class="mp-rec"><b>Récord</b>${DIFICULTADES.map(d => `<span style="color:${d.color}">${d.nom} <i>${guardado.mejor[d.id] || "–"}</i></span>`).join("")}</div>
         </div>
         <div class="mp-panel mp-heroe">
@@ -72,37 +72,43 @@ function pintarLobby() {
   const dif = DIFICULTADES[sala.dif];
   const listos = sala.slots.every(s => s.listo || s.host);
   const lleno = sala.slots.length;
+  const skin = yoSlot.skin | 0, sprH = skin ? heroe.spr + "_k" + skin : heroe.spr, an = ATLAS[sprH] ? animado(sprH, 6, 0, 2) : retrato(heroe, 6, skin);
+  const pill = (c, t, v) => `<span class="lb-pill" style="--c:${c}"><i>${t}</i>${v}</span>`;
   mostrar("lobby", `
-    <div class="caja ancha">
-      <div class="col">
-        <h2>Elige tu héroe</h2>
-        <div class="heroes">${HEROES.map(h => `<button data-a="heroe" data-v="${h.id}" class="${h.id === heroe.id ? "sel" : ""}">${retrato(h, 4)}<b>${h.nom}</b></button>`).join("")}</div>
-        <div class="ficha"><div class="cab">${retrato(heroe, 5, yoSlot.skin | 0)}<div><h3>${heroe.nom}</h3><p class="stats">❤ ${heroe.hp} · ▣ ${heroe.arm} · ◆ ${heroe.en} · 👟 ${heroe.vel}</p></div></div>
-          <p><b>Arma inicial:</b> ${ARMAS[heroe.arma].nom}</p><p><b>Pasiva:</b> ${heroe.pas}</p>
-        </div></div>
-      <div class="col"><h2>Habilidad <small>(elige 1 · 25 ⚡)</small></h2><div class="ficha">
-          <div class="habs">${heroe.habs.map((hb, i) => `<button data-a="hab" data-v="${i}" class="${(yoSlot.hab | 0) === i ? "sel" : ""}"><b>${hb.nom}</b> · ${hb.cd} s<small>${hb.desc}</small></button>`).join("")}</div>
-          <h3>Equipo inicial</h3>
-          <div class="inis">${INICIOS.map(q => `<button data-a="ini" data-v="${q.id}" title="${q.desc}" class="${(yoSlot.ini | 0) === q.id ? "sel" : ""}">${ico(q.ic[0], q.ic[1], q.ic[2], 2)}<b>${q.nom}</b><small>${q.desc}</small></button>`).join("")}</div>
-          <h3>Ropa</h3>
-          <div class="ropas">${COSMETICOS.map(c => { const tiene = (guardado.ropas || [0]).includes(c.id); return `<button data-a="ropa" data-v="${c.id}" title="${c.nom}${tiene ? "" : " · ◆ " + c.costo}" class="${(yoSlot.skin | 0) === c.id ? "sel" : ""} ${tiene ? "" : "bloq"}">${retrato(heroe, 3, c.id)}${tiene ? "" : `<em>◆${c.costo}</em>`}</button>`; }).join("")}</div></div>
+    <div class="lb">
+      <div class="lb-tit"><h1>Prepara tu partida</h1><p>${red.modo === "solo" ? "Un jugador" : "Sala de " + lleno + "/4"} · ${esc(dif.nom)}</p></div>
+      <div class="mp-panel lb-col">
+        <h2>Tu héroe</h2>
+        <div class="lb-heroes">${HEROES.map(h => `<button data-a="heroe" data-v="${h.id}" title="${h.nom}" class="lb-b ${h.id === heroe.id ? "sel" : ""}">${retrato(h, 3)}</button>`).join("")}</div>
+        <div class="mp-vitrina"><div class="mp-luz"></div>${an}<i class="mp-sombra"></i></div>
+        <h3 class="lb-nom">${heroe.nom}</h3>
+        <div class="lb-pills">${pill("#e84060", "❤", heroe.hp)}${pill("#a8b4d0", "▣", heroe.arm)}${pill("#40a0f0", "◆", heroe.en)}${pill("#60d890", "»", heroe.vel)}</div>
+        <p class="lb-p"><b>Arma inicial:</b> ${ARMAS[heroe.arma].nom}</p><p class="lb-p"><b>Pasiva:</b> ${heroe.pas}</p>
       </div>
-      <div class="col">
+      <div class="mp-panel lb-col">
+        <h2>Habilidad <small>25 ⚡</small></h2>
+        <div class="lb-habs">${heroe.habs.map((hb, i) => `<button data-a="hab" data-v="${i}" class="lb-b ${(yoSlot.hab | 0) === i ? "sel" : ""}">${ico("skills", hb.ic[1], hb.ic[0], 3)}<span><b>${hb.nom}</b><small>${hb.cd} s · ${hb.desc}</small></span></button>`).join("")}</div>
+        <h2>Equipo inicial</h2>
+        <div class="lb-inis">${INICIOS.map(q => `<button data-a="ini" data-v="${q.id}" title="${q.desc}" class="lb-b ${(yoSlot.ini | 0) === q.id ? "sel" : ""}">${ico(q.ic[0], q.ic[1], q.ic[2], 3)}<b>${q.nom}</b></button>`).join("")}</div>
+        <p class="lb-p">${(INICIOS.find(q => q.id === (yoSlot.ini | 0)) || INICIOS[0]).desc}</p>
+        <h2>Ropa</h2>
+        <div class="lb-ropas">${COSMETICOS.map(c => { const tiene = (guardado.ropas || [0]).includes(c.id); return `<button data-a="ropa" data-v="${c.id}" title="${c.nom}${tiene ? "" : " · ◆ " + c.costo}" class="lb-b ${(yoSlot.skin | 0) === c.id ? "sel" : ""} ${tiene ? "" : "bloq"}">${retrato(heroe, 3, c.id)}${tiene ? "" : `<em>◆${c.costo}</em>`}</button>`; }).join("")}</div>
+      </div>
+      <div class="mp-panel lb-col">
         <h2>Dificultad</h2>
-        <div class="difs">${DIFICULTADES.map(d => `<button data-a="dif" data-v="${d.id}" style="--c:${d.color}" class="${d.id === sala.dif ? "sel" : ""}" ${esAnfitrion ? "" : "disabled"}>${d.nom}${d.pisos === Infinity ? " ∞" : ""}</button>`).join("")}</div>
-        <p class="desc" style="color:${dif.color}">${dif.desc}</p>
-        <p class="desc">Con más jugadores los enemigos tienen más vida y aparecen en mayor número.</p>
-        <h2>Mutadores <small>(más gemas al ganar)</small></h2>
-        <div class="muts">${MUTADORES.map(m => `<button data-a="mut" data-v="${m.id}" class="${(sala.mut || []).includes(m.id) ? "sel" : ""}" ${esAnfitrion ? "" : "disabled"}><b>${m.nom}</b><small>${m.desc}</small></button>`).join("")}</div>
-        ${esAnfitrion ? `<label class="campo">Semilla (vacío = al azar) <input id="semilla" maxlength="9" value="${esc(sala.semilla || "")}" placeholder="123456"></label>` : (sala.semilla ? `<p class="desc">Semilla: ${esc(sala.semilla)}</p>` : "")}
-        <h2>Equipo ${red.modo === "solo" ? "" : `<small>(${lleno}/4)</small>`}</h2>
-        <ul class="equipo">${sala.slots.map(s => { const h = HEROES.find(x => x.id === s.heroe); return `<li>${retrato(h, 3, s.skin | 0)}<span style="color:${AURAS[sala.slots.indexOf(s) % 4]}">${esc(s.nombre)}${s.host ? " ★" : ""}</span><em>${s.host ? "anfitrión" : s.listo ? "¡listo!" : "elige héroe"}</em></li>`; }).join("")}</ul>
-        ${sala.code ? `<div class="codigo">Código de sala: <b>${sala.code}</b><button data-a="copiar">Copiar enlace</button></div>` : ""}
-        <p class="aviso">${esc(red.estado || mensajeMenu || "")}</p>
-        <div class="fila">
-          ${esAnfitrion ? `<button data-a="empezar" class="grande" ${listos ? "" : "disabled"}>${listos ? "¡Empezar!" : "Esperando a los demás…"}</button>` : `<button data-a="listo" class="grande">${yoSlot.listo ? "Quitar listo" : "¡Estoy listo!"}</button>`}
-          <button data-a="salir">Salir</button>
-        </div>
+        <div class="lb-difs">${DIFICULTADES.map(d => `<button data-a="dif" data-v="${d.id}" style="--c:${d.color}" class="lb-b ${d.id === sala.dif ? "sel" : ""}" ${esAnfitrion ? "" : "disabled"}>${d.nom}${d.pisos === Infinity ? " ∞" : ""}</button>`).join("")}</div>
+        <p class="lb-p" style="color:${dif.color}">${dif.desc}</p>
+        <h2>Mutadores <small>más gemas al ganar</small></h2>
+        <div class="lb-muts">${MUTADORES.map(m => `<button data-a="mut" data-v="${m.id}" class="lb-b ${(sala.mut || []).includes(m.id) ? "sel" : ""}" ${esAnfitrion ? "" : "disabled"}><b>${m.nom}</b><small>${m.desc}</small></button>`).join("")}</div>
+        ${esAnfitrion ? `<label class="mp-nombre">Semilla <input id="semilla" maxlength="9" value="${esc(sala.semilla || "")}" placeholder="vacío = al azar"></label>` : (sala.semilla ? `<p class="lb-p">Semilla: ${esc(sala.semilla)}</p>` : "")}
+        <h2>Equipo ${red.modo === "solo" ? "" : `<small>${lleno}/4</small>`}</h2>
+        <ul class="lb-equipo">${sala.slots.map(s => { const h = HEROES.find(x => x.id === s.heroe); return `<li>${retrato(h, 2, s.skin | 0)}<span style="color:${AURAS[sala.slots.indexOf(s) % 4]}">${esc(s.nombre)}${s.host ? " ★" : ""}</span><em>${s.host ? "anfitrión" : s.listo ? "¡listo!" : "elige héroe"}</em></li>`; }).join("")}</ul>
+        ${sala.code ? `<div class="lb-cod">Código: <b>${sala.code}</b><button data-a="copiar" class="lb-b">Copiar enlace</button></div>` : ""}
+        <p class="mp-av">${esc(red.estado || mensajeMenu || "")}</p>
+      </div>
+      <div class="lb-pie">
+        ${esAnfitrion ? `<button data-a="empezar" class="lb-go" ${listos ? "" : "disabled"}>${listos ? "¡Empezar!" : "Esperando a los demás…"}</button>` : `<button data-a="listo" class="lb-go">${yoSlot.listo ? "Quitar listo" : "¡Estoy listo!"}</button>`}
+        <button data-a="salir" class="lb-b lb-salir">Salir</button>
       </div>
     </div>`);
 }
@@ -184,7 +190,7 @@ UIel.addEventListener("click", async ev => {
   const a = b.dataset.a, v = b.dataset.v;
   const nm = document.getElementById("nombre"); if (nm) { guardado.nombre = limpio(nm.value) || "Héroe"; guardarDatos(); }
   if (a === "solo") { esAnfitrion = true; jugarSolo(nombreJugador(), guardado.heroe); red.mejoras = { h: guardado.mej }; red.sala.dif = 1; Audio_.musica("theme_1"); pintarLobby(); }
-  else if (a === "demo") { esAnfitrion = true; jugarSolo(nombreJugador(), guardado.heroe); red.mejoras = { h: guardado.mej }; red.sala.dif = 1; const cfg = empezarPartidaHost(); cfg.demo = true; iniciarPartida(cfg); }
+  else if (a === "demo" && ES_LOCAL) { esAnfitrion = true; jugarSolo(nombreJugador(), guardado.heroe); red.mejoras = { h: guardado.mej }; red.sala.dif = 1; const cfg = empezarPartidaHost(); cfg.demo = true; iniciarPartida(cfg); }
   else if (a === "crear") { esAnfitrion = true; mensajeMenu = ""; pintarLobbyEspera("Creando la sala…"); const ok = await crearSala(nombreJugador(), guardado.heroe, guardado.mej, () => { if (pantalla === "lobby" || pantalla === "espera") pintarLobby(); }); if (ok) { try { if (window.Cuenta && Cuenta.sala) Cuenta.sala(ID_JUEGO, red.sala.code); } catch (_) {} pintarLobby(); } else { mensajeMenu = red.estado; pintarMenu(); } }
   else if (a === "unir") { const code = (document.getElementById("codigo").value || "").trim().toUpperCase(); codigoEscrito = code; if (code.length < 4) { mensajeMenu = "Escribe el código de 4 letras"; pintarMenu(); return; } entrarASala(code); }
   else if (a === "taller") pintarTaller(); else if (a === "ayuda") pintarAyuda(); else if (a === "ajustes") pintarAjustes("menu");
@@ -417,7 +423,7 @@ function armarEntrada() {
 async function arrancar() {
   await Promise.all([cargarImagenes(), document.fonts.load("16px PixelFont").catch(() => {})]);
   pantalla = "menu"; pintarMenu();
-  if (new URLSearchParams(location.search).has("demo")) { const d = UIel.querySelector("[data-a=demo]"); if (d) d.click(); return requestAnimationFrame(cuadro); } // ?demo = entrar directo al nivel de pruebas
+  if (ES_LOCAL && new URLSearchParams(location.search).has("demo")) { const d = document.createElement("button"); d.dataset.a = "demo"; UIel.appendChild(d); d.click(); d.remove(); return requestAnimationFrame(cuadro); } // ?demo = entrar directo al nivel de pruebas
   const u = new URLSearchParams(location.search).get("sala"); if (u) { codigoEscrito = u.toUpperCase().slice(0, 4); setTimeout(() => entrarASala(codigoEscrito), 100); }
   requestAnimationFrame(cuadro);
   document.addEventListener("pointerdown", () => { Audio_.iniciar(); if (pantalla === "menu") Audio_.musica("theme_1"); }, { once: true });
