@@ -220,19 +220,25 @@ function dibujarHUD(g, V, yo, W, H, hs, ctrl, opciones) {
   if (mobil) dibujarTactil(g, V, yo, W, H, hs, ctrl, cerca);
 }
 
-// botones táctiles: posiciones compartidas con main.js
+// botones táctiles: posiciones compartidas con main.js (disparo grande abajo a la derecha; habilidad, cambio de arma e interactuar en arco a su izquierda)
 function layoutTactil(W, H, hs) {
-  const r = 17 * hs;
-  return { fuego: { x: W - 34 * hs, y: H - 34 * hs, r: 26 * hs }, hab: { x: W - 70 * hs, y: H - 22 * hs, r: 15 * hs }, swap: { x: W - 26 * hs, y: H - 78 * hs, r: 13 * hs }, inter: { x: W - 64 * hs, y: H - 58 * hs, r: 15 * hs }, joy: { r: 30 * hs } };
+  const R = 30 * hs, m = 9 * hs, fx = W - m - R, fy = H - m - R;
+  return { fuego: { x: fx, y: fy, r: R }, hab: { x: fx - 54 * hs, y: fy - 4 * hs, r: 18 * hs }, swap: { x: fx - 26 * hs, y: fy - 54 * hs, r: 15 * hs }, inter: { x: fx - 70 * hs, y: fy - 52 * hs, r: 16 * hs }, joy: { r: 30 * hs } };
 }
 function dibujarTactil(g, V, yo, W, H, hs, ctrl, cerca) {
   const L = layoutTactil(W, H, hs), t = ctrl.touch;
-  const boton = (b, txt, act, col) => { g.globalAlpha = act ? .85 : .5; g.fillStyle = "rgba(20,16,26,.8)"; g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill(); g.lineWidth = hs; g.strokeStyle = col; g.stroke(); g.globalAlpha = 1; textoPx(g, txt, b.x, b.y + 3 * hs, b.r * .5, col, "center"); };
-  boton(L.fuego, "⚔", t.fuego, "#ffb060");
-  const hab = yo ? HEROES[yo.h].habs[yo.hb | 0] : null;
-  boton(L.hab, yo && yo.ch > 0 ? yo.ch.toFixed(0) : "★", false, yo && yo.ch > 0 ? "#888" : "#ffe070");
-  if (yo && yo.a[1]) boton(L.swap, "⇄", false, "#a0c8ff");
-  if (cerca) boton(L.inter, "✋", false, "#9cff8c");
-  if (t.joy) { g.globalAlpha = .45; g.fillStyle = "#fff"; g.beginPath(); g.arc(t.joy.x0, t.joy.y0, L.joy.r, 0, TAU); g.fill(); g.globalAlpha = .8; g.beginPath(); g.arc(t.joy.x0 + t.joy.dx, t.joy.y0 + t.joy.dy, L.joy.r * .45, 0, TAU); g.fill(); g.globalAlpha = 1; }
-  if (yo) { const arma = yo.a[yo.s]; if (arma) { g.save(); g.translate(W - 34 * hs, H - 34 * hs); g.scale(hs * 1.2, hs * 1.2); g.globalAlpha = .9; const b = ARMAS[arma.id]; g.drawImage(IMG.i[b.icono[0]], b.icono[1] * 16, (b.icono[2] || 0) * 16, 16, 16, -8, -8 + 14, 16, 16); g.restore(); } }
+  const base = (b, act, col) => { g.globalAlpha = act ? .95 : .78; const gr = g.createLinearGradient(0, b.y - b.r, 0, b.y + b.r); gr.addColorStop(0, "#3a2c44"); gr.addColorStop(1, "#171020"); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill(); g.lineWidth = Math.max(2, hs * 1.2); g.strokeStyle = "#000"; g.stroke(); g.lineWidth = Math.max(1, hs * .7); g.strokeStyle = col; g.beginPath(); g.arc(b.x, b.y, b.r - hs, 0, TAU); g.stroke(); g.globalAlpha = 1; };
+  const icono = (arma, b, z) => { if (!arma) return; const d = ARMAS[arma.id], im = IMG.i[d.icono[0]]; if (im) { const sz = 16 * z; g.imageSmoothingEnabled = false; g.drawImage(im, d.icono[1] * 16, (d.icono[2] || 0) * 16, 16, 16, Math.round(b.x - sz / 2), Math.round(b.y - sz / 2), sz, sz); } };
+  // disparo: el arma que llevas
+  base(L.fuego, t.fuego, "#ffb060"); if (yo) icono(yo.a[yo.s], L.fuego, hs * 1.9);
+  // habilidad: su icono y la cuenta atrás
+  const hab = yo ? HEROES[yo.h].habs[yo.hb | 0] : null, lista = !(yo && yo.ch > 0), ic = IMG.i.skills;
+  base(L.hab, false, lista ? "#ffe070" : "#777");
+  if (hab && hab.ic && ic) { const sz = 16 * hs * 1.25; g.globalAlpha = lista ? 1 : .35; g.drawImage(ic, hab.ic[1] * 16, hab.ic[0] * 16, 16, 16, Math.round(L.hab.x - sz / 2), Math.round(L.hab.y - sz / 2), sz, sz); g.globalAlpha = 1; }
+  else textoPx(g, "★", L.hab.x, L.hab.y + 3 * hs, L.hab.r * .7, "#ffe070", "center");
+  if (!lista) textoPx(g, yo.ch.toFixed(0), L.hab.x, L.hab.y + 4 * hs, L.hab.r * .75, "#fff", "center");
+  // cambiar de arma: muestra la otra arma
+  if (yo && yo.a[1]) { base(L.swap, false, "#a0c8ff"); icono(yo.a[1 - yo.s], L.swap, hs * 1.1); }
+  if (cerca) { base(L.inter, false, "#9cff8c"); textoPx(g, "✋", L.inter.x, L.inter.y + 4 * hs, L.inter.r * .9, "#9cff8c", "center"); }
+  if (t.joy) { g.globalAlpha = .4; g.fillStyle = "#fff"; g.beginPath(); g.arc(t.joy.x0, t.joy.y0, L.joy.r, 0, TAU); g.fill(); g.globalAlpha = .8; g.beginPath(); g.arc(t.joy.x0 + t.joy.dx, t.joy.y0 + t.joy.dy, L.joy.r * .45, 0, TAU); g.fill(); g.globalAlpha = 1; }
 }

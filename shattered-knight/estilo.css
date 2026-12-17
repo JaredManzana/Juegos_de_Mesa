@@ -169,3 +169,23 @@ input[type=text], input:not([type]) { background: #1a1a1c; border: 3px solid #55
 .lb { box-sizing: border-box; padding-bottom: 6px; } .lb > * { min-width: 0; }
 .lb-pie { background: linear-gradient(transparent, rgba(4,8,20,.92) 35%); margin: 0 -8px; padding: 14px 8px 8px; z-index: 5; }
 #ui.lobby { overflow-x: hidden; }
+
+/* ---- preparar partida: celular y pantallas bajas ---- */
+.lb-heroes button { min-width: 0; overflow: hidden; padding: 5px 0 3px; }
+.lb-habs button .ic, .lb-inis button .ic { flex: none; }
+@media (max-width: 980px) { .lb { grid-template-columns: 1fr 1.1fr 1fr; } }
+@media (max-width: 720px) { .lb { grid-template-columns: 1fr; } }
+@media (max-height: 560px) {
+  #ui.lobby { padding: 6px; }
+  .lb { gap: 8px; } .lb-tit h1 { font-size: 24px; } .lb-col { padding: 8px 8px !important; }
+  .lb-col h2 { font-size: 14px; margin: 8px 0 5px; } .lb-nom { font-size: 17px; margin: 3px 0; } .lb-p { font-size: 11px; margin: 3px 0; }
+  .lb-habs button { padding: 5px 6px; gap: 6px; } .lb-habs b { font-size: 13px; } .lb-habs small { font-size: 10px; }
+  .lb-habs button .ic { transform: scale(.8); margin: -4px; }
+  .lb-inis button { font-size: 10px; padding: 4px 1px; } .lb-inis button .ic { transform: scale(.8); margin: -3px; }
+  .lb-ropas { gap: 4px; } .lb-ropas button { min-width: 38px; padding: 3px 2px; }
+  .lb-difs button { font-size: 12px; padding: 6px 2px; } .lb-muts b { font-size: 12px; } .lb-muts small { font-size: 9px; }
+  .lb-pill { font-size: 12px; padding: 1px 7px; } .lb-equipo li { font-size: 12px; padding: 3px 6px; }
+  .mp-vitrina { height: 110px; }
+  .lb button.lb-go { font-size: 20px; padding: 9px; } .lb button.lb-salir { font-size: 14px; flex-basis: 100px; }
+}
+@media (max-height: 560px) { .lb-pie { padding: 8px 8px 4px; } }

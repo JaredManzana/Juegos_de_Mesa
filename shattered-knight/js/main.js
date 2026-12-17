@@ -7,7 +7,7 @@ const ES_LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
 const guardado = Object.assign({ gemas: 0, mej: {}, mejor: {}, partidas: 0, victorias: 0, nombre: "", heroe: "warrior", hab: {}, skin: 0, ropas: [0], ini: 0 }, JSON.parse(localStorage.getItem("sk-datos") || "{}"));
 const guardarDatos = () => localStorage.setItem("sk-datos", JSON.stringify(guardado));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const mobil = matchMedia("(pointer:coarse)").matches || "ontouchstart" in window;
+const mobil = LITE;   // celular o ?movil para probar los controles táctiles en el PC
 
 let zoomD = (guardado.zoom | 0), pantalla = "carga", dpr = 1, W = 0, H = 0, Z = 4, hs = 3;
 let semVista = 0, V = null, yo = null, cam = { x: 0, y: 0 }, mapaCv = null, bioma = BIOMAS[0], pisoVisto = 0, visitadas = new Set(), pausa = false, ultimoV = null;
@@ -16,7 +16,7 @@ const ctrl = { mx: 0, my: 0, aim: null, fuego: false, hab: 0, swap: 0, inter: 0,
 
 // ------------------------------------------------------------ pantalla
 function ajustar() {
-  dpr = window.devicePixelRatio || 1; W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
+  dpr = window.devicePixelRatio || 1; if (LITE) dpr = Math.max(1, dpr * .5); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
   Z = Math.max(1, Math.min(10, Math.round(H / 250) + zoomD)); hs = Math.max(2, Math.round(H / 360));
 }
 function cambiarZoom(d) { const n = Math.max(-2, Math.min(3, zoomD + d)); if (n === zoomD) return; zoomD = n; try { guardado.zoom = n; guardarDatos(); } catch (e) {} ajustar(); }
@@ -26,7 +26,7 @@ addEventListener("resize", ajustar); ajustar();
 function nombreJugador() { return limpio(guardado.nombre || (window.Cuenta && Cuenta.nombre && Cuenta.nombre()) || "Héroe"); }
 function retrato(h, z, sk) { const spr = sk ? h.spr + "_k" + sk : h.spr, a = ATLAS[spr]; return `<span class="ret" style="width:${a[0] * z}px;height:${a[1] * z}px;background-image:url(img/s/${spr}.png);background-size:${256 * z}px auto"></span>`; }
 function mostrar(nombre, html) { pantalla = nombre; UIel.className = "pantalla " + nombre; UIel.innerHTML = html; UIel.style.display = html ? "flex" : "none"; }
-const ico = (hoja, c, r, z) => `<i class="ic" style="width:${16 * z}px;height:${16 * z}px;background-image:url(img/i/${hoja}.png);background-size:${256 * z}px auto;background-position:${-c * 16 * z}px ${-r * 16 * z}px"></i>`;
+const ico = (hoja, c, r, z, ancho) => `<i class="ic" style="width:${16 * z}px;height:${16 * z}px;background-image:url(img/i/${hoja}.png);background-size:${((typeof IMG !== "undefined" && IMG.i && IMG.i[hoja] && IMG.i[hoja].width) || ancho || 256) * z}px auto;background-position:${-c * 16 * z}px ${-r * 16 * z}px"></i>`;
 // sprite animado con CSS: frames [inicio, cantidad] de la hoja; z = zoom
 const animado = (spr, z, ini, n, extra) => { const a = ATLAS[spr]; if (!a) return ""; const w = a[0] * z; return `<span class="ret anda" style="--w:${w}px;--i:${ini};--n:${n};width:${w}px;height:${a[1] * z}px;background-image:url(img/s/${spr}.png);background-size:${a[0] * a[2] * z}px auto;${extra || ""}"></span>`; };
 function desfile() {
@@ -79,7 +79,7 @@ function pintarLobby() {
       <div class="lb-tit"><h1>Prepara tu partida</h1><p>${red.modo === "solo" ? "Un jugador" : "Sala de " + lleno + "/4"} · ${esc(dif.nom)}</p></div>
       <div class="mp-panel lb-col">
         <h2>Tu héroe</h2>
-        <div class="lb-heroes">${HEROES.map(h => `<button data-a="heroe" data-v="${h.id}" title="${h.nom}" class="lb-b ${h.id === heroe.id ? "sel" : ""}">${retrato(h, 3)}</button>`).join("")}</div>
+        <div class="lb-heroes">${HEROES.map(h => `<button data-a="heroe" data-v="${h.id}" title="${h.nom}" class="lb-b ${h.id === heroe.id ? "sel" : ""}">${retrato(h, 2)}</button>`).join("")}</div>
         <div class="mp-vitrina"><div class="mp-luz"></div>${an}<i class="mp-sombra"></i></div>
         <h3 class="lb-nom">${heroe.nom}</h3>
         <div class="lb-pills">${pill("#e84060", "❤", heroe.hp)}${pill("#a8b4d0", "▣", heroe.arm)}${pill("#40a0f0", "◆", heroe.en)}${pill("#60d890", "»", heroe.vel)}</div>
@@ -87,7 +87,7 @@ function pintarLobby() {
       </div>
       <div class="mp-panel lb-col">
         <h2>Habilidad <small>25 ⚡</small></h2>
-        <div class="lb-habs">${heroe.habs.map((hb, i) => `<button data-a="hab" data-v="${i}" class="lb-b ${(yoSlot.hab | 0) === i ? "sel" : ""}">${ico("skills", hb.ic[1], hb.ic[0], 3)}<span><b>${hb.nom}</b><small>${hb.cd} s · ${hb.desc}</small></span></button>`).join("")}</div>
+        <div class="lb-habs">${heroe.habs.map((hb, i) => `<button data-a="hab" data-v="${i}" class="lb-b ${(yoSlot.hab | 0) === i ? "sel" : ""}">${ico("skills", hb.ic[1], hb.ic[0], 3, 128)}<span><b>${hb.nom}</b><small>${hb.cd} s · ${hb.desc}</small></span></button>`).join("")}</div>
         <h2>Equipo inicial</h2>
         <div class="lb-inis">${INICIOS.map(q => `<button data-a="ini" data-v="${q.id}" title="${q.desc}" class="lb-b ${(yoSlot.ini | 0) === q.id ? "sel" : ""}">${ico(q.ic[0], q.ic[1], q.ic[2], 3)}<b>${q.nom}</b></button>`).join("")}</div>
         <p class="lb-p">${(INICIOS.find(q => q.id === (yoSlot.ini | 0)) || INICIOS[0]).desc}</p>

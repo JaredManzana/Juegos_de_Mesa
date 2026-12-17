@@ -1,3 +1,5 @@
+// modo ligero para celulares: menos efectos de pantalla completa (7 fps antes)
+const LITE = matchMedia("(pointer:coarse)").matches || "ontouchstart" in window || /[?&]movil/.test(location.search);
 // Shattered Knight: dibujo del mundo, efectos y sonidos de los eventos. Solo lee la "foto" (V), nunca la simulación.
 "use strict";
 
@@ -333,8 +335,8 @@ function dibujarMundo(g, V, cam, W, H, Z, yo, mapaCv, bioma, sala_vis, tt) {
     if (!brilloPat) brilloPat = g.createPattern(IMG.brillo, "repeat");
     g.save(); g.beginPath(); let hay = false;
     for (const i of MAPA.agua) { const x = (i % MAPA.W) * T, y = ((i / MAPA.W) | 0) * T; if (x < vx0 || x > vx1 || y < vy0 || y > vy1 || !explTile(x + 8, y + 8)) continue; g.rect(x, y, 16, 16); hay = true; }
-    if (hay) { g.clip(); brilloPat.setTransform(new DOMMatrix().translate(tt * 7, Math.sin(tt * .8) * 3)); g.globalAlpha = .5; g.fillStyle = brilloPat; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); brilloPat.setTransform(new DOMMatrix().translate(-tt * 4 + 20, 11)); g.globalAlpha = .3; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); g.globalAlpha = 1;
-      if (IMG.deco && IMG.deco.water_pocks) { if (!pockPat) { pockPat = g.createPattern(IMG.deco.water_pocks, "repeat"); sheenPat = g.createPattern(IMG.deco.water_sheen_a, "repeat"); }
+    if (hay && !LITE) { g.clip(); brilloPat.setTransform(new DOMMatrix().translate(tt * 7, Math.sin(tt * .8) * 3)); g.globalAlpha = .5; g.fillStyle = brilloPat; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); brilloPat.setTransform(new DOMMatrix().translate(-tt * 4 + 20, 11)); g.globalAlpha = .3; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); g.globalAlpha = 1;
+      if (!LITE && IMG.deco && IMG.deco.water_pocks) { if (!pockPat) { pockPat = g.createPattern(IMG.deco.water_pocks, "repeat"); sheenPat = g.createPattern(IMG.deco.water_sheen_a, "repeat"); }
         g.globalCompositeOperation = "lighter"; pockPat.setTransform(new DOMMatrix().translate(tt * 2.5, tt * 1.2)); g.globalAlpha = .34; g.fillStyle = pockPat; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
         sheenPat.setTransform(new DOMMatrix().translate(-tt * 5, Math.sin(tt * .7) * 4)); g.globalAlpha = .4; g.fillStyle = sheenPat; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; } }
     g.restore();
@@ -368,7 +370,7 @@ function dibujarMundo(g, V, cam, W, H, Z, yo, mapaCv, bioma, sala_vis, tt) {
   // motas flotando: esporas, polvo, cristales, oro o brasas según el bioma
   { const col = ["#c8e8a0", "#e0d0b0", "#b0c8f8", "#f8e0a0", "#ff9a50"][bioma.idx % 5], sube = bioma.idx === 4, w = vx1 - vx0, h = vy1 - vy0;
     if (!MOTAS.length) for (let i = 0; i < 46; i++) MOTAS.push({ u: Math.random(), v: Math.random(), f: .5 + Math.random(), ph: Math.random() * 6 });
-    for (const m of MOTAS) { const u = (m.u + tt * .004 * m.f + Math.sin(tt * .7 + m.ph) * .004) % 1, v = ((m.v + (sube ? -tt * .02 * m.f : tt * .003 * m.f)) % 1 + 1) % 1, x = vx0 + u * w, y = vy0 + v * h;
+    for (const m of (LITE ? [] : MOTAS)) { const u = (m.u + tt * .004 * m.f + Math.sin(tt * .7 + m.ph) * .004) % 1, v = ((m.v + (sube ? -tt * .02 * m.f : tt * .003 * m.f)) % 1 + 1) % 1, x = vx0 + u * w, y = vy0 + v * h;
       g.globalAlpha = (.25 + .35 * Math.abs(Math.sin(tt * 1.6 * m.f + m.ph))) * (explTile(x, y) ? 1 : .3); g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
     g.globalAlpha = 1; }
   ambienteFx(g, tt, dt, vx0, vy0, vx1 - vx0, vy1 - vy0);
@@ -382,7 +384,7 @@ function ambienteFx(g, tt, dt, x0, y0, w, h) {
   // brumas bajas que se arrastran (muy suaves)
   if (!BRUMAS.length) for (let i = 0; i < 7; i++) BRUMAS.push({ u: Math.random(), v: Math.random(), r: 40 + Math.random() * 50, f: .4 + Math.random() });
   const colB = ["100,160,90", "140,130,120", "120,150,200", "220,190,120", "230,110,60"][idx];
-  for (const b of BRUMAS) { const u = ((b.u + tt * .004 * b.f) % 1 + 1) % 1, v = b.v + Math.sin(tt * .2 * b.f + b.u * 9) * .03, x = x0 + u * w, y = y0 + v * h; if (!explTile(x, y)) continue;
+  if (!LITE) for (const b of BRUMAS) { const u = ((b.u + tt * .004 * b.f) % 1 + 1) % 1, v = b.v + Math.sin(tt * .2 * b.f + b.u * 9) * .03, x = x0 + u * w, y = y0 + v * h; if (!explTile(x, y)) continue;
     g.fillStyle = "rgba(" + colB + "," + (idx === 4 ? .035 : .05) + ")"; g.beginPath(); g.ellipse(x, y, b.r, b.r * .35, 0, 0, TAU); g.fill(); }
   // alcantarillas y prisión: gotas que caen y dejan ondas
   if ((idx === 0 || idx === 1 || idx === 2) && Math.random() < dt * 1.6) {
@@ -540,6 +542,7 @@ const GRADO = [
 ];
 let LUZH = null;
 function gradeAmbiental(g, W, H, Z, fx, fy, tt, bioma) {
+  if (LITE) return;
   const c = GRADO[bioma.idx % 5];
   g.save();
   g.globalCompositeOperation = "soft-light"; g.globalAlpha = .26; g.fillStyle = c.g; g.fillRect(0, 0, W, H);          // tiñe todo el escenario
@@ -559,6 +562,7 @@ function tintar(clave, sx, sy, sw, sh, rgb) {          // recorte de fx_light te
 }
 let MISTP = {};
 function brumaAmbiental(g, W, H, Z, cam, tt, bioma) {
+  if (LITE) return;
   if (!IMG.mist) return; const c = GRADO[bioma.idx % 5], k = bioma.idx;
   if (!MISTP[k]) { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const x = cv.getContext("2d"); x.drawImage(IMG.mist, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "rgb(" + c.l + ")"; x.fillRect(0, 0, 128, 128); MISTP[k] = g.createPattern(cv, "repeat"); }
   const pat = MISTP[k]; g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = pat;
@@ -568,6 +572,7 @@ function brumaAmbiental(g, W, H, Z, cam, tt, bioma) {
 }
 const DESTELLOS = [];
 function destellosAmbientales(g, Z, cam, dt, tt, bioma) {
+  if (LITE) return;
   if (!IMG.fxl || !MAPA) return; const k = bioma.idx;
   const prob = [.5, .3, 2.2, 1.8, 1][k] * dt; if (DESTELLOS.length < 14 && Math.random() < prob * 6) {
     const x = cam.x + Math.random() * (W / Z), y = cam.y + Math.random() * (H / Z), tx = Math.floor(x / T), ty = Math.floor(y / T);
