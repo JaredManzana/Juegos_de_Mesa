@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../comun/mazmorra.css?v=1">
+<script src="../comun/cuenta.js?v=1"></script>
 <script src="../comun/sprites.js?v=2"></script>
 <script src="../comun/mazmorra.js?v=1"></script>
 <script src="../comun/horizontal.js?v=1"></script>
@@ -973,6 +974,7 @@ let sigTry=0,peer=null,isHost=false,hostConn=null,L=[],code='',V=null,lobbyV=nul
 let cfg={size:'normal',dist:'random',extras:true,target:10,equipos:false,tesoros:true},pboard=null;
 const myTok=store.get('pyc-tok',null)||(()=>{const t=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('pyc-tok',t);return t})();
 let myName=store.get('pyc-name','');
+if(window.Cuenta)Cuenta.listo.then(u=>{if(u){myName=u.nombre.slice(0,14);const i=document.getElementById('myName');if(i)i.value=myName}});
 function mkCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.random()*a.length|0];return s}
 function netErr(e){return e&&(e.type==='network'||e.type==='server-error'||e.type==='socket-error')?'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.':'Algo falló con la conexión ('+(e&&e.type||'error')+'). Intenta de nuevo.'}
 function cleanup(){try{hostConn&&hostConn.close()}catch(e){}for(const x of L){try{x.conn&&x.conn.close()}catch(e){}}try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;clearTimeout(joinTimer)}
@@ -1196,7 +1198,7 @@ function overSVG(X,sp,opts){opts=opts||{};useGeo(X.board.size);let s='';const ho
 
 /* ===================== pantalla ===================== */
 let mode=null,seenRoll=0,hotUntil=0,lastRob=null,lastBld='',lastRes=null,lastTurnKey='',seenSteal=null,discardSel=null,discardKey='',modalKind=null,hold={},fxWait=null,seenFx=null,seenVoteRes=null;
-function showScreen(id){for(const s of['home','lobby','game'])$('#'+s).hidden=s!==id;document.body.classList.toggle('ingame',id==='game');if(id!=='game'){setHTML($('#offers'),'');closeSheets();asks=[];hold={};fxWait=null;seenFx=null;trayHide()}}
+function showScreen(id){if(window.Cuenta)Cuenta.sala('pueblos',id==='home'?'':code);for(const s of['home','lobby','game'])$('#'+s).hidden=s!==id;document.body.classList.toggle('ingame',id==='game');if(id!=='game'){setHTML($('#offers'),'');closeSheets();asks=[];hold={};fxWait=null;seenFx=null;trayHide()}}
 const me=()=>V?V.me:-1;
 
 function segHTML(items,on,dis){return items.map(([k,a,b])=>`<button data-k="${k}" class="${k===on?'on':''}" ${dis?'disabled':''}>${a}${b?`<small>${b}</small>`:''}</button>`).join('')}
@@ -1576,7 +1578,7 @@ function drawTrade(){const X=V,m=me(),P=X.players[m],mine=X.turn===m;
 
 let overShown='';
 function showOver(){const X=V;if(modalKind==='over'||modalKind==='seen')return;const w=X.winner;const key=X.gameId+':'+w;
-  if(overShown!==key){overShown=key;if(aliados(X,w,me()))SFX.win();confetti()}
+  if(overShown!==key){overShown=key;const gane=aliados(X,w,me());if(window.Cuenta)Cuenta.guardar('pueblos',{resultado:gane?'victoria':'derrota',puntaje:vp(X,me(),true)});if(gane)SFX.win();confetti()}
   const rows=X.players.map((p,j)=>({p,j,pts:vp(X,j,true)})).sort((a,b)=>(X.equipos?(aliados(X,b.j,w)-aliados(X,a.j,w)):0)||b.pts-a.pts);
   openModal('over',`<p class="small" style="margin:0">Fin de la partida</p><h2 style="font-size:34px">¡Ganó ${X.equipos?'el '+bando(X,w):esc(X.players[w].name)}!</h2>${X.equipos?`<p style="margin:0"><b>${pts(X,w,true)} puntos entre ${X.players.filter((_,j)=>aliados(X,w,j)).map(p=>esc(p.name)).join(' y ')}</b></p>`:''}
     <div class="stack" style="margin:10px 0">${rows.map((r,i)=>`<div class="lobbyp">${pieceSVG(i?'settle':'city',r.p.color).replace('class="pc"','class="piece"')}<b style="flex:1">${esc(r.p.name)}</b><span>${r.pts} pts</span></div>`).join('')}</div>

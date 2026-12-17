@@ -22,6 +22,7 @@ let desfase = 0, desdeLocal = 0, claveEspera = '', avisadoHasta = 0, chat = [], 
 
 /* ---------- pantallas ---------- */
 function pantalla(p) {
+  if (window.Cuenta) Cuenta.sala('duenos-de-la-mazmorra', p === 'home' ? '' : code);
   for (const id of ['home', 'lobby', 'game']) $('#' + id).hidden = id !== p;
   document.body.classList.toggle('ingame', p === 'game');
 }
@@ -312,6 +313,7 @@ function pideNombre() {
   guarda('dm-name', myName); $('#homeErr').textContent = ''; return true;
 }
 $('#myName').value = myName;
+if (window.Cuenta) Cuenta.listo.then(u => { if (u) { myName = u.nombre.slice(0, 14); $('#myName').value = myName; const c = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().slice(0, 4); if (c.length === 4 && !peer) { guarda('dm-name', myName); joinTries = 0; sigTry = 0; joinRoom(c) } } });
 $('#btnHost').onclick = () => { if (pideNombre()) hostRoom() };
 $('#btnJoin').onclick = () => {
   if (!pideNombre()) return;

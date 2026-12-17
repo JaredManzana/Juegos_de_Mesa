@@ -35,6 +35,7 @@ function cargarPeer() {
   });
 }
 function cerrarRed() {
+  if (window.Cuenta) Cuenta.sala("coronas-de-niebla", "");
   const p = red.peer;
   Object.assign(red, { modo: "solo", peer: null, conn: null, sala: null, pid: "h", jugando: false, intentos: 0 });
   red.conns.clear(); red.eventos.length = 0;
@@ -54,6 +55,7 @@ async function crearSala(intento = 0) {
     if (red.peer !== p) return;
     red.sala = { code, mapa: CFG.mapa, fase: "sala", puestos: Array(MAPAS[CFG.mapa].jug).fill(null) };
     red.sala.puestos[0] = { pid: "h", nombre: miNombre(), raza: CFG.raza, bot: false, bando: 0 };
+    if (window.Cuenta) Cuenta.sala("coronas-de-niebla", code);
     estadoSala(""); pintarSala();
   });
   p.on("error", e => {
@@ -70,6 +72,7 @@ async function crearSala(intento = 0) {
 
 async function unirse(code) {
   cerrarRed();
+  if (window.Cuenta) Cuenta.sala("coronas-de-niebla", code);
   red.modo = "cliente";
   estadoSala("Entrando a la sala " + code + "…");
   try { await cargarPeer(); } catch (e) { red.modo = "solo"; return estadoSala("No hay internet"); }
@@ -423,7 +426,7 @@ addEventListener("pagehide", () => {
 });
 
 // ------------------------------------------------------------ pantalla de la sala
-function miNombre() { return limpio(lee("coronas_nombre")) || "Jugador"; }
+function miNombre() { return (window.Cuenta && Cuenta.nombre() && limpio(Cuenta.nombre())) || limpio(lee("coronas_nombre")) || "Jugador"; }
 function abrirSala() { $("#sala").hidden = false; pintarSala(); }
 function salirSala() {
   if (red.modo === "cliente" && red.conn && red.conn.open) red.conn.send({ k: "adios" });

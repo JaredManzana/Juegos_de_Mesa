@@ -128,6 +128,7 @@ function entrarEnPartida(yo) {
 function salirAlMenu(seguirEnSala) { if (seguirEnSala !== true && red.modo !== "solo") salirSala(); corriendo = false; G = null; $("#hud").hidden = true; $("#fin").hidden = true; $("#ventana").hidden = true; $("#menu").hidden = false; U.pausa = false; pintarMenu(); }
 function mostrarFin() {
   const gane = G.fin.ganador === G.jug[V.yo].equipo;
+  if (window.Cuenta && !G.fin.guardado) { G.fin.guardado = 1; Cuenta.guardar("coronas-de-niebla", { resultado: gane ? "victoria" : "derrota", puntaje: G.fin.t | 0 }); }
   $("#bOtra").textContent = red.modo === "solo" ? "Otra partida" : "Volver a la sala";
   const min = G.fin.t / 60 | 0, seg = String(G.fin.t % 60 | 0).padStart(2, "0");
   $("#fin").hidden = false;
@@ -189,7 +190,11 @@ async function arrancar() {
   $("#bSalir").onclick = () => salirAlMenu();
   $("#bAmigos").onclick = () => { iniciarAudio(); abrirSala(); };
   $("#sCerrar").onclick = cerrarPantallaSala;
-  if (new URLSearchParams(location.search).get("sala")) abrirSala();
+  if (new URLSearchParams(location.search).get("sala")) {
+    abrirSala();
+    const c = (new URLSearchParams(location.search).get("sala") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+    if (window.Cuenta) Cuenta.listo.then(u => { if (u && c.length === 4 && !red.sala && red.modo === "solo") unirse(c); });
+  }
   $("#bEjercito").onclick = () => { iniciarAudio(); seleccionarEjercito(); };
   $("#bLibre").onclick = () => { iniciarAudio(); obreroLibre(); };
   $("#bCuadro").hidden = !esTactil;

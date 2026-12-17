@@ -115,6 +115,7 @@
   function final() {
     const e = j.e, min = Math.round(e.tiempo / 60);
     escribir("rr_partida", null);
+    if (window.Cuenta) Cuenta.guardar("tesoro-rey-rata", { resultado: "record", puntaje: e.total, extra: { minutos: min, heroe: e.heroe } });
     Sonido.piso("theme_finale");
     abrir("final", `<div class="retrato" id="pRey"></div><h1>¡El trono está lleno!</h1>
       <p class="globo">«Te nombro Barón de las Moneditas. No trae sueldo, pero suena bonito.»</p>

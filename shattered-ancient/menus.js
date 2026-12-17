@@ -24,6 +24,7 @@ function cerrarCampo(aceptar) {
 campo.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") cerrarCampo(true); if (e.key === "Escape") cerrarCampo(false); });
 campo.addEventListener("change", () => cerrarCampo(true));
 function miNombre() {
+  if (window.Cuenta && Cuenta.nombre()) return limpio(Cuenta.nombre(), 12) || Cuenta.nombre().slice(0, 12);
   if (!ajustes.nombre) { ajustes.nombre = "Heroe" + (10 + Math.random() * 90 | 0); guardar(); }
   return ajustes.nombre;
 }
@@ -135,7 +136,7 @@ function procesarEventos() {
     else if (e.e === "estela") fx.efectos.push({ tipo: "estela", x: e.x, y: e.y, cls: e.cls, team: e.team, dir: e.dir, t: .25 + e.k * .008 });
     else if (e.e === "temblor") fx.temblor = Math.max(fx.temblor, e.v);
     else if (e.e === "cuerpo") fx.cuerpos.push(Object.assign({ t: 0 }, e.c));
-    else if (e.e === "fin") { J.fin = true; J.ganador = e.ganador; tienda = null; marcador = false; chatAbierto = false; empezarFinal(e.ganador); }
+    else if (e.e === "fin") { J.fin = true; J.ganador = e.ganador; tienda = null; marcador = false; chatAbierto = false; empezarFinal(e.ganador); if (window.Cuenta && yo) Cuenta.guardar("shattered-ancient", { resultado: yo.team === e.ganador ? "victoria" : "derrota" }); }
   }
   J.ev.length = 0;
   bando = null;
@@ -772,7 +773,7 @@ function listo() {
   medir(); pintarMapa(); decorado();
   pantalla = "inicio";
   const c = new URLSearchParams(location.search).get("sala");
-  if (c) { codigoLink = limpio(c).toUpperCase().slice(0, 4); pantalla = "unirse"; }
+  if (c) { codigoLink = limpio(c).toUpperCase().slice(0, 4); pantalla = "unirse"; if (window.Cuenta) Cuenta.listo.then(u => { if (u && codigoLink.length === 4 && red.modo === "solo") unirse(codigoLink, miNombre()); }); }
   // un reloj aparte mantiene la sala viva aunque el anfitrion cambie de pestana
   try { new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),40)"]))).onmessage = () => { if (document.hidden) avanzar(); }; } catch (_) {}
   requestAnimationFrame(cuadro);

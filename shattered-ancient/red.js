@@ -61,6 +61,7 @@ function cargarPeer() {
   });
 }
 function cerrarRed() {
+  if (window.Cuenta) Cuenta.sala("shattered-ancient", "");
   if (red.peer) red.peer.destroy();
   Object.assign(red, { modo: "solo", peer: null, conn: null, sala: null, pid: "h", estado: "", pings: {} });
   red.conns.clear();
@@ -80,7 +81,7 @@ async function crearSala(nombre, intento = 0) {
   if (red.modo !== "host") return;   // se salio mientras esperaba
   const p = red.peer = new Peer(PREFIJO + code, opciones);
   medirPing(p);
-  p.on("open", () => { red.sala.code = code; red.estado = ""; });
+  p.on("open", () => { red.sala.code = code; red.estado = ""; if (window.Cuenta) Cuenta.sala("shattered-ancient", code); });
   p.on("error", e => { if (e.type === "unavailable-id" && intento < 3) crearSala(nombre, intento + 1); else if (!red.sala || !red.sala.code) red.estado = "No se pudo crear la sala"; });
   p.on("disconnected", () => { if (!p.destroyed) p.reconnect(); });
   p.on("connection", c => {
@@ -102,6 +103,7 @@ async function unirse(code, nombre) {
     const c = red.conn = p.connect(PREFIJO + code, { reliable: true });
     c.on("open", () => {
       c.send({ k: "hola", nombre, ficha: miFicha() });
+      if (window.Cuenta) Cuenta.sala("shattered-ancient", code);
       try { localStorage.setItem("sa-sala", JSON.stringify({ code, t: Date.now() })); } catch (_) {}
       // aviso de que sigo aqui: si el anfitrion deja de oirlo, me reemplaza un bot
       const vivo = setInterval(() => { if (red.conn !== c || !c.open) clearInterval(vivo); else c.send({ k: "aqui" }); }, 2000);

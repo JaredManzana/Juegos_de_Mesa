@@ -45,7 +45,7 @@ function sembrar(primera) {
   const bolsa = G.celdas.map((_, i) => i).filter(i => !libre.has(i));
   for (let k = 0; k < G.n && bolsa.length; k++) G.celdas[bolsa.splice(Math.random() * bolsa.length | 0, 1)[0]].mina = true;
   G.celdas.forEach((c, i) => c.num = vecinas(i).filter(j => G.celdas[j].mina).length);
-  G.puestos = true;
+  G.puestos = true; G.t0 = Date.now();
 }
 const centro = i => [OX + (i % G.cols + .5) * T, OY + ((i / G.cols | 0) + .5) * T];
 
@@ -115,6 +115,7 @@ function comprobar() {
   if (G.celdas.some(c => !c.mina && !c.abierta)) return;
   if (G.celdas.some(c => c.mina && c.abierta)) return;     // primero se arrulla al despierto
   G.fin = true;
+  if (window.Cuenta && G.t0) Cuenta.guardar("siesta-de-cangrejos", { resultado: "record", puntaje: Math.max(3, Math.round((Date.now() - G.t0) / 100) / 10), modo: ["pequena", "mediana", "grande"][G.nivel], extra: { despertados: G.despiertos } });
   G.celdas.forEach((c, i) => {
     if (!c.mina) return;
     c.marca = false;

@@ -571,6 +571,8 @@ function modales() {
   let h = '', tipo = '', id = 0; forzado = null;
   const oferta = V.tratos.find(t => t.para === yo && !ignorados.has(t.id));
   if (!critico()) {
+    if (V.fase !== 'fin') window.__dmFin = 0;
+    if (V.fase === 'fin' && window.Cuenta && !window.__dmFin) { window.__dmFin = 1; Cuenta.guardar('duenos-de-la-mazmorra', { resultado: V.ganador === yo ? 'victoria' : 'derrota' }); }
     if (V.fase === 'fin' && !ignorados.has('fin')) {
       tipo = 'fin';
       const orden = V.players.map((p, i) => i).sort((a, b) => (V.ganador === b) - (V.ganador === a) || V.players[a].quebrado - V.players[b].quebrado || R.patrimonio(V, b) - R.patrimonio(V, a));

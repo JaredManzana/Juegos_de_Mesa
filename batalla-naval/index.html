@@ -127,6 +127,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </style>
 <link rel="stylesheet" href="../comun/mazmorra.css?v=1">
 <link rel="stylesheet" href="puerto.css?v=4">
+<script src="../comun/cuenta.js?v=1"></script>
 <script src="../comun/sprites.js?v=2"></script>
 <script src="../comun/mazmorra.js?v=1"></script>
 <script src="../comun/horizontal.js?v=1"></script>
@@ -448,7 +449,7 @@ function onIncoming(out){G.sunk[1]+=out.sunk.length;G.last={who:1,set:lastSet(ou
   G.turn=0;G.busy=false;renderPlay()}
 
 /* ---------- fin ---------- */
-function gameOver(w){G.phase='over';G.winner=w;G.games++;addWin(G.names[w]);renderScore();
+function gameOver(w){G.phase='over';G.winner=w;G.games++;if(window.Cuenta&&G.mode==='online')Cuenta.guardar('batalla-naval',{resultado:w===0?'victoria':'derrota'});addWin(G.names[w]);renderScore();
   $('#overSub').textContent=G.mode==='online'?(w===0?'¡Ganaste!':'Esta vez no…'):'Fin de la partida';
   $('#overTitle').textContent='¡Ganó '+G.names[w]+'!';
   $('#againMsg').textContent='';$('#btnAgain').disabled=false;
@@ -499,13 +500,13 @@ function myName(){const v=$('#myName').value.trim();if(!v){$('#homeErr').textCon
 function hostRoom(){if(!window.Peer)return homeErr('No se pudo cargar la conexión. Revisa tu internet y recarga la página.');
   const code=mkCode();cleanup();isHost=true;peer=new Peer(PFX+code,PEER_OPTS);
   $('#codeOut').textContent='····';$('#lobbyTop').textContent='Creando sala…';show('lobby');$('#lobbyWait').textContent='Esperando';$('#btnCopy').hidden=false;$('#lobbyHint').hidden=false;
-  peer.on('open',()=>{$('#codeOut').textContent=code;$('#lobbyTop').textContent='Tu código de sala';G=null;S.code=code});
+  peer.on('open',()=>{if(window.Cuenta)Cuenta.sala('batalla-naval',code);$('#codeOut').textContent=code;$('#lobbyTop').textContent='Tu código de sala';G=null;S.code=code});
   $('#lobbyCfg').textContent=resumenCfg(S.cfg);
   peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>{try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),400)});return}bind(c)});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{if(e.type==='unavailable-id')return hostRoom();if(e.type==='peer-unavailable')return;homeErr(netErr(e))})}
 function joinRoom(code){if(!window.Peer)return homeErr('No se pudo cargar la conexión. Revisa tu internet y recarga la página.');
-  cleanup();isHost=false;peer=new Peer(PEER_OPTS);S.code=code;$('#lobbyCfg').textContent='';
+  cleanup();isHost=false;peer=new Peer(PEER_OPTS);S.code=code;if(window.Cuenta)Cuenta.sala('batalla-naval',code);$('#lobbyCfg').textContent='';
   $('#codeOut').textContent=code;$('#lobbyTop').textContent='Entrando a la sala';$('#btnCopy').hidden=true;$('#lobbyHint').hidden=true;$('#lobbyWait').textContent='Conectando';show('lobby');
   const me=peer;let tries=0,to=null;
   const attempt=()=>{if(peer!==me||(conn&&conn.open))return;tries++;
@@ -537,12 +538,15 @@ function onMsg(m){if(!m||typeof m!=='object')return;
   case'again':if(G){G.againOpp=true;if(G.againMe)newRound();else $('#againMsg').textContent=G.names[1]+' quiere la revancha.'}break;
   case'full':cleanup();homeErr('Esa sala ya tiene dos jugadores.');break}}
 
-function exitGame(){$('#over').hidden=true;$('#pass').hidden=true;cleanup();G=null;syncChat();show('home')}
+function exitGame(){if(window.Cuenta)Cuenta.sala('batalla-naval','');$('#over').hidden=true;$('#pass').hidden=true;cleanup();G=null;syncChat();show('home')}
 
 /* ---------- inicio ---------- */
 const S={name:'',code:'',cfg:null};
 const nuevaCfg=()=>({...MIO,semilla:Math.random()*2147483647|0});
-$('#myName').value=store.get('bn-name','');$('#name2').value=store.get('bn-name2','');
+$('#myName').value=store.get('bn-name','');
+{const qs=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().slice(0,4);if(qs)$('#joinCode').value=qs;
+if(window.Cuenta)Cuenta.listo.then(u=>{if(u){$('#myName').value=u.nombre.slice(0,16);store.set('bn-name',$('#myName').value);if(qs.length===4)setTimeout(()=>$('#btnJoin').click(),300)}})}
+$('#name2').value=store.get('bn-name2','');
 $('#btnHost').onclick=()=>{const n=myName();if(!n)return;S.name=n;S.cfg=nuevaCfg();ac();hostRoom()};
 $('#btnJoin').onclick=()=>{const n=myName();if(!n)return;const code=$('#joinCode').value.trim().toUpperCase();if(code.length!==4){$('#homeErr').textContent='El código tiene 4 letras o números.';return}S.name=n;ac();joinRoom(code)};
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#btnJoin').click()});
