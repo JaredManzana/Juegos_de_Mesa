@@ -155,6 +155,7 @@ function canalizando() {
 function dibujarFuentes() {
   for (const team of [0, 1]) {
     const f = fuente(team), col = team ? "#ffb080" : "#90e0ff", x = f.x - 26, y = f.y - 20;
+    if (fx.camX !== null && (f.x < fx.camX - 70 || f.x > fx.camX + VW + 70 || f.y < fx.camY - 70 || f.y > fx.camY + VH + 70)) continue;   // fuera de la pantalla no se dibuja
     ovalo(f.x, f.y + 3, 38, 29, team ? "rgba(255,140,80,.10)" : "rgba(90,200,255,.11)", true);
     caja(x - 1, y - 1, 54, 46, "#141612");
     for (let i = 0; i < 52; i += 16) { const w = Math.min(16, 52 - i); g.drawImage(IMG.tiles, 0, 80, w, 8, x + i, y, w, 8); g.drawImage(IMG.tiles, 16, 80, w, 10, x + i, y + 34, w, 10); }

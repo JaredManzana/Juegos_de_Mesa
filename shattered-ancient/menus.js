@@ -743,7 +743,7 @@ function unCuadro() {
   avanzar();
   const ahora = performance.now();
   musicaDeFondo(Math.min(.1, (ahora - previo) / 1000)); previo = ahora;
-  if (W !== Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 3)) || H !== Math.round(cv.clientHeight * Math.min(devicePixelRatio || 1, 3))) medir();
+  if (W !== Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2)) || H !== Math.round(cv.clientHeight * Math.min(devicePixelRatio || 1, 2))) medir();
   g.setTransform(1, 0, 0, 1, 0, 0);
   caja(0, 0, W, H, "#0a0b0d");
   if (H > W && !modoPC) {

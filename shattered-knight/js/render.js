@@ -25,6 +25,20 @@ function conTinte(nombre, cuadro, color, alpha) {
   g.globalCompositeOperation = "source-atop"; g.globalAlpha = alpha; g.fillStyle = color; g.fillRect(0, 0, w, h);
   tintes.set(k, c); return c;
 }
+const contornos = new Map();
+function conContorno(nombre, cuadro) {            // el contorno rojo de los enemigos, dibujado una sola vez por cuadro de animación
+  const k = nombre + "|" + cuadro; let c = contornos.get(k); if (c) return c;
+  const [w, h] = ATLAS[nombre], t = conTinte(nombre, cuadro, "#e01818", 1);
+  c = document.createElement("canvas"); c.width = w + 2; c.height = h + 2; const x = c.getContext("2d");
+  for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.drawImage(t, 1 + ex, 1 + ey);
+  contornos.set(k, c); return c;
+}
+function spriteContorno(g, nombre, cuadro, x, y, flip, esc, alpha, giro, sy) {
+  const a = ATLAS[nombre], im = IMG.s[nombre]; if (!a || !im) return;
+  const [w, h] = a; esc = esc || 1;
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1); if (esc !== 1) g.scale(esc, esc); if (giro) g.rotate(giro); if (sy && sy !== 1) g.scale(1 / sy > 1 ? 1 + (1 - sy) * .6 : 1 + (1 - sy) * .6, sy);
+  g.globalAlpha = alpha; g.drawImage(conContorno(nombre, cuadro), -w / 2 - 1, -h - 1); g.restore();
+}
 // sprite con los pies en (x, y); esc: tamaño; flip: espejo
 function sprite(g, nombre, cuadro, x, y, flip, esc, tinte, alpha, giro, sy) {
   const a = ATLAS[nombre], im = IMG.s[nombre]; if (!a || !im) return;
@@ -285,8 +299,14 @@ const visTile = (x, y) => window.__sinNiebla || !FOG.vis || FOG.vis[((y / T) | 0
 const explTile = (x, y) => window.__sinNiebla || !FOG.expl || FOG.expl[((y / T) | 0) * FOG.m.W + ((x / T) | 0)] === 1;
 function actualizarNiebla(V, yo) {
   const m = MAPA; if (!m) return;
-  if (FOG.m !== m) { const n = m.W * m.H; FOG.m = m; FOG.expl = new Uint8Array(n); FOG.vis = new Uint8Array(n); FOG.a = new Float32Array(n).fill(1); FOG.cv = document.createElement("canvas"); FOG.cv.width = m.W; FOG.cv.height = m.H; FOG.ctx = FOG.cv.getContext("2d"); FOG.img = FOG.ctx.createImageData(m.W, m.H); }
-  const W = m.W, vis = FOG.vis; vis.fill(0);
+  if (FOG.m === m && (FOG.n = (FOG.n | 0) + 1) & 1) return;   // la niebla se recalcula cada 2 cuadros (los pasos de desvanecido se duplican abajo)
+  if (FOG.m !== m) { const n = m.W * m.H; FOG.m = m; FOG.key = null; FOG.quieto = false; FOG.expl = new Uint8Array(n); FOG.vis = new Uint8Array(n); FOG.a = new Float32Array(n).fill(1); FOG.cv = document.createElement("canvas"); FOG.cv.width = m.W; FOG.cv.height = m.H; FOG.ctx = FOG.cv.getContext("2d"); FOG.img = FOG.ctx.createImageData(m.W, m.H); }
+  const W = m.W, vis = FOG.vis;
+  let key = ""; for (const p of V.j) key += (p.f & 1 && !(yo && p.i === yo.i) ? "x" : Math.floor(p.x / T) + "," + Math.floor(p.y / T)) + ";";
+  if (key === FOG.key && FOG.quieto) return;          // nadie cambió de casilla y la niebla ya terminó de desvanecerse: nada que recalcular
+  const nuevo = key !== FOG.key; FOG.key = key;
+  if (nuevo) {
+  vis.fill(0);
   const ver = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= m.H) return; vis[y * W + x] = 1; };
   const opaco = (x, y) => x < 0 || y < 0 || x >= W || y >= m.H || m.tiles[y * W + x] === 0;
   for (const p of V.j) {
@@ -298,13 +318,15 @@ function actualizarNiebla(V, yo) {
       for (let st = 0; st < 26; st++) { x += dx; y += dy; const cx = Math.floor(x), cy = Math.floor(y); ver(cx, cy); if (opaco(cx, cy)) { if (opaco(cx, cy - 1)) ver(cx, cy - 1); break; } }
     }
   }
-  const d = FOG.img.data, A = FOG.a, E = FOG.expl;
+  }
+  const d = FOG.img.data, A = FOG.a, E = FOG.expl; let cambio = false;
   for (let i = 0; i < vis.length; i++) {
     if (vis[i]) E[i] = 1;
-    const meta = vis[i] ? 0 : E[i] ? .62 : 1; A[i] += (meta - A[i]) * (meta < A[i] ? .3 : .12);
-    d[i * 4] = 0; d[i * 4 + 1] = 0; d[i * 4 + 2] = 0; d[i * 4 + 3] = Math.round(A[i] * 255);
+    const meta = vis[i] ? 0 : E[i] ? .62 : 1; A[i] += (meta - A[i]) * (meta < A[i] ? .51 : .226);
+    const v = Math.round(A[i] * 255); if (d[i * 4 + 3] !== v) { d[i * 4 + 3] = v; cambio = true; }
   }
-  FOG.ctx.putImageData(FOG.img, 0, 0);
+  FOG.quieto = !cambio;
+  if (cambio) FOG.ctx.putImageData(FOG.img, 0, 0);
 }
 let camAct = { x: 0, y: 0, w: 800, h: 600 };
 function dibujarNiebla(g) {
@@ -444,7 +466,7 @@ function dibujarEnemigo(g, e, tt) {
   if (e.f & 16) sy = .86;
   const giro = mueve && !jefe ? clamp(v.dx * .03, -.07, .07) + Math.sin(v.fase * TAU) * .03 : 0;
   const dy = e.y + r - 1 - al + flota + rebote;
-  if (!elite && !(e.f & 16) && !nace) { g.globalAlpha = .55; for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) sprite(g, spr, fr, e.x + ex + ox, dy + ey, flip, esc, ["#e01818", 1], .8, giro, sy); g.globalAlpha = 1; }
+  if (!elite && !(e.f & 16) && !nace) { g.globalAlpha = .55; spriteContorno(g, spr, fr, e.x + ox, dy, flip, esc, .8, giro, sy); g.globalAlpha = 1; }
   if (elite && !(e.f & 16)) { g.globalAlpha = .6; for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) sprite(g, spr, fr, e.x + ex + ox, dy + ey, flip, esc, [elite === 1 ? "#ff3020" : elite === 2 ? "#30a0ff" : "#b050ff", 1], .8, giro, sy); g.globalAlpha = 1; }
   sprite(g, spr, fr, e.x + ox, dy, flip, esc, tinte, alpha, giro, sy);
   g.globalAlpha = 1;

@@ -61,7 +61,7 @@ function hojaDeColor(color, n) {
   return tintes[clave];
 }
 const anchoTexto = s => [...String(s)].reduce((a, ch) => a + (ch === " " ? 3 : (LETRA[ch.charCodeAt(0) - 33] || [0, 3])[1] - 1), 1);
-const TIRAS = new Map();
+const TIRAS = new Map(), VISTOS = new Map();
 function tiraDeTexto(s, color, n) {
   const clave = n + color + "|" + s;
   let c = TIRAS.get(clave);
@@ -94,7 +94,7 @@ function texto(s, x, y, color = WHITE, centro = false, k = 1) {
   if (!s) return;
   const antes = g.imageSmoothingEnabled;
   g.imageSmoothingEnabled = px !== n;
-  if (/\d/.test(s)) {
+  if (/\d/.test(s) && !(VISTOS.has(n + color + "|" + s) || (VISTOS.set(n + color + "|" + s, 1), VISTOS.size > 3000 && VISTOS.clear(), false))) {   // un texto con números se pega entero (tira) desde la segunda vez que se repite; los que cambian cada cuadro siguen letra a letra
     const hoja = hojaDeColor(color, n);
     for (const ch of s) {
       const i = ch.charCodeAt(0) - 33, l = LETRA[i];
@@ -174,7 +174,7 @@ function figura(nombre, fr, fw, fh, fila, x, y, o = {}) {
 // ------------------------------------------------------------ dibujo del mundo
 let W = 800, H = 366, kw = 2, ku = 1.5, VW = 400, UIW = 534, AL = 244;
 function medir() {
-  const d = Math.min(window.devicePixelRatio || 1, 3);
+  const d = Math.min(window.devicePixelRatio || 1, 2);
   W = cv.width = Math.round(cv.clientWidth * d);
   H = cv.height = Math.round(cv.clientHeight * d);
   VH = Math.round(183 * ajustes.zoom); kw = H / VH; VW = W / kw;

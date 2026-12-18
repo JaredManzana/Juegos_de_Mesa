@@ -29,7 +29,7 @@ const Dibujo = (() => {
   }
 
   function medir() {
-    const d = Math.min(window.devicePixelRatio || 1, 3);
+    const d = Math.min(window.devicePixelRatio || 1, 2);
     W = lienzo.width = Math.round(innerWidth * d);
     H = lienzo.height = Math.round(innerHeight * d);
     k = Math.max(2, Math.round(Math.min(H / (11.2 * 16), W / (17 * 16))));
@@ -104,6 +104,8 @@ const Dibujo = (() => {
   }
 
   /* ---------- mazmorra ---------- */
+  let pisoCv = null, manchaLuz = null;
+  const lienzoPiso = (w, h) => { const q = document.createElement("canvas"); q.width = w; q.height = h; return q; };
   function cuadro(j, dt, noche) {
     reloj += dt;
     const m = j.m, h = j.h, zona = j.cam.id, hoja = "t_" + zona;
@@ -126,15 +128,27 @@ const Dibujo = (() => {
     const agua = (x, y) => suelo(x, y) && m.agua[j.k(x, y)];
     const na = AGUA[zona];
 
+    // el piso que no se mueve se dibuja una sola vez en un lienzo y cada cuadro solo se pega la parte visible
+    if (!pisoCv || pisoCv.m !== m || pisoCv.hoja !== hoja) {
+      pisoCv = lienzoPiso(mw, mh); pisoCv.m = m; pisoCv.hoja = hoja;
+      const pc = pisoCv.getContext("2d"); pc.imageSmoothingEnabled = false;
+      for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) {
+        if (!suelo(x, y) || agua(x, y)) continue;
+        const ruido = (x * 73 + y * 151) % 23;
+        pc.drawImage(IMG[hoja], ruido === 3 ? 16 : ruido === 7 && (x + y) % 3 === 0 ? 32 : 0, 0, 16, 16, x * 16, y * 16, 16, 16);
+      }
+    }
+    { const vx = Math.max(0, Math.floor(camX)), vy = Math.max(0, Math.floor(camY)), sw = Math.min(mw - vx, Math.ceil(vw) + 2), sh = Math.min(mh - vy, Math.ceil(vh) + 2);
+      if (sw > 0 && sh > 0) c.drawImage(pisoCv, vx, vy, sw, sh, Math.round((vx - camX) * k), Math.round((vy - camY) * k), sw * k, sh * k); }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (!suelo(x, y)) continue;
-      const X = sx(x), Y = sy(y), ruido = (x * 73 + y * 151) % 23;
+      const X = sx(x), Y = sy(y);
       if (agua(x, y)) {
         const des = Math.floor(reloj * 5);
         img("agua" + na, (x * 16) % 32, (y * 16 + 32 - (des % 32)) % 32 > 16 ? 16 : (y * 16 + 32 - (des % 32)) % 32, 16, 16, X, Y, T, T);
         const borde = (agua(x, y - 1) ? 0 : 1) + (agua(x + 1, y) ? 0 : 2) + (agua(x, y + 1) ? 0 : 4) + (agua(x - 1, y) ? 0 : 8);
         if (borde) img(hoja, borde * 16, 32, 16, 16, X, Y, T, T);
-      } else img(hoja, ruido === 3 ? 16 : ruido === 7 && (x + y) % 3 === 0 ? 32 : 0, 0, 16, 16, X, Y, T, T);
+      }
     }
     // monedas, llaves y gemas en el suelo
     for (const mo of j.monedas.values()) {
@@ -262,9 +276,11 @@ const Dibujo = (() => {
       const foco = (x, y, r) => {
         const X = sx(x) / 4, Y = sy(y) / 4, R = (r * T) / 4;
         if (X < -R || Y < -R || X > sombra.width + R || Y > sombra.height + R) return;
-        const g = cs.createRadialGradient(X, Y, R * 0.15, X, Y, R);
-        g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
-        cs.fillStyle = g; cs.fillRect(X - R, Y - R, R * 2, R * 2);
+        if (!manchaLuz) {   // el degradado se dibuja una vez y se estira (antes se creaba uno por cada luz en cada cuadro)
+          manchaLuz = lienzoPiso(128, 128); const mg = manchaLuz.getContext("2d"), gr = mg.createRadialGradient(64, 64, 64 * 0.15, 64, 64, 64);
+          gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); mg.fillStyle = gr; mg.fillRect(0, 0, 128, 128);
+        }
+        cs.drawImage(manchaLuz, X - R, Y - R, R * 2, R * 2);
       };
       foco(hx + 0.5, hy + 0.5, 4.6);
       foco(j.m.rey.x + 0.5, j.m.rey.y + 0.5, 4);

@@ -2,9 +2,26 @@
 "use strict";
 
 let MINI = null;
+const TXT_CACHE = new Map();
 function textoPx(g, s, x, y, tam, color, alin, borde) {
   g.font = tam + "px PixelFont"; g.textAlign = alin || "left"; g.textBaseline = "alphabetic";
   const b = Math.max(1, Math.round(tam / 8));
+  const tr = g.getTransform();
+  if (tr.a === 1 && tr.d === 1 && tr.b === 0 && tr.c === 0 && tr.e === (tr.e | 0) && tr.f === (tr.f | 0) && x === (x | 0) && y === (y | 0) && s.length < 60) {            // el texto ya dibujado se guarda y se pega de una vez (antes eran 4 fillText por cada texto)
+    const k = s + "|" + tam + "|" + color + "|" + borde + "|" + alin;
+    let c = TXT_CACHE.get(k);
+    if (!c) {
+      if (TXT_CACHE.size > 500) TXT_CACHE.clear();
+      const m = Math.ceil(g.measureText(s).width), px = b + 2, py = Math.ceil(tam * 1.1) + b;
+      const cv = document.createElement("canvas"); cv.width = m + px * 2; cv.height = py + Math.ceil(tam * .5) + b * 2;
+      const t = cv.getContext("2d"); t.font = g.font; t.textBaseline = "alphabetic"; t.textAlign = "left";
+      t.fillStyle = borde || "#000"; t.fillText(s, px + b, py + b); t.fillText(s, px - b, py + b); t.fillText(s, px + b, py - b);
+      t.fillStyle = color || "#fff"; t.fillText(s, px, py);
+      c = { cv, px, py, m }; TXT_CACHE.set(k, c);
+    }
+    const ox = alin === "center" ? -c.m / 2 : alin === "right" ? -c.m : 0;
+    g.drawImage(c.cv, Math.round(x + ox - c.px), y - c.py); return;
+  }
   g.fillStyle = borde || "#000"; g.fillText(s, x + b, y + b); g.fillText(s, x - b, y + b); g.fillText(s, x + b, y - b);
   g.fillStyle = color || "#fff"; g.fillText(s, x, y);
 }

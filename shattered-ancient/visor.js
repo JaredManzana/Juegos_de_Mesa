@@ -34,7 +34,7 @@
     let k = 1, cx = MAPW / 2, cy = MAPH / 2;
     const entero = () => { k = Math.min(innerWidth, innerHeight - 40) / MAPH; cx = MAPW / 2; cy = MAPH / 2; pintar(); };
     function pintar() {
-      const d = devicePixelRatio || 1;
+      const d = Math.min(devicePixelRatio || 1, 2);
       c.width = innerWidth * d; c.height = innerHeight * d;
       g2.setTransform(d, 0, 0, d, 0, 0); g2.imageSmoothingEnabled = k < 1;
       g2.drawImage(todo, innerWidth / 2 - cx * k, innerHeight / 2 - cy * k, MAPW * k, MAPH * k);

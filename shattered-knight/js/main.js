@@ -16,7 +16,7 @@ const ctrl = { mx: 0, my: 0, aim: null, fuego: false, hab: 0, swap: 0, inter: 0,
 
 // ------------------------------------------------------------ pantalla
 function ajustar() {
-  dpr = window.devicePixelRatio || 1; if (LITE) dpr = Math.max(1, dpr * .5); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
+  dpr = Math.min(2, window.devicePixelRatio || 1); if (LITE) dpr = Math.max(1, dpr * .5); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
   Z = Math.max(1, Math.min(10, Math.round(H / 250) + zoomD)); hs = Math.max(2, Math.round(H / 360));
 }
 function cambiarZoom(d) { const n = Math.max(-2, Math.min(3, zoomD + d)); if (n === zoomD) return; zoomD = n; try { guardado.zoom = n; guardarDatos(); } catch (e) {} ajustar(); }

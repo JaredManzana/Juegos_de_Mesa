@@ -169,7 +169,7 @@ function irA(i) {
 
 // ---------------- medidas
 function medir() {
-  dpr = Math.min(3, window.devicePixelRatio || 1);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
   lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
   const antes = ancho;
@@ -214,9 +214,19 @@ function franjaMar(extra) {
   else { cx.moveTo(0, 0); for (let x = 0; x <= W + 10; x += 10) cx.lineTo(x, orilla(x) + extra); cx.lineTo(W, 0); }
   cx.closePath();
 }
+let arenaCv = null, arenaClave = "", monton = null, montonClave = "";
 function playa() {
-  const paso = 48;
-  for (let y = 0; y < H; y += paso) for (let x = 0; x < W; x += paso) {
+  const paso = 48, clave = W + "x" + H + "@" + dpr, lista = IMG.arena.complete && IMG.arena.naturalWidth;
+  if (lista && (!arenaCv || arenaClave !== clave)) {      // la arena de fondo no se mueve: se dibuja una vez y se pega entera
+    arenaClave = clave; arenaCv = document.createElement("canvas"); arenaCv.width = Math.round(W * dpr); arenaCv.height = Math.round(H * dpr);
+    const a = arenaCv.getContext("2d"); a.setTransform(dpr, 0, 0, dpr, 0, 0); a.imageSmoothingEnabled = false;
+    for (let y = 0; y < H; y += paso) for (let x = 0; x < W; x += paso) {
+      const h = hash(x / paso, y / paso), k = h > .965 ? 1 : h > .94 ? 2 : h > .91 ? 4 : 0;
+      a.drawImage(IMG.arena, k * 16, 0, 16, 16, x, y, paso + .5, paso + .5);
+    }
+  }
+  if (arenaCv) cx.drawImage(arenaCv, 0, 0, W, H);
+  else for (let y = 0; y < H; y += paso) for (let x = 0; x < W; x += paso) {
     const h = hash(x / paso, y / paso), k = h > .965 ? 1 : h > .94 ? 2 : h > .91 ? 4 : 0;
     spr(IMG.arena, k * 16, 0, 16, 16, x, y, paso + .5, paso + .5);
   }
@@ -225,10 +235,11 @@ function playa() {
   franjaMar(12); cx.fillStyle = "#fff7"; cx.fill();
   cx.save(); franjaMar(3); cx.clip();
   const f = (reloj * 6 | 0) % 8, q = 64;
-  for (let y = -q; y < H; y += q) for (let x = -q; x < W; x += q) spr(IMG.agua, f * 32, 0, 32, 32, x, y, q + .5, q + .5);
+  const lim = MAR + 30, xmax = ancho ? Math.min(W, lim) : W, ymax = ancho ? H : Math.min(H, lim);   // el mar solo ocupa una franja: no se dibuja el resto
+  for (let y = -q; y < ymax; y += q) for (let x = -q; x < xmax; x += q) spr(IMG.agua, f * 32, 0, 32, 32, x, y, q + .5, q + .5);
   cx.globalAlpha = .35;
   const dx = (reloj * 9) % 128, dy = Math.sin(reloj * .6) * 8;
-  for (let y = -128; y < H; y += 128) for (let x = -128; x < W; x += 128) spr(IMG.brillo, 0, 0, 64, 64, x + dx, y + dy, 128, 128);
+  for (let y = -128; y < ymax; y += 128) for (let x = -128; x < xmax; x += 128) spr(IMG.brillo, 0, 0, 64, 64, x + dx, y + dy, 128, 128);
   cx.globalAlpha = 1;
   cx.restore();
 }
@@ -321,11 +332,24 @@ function casillas() {
       const n = c.aparece ? Math.max(0, Math.min(1, (reloj - c.aparece) / .25)) : 1;
       if (n <= 0) continue;
       const e = (1 - ap) * (n < 1 ? n + Math.sin(n * Math.PI) * .12 : 1);
+      if (ap === 0 && e === 1 && IMG.arena.complete && IMG.arena.naturalWidth) {   // montoncito quieto: ya dibujado, se pega de una vez
+        if (!monton || montonClave !== T + "@" + dpr + "@" + b) {
+          montonClave = T + "@" + dpr + "@" + b; monton = document.createElement("canvas"); monton.width = Math.round(T * dpr); monton.height = Math.round(T * dpr);
+          const m = monton.getContext("2d"); m.setTransform(dpr, 0, 0, dpr, 0, 0); m.imageSmoothingEnabled = false;
+          const s0 = T - 1, p0 = .5;
+          m.drawImage(IMG.arena, 0, 0, 16, 16, p0, p0, s0, s0);
+          m.fillStyle = "#fff3b844"; m.fillRect(p0, p0, s0, s0);
+          m.fillStyle = "#fffbe0cc"; m.fillRect(p0, p0, s0, b); m.fillRect(p0, p0, b, s0);
+          m.fillStyle = "#a9762fdd"; m.fillRect(p0, p0 + s0 - b, s0, b); m.fillRect(p0 + s0 - b, p0, b, s0);
+        }
+        cx.drawImage(monton, x, y, T, T);
+      } else {
       const s = (T - 1) * e, px = x + (T - s) / 2, py = y + (T - s) / 2 - ap * T * .25;
       spr(IMG.arena, 0, 0, 16, 16, px, py, s, s);
       cx.fillStyle = "#fff3b844"; cx.fillRect(px, py, s, s);
       cx.fillStyle = "#fffbe0cc"; cx.fillRect(px, py, s, b * e); cx.fillRect(px, py, b * e, s);
       cx.fillStyle = "#a9762fdd"; cx.fillRect(px, py + s - b * e, s, b * e); cx.fillRect(px + s - b * e, py, b * e, s);
+      }
     }
     if (c.marca && !c.abierta) {
       const m = Math.min(1, (reloj - c.marcaT) / .28), cae = (1 - m) * T * .7;
