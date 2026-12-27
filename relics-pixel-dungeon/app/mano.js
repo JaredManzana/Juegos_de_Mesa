@@ -23,8 +23,9 @@ class Mano {
   elegir(o) { this.elegida = this.elegida === o ? null : o; Sonido.suena(this.elegida ? 'carta-tomar' : 'carta-soltar'); this.op.elegir(this.elegida && this.elegida.carta); }
   // sitio de la carta i dentro del abanico
   sitio(i) {
-    const n = this.cartas.length, W = this.caja.clientWidth, H = this.caja.clientHeight, util = Math.min(W - this.ancho - 16, 640, this.op.max || 640), paso = n > 1 ? Math.min(this.ancho * .8, util / (n - 1)) : 0, k = i - (n - 1) / 2, g = Math.min(5, 34 / Math.max(n, 1));
-    return { x: W / 2 + k * paso, y: H - this.op.asoma + Math.abs(k * g) ** 1.6 * .32, rot: k * g, s: 1, paso };
+    // la carta se ve entera: si no caben todas, primero se encogen (hasta .74) y solo después se enciman
+    const n = this.cartas.length, W = this.caja.clientWidth, H = this.caja.clientHeight, util = Math.min(W - 8, this.op.max || 640), s = Math.max(.74, Math.min(1, util / (n * (this.ancho + 4)))), a = this.ancho * s, paso = n > 1 ? Math.min(a + 4, (util - a) / (n - 1)) : 0, k = i - (n - 1) / 2, g = Math.min(1.2, 6 / Math.max(n, 1));
+    return { x: W / 2 + k * paso, y: H - this.op.asoma + this.alto * .4 * (1 - s) + Math.abs(k * g) * .7, rot: k * g, s, paso };
   }
   mueve(e) {
     const a = this.arrastra; if (!a || e.pointerId !== a.id) return; a.mx = e.clientX; a.my = e.clientY;
@@ -43,8 +44,8 @@ class Mano {
     this.cartas.forEach((o, i) => {
       const q = this.sitio(i), tom = this.arrastra && this.arrastra.o === o && r, alza = !tom && (this.elegida === o || (this.encima === i && !r)), abre = this.encima >= 0 && !r && this.encima !== i;
       let { x, y, rot, s } = q;
-      if (abre) x += Math.sign(i - this.encima) * Math.max(0, this.ancho * .62 - Math.abs(i - this.encima) * 10);
-      if (alza) { s = this.op.grande; y = this.caja.clientHeight - this.alto * (s + 1) / 2 - 6 ; rot = 0; x = Math.max(this.ancho * s / 2 + 4, Math.min(W - this.ancho * s / 2 - 4, x)); }
+      if (abre && this.elegida !== this.cartas[this.encima]) x += Math.sign(i - this.encima) * Math.max(0, this.ancho * .26 - Math.abs(i - this.encima) * 10);
+      if (alza) { s = this.elegida === o ? Math.max(1.06, s * 1.1) : 1.4; y = this.caja.clientHeight - this.alto * (s + 1) / 2 - 6 ; rot = 0; x = Math.max(this.ancho * s / 2 + 4, Math.min(W - this.ancho * s / 2 - 4, x)); }
       if (tom) { x = this.arrastra.mx - r.left; y = this.arrastra.my - r.top - this.alto * .5; s = this.arrastra.tira ? .4 : this.arrastra.fuera ? .72 : 1.12; rot = Math.max(-22, Math.min(22, o.vx * .018)); }
       const k = 1 - Math.exp(-dt * (tom ? 26 : 13)), ax = o.x; o.x += (x - o.x) * k; o.y += (y - o.y) * k; o.s += (s - o.s) * k; o.rot += (rot - o.rot) * k * .8; o.giro += (0 - o.giro) * k * .7; o.vx = o.vx * .8 + (o.x - ax) / Math.max(dt, .008) * .2;
       const tr = `translate(${(o.x - this.nat / 2).toFixed(1)}px,${(o.y + (this.alto - this.nat * 80 / 48) * .6).toFixed(1)}px) rotate(${o.rot.toFixed(2)}deg) scale(${(o.s * this.ancho / this.nat).toFixed(3)})`; if (tr !== o.tr) o.el.style.transform = o.tr = tr;

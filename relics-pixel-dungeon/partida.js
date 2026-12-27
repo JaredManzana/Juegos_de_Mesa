@@ -17,9 +17,9 @@ let enCurso = null; async function solo(fn) { if (ocupado) return; ocupado = tru
 
 /* ---------- marcador: oro, cartas, tiempo y quién puede actuar ---------- */
 function estados() {
-  for (const b of ['yo', 'rival']) { const n = conMano(b) ? mano.cartas.length : B[b].mano.length, q = $('#' + b); q.querySelector('.oro').textContent = B[b].oro + '/' + B[b].max; q.querySelector('.cartas').textContent = n; q.classList.toggle('toca', turno === b && !fin); }
+  for (const b of ['yo', 'rival']) { const n = conMano(b) ? mano.cartas.length : B[b].mano.length, q = $('#' + b); const oro = q.querySelector('.oro'), tx = B[b].oro + '/' + B[b].max; if (oro.textContent !== tx) { oro.textContent = tx; if (b === 'yo') oro.parentNode.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } q.querySelector('.cartas').textContent = n; q.classList.toggle('toca', turno === b && !fin); }
   Sala.figuras.forEach(f => f.activa = !fin && !f.heroe && f.bando === turno && !f.cansada);
-  mano.cartas.forEach(o => o.el.classList.toggle('caro', turno !== 'yo' || o.carta.costo > B.yo.oro));
+  mano.cartas.forEach(o => o.el.classList.toggle('caro', turno === 'yo' && o.carta.costo > B.yo.oro));
   const t = $('#b-turno'); t.disabled = !libre(); t.querySelector('b').textContent = turno === 'yo' && P.modo !== 'ver' ? 'Terminar turno' : P.modo === 'ver' && turno ? 'Turno de ' + nombreDe(turno) : 'Turno del rival';
   $('#t-mazo').classList.toggle('puede', libre() && B.yo.oro >= COSTO_ROBAR && mano.cartas.length < MANO); Sala.pilas[0].n = B.yo.mazo.length; Sala.pilas[2].n = B.rival.mazo.length;
 }
@@ -251,8 +251,8 @@ $('#bioma').onchange = async e => { document.body.dataset.bioma = e.target.value
 const ponVol = () => { $('#v-mu').value = Sonido.volMusica; $('#v-fx').value = Sonido.efectos; for (const [i, n, s] of [['#s-mu', 'Música', Sonido.silMusica], ['#s-fx', 'Efectos', Sonido.silEfectos]]) { $(i).textContent = s ? 'No' : 'Sí'; $(i).setAttribute('aria-label', n + ': ' + $(i).textContent); } };
 $('#v-mu').oninput = e => Sonido.volMusica = +e.target.value; $('#v-fx').oninput = e => Sonido.efectos = +e.target.value; $('#v-fx').onchange = () => Sonido.suena('impacto'); $('#s-mu').onclick = () => { Sonido.silMusica = !Sonido.silMusica; ponVol(); }; $('#s-fx').onclick = () => { Sonido.silEfectos = !Sonido.silEfectos; ponVol(); };
 function zona() {
-  const m = $('main').getBoundingClientRect(), v = m.width <= 600, bajito = m.height < 450; mano.ancho = v ? 74 : bajito ? 76 : 96; mano.alto = mano.ancho * 80 / 48; mano.op.asoma = v ? 108 : bajito ? 62 : 100; Sala.sinLados = v; mano.op.grande = Math.min(v || bajito ? 2.2 : 1.75, (m.height - 20) / mano.alto, v ? 2.1 : 9); Sala.escalaNum = v ? .95 : bajito ? .92 : .86; mano.op.max = v ? 999 : m.width - 400;
-  const lados = m.width <= 900 ? [150, 130] : [196, 180], y0 = v ? 70 : 4; Motor.encuadre(v ? { x0: -2.75, x1: 2.75, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 } : { x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 }, v ? { x: 4, y: y0, w: m.width - 8, h: m.height - y0 - 204 } : { x: lados[0], y: y0, w: m.width - lados[0] - lados[1], h: m.height - y0 - (bajito ? 56 : 92) });
+  const m = $('main').getBoundingClientRect(), v = m.width <= 600, bajito = m.height < 450; mano.ancho = v ? 72 : bajito ? 68 : Math.round(Math.max(84, Math.min(130, m.height * .163))); mano.alto = mano.ancho * 80 / 48; mano.op.asoma = mano.alto + 9; Sala.sinLados = v; mano.op.grande = Math.min(v || bajito ? 2.2 : 1.75, (m.height - 20) / mano.alto, v ? 2.1 : 9); Sala.escalaNum = v ? .95 : bajito ? .92 : .86; mano.op.max = v ? 999 : m.width - (bajito ? 310 : 500);
+  const lados = m.width <= 900 ? [150, 130] : [196, 180], y0 = v ? 70 : 4; Motor.encuadre(v ? { x0: -2.75, x1: 2.75, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 } : { x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 }, v ? { x: 4, y: y0, w: m.width - 8, h: m.height - y0 - mano.alto - 98 } : { x: lados[0], y: y0, w: m.width - lados[0] - lados[1], h: m.height - y0 - mano.alto - 14 });
   requestAnimationFrame(() => requestAnimationFrame(() => { for (const [i, x] of [['#t-mazo', -1], ['#t-basura', 1]]) { const p = Motor.aPantalla(x + .02, .2, 3.36); $(i).style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; } }));
 }
 (async () => {
