@@ -5,7 +5,7 @@ const Pregunta = (() => {
   function cierra(v = false) { if (!responde) return; const r = responde; responde = null; $('#confirma').classList.remove('ve'); if (antes && antes.isConnected) antes.focus({ preventScroll: true }); r(v); }
   function abre({ titulo, texto, si = 'Sí', no = 'No', carta, nombre }) {
     cierra(); antes = document.activeElement; const c = $('#confirma'); c.querySelector('h1').textContent = titulo; const p = c.querySelector('p'); p.innerHTML = texto; if (nombre) p.querySelector('b').textContent = nombre; c.querySelector('.si').textContent = si; c.querySelector('.no').textContent = no;
-    const q = c.querySelector('.carta-q'); q.replaceChildren(); q.hidden = !carta; if (carta) Carta3D.plana(carta, 4).then(o => { const v = document.createElement('canvas'); v.width = o.width; v.height = o.height; v.getContext('2d').drawImage(o, 0, 0); q.replaceChildren(v); });
+    const q = c.querySelector('.carta-q'); q.replaceChildren(); q.hidden = !carta; if (carta) Carta3D.plana(carta, 4).then(o => { const v = document.createElement('canvas'); v.width = o.width; v.height = o.width * 5 / 3; v.getContext('2d').drawImage(o, 0, 0); q.replaceChildren(v); });
     c.classList.add('ve'); c.querySelector('.no').focus({ preventScroll: true }); return new Promise(r => responde = r);
   }
   function iniciar() { const c = $('#confirma'); c.querySelector('.si').onclick = () => cierra(true); c.querySelector('.no').onclick = () => cierra(false); c.onclick = e => e.target === c && cierra(false); addEventListener('keydown', e => { if (e.key === 'Escape' && responde) { e.stopImmediatePropagation(); cierra(false); } }, true); }

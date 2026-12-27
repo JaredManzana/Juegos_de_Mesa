@@ -42,6 +42,8 @@ const Carta3D = (() => {
     for (let y = v.y1; y < AL; y += 12) for (let x = 0; x < AN; x += 16) tile(g, t, c.zona ? 0 : 12, c.zona ? 4 : 3, x, y, 0, c.zona ? 4 : 8, 16, c.zona ? 12 : 5);
     if (!c.zona) { for (let y = v.y1; y < AL; y += 16) for (let x = 0; x < AN; x += 16) tile(g, t, 4, 0, x, y); }
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,15,28,.62)'; g.fillRect(0, v.y1, AN, AL); g.globalAlpha = .22; g.fillStyle = M[0]; g.fillRect(0, v.y1, AN, AL); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    // el marco deja 1 píxel libre alrededor: sin esto la losa asoma por los lados y por abajo
+    g.clearRect(0, 0, 1, AL); g.clearRect(AN - 1, 0, 1, AL); g.clearRect(0, AL - 1, AN, 1);
     // marco de 9 partes: la ventana de chrome.png (0,0,20,20), borde de 6
     const [mc, m] = lz(), b = 6, q = (sx, sy, sw, sh, x, y, w, h) => m.drawImage(ch, sx, sy, sw, sh, x, y, w, h);
     for (let x = b; x < AN - b; x += 8) { const w = Math.min(8, AN - b - x); q(b, 0, w, 4, x, 0, w, 4); q(b, 16, w, 4, x, AL - 4, w, 4); }
@@ -125,7 +127,7 @@ const Carta3D = (() => {
 
   // La carta plana en un solo lienzo de ancho 48*k (más una franja abajo para el canto de la pila)
   async function plana(c, k = 4) {
-    const [a, g] = lz(AN * k, Math.round(AL * k / .9)), [tx] = lz(AN * k, AL * k), v = ventana(c); g.imageSmoothingEnabled = false; g.fillStyle = '#d9ceb0'; g.fillRect(0, 0, a.width, a.height);
+    const [a, g] = lz(AN * k, Math.round(AL * k / .9)), [tx] = lz(AN * k, AL * k), v = ventana(c); g.imageSmoothingEnabled = false; g.fillStyle = '#d9ceb0'; g.fillRect(0, 0, a.width, a.height); g.fillStyle = '#1b1418'; g.fillRect(0, 0, AN * k, AL * k);
     const pon = s => g.drawImage(s, 0, 0, AN * k, AL * k); g.save(); g.beginPath(); g.rect(3 * k, 3 * k, 42 * k, (v.y1 - 2) * k); g.clip(); pon(await cuarto(c)); g.restore(); pon(await marco(c)); pon(await figura(c)); texto(c, tx, k); g.drawImage(tx, 0, 0); return a;
   }
 
