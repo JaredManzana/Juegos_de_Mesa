@@ -340,7 +340,7 @@ async function resuelve(c, f, k, b, j, u, h) {
     if (esCriatura(n)) await pisar(n, j); return;
   }
   if (c.tipo === 'trampa') { deja({ tipo: 'trampa', f, c: k, bando: b, carta: c.id, sprite: c.sprite }); Sonido.suena('mecha', .5); return; }
-  const e = objeto(c); await e.hace({ c, f, k, b, u, h, j }); if (e.queda) return; Sonido.suena('carta-basura'); if (e.vuelve && !caida) { await aviso(h, 'El bumerán vuelve', j); await darCarta(b, BUMERAN2); } else aBasura(b, c);
+  const e = objeto(c); if (c.id.includes('pergamino')) Sonido.suena('leer'); await e.hace({ c, f, k, b, u, h, j }); if (e.queda) return; Sonido.suena('carta-basura'); if (e.vuelve && !caida) { await aviso(h, 'El bumerán vuelve', j); await darCarta(b, BUMERAN2); } else aBasura(b, c);
 }
 
 /* ================= la máquina: juega con las mismas reglas y sin ver tu mano ni las trampas ================= */
