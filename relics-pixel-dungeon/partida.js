@@ -235,8 +235,9 @@ addEventListener('pointerdown', e => $('#caja').classList.contains('ve') && !e.t
 
 /* ---------- ajustes ---------- */
 document.addEventListener('click', e => e.target.closest('button') && !e.target.closest('.ficha,#ver,#caja') && Sonido.suena('boton'));
-function abreAjustes() { const j = !Motor.pausa; $('#b-vuelve').hidden = $('#b-equis').hidden = !j; $('#b-menu').hidden = !j; $('#b-menu').textContent = P.modo === 'ver' ? 'Dejar de mirar' : 'Salir de la partida'; ponPregunta(); $('#b-vuelve').textContent = j ? 'Volver al juego' : 'Listo'; $('#ajustes').classList.add('ve'); }
-$('#b-ajustes').onclick = abreAjustes; $('#ajustes').onclick = e => (e.target === $('#ajustes') || e.target.closest('.cierra')) && $('#ajustes').classList.remove('ve');
+function abreAjustes() { const j = !document.body.classList.contains('en-menu'); $('#b-vuelve').hidden = $('#b-equis').hidden = !j; $('#b-menu').hidden = !j; $('#b-menu').textContent = P.modo === 'ver' ? 'Dejar de mirar' : 'Salir de la partida'; ponPregunta(); $('#b-vuelve').textContent = j ? 'Volver al juego' : 'Listo'; $('#ajustes').classList.add('ve'); }
+$('#b-ajustes').onclick = abreAjustes; // en el menú los ajustes son una pantalla más: tocar fuera no la vacía
+$('#ajustes').onclick = e => !document.body.classList.contains('en-menu') && (e.target === $('#ajustes') || e.target.closest('.cierra')) && $('#ajustes').classList.remove('ve');
 const ponBioma = () => document.querySelectorAll('#bioma button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === bioma)); ponBioma(); document.querySelectorAll('#bioma button').forEach(b => b.onclick = async () => { document.body.dataset.bioma = bioma = b.dataset.v; ponBioma(); await Sala.ambientar(bioma); tension(); }); const CALIDADES = ['baja', 'media', 'alta']; $('#calidad').oninput = e => { const v = CALIDADES[e.target.value]; localStorage.setItem('relics.calidad', v); ponCalidad(v); };
 // Bonito, Equilibrado o Ligero. Sin elegir nada, los celulares con poca memoria empiezan en Equilibrado
 const NOTA = { alta: 'Todos los efectos.', media: 'Menos chispas y dibujo más ligero.', baja: 'Sin adornos ni animaciones de más. Para celulares que se traban.' };
