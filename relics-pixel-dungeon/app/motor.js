@@ -57,7 +57,7 @@ const Motor = (() => {
   let gl, cv, prog, pp, U = {}, UP = {}, vp, camara = { x: 0, y: 0, z: 0 }, W = 0, H = 0, dpr = 1;
   const PITCH = 54 * Math.PI / 180, FOV = 24 * Math.PI / 180;
   let calidad = 'alta', sacude = 0;
-  const CALIDAD = { alta: { dpr: 2, part: 1 }, media: { dpr: 1.25, part: .7 }, baja: { dpr: .75, part: .4 } };
+  const CALIDAD = { alta: { dpr: 2, part: 1 }, media: { dpr: 1.25, part: .7 }, baja: { dpr: 1, part: .25 } };
 
   const VS = `#version 300 es
   layout(location=0) in vec3 p; layout(location=1) in vec2 u; layout(location=2) in vec3 c;
@@ -212,7 +212,7 @@ const Motor = (() => {
     return tintes.get(c);
   }
   async function nube(p, cols, seg = 2.4, radio = 14) {
-    vapor = vapor || await cargarImg('../assets/ui/specks.png').catch(() => cargarImg('assets/ui/specks.png'));
+    vapor = vapor || await cargarImg('assets/ui/specks.png').catch(() => cargarImg('../assets/ui/specks.png'));
     if (!cuadroHumo) { const v = []; quad(v, [-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0], 0, 1, 1, 0); cuadroHumo = malla(v); }
     for (let i = 0; i < cantidad(16); i++) {
       const a = al(0, 6.28), d = radio * Math.sqrt(Math.random()) * PX;
@@ -260,7 +260,10 @@ const Motor = (() => {
     if (!sinLuz) luces.slice(0, 6).forEach((l, i) => { L.set([l.x, l.y, l.z, l.f], i * 4); C.set(l.c, i * 3); });
     gl.uniform4fv(U.L, sinLuz ? VACIO : L); gl.uniform3fv(U.LC, C); gl.uniform3fv(U.amb, sinLuz ? [1, 1, 1] : ambiente);
   }
+  // en Ligero, y en el menú de los celulares, se dibuja uno de cada dos cuadros (30 por segundo): el teléfono descansa y no se calienta
+  let resto = 0, ultimo = 0;
   function cuadro(dt, t) {
+    resto += dt; if (calidad === 'baja' || Motor.calmo) { const a = performance.now(); if (a - ultimo < 28) return; ultimo = a; } dt = Math.min(.1, resto); resto = 0;
     if (!escena || Motor.pausa || Reloj.rapido || !cv.clientWidth) return;
     if (cv.clientWidth * dpr - W > 2 || W - cv.clientWidth * dpr > 2 || Math.abs(cv.clientHeight * dpr - H) > 2) medir();
     sacude = Math.max(0, sacude - dt * 5); const s = sacude * sacude * .09;
@@ -277,7 +280,7 @@ const Motor = (() => {
     gl.bindVertexArray(null);
   }
   function iniciar(canvas, esc) {
-    cv = canvas; gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: 'high-performance' });
+    cv = canvas; gl = cv.getContext('webgl2', { alpha: true, antialias: calidad !== 'baja', premultipliedAlpha: false, powerPreference: 'high-performance' });
     if (!gl) throw Error('Este navegador no tiene WebGL2');
     prog = programa(VS, FS); pp = programa(VP_, FP_);
     ['VP', 'M', 'L', 'LC', 'amb', 'brillo', 'dis', 'alfa', 'tam', 'du'].forEach(n => U[n] = gl.getUniformLocation(prog, n)); UP.VP = gl.getUniformLocation(pp, 'VP');
@@ -287,7 +290,7 @@ const Motor = (() => {
     escena = esc; medir(); vp = matrizVista(base.d, 0, base.z); Reloj.cuadro(cuadro);
   }
   return {
-    pausa: false, PX, PITCH, iniciar, medir, hoja, cargarImg, textura, subir, malla, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
+    pausa: false, calmo: false, PX, PITCH, iniciar, medir, hoja, cargarImg, textura, subir, malla, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
     encuadre(m, z) { marco = m; zona = z; if (cv) medir(); },
     luces: v => luces = v, ambiente: v => ambiente = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
     get calidad() { return calidad; }, set calidad(v) { calidad = v; if (cv) medir(); }, get arriba() { return arriba; }, get particulas() { return parts.length; }, get lienzo() { return cv; }

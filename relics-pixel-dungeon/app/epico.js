@@ -13,7 +13,7 @@ const Pregunta = (() => {
 })();
 
 const Epico = (() => {
-  const $ = s => document.querySelector(s), quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const $ = s => document.querySelector(s), quieto = () => document.body.dataset.calidad === 'baja' || matchMedia('(prefers-reduced-motion:reduce)').matches, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   // [x, ancho] de cada letra dentro de su letrero
   const LETRAS = {"victoria": [[0, 24], [24, 13], [37, 22], [59, 20], [79, 23], [102, 22], [124, 13], [137, 25]], "derrota": [[0, 22], [22, 19], [41, 22], [63, 22], [85, 23], [108, 20], [128, 25]], "vs": [[0, 24], [24, 19]]};
   let suelta = null, vez = 0;

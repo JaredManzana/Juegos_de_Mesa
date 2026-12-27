@@ -10,11 +10,19 @@ const Nube = (() => {
   async function ponComparte(v) { L.setItem('relics.comparte', v ? 'si' : 'no'); L.removeItem('relics.subido'); if (v) guarda(); else rpc('relics_quita_mazo', { p_clave: clave() }); }
   async function trae() { const r = await rpc('relics_trae_mazos', { p_clave: clave() }); if (!Array.isArray(r)) return lista || []; return lista = r.filter(x => x && Array.isArray(x.mazo) && Mazos.valido(x.mazo) === x.mazo).map(x => ({ id: String(x.id), nombre: String(x.nombre || 'Invitado').slice(0, 16), heroe: heroeValido(x.heroe), mazo: x.mazo, ganadas: +x.ganadas || 0, perdidas: +x.perdidas || 0 })); }
   const resultado = (id, ganoMazo) => rpc('relics_resultado', { p_id: id, p_gano: !!ganoMazo });
+  // el ranking sale de las partidas en línea que guarda la comunidad: solo lectura, sin cuenta. null si no se pudo leer
+  async function lee(q) { const r = await fetch(`https://${Red.REF}.supabase.co/rest/v1/${q}`, { headers: { apikey: Red.CLAVE } }); if (!r.ok) throw Error(r.status); return r.json(); }
+  async function ranking() {
+    if (!activa) return null; try {
+      const m = new Map(); for (const x of await lee('resumen_jugadores?select=usuario,victorias,jugadas&juego=eq.' + Identidad.ID + '&limit=1000')) { const y = m.get(x.usuario) || { id: x.usuario, g: 0, j: 0 }; y.g += +x.victorias || 0; y.j += +x.jugadas || 0; m.set(x.usuario, y); }
+      const l = [...m.values()].filter(x => x.g).sort((a, b) => b.g - a.g || a.j - b.j).slice(0, 30); if (!l.length) return []; const n = new Map((await lee('perfiles?select=id,nombre&id=in.(' + l.map(x => x.id).join(',') + ')')).map(p => [p.id, p.nombre])); return l.map(x => ({ ...x, nombre: String(n.get(x.id) || 'Jugador').slice(0, 20) }));
+    } catch { return null; }
+  }
   // cómo le fue a tu mazo desde la última vez que miraste
   async function mio() { const r = await rpc('relics_mi_mazo', { p_clave: clave() }), x = Array.isArray(r) ? r[0] : r; if (!x || x.ganadas == null) return null; const v = (L.getItem('relics.vistas') || '0,0').split(',').map(Number), g = Math.max(0, x.ganadas - v[0]), p = Math.max(0, x.perdidas - v[1]); return g + p ? { g, p, visto: () => L.setItem('relics.vistas', x.ganadas + ',' + x.perdidas) } : null; }
   // conteo por hora: sin nombre ni identificador. Cada navegador suma una persona como mucho una vez por hora
   const cuenta = que => rpc('relics_cuenta', { p_que: que, p_pico: Math.max(1, Mesa.gente().length) });
   function visita() { const h = String(Math.floor(Date.now() / 36e5)); if (document.hidden || !activa || L.getItem('relics.hora') === h) return; L.setItem('relics.hora', h); cuenta('persona'); }
   function iniciar() { setTimeout(visita, 8000); setInterval(visita, 120000); }
-  return { iniciar, guarda, trae, resultado, mio, cuenta, ponComparte, get comparte() { return comparte(); }, get lista() { return lista || []; } };
+  return { iniciar, guarda, trae, resultado, mio, cuenta, ranking, ponComparte, get comparte() { return comparte(); }, get lista() { return lista || []; } };
 })();

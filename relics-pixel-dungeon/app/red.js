@@ -58,9 +58,9 @@ const Mesa = (() => {
   const GRACIA = 15;   // segundos para volver antes de que termine la partida
   const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
   function estado(e) { yo = { ...e, nombre: nombre(), heroe: Identidad.heroe() }; if (lobby) lobby.marca(yo); Social.avisos(); }
-  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-5', { ...yo, nombre: nombre(), heroe: Identidad.heroe() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
+  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-6', { ...yo, nombre: nombre(), heroe: Identidad.heroe() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
   function suelta() { clearInterval(reintento); clearTimeout(plazo); if (c) c.cierra(); c = null; inicio = null; silla = -1; codigo = ''; }
-  function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala5-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
+  function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala6-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
 
   // el primero que busca abre la mesa; el que llega después se sienta en ella
   function buscar(f) { avisa = f || avisa; if (!f || modo !== 'buscar') { malas = new Set(); } modo = 'buscar'; if (f) desde = Date.now(); abreSala(Red.azarId(6), 'j'); silla = 0; estado({ estado: 'buscando', sala: codigo, desde }); avisa('buscando'); setTimeout(empareja, 300); }
@@ -73,7 +73,7 @@ const Mesa = (() => {
   // contra un bot también hay mesa: nadie se sienta, pero cualquiera puede mirar. Solo se manda algo si hay alguien mirando
   const ojos = () => c ? c.gente().filter(g => g.rol === 'ojo').length : 0;
   function bot(op) {
-    modo = 'bot'; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], heroes: [Identidad.heroe(), op.heroe || HEROES[s % HEROES.length][0]], mazos: op.mazos, primero: 0, ventaja: op.ventaja || 0 }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival, heroeR: inicio.heroes[1] });
+    modo = 'bot'; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = op.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], heroes: [Identidad.heroe(), op.heroe || HEROES[s % HEROES.length][0]], mazos: op.mazos, primero: 0, ventaja: op.ventaja || 0 }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival, heroeR: inicio.heroes[1] });
     return { ...inicio, silla: 0, red: enlace(() => ojos() > 0) };
   }
   const enlace = (si = () => true) => ({ accion: (n, x) => c && si() && c.manda('acc', { n, x }), pedir, sticker: (id, s = silla) => c && si() && c.manda('sticker', { s, id }), rendir: () => { if (c) c.manda('rendir', cortada = { s: silla }); }, revancha, acaba, cierra: salir, resumen: r => { if (modo !== 'ver' && yo.sala) estado({ ...yo, ...r }); } });
@@ -97,8 +97,8 @@ const Mesa = (() => {
     if (cortada && inicio && modo !== 'ver' && (ev === 'late' || (ev === 'pide' && m.id !== Red.id))) return c.manda('rendir', { ...cortada, para: m.id });
     if (ev === 'llena' && m.id === Red.id && !inicio) return fallo('Esa sala ya está llena.');
     if (ev === 'empieza' && silla === 1 && !inicio && m.ids[1] === Red.id) { inicio = m; return arranca([]); }
-    if (ev === 'pide' && inicio && modo !== 'ver' && m.id !== Red.id) { const otro = c.gente().some(g => g.id === inicio.ids[0]); if (silla === 0 || m.id === inicio.ids[0] || !otro) c.manda('reg', { para: m.id, inicio: m.desde < 0 ? inicio : null, desde: Math.max(0, m.desde), acciones: Juego.registro().slice(Math.max(0, m.desde)) }); return; }
-    if (ev === 'reg' && m.para === Red.id) { if (!inicio && m.inicio) { inicio = m.inicio; silla = Math.max(0, inicio.ids.indexOf(Red.id)); return arranca(m.acciones); } if (inicio) m.acciones.forEach((x, i) => Juego.recibe(m.desde + i, x)); return; }
+    if (ev === 'pide' && inicio && modo !== 'ver' && m.id !== Red.id) { const otro = c.gente().some(g => g.id === inicio.ids[0]); if (silla === 0 || m.id === inicio.ids[0] || !otro) c.manda('reg', { para: m.id, inicio: m.desde < 0 ? inicio : null, desde: Math.max(0, m.desde), lleva: Juego.lleva(), acciones: Juego.registro().slice(Math.max(0, m.desde)) }); return; }
+    if (ev === 'reg' && m.para === Red.id) { if (!inicio && m.inicio) { inicio = m.inicio; silla = Math.max(0, inicio.ids.indexOf(Red.id)); return arranca(m.acciones, m.lleva); } if (inicio) m.acciones.forEach((x, i) => Juego.recibe(m.desde + i, x)); return; }
     if (!inicio) return; if (ev === 'late' || ev === 'acc' || m.id === inicio.ids[1 - silla]) oido = Date.now();
     if (ev === 'revancha') { if (modo === 'ver' || modo === 'bot' || m.id !== inicio.ids[1 - silla]) return; if ((m.nro || 0) < nro) { if (silla === 0) c.manda('otra', inicio); return; } const nueva = !quiere; quiere = m; if (nueva && Juego.acabo()) { Pestana.timbre(); Pestana.llama('¡Quieren la revancha!'); } pintaRev(); return otraVez(); }
     if (ev === 'otra') { if ((m.nro || 0) > nro && String(m.ids) === String(inicio.ids) && (modo === 'ver' || quiero)) { inicio = m; arranca([]); } return; }
@@ -106,10 +106,10 @@ const Mesa = (() => {
     if (ev === 'acc') Juego.recibe(m.n, m.x); else if (ev === 'late') { if (m.n > Juego.cuantas()) pedir(); else if (m.n < Juego.cuantas() && Juego.acabo() && modo !== 'ver') c.manda('late', { n: Juego.cuantas() }); } else if (ev === 'sticker') Juego.sticker(m.s, m.id); else if (ev === 'rendir') { if (meFui && m.s === silla) { meFui = false; Identidad.anota('derrota'); } if (modo !== 'ver') cortada = { s: m.s, red: m.red }; Juego.rinde(m.s, m.red); }
   }
   let ultimo = 0; function pedir() { if (modo === 'bot') return; if (Date.now() - ultimo < 1200) return; ultimo = Date.now(); c.manda('pide', { id: Red.id, desde: Juego.cuantas() }); }
-  function arranca(acciones) {
+  function arranca(acciones, lleva) {
     clearInterval(reintento); clearTimeout(plazo); falta = sin = 0; oido = Date.now(); cortada = quiero = quiere = null; meFui = false; nro = inicio.nro || 0; const ver = modo === 'ver', s = ver ? 0 : silla;
     if (!ver) { sessionStorage.setItem('relics.vuelve', JSON.stringify({ sala: codigo, t: Date.now() })); estado({ estado: 'jugando', sala: codigo, silla, rival: inicio.nombres[1 - silla], heroeR: heroeValido((inicio.heroes || [])[1 - silla]) }); } else estado({ estado: 'viendo' });
-    if (!ver) { Nube.guarda(); if (!acciones.length) { Pestana.timbre(); Pestana.llama('¡Empieza tu partida!'); if (silla === 0) Nube.cuenta('partida'); } } avisa('empieza'); Juego.empezar({ modo: ver ? 'ver' : 'red', silla: s, ...inicio, acciones, red: enlace() });
+    if (!ver) { Nube.guarda(); if (!acciones.length) { Pestana.timbre(); Pestana.llama('¡Empieza tu partida!'); if (silla === 0) Nube.cuenta('partida'); } } avisa('empieza'); Juego.empezar({ modo: ver ? 'ver' : 'red', silla: s, ...inicio, acciones, lleva: Number.isFinite(lleva) ? Math.max(0, lleva) : 0, red: enlace() });
   }
   function acaba() { sessionStorage.removeItem('relics.vuelve'); if (modo !== 'ver') estado({ estado: 'menu' }); pintaRev(); }
   /* revancha: los dos la piden en la pantalla final; quien abrió la mesa la reparte y esta vez empieza el otro */
@@ -151,7 +151,7 @@ const EN_WEB = /\/Juegos_de_Mesa\//.test(location.pathname);
 const Identidad = { cuenta: '', heroe: () => heroeValido(localStorage.getItem('relics.heroe')), ponerHeroe(h) { localStorage.setItem('relics.heroe', heroeValido(h)); }, get nueva() { return !localStorage.getItem('relics.heroe'); }, ID: 'relics-pixel-dungeon',
   sala(c) { if (window.Cuenta) Cuenta.sala(this.ID, c); },
   // victorias y derrotas en línea a la cuenta; lo que no se pudo guardar se reintenta más tarde
-  anota(r) { if (!this.cuenta) return; const l = this.cola(); l.push({ u: Cuenta.usuario().id, r }); localStorage.setItem('relics.pendientes', JSON.stringify(l.slice(-50))); this.envia(); },
+  anota(r) { const yo = Acceso.usuario(); if (!yo) return; const l = this.cola(); l.push({ u: yo.id, r }); localStorage.setItem('relics.pendientes', JSON.stringify(l.slice(-50))); this.envia(); },
   cola() { try { return JSON.parse(localStorage.getItem('relics.pendientes')) || []; } catch { return []; } },
-  async envia() { if (this.ocupada || !this.cuenta) return; this.ocupada = true; for (;;) { const yo = Cuenta.usuario().id, x = this.cola().find(q => q.u === yo); if (!x || !await Cuenta.guardar(this.ID, { resultado: x.r, modo: 'en linea' })) break; const l = this.cola(); l.splice(l.findIndex(q => q.u === yo), 1); localStorage.setItem('relics.pendientes', JSON.stringify(l)); await new Promise(k => setTimeout(k, 3500)); } this.ocupada = false; },
+  async envia() { if (this.ocupada || !this.cuenta || !window.Cuenta || !Cuenta.usuario()) return; this.ocupada = true; for (;;) { const yo = Cuenta.usuario().id, x = this.cola().find(q => q.u === yo); if (!x || !await Cuenta.guardar(this.ID, { resultado: x.r, modo: 'en linea' })) break; const l = this.cola(); l.splice(l.findIndex(q => q.u === yo), 1); localStorage.setItem('relics.pendientes', JSON.stringify(l)); await new Promise(k => setTimeout(k, 3500)); } this.ocupada = false; },
   nombre() { let n = this.cuenta || localStorage.getItem('relics.nombre'); if (!n) localStorage.setItem('relics.nombre', n = 'Invitado ' + (100 + Math.floor(Math.random() * 900))); return n; }, poner(n) { n = n.replace(/\s+/g, ' ').trim().slice(0, 16); if (n) localStorage.setItem('relics.nombre', n); return this.nombre(); } };

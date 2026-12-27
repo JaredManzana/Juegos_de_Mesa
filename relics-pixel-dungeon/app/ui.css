@@ -17,14 +17,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .cara canvas{width:42px;height:42px;display:block;image-rendering:pixelated}.cara.muerta canvas{filter:grayscale(1) brightness(.45)}.cara.muerta::after{content:"";position:absolute;inset:5px;background:url(../assets/ui/icons.png) -0px -160px;background-size:512px 256px;image-rendering:pixelated;width:16px;height:16px;transform:scale(2);transform-origin:0 0}
 .g{position:absolute;bottom:-7px;right:-7px;font-weight:400;font-size:17px;line-height:1;padding:1px 4px 2px;border:2px solid #160e14;color:#fff;background:#c21f36;z-index:1}.g.arm{background:#4a64a8;right:auto;left:-7px}.g.cura{background:#2f8f45}
 .que{width:26px;height:24px;flex:none;background:url(../assets/capas/stats.png) no-repeat;background-size:144px auto;image-rendering:pixelated}.que.dano{background-position:-8px -120px}.que.alcance{background-position:-112px -148px}.que.velocidad{background-position:-8px -148px}.que.costo{background-position:-8px -92px}
-/* tira de jugadas: discreta, sin marcos; solo la que está ocurriendo se ve entera */
-#tira{display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow:hidden}
-.ficha{border:0;border-image:none;border-left:3px solid;background:#0006;color:var(--tinta);min-height:38px;padding:3px 7px 5px;text-align:left;opacity:.55;transition:opacity .25s;animation:entra .22s cubic-bezier(.2,1,.3,1)}
-.ficha.yo{border-left-color:var(--yo)}.ficha.rival{border-left-color:var(--rival)}.ficha.viva,.ficha:hover,.ficha.abierta,.ficha:focus-visible{opacity:1}.ficha.abierta{background:#120a0eee}
-.ficha .fila{gap:5px}.ficha .cara{width:28px;height:28px;border:0;background:none!important}.ficha .cara canvas{width:28px;height:28px}.ficha .g{font-size:13px;padding:0 2px 1px;border-width:1px;bottom:-4px;right:-5px}.ficha .g.arm{left:-5px;right:auto}.ficha .cara.muerta::after{inset:4px;transform:scale(1.25)}.ficha .que{transform:scale(.7);margin:0 -4px}
-.ficha .rayito{color:#ffd84a;font-size:15px;font-weight:400}
-.ficha p{display:none;margin:7px 0 2px;font-size:14px;line-height:1.2;max-width:200px}.ficha p b{font-weight:400;color:var(--oro)}.ficha.abierta p{display:block}@keyframes entra{from{transform:translateX(-14px);opacity:0}}
-#b-tira{border:0;border-image:none;background:none;color:var(--oro);min-height:32px;padding:0 4px;text-align:left;align-self:flex-start;text-shadow:1px 2px #000}#izq.plegada #tira{display:none}
 /* aviso de habilidad, encima de quien la usa */
 .hab{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;line-height:1;color:#2a1604;background:#ffd84a;border:2px solid #2a1604;padding:4px 8px 5px;box-shadow:0 0 0 2px #fff3b0,0 4px 0 2px #0006;will-change:transform}
 .hab::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid #0000;border-top-color:#2a1604;border-bottom:0}
@@ -39,7 +31,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 /* mano */
 #mano{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}#mano .c3{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;transform-origin:50% 60%}#mano .c3::after{display:none}
 #mano .c3.tomada{cursor:grabbing;filter:drop-shadow(0 0 5px var(--oro))}
-@media(prefers-reduced-motion:reduce){.ficha{animation:none}#ver.ve{animation:none}}
+@media(prefers-reduced-motion:reduce){#ver.ve{animation:none}}
 
 /* fondo: la textura de carga de cada bioma, a oscuras y más apagada detrás del tablero */
 main{background:radial-gradient(ellipse 50% 70% at 50% 45%,#000b 45%,#0000 100%),linear-gradient(var(--velo,#0000),var(--velo,#0000)),var(--tapiz) 0 0/64px;image-rendering:pixelated}

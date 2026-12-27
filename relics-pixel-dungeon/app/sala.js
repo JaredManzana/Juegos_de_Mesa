@@ -210,16 +210,27 @@ const Sala = (() => {
   }
   function pintaHilos(t) { reliquias.forEach(r => { const h = duenioR(r); if (!h) return; const a = r.centro, b = h.centro, n = Math.round(Math.abs(b[0] - a[0]) * 6); for (let i = 0; i < n; i++) { const k = ((i + t * 1.6) % n) / n; Motor.pinta(unidadQ, txHilo[r.bando], M4.modelo(a[0] + (b[0] - a[0]) * k, ALTO + .34 + .07 * Math.sin(k * 9 + t * 3), a[2] - .12, 0, -PITCH, .055, .055, 1), { alfa: .3 + .5 * Math.sin(k * Math.PI) + r.brillo * .19 }); } }); }
 
+  // hoguera del campamento (menú): brasas en el suelo, llamas del juego y la sala a oscuras. Sin argumentos vuelve la luz normal
+  let hog = null; function hoguera(o) {
+    if (!estatico) return; const [amb, col] = LUZ[bioma]; if (!o) { hog = null; Motor.ambiente(amb); Motor.luces(luces); return; }
+    hog = { x: X(o.c), y: .75, z: Z(o.f), f: 1.5, c: [1, .56, .2] }; Motor.ambiente(amb.map(q => q * .52)); Motor.luces([hog, ...luces]);
+  }
+  function llamas(dt, t) {
+    hog.f = 1.45 + .16 * Math.sin(t * 9) + .1 * Math.sin(t * 23); const { x, z } = hog, P = Motor.particula, al = Motor.al;
+    for (let i = Math.floor(dt * 190 + Math.random()); i > 0; i--) { const d = al(-.24, .24); P({ x: x + d, y: ALTO + .04, z: z + al(-.12, .16), vx: -d * .9, vy: al(.7, 1.5) * (1 - Math.abs(d) * 2), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a', '#ff3b1a']), vida: al(.4, .85), lado: al(2, 5), alfa: .85, modo: 1 }); }
+    if (Math.random() < dt * 5) P({ x: x + al(-.2, .2), y: ALTO + .6, z, vx: al(-.25, .25), vy: al(.7, 1.3), c: Motor.uno(['#ffdf6a', '#ff9a30']), vida: al(.9, 1.7), lado: 1.4, alfa: .9 });
+  }
+
   /* ---------- escena para el motor ---------- */
   function solido(dt, t) {
     if (!estatico) return;
     luces.forEach((l, i) => l.f = (i < 2 ? .9 : .55) * (1 + .1 * Math.sin(t * 9 + i * 2) + .06 * Math.sin(t * 23 + i)));
-    Motor.pinta(afuera, texT); if (aguaF) Motor.pinta(aguaF, texA, undefined, { dv: -t * .04 }); Motor.pinta(estatico, texT); Motor.pinta(agua, texA, undefined, { dv: -t * .07 });
+    const ligero = Motor.calidad === 'baja', ta = ligero ? 0 : t; Motor.pinta(afuera, texT); if (aguaF) Motor.pinta(aguaF, texA, undefined, { dv: -ta * .04 }); Motor.pinta(estatico, texT); Motor.pinta(agua, texA, undefined, { dv: -ta * .07 });
     adornos.forEach(a => {
-      if (a.lejos && Sala.sinLados) return; const y = a.lejos ? HONDO : a.viento ? .02 : ALTO + .06;
+      if (a.lejos && (Sala.sinLados || ligero)) return; const y = a.lejos ? HONDO : a.viento ? .02 : ALTO + .06;
       Motor.pinta(a.m, a.tx, M4.modelo(a.x, y, a.z + .28, a.viento ? 0 : .12 * -Math.sign(a.x), -.3, .84, .92, .84, a.viento ? Math.sin(t * 1.3 + a.f) * .05 : 0), a.os ? { brillo: [.05, .04, .08, a.os] } : undefined);
     });
-    pilas.forEach(p => { const n = p.n; if (n > 0) Motor.pinta(pilaM(Math.min(40, n)), p.cara || cartaDorso, M4.modelo(p.x, ALTO + .06, p.z, p.g, 0, 1, 1, 1)); });
+    if (!Sala.sinPilas) pilas.forEach(p => { const n = p.n; if (n > 0) Motor.pinta(pilaM(Math.min(40, n)), p.cara || cartaDorso, M4.modelo(p.x, ALTO + .06, p.z, p.g, 0, 1, 1, 1)); });
     pintaReliquias(t);
     figuras.forEach(f => {
       f.vr = f.vuela ? f.vuela + Math.sin(t * 3 + f.x * 2) * .035 : 0;
@@ -230,7 +241,7 @@ const Sala = (() => {
         { dis: f.dis, brillo: f.brillo > .01 ? [...f.bc, f.brillo] : f.cansada ? [.1, .1, .13, .24] : undefined });
     });
     if (!Sala.sinLados && Motor.calidad !== 'baja' && (bioma === 'prison' || bioma === 'halls')) fuegos.forEach(l => { if (l.z > -5 && Math.random() < dt * 9) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .2, z: l.z, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .6), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 }); });
-    chispasSuelo(dt);
+    chispasSuelo(dt); if (hog) llamas(dt, t); if (ligero) return;
     // llamas de los nichos (solo prisión e infierno) y goteo en alcantarillas
     teas.forEach((l, i) => {
       if ((bioma === 'prison' || bioma === 'halls') && Math.random() < dt * 26) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .22, z: l.z + .06, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .7), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 });
@@ -439,5 +450,5 @@ const Sala = (() => {
     cartaDorso = Motor.textura(opc.dorso || lienzo(12, 18, g => { g.fillStyle = '#3a2c4a'; g.fillRect(0, 0, 12, 18); g.fillStyle = '#d8c9a0'; g.fillRect(0, 17, 12, 1); }));
     await ponReliquias(); await ambientar(opc.bioma || 'prison');
   }
-  return { suelo: [], dibujar, saltar, desvanecer, teleportar, arrastrar, aterriza, ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
+  return { hoguera, suelo: [], dibujar, saltar, desvanecer, teleportar, arrastrar, aterriza, ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
 })();

@@ -20,6 +20,6 @@ const FondoMenu = (() => {
   function paso(ms) { if (!vivo) return; requestAnimationFrame(paso); const d = (ms - antes) / 1000; if (d < .03) return; antes = ms; pinta(Math.min(.1, d)); }
   return {
     async iniciar(c) { cv = c; g = cv.getContext('2d', { alpha: false }); const n = ['archs', 'back_clusters', 'mid_mixed', 'front_small'], l = await Promise.all(n.map(carga)); I = Object.fromEntries(n.map((k, i) => [k, l[i]])); medir(); addEventListener('resize', () => { medir(); pinta(0); }); pinta(0); if (vivo) requestAnimationFrame(paso); },
-    prende(si) { const ya = vivo; vivo = si && !quieto; if (vivo && !ya && I) requestAnimationFrame(paso); }
+    prende(si) { const ya = vivo; vivo = si && document.querySelector('#menu').dataset.p !== 'inicio' && !quieto && document.body.dataset.calidad !== 'baja'; if (vivo && !ya && I) requestAnimationFrame(paso); }
   };
 })();

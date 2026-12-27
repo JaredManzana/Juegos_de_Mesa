@@ -1,8 +1,11 @@
-/* Stickers para hablar con el rival: dibujos animados de la biblioteca, sin texto. Se silencian con un botón. */
+/* Gestos para hablar con el rival: dibujos animados de la biblioteca; los primeros llevan una frase corta. Se silencian con un botón. */
 const Stickers = (() => {
   // hoja, ancho y alto del cuadro, cuadros por segundo, cuadros [columna, fila], movimiento, adorno y sonido
   const fila = (n, f = 0, i = 0) => Array.from({ length: n }, (_, k) => [i + k, f]);
+  const suyo = (id, a) => { const f = ANIMACIONES[id]; return ['../sprites/' + f.hoja, f.w, f.h, 10, null, a, f.a.caminar ? f.a.caminar.c : f.a.reposo.c]; }, de = (id, mov, ad, son, nom, txt, fps = 10) => { const [h, w, al, , , , c] = suyo(id); return [h, w, al, fps, null, mov, ad, son, nom, txt, c]; };
   const L = {
+    hola: de('oveja', 'salta', null, 'sticker-hola', 'Oveja que saluda', '¡Hola!', 5), bien: ['ratking', 16, 17, 8, [[0, 0], [3, 0], [4, 0], [5, 0], [4, 0], [3, 0]], 'salta', null, 'sticker-bien', 'Rey rata que felicita', '¡Bien jugado!'],
+    uy: de('slime', 'tiembla', 'alto', 'sticker-uy', 'Slime apurado', '¡Uy!', 4), rata: de('rata-marsupial', 'rie', null, 'sticker-rata', 'Rata riéndose', '¡Ja, ja, ja!', 8),
     risa: ['biaoqing', 48, 48, 1, [[0, 0]], 'rie', null, 'sticker-risa', 'Risa'],
     rey: ['ratking', 16, 17, 8, [[0, 0], [3, 0], [4, 0], [5, 0], [4, 0], [3, 0]], 'salta', 'nota', 'sticker-rey', 'Rey rata feliz'],
     llora: ['pinkfox', 16, 16, 6, [...fila(5), ...fila(3, 1)], 'tiembla', null, 'sticker-llora', 'Zorra llorando'],
@@ -15,9 +18,9 @@ const Stickers = (() => {
   const imgs = {}, carga = u => imgs[u] = imgs[u] || new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => x(Error('sticker ' + u)); i.src = u; });
   const ICONO = { zz: [8, 88], alto: [16, 80], duda: [24, 80], calavera: [0, 80] };
   async function dibujo(id, lado) {
-    const [hoja, w, h, fps, cs, mov, ad] = L[id], im = await carga('assets/stickers/' + hoja + (hoja.endsWith('.png') ? '' : '.png')), ic = await carga('assets/ui/icons.png'), no = await carga('assets/stickers/nota.png');
+    const [hoja, w, h, fps, cs, mov, ad, , , , cc] = L[id], im = await carga('assets/stickers/' + hoja + (hoja.endsWith('.png') ? '' : '.png')), ic = await carga('assets/ui/icons.png'), no = await carga('assets/stickers/nota.png');
     const c = document.createElement('canvas'), N = w > 30 ? 60 : 30, k = N / 30; c.width = c.height = N; c.style.width = c.style.height = lado + 'px'; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    const cols = Math.floor(im.width / w), cuadros = cs || ANIMACIONES.cangrejo.a.caminar.c.map(n => [n % cols, Math.floor(n / cols)]); let vivo = true; const t0 = performance.now(), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const cols = Math.floor(im.width / w), cuadros = cs || (cc || ANIMACIONES.cangrejo.a.caminar.c).map(n => [n % cols, Math.floor(n / cols)]); let vivo = true; const t0 = performance.now(), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
     (function pinta() {
       if (!vivo) return; const t = quieto ? 0 : (performance.now() - t0) / 1000, [cx, cy] = cuadros[Math.floor(t * fps) % cuadros.length], s = Math.sin; g.clearRect(0, 0, N, N);
       const dx = mov === 'tiembla' ? Math.round(s(t * 40)) : mov === 'baila' ? Math.round(s(t * 7) * 3) : 0, dy = mov === 'salta' ? -Math.round(Math.abs(s(t * 6)) * 5) : mov === 'flota' ? Math.round(s(t * 4) * 2) - 2 : mov === 'rie' ? Math.round(Math.abs(s(t * 11)) * 4) : 0;
@@ -30,7 +33,7 @@ const Stickers = (() => {
   }
   let mudo = false;
   async function mostrar(caja, id) {
-    if (!caja || (mudo && caja.dataset.bando === 'rival')) return; const c = await dibujo(id, 92), b = document.createElement('div'); b.className = 'burbuja'; b.append(c); caja.querySelectorAll('.burbuja').forEach(x => x.remove()); caja.append(b); Sonido.suena(L[id][7]);
+    if (!caja || (mudo && caja.dataset.bando === 'rival')) return; const c = await dibujo(id, 92), b = document.createElement('div'); b.className = 'burbuja'; b.append(c); if (L[id][9]) b.append(Object.assign(document.createElement('b'), { textContent: L[id][9] })); caja.querySelectorAll('.burbuja').forEach(x => x.remove()); caja.append(b); Sonido.suena(L[id][7]);
     setTimeout(() => { b.classList.add('sale'); setTimeout(() => { c.parar(); b.remove(); }, 200); }, 3000);
   }
   return { L, dibujo, mostrar, get mudo() { return mudo; }, set mudo(v) { mudo = v; } };

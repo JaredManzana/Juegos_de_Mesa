@@ -8,7 +8,7 @@ class Mano {
     addEventListener('pointermove', e => this.mueve(e)); addEventListener('pointerup', e => this.suelta(e)); addEventListener('pointercancel', () => this.suelta(null));
   }
   async meter(carta, desde) {
-    const el = await Carta3D.crear(carta, this.nat), r = this.caja.getBoundingClientRect(), o = { carta, el, x: desde ? desde.x : r.width / 2, y: desde ? desde.y : r.height, rot: desde ? -20 : 0, s: desde ? .35 : 1, giro: desde ? 180 : 0, vx: 0, vy: 0 };
+    const el = await Carta3D.crear(carta, this.nat), r = this.caja.getBoundingClientRect(), o = { carta, el, x: desde ? desde.x : r.width / 2, y: desde ? desde.y : r.height, rot: desde && desde.s == null ? -20 : 0, s: desde ? desde.s || .35 : 1, giro: desde ? desde.giro == null ? 180 : desde.giro : 0, vx: 0, vy: 0 };
     el.classList.add('en-mano'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', carta.nombre);
     el.onpointerenter = e => { if (e.pointerType === 'mouse' && !this.arrastra) { const i = this.cartas.indexOf(o); if (i !== this.encima) { this.encima = i; Sonido.suena('carta-pasar'); } } };
     const sale = el.onpointerleave; el.onpointerleave = e => { sale(e); if (!this.arrastra && this.cartas[this.encima] === o) this.encima = -1; };

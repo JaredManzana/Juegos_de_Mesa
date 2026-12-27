@@ -1,0 +1,20 @@
+/* Novedades: qué cambió en cada actualización. La más nueva va primero; al añadir una, cambia sola la marca roja.
+   Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
+const Novedades = (() => {
+  const LISTA = [
+    { id: '2026-12-cuentas', titulo: 'Tu cuenta y tu app', fecha: '27 de diciembre de 2026', l: [
+      ['nuevo', 'Ahora se juega con cuenta: tus mazos, tu héroe y tus logros van contigo a cualquier celular o computadora.'], ['nuevo', 'Desafío diario: cada día un rival distinto con un mazo especial, el mismo para todos.'], ['nuevo', 'App para Android: pantalla completa y partidas contra bots sin internet.'], ['nuevo', 'Cuatro gestos con frase: ¡Hola!, ¡Bien jugado!, ¡Uy! y la rata que se ríe.'],
+      ['arreglo', 'El tablero se ve más grande en el celular.'], ['arreglo', 'El modo oscuro del celular o del navegador ya no estropea los dibujos.'], ['arreglo', 'Tu héroe acampa en la sala de verdad, con las criaturas de tu mazo.'] ] },
+    { id: '2026-12-cara-nueva', titulo: 'La cara nueva', fecha: '27 de diciembre de 2026', l: [
+      ['nuevo', 'Menú nuevo: tu héroe acampa junto a una fogata y todo está en la barra de abajo.'], ['nuevo', 'Biblioteca: un libro con todas las cartas, para verlas en grande y comparar dos.'], ['nuevo', 'Comparte tu mazo con un código.'], ['nuevo', 'Ranking y logros.'],
+      ['nuevo', 'Editor de mazos más amplio y filtros con iconos: por costo, por rareza o por lo que hace la carta.'], ['nuevo', 'Puedes robar una carta por 2 de oro y tirar la que no te sirva.'], ['nuevo', 'Más música, y tres niveles de gráficos para celulares que se traban.'],
+      ['cartas', 'Los golpes del héroe no se esquivan, y esquivar es siempre un 25 %.'], ['cartas', 'Nadie salta por encima de otro al moverse, y un aliado delante también tapa el disparo.'], ['cartas', 'La muerte súbita llega más tarde: en el turno 22.'], ['cartas', 'El bumerán vuelve a tu mano una sola vez.'], ['cartas', 'Las barajas Muralla enana y Bestias del abismo, más parejas.'], ['arreglo', 'El sonido ya se oye en los celulares donde se quedaba mudo.'], ['arreglo', '«Contra bots» cabe entero en pantallas bajas.'] ] },
+    { id: '2026-12-reliquias', titulo: 'El héroe ocupa toda su fila', fecha: '27 de diciembre de 2026', l: [
+      ['nuevo', 'Cuatro reliquias acompañan al héroe: golpear una también le quita vida.'], ['nuevo', 'Cinco niveles de bots, de Fácil a Pesadilla.'], ['nuevo', 'Revancha al acabar una partida en línea.'], ['nuevo', 'Reta los mazos de otros jugadores: los lleva la máquina.'], ['cartas', 'Ya no hay dos cartas que hagan lo mismo.'], ['cartas', 'Cuatro barajas de regalo para empezar.'] ] },
+    { id: '2026-12-beta', titulo: 'Empieza la beta', fecha: '26 de diciembre de 2026', l: [['nuevo', 'Partidas en línea, chat, tutorial y 130 cartas con todas sus habilidades.']] }
+  ];
+  const CL = 'relics.novedades', N = { nuevo: 'Nuevo', cartas: 'Cartas', arreglo: 'Arreglos' }, $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const punto = () => { $('#b-novedades .punto').hidden = localStorage.getItem(CL) === LISTA[0].id; };
+  function pinta() { $('#novedades').replaceChildren(...LISTA.map(v => { const d = el('article'); d.append(el('h3', '', v.titulo), el('small', '', v.fecha)); for (const t in N) { const l = v.l.filter(x => x[0] === t); if (!l.length) continue; const u = el('ul', 't-' + t); u.append(el('li', 'sello', N[t]), ...l.map(x => el('li', '', x[1]))); d.append(u); } return d; })); localStorage.setItem(CL, LISTA[0].id); punto(); }
+  return { pinta, punto };
+})();

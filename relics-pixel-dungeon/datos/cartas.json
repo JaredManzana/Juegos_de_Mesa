@@ -134,7 +134,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Esquiva 50%",
+   "texto": "Esquiva 25%",
    "sprite": {
     "archivo": "enemigos/snake.png",
     "cuadro": 0,
@@ -1022,7 +1022,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Esquiva 50%. No entra en la zona enemiga",
+   "texto": "Esquiva 25%. No entra en la zona enemiga",
    "sprite": {
     "archivo": "enemigos/piranha.png",
     "cuadro": 0,
@@ -1118,7 +1118,7 @@
    "velocidad": 2,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Salta hasta 3 casillas y causa sangrado 2",
+   "texto": "Corre hasta 3 casillas y causa sangrado 2",
    "sprite": {
     "archivo": "enemigos/ripper.png",
     "cuadro": 0,
@@ -1190,7 +1190,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Flota. Esquiva 50%",
+   "texto": "Flota. Esquiva 25%",
    "sprite": {
     "archivo": "enemigos/wraith.png",
     "cuadro": 0,
@@ -1214,7 +1214,7 @@
    "velocidad": 2,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Flota. Esquiva 50% y al golpear cura 1",
+   "texto": "Flota. Esquiva 25% y al golpear cura 1",
    "sprite": {
     "archivo": "enemigos/wraith.png",
     "cuadro": 9,
@@ -1742,7 +1742,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "3 de daño y vuelve a tu mano",
+   "texto": "3 de daño y vuelve a tu mano una sola vez",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 156,

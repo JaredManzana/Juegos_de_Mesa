@@ -1,0 +1,32 @@
+/* Campamento del inicio: la misma sala 3D de las partidas, de noche. Tu héroe con su armadura de clase y, alrededor del fuego,
+   criaturas del mazo que tienes en uso. No dibuja nada propio: usa el motor, las baldosas y las llamas del juego. */
+const Campamento = (() => {
+  const $ = s => document.querySelector(s), al = (a, b) => a + Math.random() * (b - a), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // sitio de cada uno: fila, columna y hacia dónde mira. El fuego va en la 4,2
+  const FUEGO = { f: 4, c: 2 }, HEROE = [5, 1, 1], SITIOS = [[4, 4, -1], [3, 1, 1], [5, 3, -1]];
+  let vivo = false, puesto = false, vez = 0, reloj = 0, gente = [], clave = '';
+  const deMazo = () => { const m = Mazos.activo, ids = m ? Object.keys(m.cartas) : [], l = ids.map(i => POR[i]).filter(c => c && c.tipo === 'criatura' && !/espectro|sombra/.test(c.id) && ANIMACIONES[c.id.replace('criatura-', '')]); return l.sort((a, b) => b.costo - a.costo).slice(0, 3).map(c => c.id.replace('criatura-', '')); };
+  function encuadra() {
+    const v = innerWidth <= 600, t = $('#titulo').getBoundingClientRect(), j = $(v ? '.lados.izq' : '.jugar').getBoundingClientRect(), y = Math.max(0, t.bottom - (v ? 0 : 30)), h = Math.max(90, j.top - y - (v ? 10 : 4));
+    Motor.encuadre(v ? { x0: -1.75, x1: 2.45, z0: -.7, z1: 2.7, y1: 1, y0: 0 } : { x0: -2.1, x1: 2.6, z0: -.9, z1: 2.9, y1: 1, y0: 0 }, { x: v ? 10 : innerWidth * .24, y, w: v ? innerWidth - 20 : innerWidth * .52, h });
+  }
+  async function monta() {
+    const n = ++vez, ids = deMazo(); gente = []; Sala.figuras.clear(); limpiaSuelo(); limpiar(); Sala.pilas.forEach((p, i) => { p.n = 0; Sala.ponerCara(i); }); Sala.hoguera(FUEGO); encuadra();
+    const crea = async (d, [f, c, dir]) => { const x = await Sala.crearFigura({ ...d, f, c, bando: 'yo', vida: 1, dano: 0, arm: 0, mas: { nums: false } }); x.dir = dir; if (n !== vez) Sala.quitar(x); else gente.push(x); return x; };
+    const h = await crea({ heroe: Identidad.heroe() }, HEROE); h.heroe = null; h.fila = 6; h.soyYo = true;   // la fila 6 de la hoja es la armadura propia de cada clase
+    for (let i = 0; i < ids.length; i++) { if (n !== vez) return; await crea({ id: ids[i] }, SITIOS[i]); }
+    if (n !== vez) return; puesto = true; document.body.classList.add('acampa'); clearInterval(reloj); if (quieto || Motor.calidad === 'baja') setTimeout(() => { if (n === vez && vivo) Motor.pausa = true; }, 1500); else reloj = setInterval(() => { if (!document.hidden && gente.length) gesto(gente[Math.floor(Math.random() * gente.length)]); }, 3800);
+  }
+  function gesto(x, fuerte) { if (x.ocupado) return; x.ocupado = true; const fin = () => { x.dy = 0; x.ocupado = false; }; if (fuerte || Math.random() < .55) Reloj.anim(380, k => x.dy = Math.sin(k * Math.PI) * (fuerte ? .42 : .16)).then(fin); else { x.poner('atacar'); setTimeout(fin, 900); } }
+  function desmonta() { vez++; clearInterval(reloj); gente.forEach(x => Sala.quitar(x)); gente = []; if (puesto || vivo) Sala.hoguera(null); puesto = false; document.body.classList.remove('acampa'); }
+  return {
+    get activo() { return vivo; }, encuadra,
+    prende(si) { if (si === vivo && !si) return; if (!Motor.lienzo) { vivo = si; return; } if (si) { vivo = true; Motor.pausa = false; Motor.calmo = matchMedia('(pointer:coarse)').matches; monta(); } else { vivo = Motor.calmo = false; desmonta(); Motor.pausa = true; } },
+    listo() { if (vivo) this.prende(true); }, refresca() { if (vivo && Motor.lienzo && puesto) this.prende(true); }, viste() { const k = Identidad.heroe(); if (k !== clave) { clave = k; if (vivo && Motor.lienzo) this.prende(true); } },
+    // tocar el fuego lo aviva; tocar a alguien lo hace saltar
+    toca(px, py) {
+      if (!vivo || !puesto) return; const f = Motor.aPantalla(Sala.X(FUEGO.c), .4, Sala.Z(FUEGO.f)); if (Math.hypot(px - f.x, py - f.y) < f.k * .55) { Sonido.suena('fuego'); Motor.estallido([Sala.X(FUEGO.c), .5, Sala.Z(FUEGO.f)], ['#ee7722', '#ffb030', '#ffdf6a'], 26, 8, 30); return; }
+      let q = null, d = 1e9; for (const x of gente) { const p = Motor.aPantalla(...x.centro), e = Math.hypot(px - p.x, py - p.y); if (e < p.k * .6 && e < d) { d = e; q = x; } } if (q) { Sonido.suena('boton'); gesto(q, true); }
+    }
+  };
+})();
