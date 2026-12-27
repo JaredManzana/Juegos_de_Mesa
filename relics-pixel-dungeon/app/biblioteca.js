@@ -2,7 +2,7 @@
    En celular vertical se ve una página a la vez. Al tocar una carta se ve en grande y se puede comparar con otra. */
 const Biblioteca = (() => {
   const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const TIPOS = [['criatura', 'Criaturas', 1], ['consumible', 'Objetos', 2], ['edificio', 'Edificios', 3], ['trampa', 'Trampas', 4]], NOM = { criatura: 'Criatura', consumible: 'Objeto', edificio: 'Edificio', trampa: 'Trampa', comun: 'común', 'poco-comun': 'poco común', rara: 'rara', legendaria: 'legendaria' };
+  const TIPOS = [['criatura', 'Criaturas', 1], ['consumible', 'Objetos', 2], ['edificio', 'Edificios', 3], ['trampa', 'Trampas', 4]], NOM = { criatura: 'Criatura', consumible: 'Objeto', edificio: 'Edificio', trampa: 'Trampa', comun: 'común', 'poco-comun': 'poco común', rara: 'rara', legendaria: 'épica' };
   let filtro, pags = [], n = 0, doble = true, col = 3, fil = 2, hoja = null, orden = [], primera = null, medido = '';
   const paso = () => doble ? 2 : 1, tope = () => Math.max(0, doble ? (pags.length - 1) >> 1 << 1 : pags.length - 1);
   // cuántas cartas caben por página según el sitio que hay

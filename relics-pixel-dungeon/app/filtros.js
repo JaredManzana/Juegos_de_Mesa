@@ -7,7 +7,7 @@ const Filtros = (() => {
   const GRUPOS = [
     ['tipo', 'Tipo', [['criatura', 'Criaturas', 1], ['consumible', 'Objetos', 2], ['edificio', 'Edificios', 3], ['trampa', 'Trampas', 4]]],
     ['costo', 'Costo', [0, 1, 2, 3, 4, 5, 6, 7].map(n => [String(n), n === 7 ? '7 o más de oro' : n + ' de oro'])],
-    ['rareza', 'Rareza', [['comun', 'Común', 5], ['poco-comun', 'Poco común', 6], ['rara', 'Rara', 7], ['legendaria', 'Legendaria', 8]]],
+    ['rareza', 'Rareza', [['comun', 'Común', 5], ['poco-comun', 'Poco común', 6], ['rara', 'Rara', 7], ['legendaria', 'Épica', 8]]],
     ['hace', 'Qué hace', [['cura', 'Cura', 9], ['dano', 'Hace daño', 10], ['invoca', 'Invoca', 11], ['protege', 'Protege', 12], ['frena', 'Frena', 13], ['roba', 'Da cartas u oro', 14]]],
     ['zona', 'Zona', [['1', 'Alcantarillas', 'sewers'], ['2', 'Prisión', 'prison'], ['3', 'Cuevas', 'caves'], ['4', 'Ciudad enana', 'city'], ['5', 'Infierno', 'halls']]]
   ];

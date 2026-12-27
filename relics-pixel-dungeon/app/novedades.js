@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-salto-epicas', titulo: 'Piedra de salto y cartas épicas', fecha: '27 de diciembre de 2026', l: [
+      ['cartas', 'La piedra de salto ahora cuesta 5 y mueve hasta 2 casillas. No se puede usar en una criatura que ya se movió o ya atacó en ese turno.'], ['cartas', 'Las cartas moradas ahora se llaman épicas.']] },
     { id: '2026-12-heroe-ataca', titulo: 'Tu héroe se defiende', fecha: '27 de diciembre de 2026', l: [
       ['nuevo', 'Tu héroe y cada reliquia pueden golpear a quien tengan justo delante: tócalos y luego toca al enemigo. Quitan 1, una vez por turno cada uno.'], ['cartas', 'El fuego y los gases ahora también dañan a las criaturas que vuelan.'], ['arreglo', 'La fogata del menú ya no se queda encendida en medio del tablero.']] },
     { id: '2026-12-cuentas', titulo: 'Tu cuenta y tu app', fecha: '27 de diciembre de 2026', l: [
