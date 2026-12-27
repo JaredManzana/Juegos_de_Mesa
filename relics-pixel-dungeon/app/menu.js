@@ -85,7 +85,8 @@ const Tutorial = (() => {
     ['En cada turno una criatura se mueve o ataca, no las dos cosas. Te queda oro: toca tu mazo, a la izquierda de tu héroe, para robar una carta por 2.', 'robar'],
     ['¿Una carta no te sirve? Arrástrala a la pila de la derecha de tu héroe. Haz la prueba con una.', 'tirar'],
     ['Sigue avanzando y termina tus turnos. Cuando tengas un enemigo al alcance, su casilla se pone roja: atácalo.', 'atacar'],
-    ['Quien recibe un golpe de cerca lo devuelve, si sobrevive. El escudo se gasta antes que la vida. ¡Ya sabes jugar! Puedes acabar esta partida o salir desde los ajustes.']
+    ['Quien recibe un golpe de cerca lo devuelve, si sobrevive. El escudo se gasta antes que la vida.'],
+    ['Desde la ronda 18 llega la muerte súbita: los dos héroes pierden vida en cada ronda, cada vez más. Gana quien resista. ¡Ya sabes jugar! Puedes acabar esta partida o salir desde los ajustes.']
   ];
   function pinta() { const g = $('#guia'), p = PASOS[i]; g.hidden = !p; if (!p) return; g.querySelector('p').textContent = p[0]; g.querySelector('button').hidden = !!p[1]; g.querySelector('button').textContent = i === PASOS.length - 1 ? 'Entendido' : 'Seguir'; }
   $('#guia button').onclick = () => { i++; pinta(); };
