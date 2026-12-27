@@ -36,7 +36,9 @@ class Mano {
   }
   suelta(e) {
     const a = this.arrastra; if (!a || (e && e.pointerId !== a.id)) return; this.arrastra = null; clearTimeout(this.largo);
-    if (!a.movio) { if (e) this.elegir(a.o); return; }
+    // un toque la toma; dos seguidos en la misma carta la enseñan en grande y la sueltan
+    if (!a.movio) { if (!e) return; const doble = this.toque && this.toque.o === a.o && e.timeStamp - this.toque.t < 380; this.toque = doble ? null : { o: a.o, t: e.timeStamp }; if (!doble) return this.elegir(a.o); if (this.elegida) this.elegir(this.elegida); return this.op.ver(a.o.carta); }
+    this.toque = null;
     this.op.apunta(null); if (e && a.tira) return this.op.tirar(a.o); if (e && a.fuera && this.op.soltar(a.o, { x: a.mx, y: a.my })) return; Sonido.suena('carta-soltar'); this.op.elegir(null);
   }
   paso(dt) {

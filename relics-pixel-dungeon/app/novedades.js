@@ -4,7 +4,7 @@ const Novedades = (() => {
   const LISTA = [
     { id: '2026-12-cuentas', titulo: 'Tu cuenta y tu app', fecha: '27 de diciembre de 2026', l: [
       ['nuevo', 'Ahora se juega con cuenta: tus mazos, tu héroe y tus logros van contigo a cualquier celular o computadora.'], ['nuevo', 'Desafío diario: cada día un rival distinto con un mazo especial, el mismo para todos.'], ['nuevo', 'App para Android: pantalla completa y partidas contra bots sin internet.'], ['nuevo', 'Cuatro gestos con frase: ¡Hola!, ¡Bien jugado!, ¡Uy! y la rata que se ríe.'],
-      ['arreglo', 'El tablero se ve más grande en el celular.'], ['arreglo', 'El modo oscuro del celular o del navegador ya no estropea los dibujos.'], ['arreglo', 'Tu héroe acampa en la sala de verdad, con las criaturas de tu mazo.'] ] },
+      ['nuevo', 'Toca dos veces una carta de tu mano para verla en grande.'], ['arreglo', 'El tablero se ve más grande en el celular.'], ['arreglo', 'El modo oscuro del celular o del navegador ya no estropea los dibujos.'], ['arreglo', 'Tu héroe acampa en la sala de verdad, con las criaturas de tu mazo.'] ] },
     { id: '2026-12-cara-nueva', titulo: 'La cara nueva', fecha: '27 de diciembre de 2026', l: [
       ['nuevo', 'Menú nuevo: tu héroe acampa junto a una fogata y todo está en la barra de abajo.'], ['nuevo', 'Biblioteca: un libro con todas las cartas, para verlas en grande y comparar dos.'], ['nuevo', 'Comparte tu mazo con un código.'], ['nuevo', 'Ranking y logros.'],
       ['nuevo', 'Editor de mazos más amplio y filtros con iconos: por costo, por rareza o por lo que hace la carta.'], ['nuevo', 'Puedes robar una carta por 2 de oro y tirar la que no te sirva.'], ['nuevo', 'Más música, y tres niveles de gráficos para celulares que se traban.'],
