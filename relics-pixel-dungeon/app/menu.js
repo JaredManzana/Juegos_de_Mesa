@@ -26,7 +26,7 @@ const Menu = (() => {
   }
   async function miMazo() { const r = await Nube.mio(); if (!r) return; const a = $('#aviso-mazo'), n = r.g + r.p; a.querySelector('p').textContent = `Retaron a tu mazo ${n === 1 ? 'una vez' : n + ' veces'} mientras no estabas: ganó ${r.g} y perdió ${r.p}.`; a.hidden = false; a.querySelector('button').onclick = () => { a.hidden = true; r.visto(); }; }
   function abre() { Motor.pausa = true; document.body.classList.add('en-menu'); delete document.body.dataset.modo; Sonido.musica('theme_1'); ir('inicio'); gente(); }
-  function fuera() { Campamento.prende(false); Motor.pausa = false; document.body.classList.remove('en-menu'); FondoMenu.prende(false); $('#gente').classList.remove('ve'); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
+  function fuera() { Campamento.prende(false); Sala.hoguera(null); Motor.pausa = false; document.body.classList.remove('en-menu'); FondoMenu.prende(false); $('#gente').classList.remove('ve'); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
 
   /* ----- jugar en línea ----- */
   let reloj = 0;
@@ -121,7 +121,7 @@ const Tutorial = (() => {
     ['En cada turno una criatura se mueve o ataca, no las dos cosas. Te queda oro: pulsa «Robar», junto a tu nombre, para sacar una carta por 2.', 'robar'],
     ['¿Una carta no te sirve? Tócala y pulsa «Tirar», o arrástrala hasta ese botón. Haz la prueba con una.', 'tirar'],
     ['Sigue avanzando y termina tus turnos. Si un enemigo queda al alcance, su casilla se pone roja: atácalo. No se puede saltar ni disparar por encima de nadie, sea tuyo o del rival.', 'atacar'],
-    ['Quien recibe un golpe de cerca lo devuelve, si sobrevive. El escudo se gasta antes que la vida. Y si matas de cerca a una criatura, la tuya avanza a su casilla. Deja el dedo sobre una ficha para verla en grande con sus efectos.'],
+    ['Si un enemigo llega justo delante de tu héroe o de una reliquia, tócala y golpéalo: 1 de daño por turno cada una. Quien recibe un golpe de cerca lo devuelve, si sobrevive. El escudo se gasta antes que la vida. Y si matas de cerca a una criatura, la tuya avanza a su casilla. Deja el dedo sobre una ficha para verla en grande con sus efectos.'],
     ['Desde el turno 22 llega la muerte súbita: los dos héroes pierden vida en cada ronda, cada vez más. Gana quien resista. ¡Ya sabes jugar! Puedes acabar esta partida o salir desde los ajustes.']
   ];
   function pinta() { const g = $('#guia'), p = PASOS[i]; g.hidden = !p; g.classList.toggle('meta', i === 0); if (!p) return zona(); requestAnimationFrame(zona); g.querySelector('p').textContent = p[0]; g.querySelector('button').hidden = !!p[1]; g.querySelector('button').textContent = i === PASOS.length - 1 ? 'Entendido' : 'Seguir'; }

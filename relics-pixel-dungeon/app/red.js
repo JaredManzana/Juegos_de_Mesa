@@ -58,9 +58,9 @@ const Mesa = (() => {
   const GRACIA = 15;   // segundos para volver antes de que termine la partida
   const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
   function estado(e) { yo = { ...e, nombre: nombre(), heroe: Identidad.heroe() }; if (lobby) lobby.marca(yo); Social.avisos(); }
-  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-6', { ...yo, nombre: nombre(), heroe: Identidad.heroe() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
+  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-7', { ...yo, nombre: nombre(), heroe: Identidad.heroe() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
   function suelta() { clearInterval(reintento); clearTimeout(plazo); if (c) c.cierra(); c = null; inicio = null; silla = -1; codigo = ''; }
-  function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala6-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
+  function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala7-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
 
   // el primero que busca abre la mesa; el que llega después se sienta en ella
   function buscar(f) { avisa = f || avisa; if (!f || modo !== 'buscar') { malas = new Set(); } modo = 'buscar'; if (f) desde = Date.now(); abreSala(Red.azarId(6), 'j'); silla = 0; estado({ estado: 'buscando', sala: codigo, desde }); avisa('buscando'); setTimeout(empareja, 300); }

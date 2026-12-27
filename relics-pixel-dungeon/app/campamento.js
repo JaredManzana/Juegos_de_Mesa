@@ -18,7 +18,8 @@ const Campamento = (() => {
     if (n !== vez) return; puesto = true; document.body.classList.add('acampa'); clearInterval(reloj); if (quieto || Motor.calidad === 'baja') setTimeout(() => { if (n === vez && vivo) Motor.pausa = true; }, 1500); else reloj = setInterval(() => { if (!document.hidden && gente.length) gesto(gente[Math.floor(Math.random() * gente.length)]); }, 3800);
   }
   function gesto(x, fuerte) { if (x.ocupado) return; x.ocupado = true; const fin = () => { x.dy = 0; x.ocupado = false; }; if (fuerte || Math.random() < .55) Reloj.anim(380, k => x.dy = Math.sin(k * Math.PI) * (fuerte ? .42 : .16)).then(fin); else { x.poner('atacar'); setTimeout(fin, 900); } }
-  function desmonta() { vez++; clearInterval(reloj); gente.forEach(x => Sala.quitar(x)); gente = []; if (puesto || vivo) Sala.hoguera(null); puesto = false; document.body.classList.remove('acampa'); }
+  function desmonta() { vez++; clearInterval(reloj); gente.forEach(x => Sala.quitar(x)); gente = []; Sala.hoguera(null);   // siempre: aunque el campamento no hubiera terminado de cargar
+    puesto = false; document.body.classList.remove('acampa'); }
   return {
     get activo() { return vivo; }, encuadra,
     prende(si) { if (si === vivo && !si) return; if (!Motor.lienzo) { vivo = si; return; } if (si) { vivo = true; Motor.pausa = false; Motor.calmo = matchMedia('(pointer:coarse)').matches; monta(); } else { vivo = Motor.calmo = false; desmonta(); Motor.pausa = true; } },

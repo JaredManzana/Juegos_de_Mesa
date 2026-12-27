@@ -212,7 +212,7 @@ const Sala = (() => {
 
   // hoguera del campamento (menú): brasas en el suelo, llamas del juego y la sala a oscuras. Sin argumentos vuelve la luz normal
   let hog = null; function hoguera(o) {
-    if (!estatico) return; const [amb, col] = LUZ[bioma]; if (!o) { hog = null; Motor.ambiente(amb); Motor.luces(luces); return; }
+    if (!o) hog = null; if (!estatico) return; const [amb, col] = LUZ[bioma]; if (!o) { hog = null; Motor.ambiente(amb); Motor.luces(luces); return; }
     hog = { x: X(o.c), y: .75, z: Z(o.f), f: 1.5, c: [1, .56, .2] }; Motor.ambiente(amb.map(q => q * .52)); Motor.luces([hog, ...luces]);
   }
   function llamas(dt, t) {
@@ -261,6 +261,7 @@ const Sala = (() => {
   function encima(dt, t) {
     marcas.forEach((tipo, k) => { const [f, c] = k.split(',').map(Number), s = .93 + .025 * Math.sin(t * 5); Motor.pinta(sombraM, texM[tipo], M4.modelo(X(c), ALTO + .012, Z(f), 0, 0, s, 1, s), { alfa: .8 + .19 * Math.sin(t * 5) }); });
     // halo del color del bando: esta criatura aún puede actuar
+    figuras.forEach(f => { if (f.listas && f.dis < .2) f.listas.forEach(c => { if (c === 2) return; const k = .5 + .5 * Math.sin(t * 3 + c), s = .98 + .05 * k; Motor.pinta(sombraM, halos[f.bando], M4.modelo(X(c), ALTO + .014, f.z, 0, 0, s, 1, s), { alfa: .45 + .45 * k }); }); });
     figuras.forEach(f => { if (!f.activa || f.dis > .2) return; const k = .5 + .5 * Math.sin(t * 3 + f.x), s = .98 + .05 * k; Motor.pinta(sombraM, halos[f.bando], M4.modelo(f.x, ALTO + .014, f.z, 0, 0, s, 1, s), { alfa: .5 + .45 * k }); });
     figuras.forEach(f => {
       if (f.dis > .6) return; const a = Math.max(0, 1 - (f.dy + (f.vr || 0)) * .8) * (1 - f.dis);

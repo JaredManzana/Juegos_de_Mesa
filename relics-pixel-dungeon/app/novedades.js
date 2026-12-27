@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-heroe-ataca', titulo: 'Tu héroe se defiende', fecha: '27 de diciembre de 2026', l: [
+      ['nuevo', 'Tu héroe y cada reliquia pueden golpear a quien tengan justo delante: tócalos y luego toca al enemigo. Quitan 1, una vez por turno cada uno.'], ['cartas', 'El fuego y los gases ahora también dañan a las criaturas que vuelan.'], ['arreglo', 'La fogata del menú ya no se queda encendida en medio del tablero.']] },
     { id: '2026-12-cuentas', titulo: 'Tu cuenta y tu app', fecha: '27 de diciembre de 2026', l: [
       ['nuevo', 'Ahora se juega con cuenta: tus mazos, tu héroe y tus logros van contigo a cualquier celular o computadora.'], ['nuevo', 'Desafío diario: cada día un rival distinto con un mazo especial, el mismo para todos.'], ['nuevo', 'App para Android: pantalla completa y partidas contra bots sin internet.'], ['nuevo', 'Cuatro gestos con frase: ¡Hola!, ¡Bien jugado!, ¡Uy! y la rata que se ríe.'],
       ['nuevo', 'Toca dos veces una carta de tu mano para verla en grande.'], ['arreglo', 'El tablero se ve más grande en el celular.'], ['arreglo', 'El modo oscuro del celular o del navegador ya no estropea los dibujos.'], ['arreglo', 'Tu héroe acampa en la sala de verdad, con las criaturas de tu mazo.'] ] },

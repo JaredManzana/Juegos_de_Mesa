@@ -35,7 +35,7 @@ const ESTADO = {
   sangrado: { i: 26, n: 'Sangrado', d: 'pierde esa vida al acabar su turno, y cada vez 1 menos', malo: 1 }, veneno: { i: 3, n: 'Veneno', d: 'pierde 1 de vida al acabar cada turno suyo', malo: 1 }, corrosion: { i: 8, n: 'Corrosión', d: 'pierde 1 de vida al acabar su turno y 2 en el siguiente', malo: 1 },
   lisiado: { i: 23, n: 'Lisiado', d: 'se mueve la mitad; con 1 de velocidad, no se mueve', malo: 1 }, raices: { i: 11, n: 'Sin moverse', d: 'no puede moverse, pero sí atacar', malo: 1 }, paralisis: { i: 4, n: 'Paralizado', d: 'no hace nada ni devuelve golpes', malo: 1 },
   sueno: { i: 30, n: 'Dormido', d: 'no hace nada hasta que lo golpeen', malo: 1 }, ciego: { i: 16, n: 'Ciego', d: 'no puede atacar', malo: 1 }, hechizo: { i: 21, n: 'Hechizado', d: 'no puede atacar a la súcubo', malo: 1 },
-  invisible: { i: 12, n: 'Invisible', d: 'no se le puede apuntar hasta que ataque' }, levita: { i: 1, n: 'Vuela', d: 'no activa trampas ni pisa plantas o fuego' }, inmune: { i: 25, n: 'Inmune a gases', d: 'los gases no le hacen nada' }, prisa: { i: 41, n: 'Rápido', d: '+2 de velocidad' }, alerta: { i: 51, n: 'Alerta', d: '+1 de velocidad' }
+  invisible: { i: 12, n: 'Invisible', d: 'no se le puede apuntar hasta que ataque' }, levita: { i: 1, n: 'Vuela', d: 'no activa trampas ni pisa plantas, pero el fuego y los gases sí lo dañan' }, inmune: { i: 25, n: 'Inmune a gases', d: 'los gases no le hacen nada' }, prisa: { i: 41, n: 'Rápido', d: '+2 de velocidad' }, alerta: { i: 51, n: 'Alerta', d: '+1 de velocidad' }
 };
 const DURAN = ['lisiado', 'raices', 'paralisis', 'ciego', 'hechizo', 'levita', 'inmune', 'prisa', 'alerta'];
 function pon(u, k, n = 1, j, gas) {
@@ -131,7 +131,7 @@ function caminoVale(u, cam) { if (!cam.length || cam.length > velocidad(u)) retu
 async function anda(u, cam, j) {
   const vistos = new Set(), cristales = () => todas().filter(x => x.id === 'cristal-centinela' && x.bando !== u.bando); let tramo = []; u.movida = true;
   for (let i = 0; i < cam.length; i++) {
-    const p = cam[i]; tramo.push(p); const guarda = cristales().filter(x => cerca(x, p) && !vistos.has(x)), pisa = !vuela(u) && alli(p.f, p.c).some(s => s.tipo !== 'humo' && s.tipo !== 'bomba' && s.tipo !== 'tumba'); if (!guarda.length && !pisa && i < cam.length - 1) continue;
+    const p = cam[i]; tramo.push(p); const guarda = cristales().filter(x => cerca(x, p) && !vistos.has(x)), pisa = alli(p.f, p.c).some(s => vuela(u) ? s.tipo === 'fuego' : s.tipo !== 'humo' && s.tipo !== 'bomba' && s.tipo !== 'tumba'); if (!guarda.length && !pisa && i < cam.length - 1) continue;
     await Sala.caminar(u, tramo); tramo = [];
     for (const x of guarda) { vistos.add(x); if (!viva(u) || !viva(x)) continue; await aviso(x, 'Vigila: 2 de daño', j); Sonido.suena('disparo-luz'); Sala.rayo(x.centro, u.centro, 'luz'); await herir(u, 2, j); }
     if (!viva(u) || u.f !== p.f || u.c !== p.c || await pisar(u, j) || cam.slice(i + 1).some(q => en(q.f, q.c))) break;   // algo apareció en el camino
@@ -140,9 +140,9 @@ async function anda(u, cam, j) {
 async function huir(u, n, desde, j) { if (!viva(u) || u.edificio || u.heroe || E(u).raices) return; const [m] = [...caminos(u, n).values()].filter(c => c.length).map(c => [dist(c[c.length - 1], desde), c]).filter(([d]) => d > dist(u, desde)).sort((a, b) => b[0] - a[0] || a[1].length - b[1].length); if (m) await anda(u, m[1], j); }
 // pisar una casilla: devuelve true si el movimiento se corta ahí
 async function pisar(u, j) {
-  if (!viva(u) || u.heroe || u.edificio) return true; if (vuela(u)) return false; const { f, c } = u; let alto = false;
+  if (!viva(u) || u.heroe || u.edificio) return true; const { f, c } = u, aire = vuela(u); let alto = false;   // a quien vuela solo le afecta el fuego del suelo
   for (const s of alli(f, c)) {
-    if (!suelo.includes(s)) continue;
+    if (!suelo.includes(s) || (aire && s.tipo !== 'fuego')) continue;
     if (s.tipo === 'fuego') { Sonido.suena('fuego', .6); await herir(u, 2, j); }
     else if (s.tipo === 'telarana') { quita(s); alto = true; await aviso(u, 'Se enreda en la telaraña', j); pon(u, 'lisiado', 1, j); }
     else if (s.tipo === 'planta') { quita(s); alto = true; Sonido.suena('planta'); Motor.estallido(u.centro, VERDE, 18); await aviso(u, 'Pisa: ' + POR[s.carta].nombre, j); PLANTA[s.carta](u, j); aBasura(s.bando, POR[s.carta]); }
@@ -177,6 +177,9 @@ function tapado(u, F, C, quita) {
 }
 // columnas de la fila del héroe que esa criatura puede alcanzar
 const tocables = (u, h) => [0, 1, 2, 3, 4].filter(c => Math.abs(u.f - h.f) + Math.abs(u.c - c) <= alcanceDe(u) && !tapado(u, h.f, c)).sort((a, b) => Math.abs(a - u.c) - Math.abs(b - u.c) || Math.abs(a - 2) - Math.abs(b - 2) || a - b);
+// El héroe y cada una de sus reliquias también golpean: una vez por turno cada parte, solo a quien tenga justo delante. h.usadas: columnas que ya golpearon
+const delante = (h, c) => { if (!viva(h) || (h.usadas || []).includes(c)) return null; const x = en(h.f + adelante(h.bando), c); return x && viva(x) && x.bando !== h.bando && apuntable(x) ? x : null; }, PARTES = [0, 1, 2, 3, 4];
+const devuelve = b => b.dano > 0 && !b.edificio && !quieta(b) && !E(b).ciego;
 function blancos(u) {
   if (!atacaYa(u)) return []; const ve = e => e.bando !== u.bando && apuntable(e) && !(E(u).hechizo && e.id === 'sucubo'), s = todas().filter(e => e.id === 'senuelo' && ve(e) && cerca(u, e)); if (s.length) return s;
   const a = alcanceDe(u), jala = u.id === 'guardia-de-prision' && !u.cadena; return todas().filter(e => ve(e) && (dist(u, e) <= a || (jala && esCriatura(e) && dist(u, e) <= 3 && hueco(u.f, u.c))) && (e.heroe ? tocables(u, e).length : !tapado(u, e.f, e.c)));
@@ -218,7 +221,7 @@ async function avanza(a, b, j) {
 }
 /* un golpe completo = una sola ficha */
 async function ataca(a, b) {
-  const j = { tipo: 'golpe', a: Registro.foto(a), b: Registro.foto(b), de: { f: a.f, c: a.c }, a2: { f: b.f, c: colDe(b) } }; if (E(a).invisible) quitaEstado(a, 'invisible'); if (a.oculta) { await destapa(a, j); j.a = Registro.foto(a); }
+  const j = { tipo: 'golpe', a: Registro.foto(a), b: Registro.foto(b), de: { f: a.f, c: colDe(a) }, a2: { f: b.f, c: colDe(b) } }; if (E(a).invisible) quitaEstado(a, 'invisible'); if (a.oculta) { await destapa(a, j); j.a = Registro.foto(a); }
   if (dist(a, b) > alcanceDe(a) && !cerca(a, b) && a.id === 'guardia-de-prision') { a.cadena = true; const l = alLado(a.f, a.c).filter(([f, c]) => dentro(f, c) && !en(f, c)).sort((x, y) => dist({ f: x[0], c: x[1] }, b) - dist({ f: y[0], c: y[1] }, b))[0]; await aviso(a, 'Lanza la cadena', j); Sonido.suena('cadena'); await Sala.arrastrar(b, ...l); await pisar(b, j); if (!viva(b) || !cerca(a, b)) { await Registro.guardar(j); return; } j.a2 = { f: b.f, c: b.c }; }
   const lejos = !cerca(a, b); j.tipo = lejos ? 'disparo' : 'golpe'; Sala.senalar(j.de, j.a2, Registro.COLOR[a.bando]); Registro.contar(j); await Reloj.espera(420); Sala.senalar();
   if (b.oculta) { await destapa(b, j); j.b = Registro.foto(b); } const contra = !lejos && b.dano > 0 && !b.edificio && !quieta(b) && !E(b).ciego && !(E(b).hechizo && a.id === 'sucubo'), linea = a.id === 'ojo-demoniaco' ? rayo_(a, b) : [];
@@ -262,7 +265,7 @@ async function finDeTurno(b) {
   for (const u of propias()) {
     if (!viva(u) || !sigue()) continue; const e = E(u), duele = async (k, n) => { if (!viva(u) || caida) return; Sala.numero([u.centro[0], u.centro[1] + .3, u.centro[2]], ESTADO[k].n, 'mal'); Motor.estallido(u.centro, k === 'sangrado' ? ['#c21f36', '#ff7a86'] : VERDE, 12); await herir(u, n, null, { ign: 99, puro: true }); };
     if (e.sangrado) { const n = e.sangrado--; await duele('sangrado', n); } if (e.veneno) { e.veneno--; await duele('veneno', 1); } if (e.corrosion) { const n = 3 - e.corrosion--; await duele('corrosion', n); }
-    if (viva(u) && !caida && esCriatura(u) && !vuela(u) && alli(u.f, u.c, 'fuego').length) { Sonido.suena('fuego', .6); await herir(u, 2, null); }
+    if (viva(u) && !caida && esCriatura(u) && alli(u.f, u.c, 'fuego').length) { Sonido.suena('fuego', .6); await herir(u, 2, null); }
     DURAN.forEach(k => { if (e[k] && --e[k] <= 0) quitaEstado(u, k); }); ['sangrado', 'veneno', 'corrosion'].forEach(k => { if (!e[k]) delete e[k]; });
     if (e.sueno && e.sueno < 90 && --e.sueno <= 0) { const s = u.sana; quitaEstado(u, 'sueno'); if (s && viva(u)) { await aviso(u, 'Despierta curado'); curar(u, 99); } }
     if (u.recarga) u.recarga--; u.salto = false;
@@ -304,7 +307,7 @@ const EF = {
   'pocion-de-curacion': mejora(x => falta(x.u) >= 3 ? 1.5 + falta(x.u) * .6 : -1, (u, j) => { j.rb = { cura: curar(u, 99) }; Object.keys(E(u)).forEach(k => ESTADO[k].malo && quitaEstado(u, k)); }, ['#7dff8a', '#d8ffd8', '#ffffff']),
   'pocion-de-escudo': mejora(x => 2 + val(x.u) * .25, u => { u.arm += 4; Sala.numero(u.centro, '<i class="arm"></i>+4', 'arm'); }, HIELO), 'armadura-de-tierra': mejora(x => x.u.cansada ? 2 + val(x.u) * .2 : .5, (u, j) => { u.arm += 5; Sala.numero(u.centro, '<i class="arm"></i>+5', 'arm'); E(u).raices = Math.max(E(u).raices || 0, 2); }, ['#b8ad97', '#8d826e', '#d8ffd8']),
   'pocion-de-velocidad': mejora(x => puede(x.u) && !blancos(x.u).length ? 1.8 : -1, (u, j) => pon(u, 'prisa', 1, j)), 'pocion-de-invisibilidad': mejora(x => val(x.u) > 5 ? 2 : .5, (u, j) => { pon(u, 'invisible', 1, j); }, HUMO), 'pocion-de-levitacion': mejora(x => vuela(x.u) ? -1 : 1, (u, j) => pon(u, 'levita', 3, j)),
-  'pocion-de-fuego': { ...revienta(cuadro, 2, FUEGO, 'fuego', (l, x, cs) => prende(cs)), async hace(x) { const cs = cuadro(x.f, x.k).filter(q => dentro(...q)); await tira(x, FUEGO); explota(cs, FUEGO, 'fuego'); prende(cs); await area(cs, 2, x.j, u => !vuela(u) && sinHeroe(x.b)(u)); } },
+  'pocion-de-fuego': { ...revienta(cuadro, 2, FUEGO, 'fuego', (l, x, cs) => prende(cs)), async hace(x) { const cs = cuadro(x.f, x.k).filter(q => dentro(...q)); await tira(x, FUEGO); explota(cs, FUEGO, 'fuego'); prende(cs); await area(cs, 2, x.j, sinHeroe(x.b)); } },
   'gas-toxico': { ...revienta(cuadro, 0, VERDE, 'gas'), async hace(x) { const cs = cuadro(x.f, x.k); await tira(x, VERDE); gasea(cs); todas().filter(u => hay(cs, u) && sinHeroe(x.b)(u)).forEach(u => pon(u, 'veneno', 2, x.j, true)); } }, 'gas-paralizante': { ...revienta(cuadro, 0, ['#ffff88', '#e0d040', '#ffffff'], 'gas'), async hace(x) { const cs = cuadro(x.f, x.k); await tira(x, ['#ffff88', '#e0d040', '#ffffff']); gasea(cs, ['#f0e868', '#c8b830']); todas().filter(u => hay(cs, u)).forEach(u => pon(u, 'paralisis', 1, x.j, true)); } },
   congelacion: { meta: 'enemiga', ia: x => val(x.u) * .6, async hace(x) { await tira(x, HIELO); explota([[x.f, x.k]], HIELO, 'hielo', .3); pon(x.u, 'paralisis', 2, x.j); } },
   'aliento-de-dragon': { meta: 'celda', forma: linea3, ia: x => todas().filter(u => hay(linea3(x.f, x.k, x.b), u) && sinHeroe(x.b)(u)).reduce((s, u) => s + (u.bando === x.b ? -1.25 : 1) * porDano(u, 4), 0), async hace(x) { const cs = linea3(x.f, x.k, x.b); await tira(x, FUEGO); explota(cs, FUEGO, 'fuego', 1); await area(cs, 4, x.j, sinHeroe(x.b)); } },
@@ -361,6 +364,8 @@ async function maquina(p, yo = 'rival') {   // yo: a quién maneja (el simulador
     else if (avanza && !await hace({ t: 'mover', f: G(u.f), c: u.c, cam: s[2].map(w => ({ f: G(w.f), c: w.c })) })) return;
     await Reloj.espera(180);
   }
+  // su héroe y sus reliquias: golpean si matan o si no les devuelven el golpe
+  for (const c of PARTES) { const h = heroe(yo), x = sigue() && h && delante(h, c); if (x && (x.vida + (x.arm || 0) <= h.dano || !devuelve(x))) { if (!await hace({ t: 'atacar', f: G(h.f), c, a: G(x.f), b: c })) return; await Reloj.espera(180); } }
   while (sigue() && q.oro >= COSTO_ROBAR && q.mano.length < 6 && q.mazo.length + q.basura.length) if (!await hace({ t: 'robar' })) return;
   await hace({ t: 'pasar' });
 }
