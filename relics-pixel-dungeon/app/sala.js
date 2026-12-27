@@ -111,7 +111,7 @@ const Sala = (() => {
     luces = [...teas.map(t => ({ x: t.x, y: 1, z: -2.9, f: .9, c: col })), { x: -3.6, y: .9, z: 2.4, f: .55, c: col }, { x: 3.6, y: .9, z: 2.4, f: .55, c: col }];
     Motor.luces(luces);
     const est = await pieza(0), hie = await pieza(6), hie2 = await pieza(8);
-    adornos = [[est, -3.08, -3, 3], [est, 3.08, -3, 3], [hie2, -3, 3, 1], [hie, 3, 3, 1], [est, -2, 3, 3], [est, 2, 3, 3]].map(([p, x, z, g], i) => ({ m: Motor.extruir(p, 0, 0, 16, 32, g), tx: p.tx, x, z, viento: g === 1 ? 1 : 0, f: i }));
+    adornos = [[hie2, -3, 2.05, 1], [hie, 3, 2.05, 1]].map(([p, x, z, g], i) => ({ m: Motor.extruir(p, 0, 0, 16, 32, g), tx: p.tx, x, z, viento: g === 1 ? 1 : 0, f: i }));
     const pz = {}; for (const q of cosas) { const p = pz[q.p] = pz[q.p] || await pieza(q.p), hierba = q.p >= 6; adornos.push({ m: Motor.extruir(p, 0, 0, 16, 32, hierba ? 1 : 3), tx: p.tx, x: q.x, z: q.z, os: q.os, viento: hierba ? 1 : 0, lejos: true, f: q.x * 2 + q.z }); }
   }
 
@@ -192,6 +192,24 @@ const Sala = (() => {
   }
   const quitar = f => figuras.delete(f);
 
+  /* ---------- reliquias: las otras cuatro casillas del cuerpo del héroe ---------- */
+  // libro, reloj de arena, talismán y corona, de los objetos del propio juego. Flotan y un hilo de luz las une al héroe
+  let reliquias = [], hojaR = null; const LUZ_R = { yo: ['#7fc0ff', '#ffffff', '#4a8dff'], rival: ['#ff8a6a', '#ffffff', '#ff4a3a'] }, txHilo = {};
+  async function ponReliquias() {
+    hojaR = await Motor.hoja(RUTA.a + 'sprites/objetos/items.png'); reliquias = []; for (const b of ['yo', 'rival']) { txHilo[b] = Motor.textura(lienzo(4, 4, g => { g.fillStyle = LUZ_R[b][0]; g.fillRect(0, 0, 4, 4); g.fillStyle = '#ffffff'; g.fillRect(1, 1, 2, 2); }));
+      [[0, 246], [1, 244], [3, 243], [4, 60]].forEach(([c, k]) => reliquias.push({ c, k, bando: b, x: X(c), z: Z(b === 'yo' ? 6 : 0), dx: 0, dy: 0, brillo: 0, s: 1, ficha: { h: 16 }, get centro() { return [this.x + this.dx, ALTO + .5 + this.dy, this.z]; } })); }
+  }
+  const duenioR = r => { for (const f of figuras) if (f.heroe && f.bando === r.bando && !f.muerta && f.dis < .3 && f.dy < 1) return f; };
+  // parte del cuerpo que recibe el golpe: el héroe o una reliquia
+  const parte = b => b.heroe && b.tocado != null && b.tocado !== b.c && reliquias.find(r => r.bando === b.bando && r.c === b.tocado) || b;
+  // el golpe a una reliquia viaja por el hilo hasta el héroe
+  async function duele(r, b, dir) { Motor.estallido(r.centro, LUZ_R[r.bando], 26, 10, 40); suena('armadura', b); Reloj.anim(420, k => { r.dx = dir * .16 * Math.sin(k * 12) * (1 - k); r.brillo = 1 - k; r.s = 1 + .3 * Math.sin(k * Math.PI); }).then(() => { r.dx = r.brillo = 0; r.s = 1; }); await Motor.disparo(r.centro, b.centro, LUZ_R[r.bando]); }
+  function pintaReliquias(t) {
+    reliquias.forEach(r => { const h = duenioR(r); if (!h) return; r.dy = Math.sin(t * 2 + r.c * 1.7) * .05; Motor.pinta(peanas[r.bando].m, peanas[r.bando].tx, M4.modelo(r.x, ALTO, r.z, 0, 0, .8, 1, .8), h.vida <= 0 ? { dis: .5 } : undefined);
+      Motor.pinta(Motor.extruir(hojaR, r.k % 16 * 16, Math.floor(r.k / 16) * 16, 16, 16), hojaR.tx, M4.modelo(r.x + r.dx, ALTO + .2 + r.dy, r.z + .1, Math.sin(t * .9 + r.c) * .35, -INCL, ESC * .92 * r.s, ESC * .92 * r.s * ESTIRA, ESC, 0), { brillo: r.brillo > .01 ? [1, 1, 1, r.brillo] : undefined }); });
+  }
+  function pintaHilos(t) { reliquias.forEach(r => { const h = duenioR(r); if (!h) return; const a = r.centro, b = h.centro, n = Math.round(Math.abs(b[0] - a[0]) * 6); for (let i = 0; i < n; i++) { const k = ((i + t * 1.6) % n) / n; Motor.pinta(unidadQ, txHilo[r.bando], M4.modelo(a[0] + (b[0] - a[0]) * k, ALTO + .34 + .07 * Math.sin(k * 9 + t * 3), a[2] - .12, 0, -PITCH, .055, .055, 1), { alfa: .3 + .5 * Math.sin(k * Math.PI) + r.brillo * .19 }); } }); }
+
   /* ---------- escena para el motor ---------- */
   function solido(dt, t) {
     if (!estatico) return;
@@ -202,6 +220,7 @@ const Sala = (() => {
       Motor.pinta(a.m, a.tx, M4.modelo(a.x, y, a.z + .28, a.viento ? 0 : .12 * -Math.sign(a.x), -.3, .84, .92, .84, a.viento ? Math.sin(t * 1.3 + a.f) * .05 : 0), a.os ? { brillo: [.05, .04, .08, a.os] } : undefined);
     });
     pilas.forEach(p => { const n = p.n; if (n > 0) Motor.pinta(pilaM(Math.min(40, n)), p.cara || cartaDorso, M4.modelo(p.x, ALTO + .06, p.z, p.g, 0, 1, 1, 1)); });
+    pintaReliquias(t);
     figuras.forEach(f => {
       f.vr = f.vuela ? f.vuela + Math.sin(t * 3 + f.x * 2) * .035 : 0;
       if (f.peana) Motor.pinta(peanas[f.bando].m, peanas[f.bando].tx, M4.modelo(f.x, f.y + ALTO, f.z, 0, 0, 1, 1, 1), { dis: f.disP || 0, brillo: f.cansada ? [.1, .1, .13, .45] : f.activa ? [.8, .92, 1, .06 + .26 * (.5 + .5 * Math.sin(t * 3 + f.x))] : undefined });
@@ -237,7 +256,7 @@ const Sala = (() => {
       if (f.peana && !f.disP) Motor.pinta(sombraM, blanda, M4.modelo(f.x + .05, ALTO + .008, f.z + .06, 0, 0, 1.05, 1, 1.0), { alfa: .7 });
       Motor.pinta(sombraM, blanda, M4.modelo(f.x + f.dx, ALTO + .108 + f.y, f.z + f.dz + .06, 0, 0, f.ficha.w * PX * ESC * 1.1, 1, .3), { alfa: a * .95 });
     });
-    cosasSuelo(t); rayos.forEach(r => r(t));
+    pintaHilos(t); cosasSuelo(t); rayos.forEach(r => r(t));
     if (flecha) { const { a, b, tx } = flecha, n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3.2)), P = k => [a[0] + (b[0] - a[0]) * k, ALTO + .25 + Math.sin(k * Math.PI) * .75, a[1] + (b[1] - a[1]) * k];
       for (let i = 0; i < n; i++) { const k = ((i + t * 2.2) % n) / n, p = P(k), q = P(Math.min(1, k + .03)), u = Motor.arriba, an = Math.atan2((q[1] - p[1]) * u[1] + (q[2] - p[2]) * u[2], q[0] - p[0]); Motor.pinta(unidadQ, tx, M4.modelo(p[0], p[1], p[2], 0, -PITCH, .26, .26, 1, an), { alfa: Math.min(.99, Math.sin(k * Math.PI) * 3) }); } }
   }
@@ -357,15 +376,16 @@ const Sala = (() => {
   }
   // Cuerpo a cuerpo: agacharse, impulso con estela, tajo, pausa de impacto y volver
   async function golpe(a, b, n, ign = 0) {
-    mira(a, b.x); const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), q = (d - .52) / d, dir = Math.sign(dx) || a.dir; a.nums = false;
+    const q0 = parte(b); if (a.heroe && b.c !== a.c) { const r = reliquias.find(x => x.bando === a.bando && x.c === b.c); if (r) { Reloj.anim(300, k => { r.s = 1 + .35 * Math.sin(k * Math.PI); r.brillo = 1 - k; }).then(() => { r.s = 1; r.brillo = 0; }); suena('impulso', a); await Motor.disparo(r.centro, b.centro, LUZ_R[a.bando]); if (b.esquiva) return esquivar(b, 1); suena('impacto', a); return recibir(b, n, 0, ign); } }
+    mira(a, q0.x); const dx = q0.x - a.x, dz = q0.z - a.z, d = Math.hypot(dx, dz), q = (d - .52) / d, dir = Math.sign(dx) || a.dir; a.nums = false;
     await Reloj.anim(170, k => { a.dx = -dx * .13 * k; a.dz = -dz * .13 * k; a.sy = 1 - .12 * k; a.sx = 1 + .08 * k; }, Curva.sale);
     const at = a.anim.atacar, dur = a.poner('atacar'), hasta = Math.min(190, dur * .55); suena('impulso', a);
     await Reloj.anim(hasta, k => {
       const e = -.13 + (q + .13) * k; a.dx = dx * e; a.dz = dz * e; a.sy = 1 + .06 * k; a.sx = 1 - .04 * k; a.dy = .1 * Math.sin(k * Math.PI);
       const c = a.centro; Motor.particula({ x: c[0], y: c[1] + Motor.al(-.2, .2), z: c[2], c: '#ffffff', vida: .16, lado: 4, alfa: .4 });
     }, Curva.entra);
-    const falla = b.esquiva; if (!falla) { suena('golpe', a, n); tajo(b.centro, dir); Motor.sacudir(.45 + Math.min(.6, n * .08)); Reloj.impacto(70); }
-    const golpeado = falla ? esquivar(b, dir) : recibir(b, n, Math.sign(dx), ign); await Reloj.espera(90);
+    const falla = b.esquiva; if (!falla) { suena('golpe', a, n); tajo(q0.centro, dir); Motor.sacudir(.45 + Math.min(.6, n * .08)); Reloj.impacto(70); }
+    const golpeado = falla ? esquivar(b, dir) : q0 === b ? recibir(b, n, Math.sign(dx), ign) : duele(q0, b, dir).then(() => recibir(b, n, 0, ign)); await Reloj.espera(90);
     await Reloj.anim(230, k => { a.dx = dx * q * (1 - k); a.dz = dz * q * (1 - k); a.dy = .05 * Math.sin(k * Math.PI); a.sx = a.sy = 1; }, Curva.suave);
     a.dx = a.dz = a.dy = 0; a.nums = true; return golpeado;
   }
@@ -377,13 +397,13 @@ const Sala = (() => {
     normal: ['bola', ['#8fe8ff', '#4a8dff', '#d8f8ff']]
   };
   async function disparar(a, b, n, ign = 0) {
-    const [modo, que] = DISPAROS[a.id] || DISPAROS.normal; mira(a, b.x);
+    const [modo, que] = DISPAROS[a.id] || DISPAROS.normal, q0 = parte(b); mira(a, q0.x);
     await Reloj.anim(200, k => { a.incl = -.14 * k; a.sy = 1 - .06 * k; }, Curva.sale);
     a.poner('disparar'); Reloj.anim(240, k => { a.incl = -.14 * (1 - k); a.sy = 1; a.dx = -a.dir * .1 * Math.sin(k * Math.PI); });
     const p = a.centro; p[0] += a.dir * .22; suena('disparo', a, modo === 'rayo' ? que : 'bola');
-    if (modo === 'rayo') { rayo(p, b.centro, que); await Reloj.espera(60); Motor.estallido(b.centro, que === 'electrico' ? ['#ffffff', '#9ab8ff', '#ffff88'] : que === 'muerte' ? ['#ff2a4a', '#ffffff'] : ['#ffffff', '#b8f0ff'], 26); Motor.sacudir(.5); }
-    else await Motor.disparo(p, b.centro, que);
-    a.dx = a.incl = 0; if (b.esquiva) return esquivar(b, a.dir); suena('impacto', a); return recibir(b, n, Math.sign(b.x - a.x), ign);
+    if (modo === 'rayo') { rayo(p, q0.centro, que); await Reloj.espera(60); Motor.estallido(q0.centro, que === 'electrico' ? ['#ffffff', '#9ab8ff', '#ffff88'] : que === 'muerte' ? ['#ff2a4a', '#ffffff'] : ['#ffffff', '#b8f0ff'], 26); Motor.sacudir(.5); }
+    else await Motor.disparo(p, q0.centro, que);
+    a.dx = a.incl = 0; if (b.esquiva) return esquivar(b, a.dir); suena('impacto', a); if (q0 !== b) await duele(q0, b, a.dir); return recibir(b, n, Math.sign(q0.x - a.x), ign);
   }
   // Saltar por encima de todo hasta una casilla
   async function saltar(a, p) {
@@ -412,12 +432,12 @@ const Sala = (() => {
   async function iniciar(canvas, capaNum, opc = {}) {
     if (opc.ruta) RUTA.a = opc.ruta; capa = capaNum;
     iconos = await Motor.cargarImg(RUTA.a + 'capas/stats.png'); buffs = await Motor.cargarImg(RUTA.a + 'ui/buffs.png');
-    pilas = [{ x: -1, z: 3, n: 30, g: .05 }, { x: 1, z: 3, n: 3, g: -.08 }, { x: -1, z: -3, n: 32, g: -.04 }, { x: 1, z: -3, n: 5, g: .06 }];
+    pilas = [{ x: -3, z: 3, n: 30, g: .05 }, { x: 3, z: 3, n: 3, g: -.08 }, { x: -3, z: -3, n: 32, g: -.04 }, { x: 3, z: -3, n: 5, g: .06 }];
     Motor.encuadre({ x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.5 }, opc.zona || null);
     Motor.iniciar(canvas, { solido, encima, letreros }); auxiliares();
     peanas = { yo: hacerPeana(LADO.yo), rival: hacerPeana(LADO.rival) };
     cartaDorso = Motor.textura(opc.dorso || lienzo(12, 18, g => { g.fillStyle = '#3a2c4a'; g.fillRect(0, 0, 12, 18); g.fillStyle = '#d8c9a0'; g.fillRect(0, 17, 12, 1); }));
-    await ambientar(opc.bioma || 'prison');
+    await ponReliquias(); await ambientar(opc.bioma || 'prison');
   }
   return { suelo: [], dibujar, saltar, desvanecer, teleportar, arrastrar, aterriza, ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
 })();

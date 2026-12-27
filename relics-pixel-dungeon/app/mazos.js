@@ -11,9 +11,18 @@ const Mazos = (() => {
     for (const lim of [2, MAX]) for (const libre of [false, true]) for (const c of l) while (hay() < TOTAL && (m[c.id] || 0) < lim && (c.tipo === 'criatura' || otras < OTRAS) && (libre || por[c.costo] < CUPO[c.costo])) { m[c.id] = (m[c.id] || 0) + 1; por[c.costo]++; if (c.tipo !== 'criatura') otras++; }
     return m;
   }
+  // Barajas de regalo, pensadas y medidas en el simulador (herramientas/simulador/barajas.cjs)
+  const INICIALES = [
+    ['Plaga de la prisión', {'criatura-rata-albina': 4, 'criatura-serpiente': 4, 'criatura-gnoll-explorador': 3, 'criatura-cangrejo-ermitano': 4, 'criatura-esqueleto': 4, 'criatura-dm100': 3, 'criatura-espectro': 3, 'criatura-guardia-de-prision': 2, 'criatura-gnoll-fiero': 3, 'criatura-nigromante-de-espectros': 1, 'criatura-pirana-fantasmal': 1, 'consumible-lanza-corta': 3, 'consumible-lanza': 2, 'consumible-bomba-de-fuego': 1, 'criatura-rata-marsupial': 2}],
+    ['Bestias del abismo', {'criatura-rata-albina': 4, 'criatura-gnoll-explorador': 4, 'criatura-serpiente': 4, 'criatura-cangrejo-ermitano': 4, 'criatura-gnoll-lancero': 4, 'criatura-espectro': 4, 'criatura-gnoll-fiero': 3, 'criatura-cristal-viviente': 3, 'criatura-mimic-de-oro': 1, 'criatura-dm100': 1, 'criatura-destripador': 1, 'criatura-ojo-demoniaco': 1, 'consumible-lanza-corta': 2, 'consumible-lanza': 2, 'consumible-bomba-de-fuego': 2}],
+    ['Muralla enana', {'criatura-rata-albina': 4, 'criatura-serpiente': 3, 'criatura-cangrejo-ermitano': 4, 'edificio-roca': 2, 'criatura-esqueleto': 4, 'criatura-enano': 4, 'criatura-enano-monje': 2, 'criatura-sirviente-del-rey': 2, 'criatura-enano-mago': 1, 'criatura-anciano-monje': 1, 'criatura-golem-de-tierra': 2, 'criatura-estatua-viva': 1, 'criatura-golem': 2, 'consumible-pocion-de-escudo': 2, 'consumible-lanza-corta': 2, 'edificio-pilar-electrico': 1, 'consumible-kunai': 1, 'edificio-senuelo': 1, 'trampa-trampa-de-agarre': 1}],
+    ['Lluvia de bombas', {'criatura-rata-albina': 4, 'criatura-serpiente': 4, 'criatura-cangrejo-ermitano': 4, 'criatura-dm100': 4, 'criatura-gnoll-lancero': 3, 'criatura-espectro': 4, 'criatura-sirviente-del-rey': 2, 'criatura-anciano-monje': 1, 'consumible-bomba': 2, 'consumible-bomba-de-fuego': 3, 'consumible-bomba-electrica': 1, 'consumible-pocion-de-fuego': 3, 'consumible-piedra-electrica': 1, 'consumible-lanza-corta': 2, 'consumible-lanza': 1, 'trampa-derrumbe': 1}]
+  ];
   function carga() {
     try { D = JSON.parse(localStorage.getItem(CL)); } catch { D = null; }
-    if (!D || !Array.isArray(D.lista)) { D = { lista: [{ id: nuevoId(), nombre: 'Alcantarillas y prisión', cartas: completa({}, [1, 2]) }, { id: nuevoId(), nombre: 'Lo más profundo', cartas: completa({}, [3, 4, 5]) }] }; D.activo = D.lista[0].id; }
+    const nuevo = !D || !Array.isArray(D.lista); if (nuevo) D = { lista: [] };
+    // a quien ya tenía mazos se le añaden una sola vez, sin tocar los suyos
+    if (D.regalo !== 2) { INICIALES.forEach(([nombre, cartas]) => D.lista.push({ id: nuevoId(), nombre, cartas: { ...cartas } })); D.regalo = 2; } if (nuevo) D.activo = D.lista[0].id;
     D.lista.forEach(m => { for (const id in m.cartas) if (!POR[id]) delete m.cartas[id]; }); guarda();
   }
   const activo = () => D.lista.find(m => m.id === D.activo && cuenta(m) === TOTAL) || D.lista.find(m => cuenta(m) === TOTAL);
@@ -69,5 +78,5 @@ const Mazos = (() => {
     document.querySelectorAll('#tipos button').forEach(b => b.onclick = () => { filtro.tipo = b.dataset.t; document.querySelectorAll('#tipos button').forEach(x => x.setAttribute('aria-pressed', x === b)); filtra(); $('#rejilla').scrollTop = 0; });
     for (const [s, k] of [['#f-costo', 'costo'], ['#f-zona', 'zona'], ['#f-rareza', 'rareza'], ['#f-texto', 'texto']]) $(s).oninput = e => { filtro[k] = e.target.value; filtra(); };
   }
-  return { iniciar, estante, paraJugar, valido, completa: () => plano({ cartas: completa() }), get lista() { return D.lista.filter(m => cuenta(m) === TOTAL); }, get activo() { return activo(); }, usar(id) { D.activo = id; guarda(); } };
+  return { iniciar, estante, paraJugar, valido, completa: () => plano({ cartas: completa() }), iniciales: () => INICIALES.map(([n, cartas]) => [n, plano({ cartas })]), get lista() { return D.lista.filter(m => cuenta(m) === TOTAL); }, get activo() { return activo(); }, usar(id) { D.activo = id; guarda(); } };
 })();

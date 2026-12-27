@@ -1,5 +1,5 @@
 /* Relics Pixel Dungeon: la partida. Reglas en ../datos/reglas.json y en el LEEME. */
-const $ = s => document.querySelector(s); const TURNO = 60, MAX_ORO = 10, MANO = 10, COSTO_ROBAR = 2, VIDA = 10;
+const $ = s => document.querySelector(s); const TURNO = 60, MAX_ORO = 10, MANO = 10, COSTO_ROBAR = 2, VIDA = 12;
 const SUBITA = 18, ORO_2 = 2, CARTA_2 = 1;   // ronda en que empieza la muerte súbita; oro y cartas de más para quien va segundo
 let mirable = null, CARTAS, POR = {}, ocupado = false, sel = null, mano, bioma = 'prison', turno = '', seg = TURNO, fin = true, partida = 0;
 const nuevo = () => ({ yo: { oro: 0, max: 0, n: 0, mazo: [], basura: [], mano: [] }, rival: { oro: 0, max: 0, n: 0, mazo: [], basura: [], mano: [] } }); let B = nuevo();
@@ -9,7 +9,9 @@ let P = { modo: 'bot', silla: 0, semilla: 1, nombres: ['Tú', 'Bot'], acciones: 
 const bandoDe = s => s === P.silla ? 'yo' : 'rival', sillaDe = b => b === 'yo' ? P.silla : 1 - P.silla, otro = b => b === 'yo' ? 'rival' : 'yo', nombreDe = b => P.nombres[sillaDe(b)], heroeDe = b => heroeValido((P.heroes || ['huntress', 'mage'])[sillaDe(b)]), conMano = b => b === 'yo' && P.modo !== 'ver', solita = () => P.modo === 'bot' || P.modo === 'tutorial';
 const dado = n => { let a = n >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, baraja = (l, r) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const ritmo = () => P.aldia ? 90 : P.cola.length > 3 ? 2.6 : 1;
-const donde = f => f.f + ',' + f.c, en = (f, c) => [...Sala.figuras].find(x => x.f === f && x.c === c && !x.muerta), cerca = (a, b) => Math.max(Math.abs(a.f - b.f), Math.abs(a.c - b.c)) === 1, dist = (a, b) => Math.abs(a.f - b.f) + Math.abs(a.c - b.c), heroe = b => [...Sala.figuras].find(f => f.heroe && f.bando === b), libre = () => !ocupado && !fin && turno === 'yo' && P.modo !== 'ver' && !P.aldia;
+const donde = f => f.f + ',' + f.c, en = (f, c) => [...Sala.figuras].find(x => x.f === f && (x.c === c || (x.heroe && c >= 0 && c < 5)) && !x.muerta),
+  // el héroe ocupa toda su fila: él en el centro y sus cuatro reliquias. Es un solo cuerpo con una sola vida
+  cerca = (a, b) => a.heroe || b.heroe ? Math.abs(a.f - b.f) === 1 : Math.max(Math.abs(a.f - b.f), Math.abs(a.c - b.c)) === 1, dist = (a, b) => Math.abs(a.f - b.f) + (a.heroe || b.heroe ? 0 : Math.abs(a.c - b.c)), heroe = b => [...Sala.figuras].find(f => f.heroe && f.bando === b), libre = () => !ocupado && !fin && turno === 'yo' && P.modo !== 'ver' && !P.aldia;
 const ayuda = t => { $('#ayuda span').textContent = t || ''; mirable = null; $('#b-ver').hidden = $('#b-hab').hidden = true; }, limpiar = () => { Sala.marcas.clear(); Sala.senalar(); sel = null; };
 let borra = 0; const dice = t => { ayuda(t); clearTimeout(borra); borra = setTimeout(() => $('#ayuda span').textContent === t && ayuda(), 2600); };
 addEventListener('pointerdown', () => { if (ocupado && !P.aldia && !fin) Reloj.velocidad = 2.6; });   // un toque acelera lo que se está contando
@@ -31,12 +33,13 @@ setInterval(() => { if (fin || !turno || P.modo === 'tutorial' || (P.modo === 'b
 let quitaAviso = 0; function anuncia(t, b) { const e = $('#anuncio'); e.textContent = t; e.className = 've ' + b; clearTimeout(quitaAviso); quitaAviso = setTimeout(() => e.className = b, 1300); }
 
 /* ---------- mazo, robar y basura ---------- */
+const LADO_PILA = 3;   // el mazo va fuera del tablero, a la izquierda, y la basura a la derecha
 function aBasura(b, c) { const p = B[b].basura; p.push(c); const i = b === 'yo' ? 1 : 3; Sala.pilas[i].n = p.length; Carta3D.plana(c).then(l => p[p.length - 1] === c && Sala.ponerCara(i, l)); }
 async function sacar(b) {   // saca la de arriba; si el mazo se gastó, se baraja la basura y el héroe pierde 5
   const q = B[b]; if (!q.mazo.length) { if (!q.basura.length) return null; q.mazo = baraja(q.basura.splice(0), azar); Sala.pilas[b === 'yo' ? 1 : 3].n = 0; const h = heroe(b); await Sala.habilidad(h, 'Mazo gastado: -5 de vida'); if (await Sala.recibir(h, 5)) { await muere(h, null); return null; } }
   return q.mazo.pop();
 }
-async function aMano(c) { const p = Motor.aPantalla(-1, .4, 3); Sonido.suena('carta-robar'); await mano.meter(c, { x: p.x, y: p.y }); }
+async function aMano(c) { const p = Motor.aPantalla(-LADO_PILA, .4, 3); Sonido.suena('carta-robar'); await mano.meter(c, { x: p.x, y: p.y }); }
 function robar() {
   if (!libre()) return; if (mano.cartas.length >= MANO) { Sonido.suena('error'); return dice('Tu mano está llena: máximo 10 cartas.'); } if (B.yo.oro < COSTO_ROBAR) { Sonido.suena('error'); return dice('Robar una carta cuesta 2 de oro.'); }
   haz('yo', { t: 'robar' });
@@ -71,20 +74,21 @@ function usar(o, f, k) {
 }
 
 /* ---------- basura: la pila a la derecha de tu héroe ---------- */
-const enBasura = p => { const [f, c] = casilla(p), d = f === 6 && c === 3; $('#t-basura').classList.toggle('abre', d); return d; };
+const enBasura = p => { const [f, c] = casilla(p), d = f === 6 && c === 5; $('#t-basura').classList.toggle('abre', d); return d; };
 const tirar = async o => {
   $('#t-basura').classList.remove('abre'); if (!libre()) return; mano.elegida = null; alumbrar(null);
   if (Pregunta.cartas && !await Pregunta.abre({ titulo: '¿Borrar esta carta?', texto: `<b>${o.carta.nombre}</b> irá a la basura y no te devuelven nada. Volverá cuando se gaste tu mazo.`, si: 'Sí, borrarla', no: 'No, quedármela', carta: o.carta })) return;
   if (!libre() || !mano.cartas.includes(o)) return dice('Ya no es tu turno: la carta sigue en tu mano.'); haz('yo', { t: 'tirar', c: o.carta.id }, o);
 };
 async function aLaPila(b, c, el, x0, y0, s0) {
-  const w = parseFloat(getComputedStyle(el).width) || 192, h = w * 80 / 48, p = Motor.aPantalla(1, .2, b === 'yo' ? 3 : -3), s1 = p.k * .6 / w; $('#jugada').append(el); el.classList.remove('tomada', 'en-mano', 'caro'); el.style.zIndex = ''; el.style.transformOrigin = '50% 50%';
+  const w = parseFloat(getComputedStyle(el).width) || 192, h = w * 80 / 48, p = Motor.aPantalla(LADO_PILA, .2, b === 'yo' ? 3 : -3), s1 = p.k * .6 / w; $('#jugada').append(el); el.classList.remove('tomada', 'en-mano', 'caro'); el.style.zIndex = ''; el.style.transformOrigin = '50% 50%';
   await Reloj.anim(320, k => { el.style.transform = `translate(${x0 + (p.x - x0) * k - w / 2}px,${y0 + (p.y - y0) * k - 40 * Math.sin(k * Math.PI) - h / 2}px) scale(${s0 + (s1 - s0) * k}) rotate(${Math.sin(k * 3.14) * 25}deg)`; }, Curva.suave);
   aBasura(b, c); Sonido.suena('carta-basura'); setTimeout(() => el.remove(), 90);
 }
 
 /* ---------- las acciones: lo único que cambia la partida ---------- */
 async function haz(b, a, o, deFuera) {   // ojo: nada de Math.random aquí dentro
+  if (!deFuera && !legal(b, a)) return console.warn('Jugada propia no válida', a);   // si no, quien está al otro lado la rechazaría y verían tableros distintos
   const n = P.acciones.length, x = { s: sillaDe(b), a }, q = B[b], F = f => b === 'yo' ? f : 6 - f, p = partida; P.acciones.push(x); azar = dado(P.semilla ^ Math.imul(n + 1, 0x9E3779B1)); if (!deFuera && P.red) P.red.accion(n, x); if (P.modo === 'tutorial') setTimeout(() => Tutorial.hizo(b, a.t));
   // la carta sale de la mano que se ve (la mía) o del marcador de quien juega
   const saca = async () => { const z = $('#jugada').getBoundingClientRect(); if (conMano(b)) { o = o || mano.cartas.find(m => m.carta.id === a.c); const e = o.el.getBoundingClientRect(); o.el.classList.remove('caro'); mano.sacar(o); return [o.el, e.left + e.width / 2 - z.left, e.top + e.height / 2 - z.top, o.s * mano.ancho / mano.nat]; } const i = q.mano.findIndex(c => c.id === a.c); q.mano.splice(i, 1); const r = $('#' + b).getBoundingClientRect(); return [await Carta3D.crear(POR[a.c], 192), r.left + r.width / 2 - z.left, r.top + r.height / 2 - z.top, .2]; };
@@ -92,7 +96,7 @@ async function haz(b, a, o, deFuera) {   // ojo: nada de Math.random aquí dentr
   if (a.t === 'jugar') return corre(async () => { q.oro -= POR[a.c].costo; const d = await saca(); estados(); await jugar(POR[a.c], F(a.f), a.k, b, ...d); if (a.c === 'consumible-piedra-de-salto' && conMano(b)) salteador = en(F(a.f), a.k); }).then(() => { if (salteador && libre()) elige(salteador); salteador = null; });
   if (a.t === 'tirar') return corre(async () => { await aLaPila(b, POR[a.c], ...await saca()); });
   if (a.t === 'mover') { const u = en(F(a.f), a.c); return corre(async () => { u.cansada = true; await camina(u, a.cam.map(w => ({ f: F(w.f), c: w.c }))); }); }
-  if (a.t === 'atacar') { const u = en(F(a.f), a.c), v = en(F(a.a), a.b); return corre(async () => { u.cansada = true; await ataca(u, v); }); }
+  if (a.t === 'atacar') { const u = en(F(a.f), a.c), v = en(F(a.a), a.b); return corre(async () => { u.cansada = true; if (v.heroe) v.tocado = a.b; await ataca(u, v); }); }
   if (a.t === 'hab') { const u = en(F(a.f), a.c); return corre(async () => { u.cansada = true; await gasDM(u); }); }
   if (a.t === 'robar') return corre(async () => { q.oro -= COSTO_ROBAR; const c = await sacar(b); if (c) { if (!conMano(b)) { Sonido.suena('carta-robar', .6); await Reloj.espera(200); } await darCarta(b, c); } });
   if (a.t === 'pasar') return solo(async () => { const sigue = () => !caida && p === partida; await finDeTurno(b); if (!sigue()) return; await inicioDeTurno(otro(b)); if (sigue() && otro(b) === bandoDe(P.primero)) await subita(); if (sigue()) empiezaTurno(otro(b)); });
@@ -105,7 +109,7 @@ function legal(b, a) {
   if (a.t === 'jugar') return !!c && en_(a.c) && c.costo <= q.oro && a.k >= 0 && a.k < 5 && vale(c, F(a.f), a.k, b);
   if (a.t === 'mover') return !!mio && Array.isArray(a.cam) && caminoVale(u, a.cam.map(w => ({ f: F(w.f), c: w.c })));
   if (a.t === 'hab') return !!mio && u.id === 'dm200' && !E(u).ciego;
-  if (a.t === 'atacar') { const v = en(F(a.a), a.b); return !!mio && !!v && blancos(u).includes(v); } return false;
+  if (a.t === 'atacar') { const v = en(F(a.a), a.b); return !!mio && !!v && blancos(u).includes(v) && (!v.heroe || tocables(u, v).includes(a.b)); } return false;
 }
 
 /* ---------- carta completa: en la mano o en el tablero ---------- */
@@ -129,17 +133,17 @@ $('#lienzo').onpointerdown = e => { if (e.button) return; ini = e; clearTimeout(
 /* ---------- tocar el tablero ---------- */
 $('#lienzo').onclick = ev => {
   if (Date.now() < sinClic) return; const [f, c] = casilla({ x: ev.clientX, y: ev.clientY }), u = en(f, c), m = Sala.marcas.get(f + ',' + c);
-  if (mano.elegida) { const o = mano.elegida; if (f === 6 && c === 3) return tirar(o); if (usar(o, f, c)) return; mano.elegida = null; alumbrar(null); return; }
-  if (f === 6 && c === 1) return robar(); if ((f === 6 || f === 0) && c === 3) { const q = B[f ? 'yo' : 'rival'].basura; return q.length ? verCarta(q[q.length - 1]) : f && dice('Arrastra aquí la carta que quieras eliminar.'); }
+  if (mano.elegida) { const o = mano.elegida; if (f === 6 && c === 5) return tirar(o); if (usar(o, f, c)) return; mano.elegida = null; alumbrar(null); return; }
+  if (f === 6 && c === -1) return robar(); if ((f === 6 || f === 0) && c === 5) { const q = B[f ? 'yo' : 'rival'].basura; return q.length ? verCarta(q[q.length - 1]) : f && dice('Arrastra aquí la carta que quieras eliminar.'); }
   if (ocupado) return;
-  if (sel && m === 'mover') { const a = sel; return haz('yo', { t: 'mover', f: a.f, c: a.c, cam: a.pasos.get(f + ',' + c) }); } if (sel && m === 'atacar') { const a = sel; return haz('yo', { t: 'atacar', f: a.f, c: a.c, a: u.f, b: u.c }); }
-  limpiar(); ayuda(); const tr = !u && P.modo !== 'ver' && alli(f, c, 'trampa').find(s => s.visto.yo); if (tr) return verCarta(POR[tr.carta]); if (!u || u.heroe) return; if (u.bando !== 'yo' || u.edificio || P.modo === 'ver') return mirar(u); Sonido.suena('boton'); elige(u);
+  if (sel && m === 'mover') { const a = sel; return haz('yo', { t: 'mover', f: a.f, c: a.c, cam: a.pasos.get(f + ',' + c) }); } if (sel && m === 'atacar') { const a = sel; return haz('yo', { t: 'atacar', f: a.f, c: a.c, a: f, b: c }); }
+  limpiar(); ayuda(); const tr = !u && P.modo !== 'ver' && alli(f, c, 'trampa').find(s => s.visto.yo); if (tr) return verCarta(POR[tr.carta]); if (u && u.heroe && c !== 2) return dice(`Es una reliquia ${u.bando === 'yo' ? 'de tu héroe' : 'del héroe rival'}: si la golpean, el daño lo recibe él.`); if (!u || u.heroe) return; if (u.bando !== 'yo' || u.edificio || P.modo === 'ver') return mirar(u); Sonido.suena('boton'); elige(u);
 };
 // elegir una criatura mía: a dónde va y a quién alcanza
 function elige(u) {
   limpiar(); ayuda(); const k = cartaU(u), e = E(u);
   if (turno !== 'yo' || !puede(u)) { ayuda(k.nombre + (turno !== 'yo' ? '' : e.paralisis ? ': paralizada, este turno no hace nada.' : e.sueno ? ': duerme hasta que la golpeen.' : ': ya actuó o acaba de llegar.')); return ofrece(k, u); }
-  sel = u; Sala.marcas.set(donde(u), 'elegida'); sel.pasos = caminos(u); sel.pasos.forEach((v, w) => v.length && Sala.marcas.set(w, 'mover')); blancos(u).forEach(x => Sala.marcas.set(donde(x), 'atacar')); ayuda(k.nombre + (u.salto ? ': elige a dónde salta.' : u.recarga ? ': recarga, este turno no ataca.' : e.ciego ? ': está ciega, no puede atacar.' : ': dorado mueve, rojo ataca.')); ofrece(k, u); $('#b-hab').hidden = !(u.id === 'dm200' && !e.ciego);
+  sel = u; Sala.marcas.set(donde(u), 'elegida'); sel.pasos = caminos(u); sel.pasos.forEach((v, w) => v.length && Sala.marcas.set(w, 'mover')); blancos(u).forEach(x => x.heroe ? tocables(u, x).forEach(k => Sala.marcas.set(x.f + ',' + k, 'atacar')) : Sala.marcas.set(donde(x), 'atacar')); ayuda(k.nombre + (u.salto ? ': elige a dónde salta.' : u.recarga ? ': recarga, este turno no ataca.' : e.ciego ? ': está ciega, no puede atacar.' : ': dorado mueve, rojo ataca.')); ofrece(k, u); $('#b-hab').hidden = !(u.id === 'dm200' && !e.ciego);
 }
 $('#b-hab').onclick = () => { if (libre() && sel && sel.id === 'dm200') haz('yo', { t: 'hab', f: sel.f, c: sel.c }); };
 
@@ -151,7 +155,7 @@ async function subita() {
   const fuerza = h => todas().filter(u => u.bando === h.bando && esCriatura(u)).reduce((s, u) => s + (cartaU(u).costo || 0), 0), d = hs[0].vida - hs[1].vida || fuerza(hs[0]) - fuerza(hs[1]), cae = d <= 0 ? hs[0] : hs[1], queda = hs.find(h => h !== cae), muerto = cae.vida <= n; anuncia('Muerte súbita: -' + n + ' de vida', 'rival'); Sonido.suena('poca-vida'); await Reloj.espera(700);
   await Promise.all([Sala.recibir(cae, n, 0, 99), Sala.recibir(queda, muerto ? Math.min(n, queda.vida - 1) : n, 0, 99)]); if (muerto) await muere(cae, null);
 }
-function empiezaTurno(b) { turno = b; const q = B[b]; q.n++; if (q.n === 1 && b !== bandoDe(P.primero) && P.modo !== 'tutorial') q.bono = (q.bono || 0) + ORO_2; q.max = Math.min(MAX_ORO, 1 + q.n); q.oro = Math.max(0, q.max + (q.bono || 0)); q.bono = 0; seg = TURNO; Sala.figuras.forEach(f => { if (f.bando === b) f.cansada = false; }); reloj(); anuncia(P.modo === 'ver' ? 'Turno de ' + nombreDe(b) : b === 'yo' ? 'Tu turno' : 'Turno del rival', b); Sonido.suena(b === 'yo' ? 'oro' : 'turno'); estados(); if (P.modo !== 'tutorial') { if (q.n === 1 && b !== bandoDe(P.primero) && conMano(b)) dice(`Vas segundo: empiezas con ${ORO_2} de oro y ${CARTA_2} carta de más.`); if (q.n === SUBITA - 1) dice('En la próxima ronda empieza la muerte súbita: los dos héroes perderán vida.'); } if (P.red && P.red.resumen) P.red.resumen({ turno: q.n, vida: [0, 1].map(s => heroe(bandoDe(s)).vida) }); if (solita() && b === 'rival') maquina(partida); }
+function empiezaTurno(b) { turno = b; const q = B[b]; q.n++; if (q.n === 1 && b !== bandoDe(P.primero) && P.modo !== 'tutorial') q.bono = (q.bono || 0) + ORO_2; q.max = Math.min(MAX_ORO, 1 + q.n) + (P.ventaja && sillaDe(b) === 1 ? P.ventaja : 0); q.oro = Math.max(0, q.max + (q.bono || 0)); q.bono = 0; seg = TURNO; Sala.figuras.forEach(f => { if (f.bando === b) f.cansada = false; }); reloj(); anuncia(P.modo === 'ver' ? 'Turno de ' + nombreDe(b) : b === 'yo' ? 'Tu turno' : 'Turno del rival', b); if (b === 'yo' && P.modo === 'red' && !P.aldia) Pestana.llama('¡Te toca!'); Sonido.suena(b === 'yo' ? 'oro' : 'turno'); estados(); if (P.modo !== 'tutorial') { if (q.n === 1 && b !== bandoDe(P.primero) && conMano(b)) dice(`Vas segundo: empiezas con ${ORO_2} de oro y ${CARTA_2} carta de más.`); if (q.n === SUBITA - 1) dice('En la próxima ronda empieza la muerte súbita: los dos héroes perderán vida.'); } if (P.red && P.red.resumen) P.red.resumen({ turno: q.n, vida: [0, 1].map(s => heroe(bandoDe(s)).vida) }); if (solita() && b === 'rival') maquina(partida); }
 function pasar() { if (!libre()) return; mano.elegida = null; return haz('yo', { t: 'pasar' }); }
 $('#b-turno').onclick = pasar;
 // jugadas que llegan de la red: en orden, una detrás de otra
@@ -165,12 +169,13 @@ const Juego = {
   recibe(n, x) { const k = this.cuantas(); if (n < k) return; if (n > k) return P.red && P.red.pedir(); P.cola.push(x); consume(); },
   sticker: (s, id) => Object.hasOwn(Stickers.L, id) && Stickers.mostrar($('#' + bandoDe(s)), id), conexion: t => { $('#conexion').textContent = t; $('#conexion').hidden = !t; }, ojos: n => { $('#ojos').hidden = !n; $('#ojos').textContent = n === 1 ? '1 mirando' : n + ' mirando'; },
   corta(t) { if (fin) return; P.cola.length = 0; fin = true; estados(); limpiar(); Juego.conexion(''); Epico.final({ gana: true, titulo: 'Partida cortada', heroe: heroeDe('yo'), datos: [], texto: t }); },
-  rinde(s) { if (fin) return; P.cola.length = 0; P.rendido = true; caida = bandoDe(s); if (!ocupado) final(); }
+  revancha(t, espera, llama) { const b = $('#b-rev'); b.hidden = !t; b.textContent = t; b.disabled = !!espera; b.classList.toggle('llama-r', !!llama); },
+  rinde(s, red) { if (fin) return; P.cola.length = 0; P.rendido = red ? 'red' : true; caida = bandoDe(s); if (!ocupado) final(); }
 };
 async function empezar(op) {
   const p = ++partida; caida = null; fin = false; ocupado = true; turno = ''; B = nuevo(); seg = TURNO; const viejas = op.acciones || [];
   P = { ...op, op, acciones: [], cola: [...viejas], aldia: viejas.length > 0, silla: op.silla || 0, primero: op.primero || 0, uid: 0, est: { yo: { bajas: 0, dano: 0, cartas: 0 }, rival: { bajas: 0, dano: 0, cartas: 0 } } }; if (P.semilla == null) P.semilla = Math.floor(Math.random() * 2 ** 32); azar = dado(P.semilla);
-  Menu.fuera(); document.body.dataset.modo = P.modo; $('#aldia').hidden = !(Reloj.rapido = P.aldia); Sonido.calla = P.aldia; Juego.conexion(''); Juego.ojos(0); for (const b of ['yo', 'rival']) { $('#' + b + ' span').textContent = nombreDe(b); $('#' + b + ' .foto').style.setProperty('--h', heroeN(heroeDe(b))); } reloj(); Social.enPartida(P.modo === 'red' ? nombreDe('rival') : '');
+  Menu.fuera(); document.body.dataset.modo = P.modo; $('#aldia').hidden = !(Reloj.rapido = P.aldia); Sonido.calla = P.aldia; Juego.conexion(''); Juego.revancha(''); Juego.ojos(0); for (const b of ['yo', 'rival']) { $('#' + b + ' span').textContent = nombreDe(b); $('#' + b + ' .foto').style.setProperty('--h', heroeN(heroeDe(b))); } reloj(); Social.enPartida(P.modo === 'red' ? nombreDe('rival') : '');
   Epico.quita(); Pregunta.cierra(); Reloj.velocidad = 90; if (enCurso) await enCurso.catch(() => {}); if (p !== partida) return; caida = P.rendido ? caida : null; B = nuevo();   // deja acabar lo que quedara a medias de la partida anterior
   $('#final').classList.remove('ve'); Reloj.velocidad = ritmo(); Sala.figuras.clear(); limpiaSuelo(); salteador = null; limpiar(); ayuda(); Registro.limpiar(); mano.cartas.splice(0).forEach(o => o.el.remove()); mano.encima = -1; mano.elegida = null; $('#jugada').replaceChildren();
   for (const b of ['yo', 'rival']) { const s = sillaDe(b), l = P.mazos[s].map(i => POR[i]); if (P.modo !== 'tutorial') { baraja(l, dado(P.semilla + s + 1)); const i = l.findIndex(c => c.tipo === 'criatura' && c.costo <= 2); if (i >= 0) l.push(l.splice(i, 1)[0]); } B[b].mazo = l; } [1, 3].forEach(i => { Sala.pilas[i].n = 0; Sala.ponerCara(i); });
@@ -181,13 +186,13 @@ async function empezar(op) {
 }
 function final() {
   if (fin) return; fin = true; Reloj.rapido = false; Pregunta.cierra(); const g = caida === 'rival', ver = P.modo === 'ver'; Sonido.calla = false; $('#aldia').hidden = true; Juego.conexion(''); Tutorial.fin(); estados(); limpiar(); if (solita()) Stickers.mostrar($('#rival'), g ? 'caigo' : 'risa');
-  if (P.red) P.red.acaba(); if (P.modo === 'red') Identidad.anota(g ? 'victoria' : 'derrota');
+  if (P.red) P.red.acaba(); if (P.modo === 'red') Identidad.anota(g ? 'victoria' : 'derrota'); if (P.modo === 'bot' && P.duelo) Nube.resultado(P.duelo.id, !g);
   const quien = ver ? otro(caida) : 'yo', e = P.est[quien];
   Epico.final({ gana: g || ver, titulo: ver ? 'Ganó ' + nombreDe(otro(caida)) : '', heroe: heroeDe(ver ? (g ? 'yo' : 'rival') : 'yo'), datos: [['Turnos', Math.max(1, B[quien].n)], ['Criaturas vencidas', e.bajas], ['Daño al héroe', e.dano], ['Cartas jugadas', e.cartas]], otra: P.modo === 'bot',
-    texto: P.rendido ? (g || ver ? nombreDe(caida) + ' dejó la partida.' : 'Dejaste la partida: cuenta como derrota.') : ver ? `El héroe de ${nombreDe(caida)} cayó.` : g ? 'El héroe rival cayó en tu turno ' + B.yo.n + '.' : 'Tu héroe cayó en el turno ' + B.rival.n + '.' });
+    texto: P.rendido === 'red' ? (g || ver ? nombreDe(caida) + ' se desconectó y la partida terminó.' : 'Te desconectaste: cuenta como derrota.') : P.rendido ? (g || ver ? nombreDe(caida) + ' dejó la partida.' : 'Dejaste la partida: cuenta como derrota.') : ver ? `El héroe de ${nombreDe(caida)} cayó.` : g ? 'El héroe rival cayó en tu turno ' + B.yo.n + '.' : 'Tu héroe cayó en el turno ' + B.rival.n + '.' });
 }
 function salir() { partida++; Reloj.rapido = false; fin = true; ocupado = false; Reloj.velocidad = 1; Sonido.calla = false; Tutorial.fin(); Epico.quita(); Pregunta.cierra(); $('#ajustes').classList.remove('ve'); cerrarVer(); Social.enPartida(''); const r = P.red; P.red = null; if (r) r.cierra(); else Mesa.estado({ estado: 'menu' }); Menu.abre(); }
-$('#b-salir').onclick = salir; $('#b-otra').onclick = () => Menu.bot(P.nivel);
+$('#b-salir').onclick = salir; $('#b-otra').onclick = () => Menu.bot(P.nivel, P.duelo); $('#b-rev').onclick = () => P.red && P.red.revancha && P.red.revancha();
 // salir en plena partida: se pregunta siempre, y es una derrota
 $('#b-menu').onclick = async () => {
   if (fin || P.modo === 'ver') return salir(); const p = partida, tuto = P.modo === 'tutorial';
@@ -207,16 +212,16 @@ document.addEventListener('click', e => e.target.closest('button') && !e.target.
 function abreAjustes() { const j = !Motor.pausa; $('#b-menu').hidden = !j; $('#b-menu').textContent = P.modo === 'ver' ? 'Dejar de mirar' : 'Salir de la partida'; ponPregunta(); $('#b-vuelve').textContent = j ? 'Volver al juego' : 'Listo'; $('#ajustes').classList.add('ve'); }
 $('#b-ajustes').onclick = abreAjustes; $('#ajustes').onclick = e => (e.target === $('#ajustes') || e.target.closest('.cierra')) && $('#ajustes').classList.remove('ve');
 $('#bioma').onchange = async e => { document.body.dataset.bioma = e.target.value; await Sala.ambientar(bioma = e.target.value); tension(); }; $('#calidad').onchange = e => Motor.calidad = e.target.value;
-const ponPregunta = () => { $('#s-borra').textContent = Pregunta.cartas ? 'Sí' : 'No'; $('#s-borra').setAttribute('aria-label', 'Preguntar antes de borrar una carta: ' + $('#s-borra').textContent); }; $('#s-borra').onclick = () => { Pregunta.cartas = !Pregunta.cartas; ponPregunta(); };
+const ponPregunta = () => { $('#s-borra').textContent = Pregunta.cartas ? 'Sí' : 'No'; $('#s-borra').setAttribute('aria-label', 'Preguntar antes de borrar una carta: ' + $('#s-borra').textContent); $('#s-comparte').textContent = Nube.comparte ? 'Sí' : 'No'; }; $('#s-comparte').onclick = () => { Nube.ponComparte(!Nube.comparte); ponPregunta(); }; $('#s-borra').onclick = () => { Pregunta.cartas = !Pregunta.cartas; ponPregunta(); };
 const ponVol = () => { $('#v-mu').value = Sonido.volMusica; $('#v-fx').value = Sonido.efectos; for (const [i, n, s] of [['#s-mu', 'Música', Sonido.silMusica], ['#s-fx', 'Efectos', Sonido.silEfectos]]) { $(i).textContent = s ? 'No' : 'Sí'; $(i).setAttribute('aria-label', n + ': ' + $(i).textContent); } };
 $('#v-mu').oninput = e => Sonido.volMusica = +e.target.value; $('#v-fx').oninput = e => Sonido.efectos = +e.target.value; $('#v-fx').onchange = () => Sonido.suena('impacto'); $('#s-mu').onclick = () => { Sonido.silMusica = !Sonido.silMusica; ponVol(); }; $('#s-fx').onclick = () => { Sonido.silEfectos = !Sonido.silEfectos; ponVol(); };
 function zona() {
   const m = $('main').getBoundingClientRect(), v = m.width <= 600, bajito = m.height < 450; mano.ancho = v ? 72 : bajito ? 68 : Math.round(Math.max(84, Math.min(130, m.height * .163))); mano.alto = mano.ancho * 80 / 48; mano.op.asoma = mano.alto + 9; Sala.sinLados = v; mano.op.grande = Math.min(v || bajito ? 2.2 : 1.75, (m.height - 20) / mano.alto, v ? 2.1 : 9); Sala.escalaNum = v ? .95 : bajito ? .92 : .86; mano.op.max = v ? 999 : m.width - (bajito ? 310 : 500);
-  const lados = m.width <= 900 ? [150, 130] : [196, 180], y0 = v ? 70 : 4; Motor.encuadre(v ? { x0: -2.75, x1: 2.75, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 } : { x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 }, v ? { x: 4, y: y0, w: m.width - 8, h: m.height - y0 - mano.alto - 98 } : { x: lados[0], y: y0, w: m.width - lados[0] - lados[1], h: m.height - y0 - mano.alto - 14 });
-  requestAnimationFrame(() => requestAnimationFrame(() => { for (const [i, x] of [['#t-mazo', -1], ['#t-basura', 1]]) { const p = Motor.aPantalla(x + .02, .2, 3.36); $(i).style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; } }));
+  const lados = m.width <= 900 ? [150, 130] : [196, 180], y0 = v ? 70 : 4; Motor.encuadre(v ? { x0: -3.45, x1: 3.45, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 } : { x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 }, v ? { x: 4, y: y0, w: m.width - 8, h: m.height - y0 - mano.alto - 98 } : { x: lados[0], y: y0, w: m.width - lados[0] - lados[1], h: m.height - y0 - mano.alto - 14 });
+  requestAnimationFrame(() => requestAnimationFrame(() => { for (const [i, x] of [['#t-mazo', -LADO_PILA], ['#t-basura', LADO_PILA]]) { const p = Motor.aPantalla(x + .02, .2, 3.36); $(i).style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; } }));
 }
 (async () => {
-  CARTAS = (await (await fetch((EN_WEB ? '' : '../') + 'datos/cartas.json?v=5')).json()).cartas; CARTAS.forEach(c => { c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro'); POR[c.id] = c; }); POR[OVEJA.id] = OVEJA; Carta3D.ruta('assets/'); Sonido.ruta('assets/'); await document.fonts.load('16px PixCarta'); Sala.sonido = Sonido.evento;
+  CARTAS = (await (await fetch((EN_WEB ? '' : '../') + 'datos/cartas.json?v=8')).json()).cartas; CARTAS.forEach(c => { c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro'); POR[c.id] = c; }); POR[OVEJA.id] = OVEJA; Carta3D.ruta('assets/'); Sonido.ruta('assets/'); await document.fonts.load('16px PixCarta'); Sala.sonido = Sonido.evento;
   Registro.iniciar($('#tira'), null, POR, 'assets/'); mano = new Mano($('#mano'), { asoma: 100, grande: 1.75, elegir: alumbrar, ver: c => verCarta(c), apunta, enBasura, tirar, soltar: (o, p) => usar(o, ...casilla(p)) });
   await Sala.iniciar($('#lienzo'), $('#capa'), { ruta: 'assets/', dorso: await Carta3D.dorso() }); Sala.pilas.forEach(p => p.n = 0); zona(); addEventListener('resize', zona); ponVol(); reloj(); Stickers.dibujo('risa', 40).then(c => { $('#b-sticker').append(c); setTimeout(c.parar, 200); });
   Pregunta.iniciar(); Mazos.iniciar(); Menu.listo();

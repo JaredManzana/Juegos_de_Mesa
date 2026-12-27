@@ -30,7 +30,7 @@ const Social = (() => {
     const clave = g => g.id + '|' + g.desde, a = $('#aviso-busca'), libre = LIBRES.includes(Mesa.yo.estado) && !$('#d-nombre').classList.contains('ve');
     const g = libre && Red.vivo && otros.filter(x => x.estado === 'buscando' && x.sala && !visto.has(clave(x))).sort((x, y) => x.desde - y.desde)[0];
     if (!g) { a.hidden = true; actual = ''; return; } if (actual === clave(g)) return; actual = clave(g);
-    a.querySelector('b').textContent = limpio(g.nombre, 20) || 'Alguien'; a.querySelector('.foto').style.setProperty('--h', heroeN(g.heroe)); a.hidden = false; Sonido.suena('turno', .6);
+    a.querySelector('b').textContent = limpio(g.nombre, 20) || 'Alguien'; a.querySelector('.foto').style.setProperty('--h', heroeN(g.heroe)); a.hidden = false; Sonido.suena('turno', document.hidden ? 1.2 : .6); Pestana.llama(a.querySelector('b').textContent + ' busca partida');
     a.querySelector('.no').onclick = () => { visto.add(clave(g)); avisos(); };
     a.querySelector('.si').onclick = () => { const x = Mesa.gente().find(q => q.id === g.id && q.estado === 'buscando' && q.sala); visto.add(clave(g)); a.hidden = true; actual = ''; if (x) op.unirse(x.sala); else avisos(); };
   }
