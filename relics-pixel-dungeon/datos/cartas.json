@@ -422,7 +422,7 @@
       "velocidad": 1,
       "colocacion": "",
       "rasgos": [],
-      "texto": "Cada 2 turnos invoca un esqueleto 1/2",
+      "texto": "A los 2 turnos invoca 1 solo esqueleto 1/2",
       "sprite": {
         "archivo": "enemigos/necromancer.png",
         "cuadro": 0,
@@ -446,7 +446,7 @@
       "velocidad": 1,
       "colocacion": "",
       "rasgos": [],
-      "texto": "Cada 2 turnos invoca un espectro 2/1",
+      "texto": "A los 2 turnos invoca 1 solo espectro 2/1",
       "sprite": {
         "archivo": "enemigos/necromancer.png",
         "cuadro": 16,
@@ -1502,7 +1502,7 @@
       "velocidad": 0,
       "colocacion": "",
       "rasgos": [],
-      "texto": "Cada 2 turnos saca una larva de dios",
+      "texto": "A los 2 turnos saca 1 sola larva de dios",
       "sprite": {
         "archivo": "enemigos/spawner.png",
         "cuadro": 0,

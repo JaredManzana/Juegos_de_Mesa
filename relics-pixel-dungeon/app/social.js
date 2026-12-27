@@ -1,0 +1,78 @@
+/* Perfil de invitado (nombre y héroe), cuánta gente hay, aviso de quien busca partida y los dos chats.
+   El chat va por los mismos canales en vivo (red.js), sin tablas: los últimos mensajes se los pasa a quien llega alguien que ya estaba. */
+const Social = (() => {
+  const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const LARGO = 140, GUARDA = 20, limpio = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+  let op = {};
+
+  /* ---------- perfil: nombre y héroe, guardados en este aparato ---------- */
+  let cierra = null, elegido = '';
+  function perfil(primera = false) {
+    const d = $('#d-nombre'), i = d.querySelector('input'), n = Identidad.nombre(), deFabrica = /^Invitado \d+$/.test(n); elegido = primera ? '' : Identidad.heroe();
+    d.querySelector('h1').textContent = primera ? 'Elige tu héroe' : 'Tu héroe y tu nombre'; d.querySelector('.nota').textContent = Identidad.cuenta ? 'Juegas con tu cuenta de la comunidad.' : 'Juegas con cuenta de invitado. Tu nombre, tu héroe y tus mazos se guardan en este dispositivo.';
+    d.querySelector('.error').textContent = ''; d.querySelector('form>.principal').textContent = primera ? 'Empezar' : 'Guardar'; i.value = primera && deFabrica ? '' : n; i.disabled = !!Identidad.cuenta;
+    $('#heroes').replaceChildren(...HEROES.map(([id, nom]) => { const b = el('button', 'heroe'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', id === elegido); const a = el('i'); a.style.backgroundImage = `url(assets/ui/heroe-${id}.webp)`; b.append(a, el('span', '', nom)); b.onclick = () => { elegido = id; $$('#heroes .heroe').forEach(x => x.setAttribute('aria-checked', x === b)); d.querySelector('.error').textContent = ''; }; return b; }));
+    d.dataset.primera = primera ? 1 : ''; d.classList.add('ve'); avisos(); return new Promise(r => cierra = r);
+  }
+  function cierraPerfil() { $('#d-nombre').classList.remove('ve'); if (cierra) cierra(); cierra = null; avisos(); }
+  function guardaPerfil(e) {
+    e.preventDefault(); const d = $('#d-nombre'), n = limpio(d.querySelector('input').value, 16), mal = t => { d.querySelector('.error').textContent = t; };
+    if (!elegido) return mal('Elige un héroe.'); if (!Identidad.cuenta && !n) return mal('Escribe tu nombre.');
+    if (!Identidad.cuenta) Identidad.poner(n); Identidad.ponerHeroe(elegido); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    cierraPerfil(); op.alCambiar(); Mesa.estado(Mesa.yo);
+  }
+
+  /* ---------- cuántos hay y quién busca ---------- */
+  const JUEGAN = ['jugando', 'bot', 'tutorial'], LIBRES = ['menu', 'viendo', 'bot']; let visto = new Set(), actual = '';
+  function avisos() {
+    if (!op.alCambiar) return; const otros = Mesa.gente().filter(g => g.id !== Red.id), j = otros.filter(g => JUEGAN.includes(g.estado)).length, m = otros.length - j;
+    $$('.cuantos').forEach(c => { if (!c.children.length) for (const t of ['', ' en el menú', ' jugando']) { const s = el('span'); s.append(el('b'), el('small')); c.append(s); } [[otros.length, otros.length === 1 ? 'persona más conectada' : 'personas más conectadas'], [m, 'en el menú'], [j, 'jugando']].forEach(([n, t], i) => { const s = c.children[i]; s.firstChild.textContent = Red.vivo ? n : '–'; s.lastChild.textContent = t; }); });
+    const clave = g => g.id + '|' + g.desde, a = $('#aviso-busca'), libre = LIBRES.includes(Mesa.yo.estado) && !$('#d-nombre').classList.contains('ve');
+    const g = libre && Red.vivo && otros.filter(x => x.estado === 'buscando' && x.sala && !visto.has(clave(x))).sort((x, y) => x.desde - y.desde)[0];
+    if (!g) { a.hidden = true; actual = ''; return; } if (actual === clave(g)) return; actual = clave(g);
+    a.querySelector('b').textContent = limpio(g.nombre, 20) || 'Alguien'; a.querySelector('.foto').style.setProperty('--h', heroeN(g.heroe)); a.hidden = false; Sonido.suena('turno', .6);
+    a.querySelector('.no').onclick = () => { visto.add(clave(g)); avisos(); };
+    a.querySelector('.si').onclick = () => { const x = Mesa.gente().find(q => q.id === g.id && q.estado === 'buscando' && q.sala); visto.add(clave(g)); a.hidden = true; actual = ''; if (x) op.unirse(x.sala); else avisos(); };
+  }
+
+  /* ---------- chats ---------- */
+  const L = { global: [], rival: [] }, nuevos = { global: 0, rival: 0 }, mudos = new Set(), ritmo = new Map(), llegados = new Set(); let canal = 'global', rival = '', ultimo = 0, dado = 0;
+  const abierto = () => $('#chat').classList.contains('ve');
+  function cuentas() { const t = nuevos.global + nuevos.rival, pon = (e, n) => { e.hidden = !n; e.textContent = n > 9 ? '9+' : n; }; $$('.b-chat .sin-leer').forEach(e => pon(e, t)); $$('#chat [data-c]').forEach(b => pon(b.querySelector('.sin-leer'), nuevos[b.dataset.c])); }
+  function linea(m) {
+    if (m.sis) return el('p', 'sis', m.t); const p = el('p', m.yo ? 'mio' : ''), n = el(m.yo || m.riv ? 'b' : 'button', 'quien', m.n);
+    if (!m.yo && !m.riv) { n.title = 'Silenciar a ' + m.n; n.onclick = async () => { if (await Pregunta.abre({ titulo: '¿Silenciar?', texto: 'No verás más mensajes de <b></b> en esta sesión.', nombre: m.n, si: 'Silenciar', no: 'No' })) { mudos.add(m.id); L.global = L.global.filter(x => x.id !== m.id); pinta(); } }; }
+    p.append(n, ' ', el('span', '', m.t)); return p;
+  }
+  function pinta() {
+    const c = $('#chat .lista-c'), l = L[canal]; c.replaceChildren(...l.map(linea)); if (!l.length) c.append(el('p', 'sis', canal === 'global' ? 'Escribe a todos los que están en el juego. No compartas datos personales. Toca un nombre para silenciarlo.' : 'Este chat solo lo ven ' + rival + ' y tú.')); c.scrollTop = c.scrollHeight;
+    $$('#chat [data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === canal)); $('#chat input').placeholder = canal === 'global' ? 'Mensaje para todos' : 'Mensaje para ' + rival; if (abierto()) nuevos[canal] = 0; cuentas();
+  }
+  function mete(cual, m) { const l = L[cual]; l.push(m); if (l.length > 80) l.shift(); if (!abierto() || canal !== cual) { nuevos[cual]++; cuentas(); return; } const c = $('#chat .lista-c'), abajo = c.scrollHeight - c.scrollTop - c.clientHeight < 60; if (l.length === 1) c.replaceChildren(); c.append(linea(m)); while (c.children.length > 80) c.firstChild.remove(); if (abajo || m.yo) c.scrollTop = c.scrollHeight; }
+  // freno por persona: como mucho 5 mensajes cada 8 segundos
+  function deprisa(id) { const h = Date.now(), r = (ritmo.get(id) || []).filter(t => h - t < 8000); r.push(h); ritmo.set(id, r); return r.length > 5; }
+  const valida = m => { const x = m && { id: String(m.id).slice(0, 20), k: String(m.k).slice(0, 24), n: limpio(m.n, 20) || 'Invitado', t: limpio(m.t, LARGO) }; return x && x.t && !mudos.has(x.id) && !llegados.has(x.k) ? x : null; };
+  function llega(ev, m) {
+    if (ev === 'chat') { const x = valida(m); if (!x || x.id === Red.id || deprisa(x.id)) return; llegados.add(x.k); mete('global', x); }
+    // a quien acaba de entrar le contesta uno solo de los que ya estaban
+    else if (ev === 'hist?' && m && m.id !== Red.id && L.global.length) { clearTimeout(dado); dado = setTimeout(() => Mesa.alVestibulo('hist', { para: m.id, l: L.global.slice(-GUARDA).map(({ id, k, n, t }) => ({ id, k, n, t })) }), 100 + Math.random() * 1400); }
+    else if (ev === 'hist') { clearTimeout(dado); if (m.para !== Red.id || !Array.isArray(m.l)) return; const l = m.l.slice(-GUARDA).map(valida).filter(Boolean); l.forEach(x => { llegados.add(x.k); x.yo = x.id === Red.id; }); L.global = [...l, ...L.global]; pinta(); }
+  }
+  let pedida = false; const pideHistoria = () => { if (pedida) return; pedida = true; Mesa.alVestibulo('hist?', { id: Red.id }); };
+  function delRival(t) {
+    t = limpio(t, LARGO); if (!t || Stickers.mudo || deprisa('rival')) return; mete('rival', { n: rival, t, riv: true }); Sonido.suena('carta-mostrar', .6); if (abierto() && canal === 'rival') return;
+    const caja = $('#rival'), b = el('div', 'burbuja dicho', t); caja.querySelectorAll('.burbuja').forEach(x => x.remove()); caja.append(b); setTimeout(() => b.remove(), 5000);
+  }
+  function envia(e) {
+    e.preventDefault(); const i = $('#chat input'), t = limpio(i.value, LARGO); if (!t) return; if (Date.now() - ultimo < 900) return; if (!Red.vivo) return mete(canal, { sis: true, t: 'Sin conexión: no se envió.' }); ultimo = Date.now(); i.value = '';
+    if (canal === 'rival') { Mesa.alRival(t); return mete('rival', { n: Identidad.nombre(), t, yo: true }); } const m = { id: Red.id, k: Red.azarId(10), n: Identidad.nombre(), t }; llegados.add(m.k); Mesa.alVestibulo('chat', m); mete('global', { ...m, yo: true });
+  }
+  function enPartida(n) { rival = n; L.rival = []; nuevos.rival = 0; canal = n ? 'rival' : 'global'; $('#chat [data-c=rival]').hidden = !n; if (n) $('#chat').classList.remove('ve'); pinta(); }
+
+  function iniciar(o) {
+    op = o; const d = $('#d-nombre'); d.querySelector('form').onsubmit = guardaPerfil; d.onclick = e => { if (e.target === d && !d.dataset.primera) cierraPerfil(); };   // sin devolver false: cancelaría el envío
+    $$('.b-chat').forEach(b => b.onclick = () => { $('#chat').classList.toggle('ve'); if (abierto()) { if (nuevos.rival) canal = 'rival'; else if (nuevos.global) canal = 'global'; } pinta(); }); $('.cierra-c').onclick = () => $('#chat').classList.remove('ve');
+    $$('#chat [data-c]').forEach(b => b.onclick = () => { canal = b.dataset.c; pinta(); }); $('#chat form').onsubmit = envia; addEventListener('keydown', e => e.key === 'Escape' && e.target.closest && e.target.closest('#chat') && $('#chat').classList.remove('ve')); pinta(); avisos();
+  }
+  return { iniciar, perfil, avisos, llega, pideHistoria, delRival, enPartida };
+})();
