@@ -1,0 +1,47 @@
+/* Interfaz: marcos de la biblioteca (interfaz/<tema>/chrome.png) con el interior ciruela. Temas: dorada, carmesi, prision */
+body{--ventana:url(../assets/ui/pergamino-ventana.png);--boton:url(../assets/ui/pergamino-boton.png);--principal:url(../assets/ui/pergamino-principal.png);--oro:#ffd98a;--tinta:#fbeed2;--fondo:#1a1013;--yo:#5da0ff;--rival:#ff5a48;
+ --t-boton:#3b2412;--t-principal:#fff3dc;--t-panel:#3b2412;--fuerte:#8f1d22;--corte:5;--grueso:12px;--corte-v:10 6;--grueso-v:20px 12px;--sombra:none}
+body[data-ui=fino],body[data-ui=carmesi]{--t-boton:#fbeed2;--t-panel:#fbeed2;--fuerte:#ffd9a8;--sombra:1px 2px #0008;--oro:#ffd9a8;--fondo:#170b10}
+body[data-ui=fino]{--ventana:url(../assets/ui/fino-ventana.png);--boton:url(../assets/ui/fino-boton.png);--principal:url(../assets/ui/fino-principal.png);--corte:2;--grueso:4px;--corte-v:2;--grueso-v:6px}
+body[data-ui=carmesi]{--ventana:url(../assets/ui/carmesi-ventana.png);--boton:url(../assets/ui/carmesi-boton.png);--principal:url(../assets/ui/carmesi-principal.png);--corte:3;--grueso:9px;--corte-v:6;--grueso-v:18px}
+body{--fondo:#0b0d12}body[data-bioma=sewers]{--tapiz:url(../assets/ui/fondo-sewers.png);--fondo:#040c09}body[data-bioma=prison]{--tapiz:url(../assets/ui/fondo-prison.png)}body[data-bioma=caves]{--tapiz:url(../assets/ui/fondo-caves.png)}body[data-bioma=city]{--tapiz:url(../assets/ui/fondo-city.png)}body[data-bioma=halls]{--tapiz:url(../assets/ui/fondo-halls.png);--fondo:#120606}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--fondo);color:var(--tinta);font:17px/1.25 PixCarta,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button,select{font:inherit;color:var(--t-boton);background:none;border:9px solid;border-image:var(--boton) var(--corte) fill/var(--grueso);image-rendering:pixelated;padding:4px 8px;min-height:44px;cursor:pointer;text-shadow:var(--sombra)}
+button.principal{border-image-source:var(--principal);color:var(--t-principal)}button:hover{filter:brightness(1.18)}button:active{transform:translateY(2px)}button[aria-pressed=true]{color:var(--oro);border-image-source:var(--principal)}button:focus-visible,select:focus-visible,.c3:focus-visible{outline:2px solid var(--oro);outline-offset:2px}select option{background:#2a1b34}
+.panel{color:var(--t-panel);border:18px solid;border-image:var(--ventana) var(--corte-v) fill/var(--grueso-v);image-rendering:pixelated}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:30px;width:100%;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:#0b0710;border:2px solid #8a5f12}input[type=range]::-moz-range-track{height:6px;background:#0b0710;border:2px solid #8a5f12}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:22px;margin-top:-9px;background:var(--oro);border:3px solid #5c3a08}input[type=range]::-moz-range-thumb{width:12px;height:18px;border-radius:0;background:var(--oro);border:3px solid #5c3a08}
+.fila{display:inline-flex;align-items:center;gap:7px}.cara{position:relative;display:block;width:48px;height:48px;border:3px solid;background:#2c2036;flex:none}.cara.yo{border-color:var(--yo);background:#1d2c4c}.cara.rival{border-color:var(--rival);background:#4a1c22}.cara.nadie{border-color:var(--oro)}
+.cara canvas{width:42px;height:42px;display:block;image-rendering:pixelated}.cara.muerta canvas{filter:grayscale(1) brightness(.45)}.cara.muerta::after{content:"";position:absolute;inset:5px;background:url(../assets/ui/icons.png) -0px -160px;background-size:512px 256px;image-rendering:pixelated;width:16px;height:16px;transform:scale(2);transform-origin:0 0}
+.g{position:absolute;bottom:-7px;right:-7px;font-weight:400;font-size:17px;line-height:1;padding:1px 4px 2px;border:2px solid #160e14;color:#fff;background:#c21f36;z-index:1}.g.arm{background:#4a64a8;right:auto;left:-7px}.g.cura{background:#2f8f45}
+.que{width:26px;height:24px;flex:none;background:url(../assets/capas/stats.png) no-repeat;background-size:144px auto;image-rendering:pixelated}.que.dano{background-position:-8px -120px}.que.alcance{background-position:-112px -148px}.que.velocidad{background-position:-8px -148px}.que.costo{background-position:-8px -92px}
+/* tira de jugadas: discreta, sin marcos; solo la que está ocurriendo se ve entera */
+#tira{display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow:hidden}
+.ficha{border:0;border-image:none;border-left:3px solid;background:#0006;color:var(--tinta);min-height:38px;padding:3px 7px 5px;text-align:left;opacity:.55;transition:opacity .25s;animation:entra .22s cubic-bezier(.2,1,.3,1)}
+.ficha.yo{border-left-color:var(--yo)}.ficha.rival{border-left-color:var(--rival)}.ficha.viva,.ficha:hover,.ficha.abierta,.ficha:focus-visible{opacity:1}.ficha.abierta{background:#120a0eee}
+.ficha .fila{gap:5px}.ficha .cara{width:28px;height:28px;border:0;background:none!important}.ficha .cara canvas{width:28px;height:28px}.ficha .g{font-size:13px;padding:0 2px 1px;border-width:1px;bottom:-4px;right:-5px}.ficha .g.arm{left:-5px;right:auto}.ficha .cara.muerta::after{inset:4px;transform:scale(1.25)}.ficha .que{transform:scale(.7);margin:0 -4px}
+.ficha .rayito{color:#ffd84a;font-size:15px;font-weight:400}
+.ficha p{display:none;margin:7px 0 2px;font-size:14px;line-height:1.2;max-width:200px}.ficha p b{font-weight:400;color:var(--oro)}.ficha.abierta p{display:block}@keyframes entra{from{transform:translateX(-14px);opacity:0}}
+#b-tira{border:0;border-image:none;background:none;color:var(--oro);min-height:32px;padding:0 4px;text-align:left;align-self:flex-start;text-shadow:1px 2px #000}#izq.plegada #tira{display:none}
+/* aviso de habilidad, encima de quien la usa */
+.hab{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;line-height:1;color:#2a1604;background:#ffd84a;border:2px solid #2a1604;padding:4px 8px 5px;box-shadow:0 0 0 2px #fff3b0,0 4px 0 2px #0006;will-change:transform}
+.hab::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid #0000;border-top-color:#2a1604;border-bottom:0}
+/* carta completa */
+#ver:focus{outline:0}#ver{position:absolute;inset:0;z-index:14;display:none;align-items:center;justify-content:center;gap:22px;background:#0c0609d9;padding:10px}#ver.ve{display:flex;animation:asoma .16s ease-out}@keyframes asoma{from{opacity:0}}
+#ver .panel{width:min(360px,44vw);padding:2px 12px}#ver h2{margin:0;font-weight:400;font-size:26px;line-height:1.05}#ver .sub{margin:2px 0 8px;font-size:15px;opacity:.8}
+#ver dl{margin:0 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:3px 14px}#ver dl div{display:flex;align-items:center;gap:5px;font-size:16px}#ver dt{flex:1}#ver dd{margin:0;font-size:20px}#ver dd.baja{color:#c21f36}#ver dd.sube{color:#1f7a35}body:not([data-ui=pergamino]) #ver dd.baja{color:#ff8a7a}body:not([data-ui=pergamino]) #ver dd.sube{color:#8dff9a}
+#ver .que{background-size:108px auto;width:20px;height:18px}#ver .que.i-vida{background-position:-84px -69px}#ver .que.i-arm{background-position:-84px -90px}#ver .que.i-dano{background-position:-6px -90px}#ver .que.i-alc{background-position:-84px -111px}#ver .que.i-vel{background-position:-6px -111px}#ver .que.i-oro{background-position:-6px -69px}
+#ver h3{margin:0;font-weight:400;font-size:17px;color:var(--fuerte)}#ver .texto{margin:0 0 8px;font-size:20px;line-height:1.15}
+@media(max-width:600px){#ver{flex-direction:column;gap:12px}#ver .panel{width:min(360px,94vw)}}
+@media(max-height:450px){#ver h2{font-size:22px}#ver .texto{font-size:17px}#ver .sub{margin-bottom:4px}}
+/* mano */
+#mano{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}#mano .c3{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;transform-origin:50% 60%}#mano .c3::after{display:none}
+#mano .c3.tomada{cursor:grabbing;filter:drop-shadow(0 0 5px var(--oro))}
+@media(prefers-reduced-motion:reduce){.ficha{animation:none}#ver.ve{animation:none}}
+
+/* fondo: la textura de carga de cada bioma, a oscuras y más apagada detrás del tablero */
+main{background:radial-gradient(ellipse 50% 70% at 50% 45%,#000b 45%,#0000 100%),linear-gradient(var(--velo,#0000),var(--velo,#0000)),var(--tapiz) 0 0/64px;image-rendering:pixelated}
+body[data-bioma=sewers]{--velo:#03100c8c}body[data-bioma=caves]{--velo:#0b0d14c9}body[data-bioma=city]{--velo:#0e0b16c4}body[data-bioma=halls]{--velo:#12040440}
+body[data-bioma=prison]{--velo:#0a0c1280}

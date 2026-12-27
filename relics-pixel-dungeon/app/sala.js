@@ -1,0 +1,383 @@
+/* La sala del tablero: una losa de mazmorra 7x5 con grosor, paredes, agua, hierba y antorchas,
+   y las figuras de pie sobre su peana. Todo se arma con las baldosas 2.5D de la biblioteca. */
+const Sala = (() => {
+  const { PX, PITCH } = Motor, FILAS = 7, COLS = 5;
+  const RUTA = { a: '../assets/' };
+  const X = c => c - 2, Z = f => f - 3, ALTO = .1;       // ALTO: lo que sobresale cada casilla
+  const LADO = { yo: '#3f7fd6', rival: '#c8372d' };
+  const AGUA = { sewers: 0, prison: 1, caves: 2, city: 3, halls: 4 };
+  const LUZ = {  // luz ambiente y color de las luces por bioma
+    prison: [[.74, .72, .82], [.95, .55, .22]], sewers: [[.8, .84, .82], [.35, .5, .32]], caves: [[.8, .78, .84], [.75, .6, .25]], city: [[.8, .8, .9], [.55, .5, .75]], halls: [[.78, .68, .72], [1, .32, .12]]
+  };
+  let estatico, tapas, agua, texT, texA, texL, bioma = 'prison', luces = [], blanda, sombraM, unidadQ, casillaM, marcas = new Map(), texM = {}, adornos = [], pilas, figuras = new Set(), peanas = {}, insignias, cartaDorso;
+  let teas = []; const halos = {};
+
+  /* ---------- la losa ---------- */
+  function uvT(c, r, x0 = 0, y0 = 0, x1 = 16, y1 = 16) { const e = .02; return [(c * 16 + x0 + e) / 256, (r * 16 + y0 + e) / 240, (c * 16 + x1 - e) / 256, (r * 16 + y1 - e) / 240]; }
+  const az = (f, c) => { const s = Math.sin(f * 127.1 + c * 311.7) * 43758.5; return s - Math.floor(s); };
+  function caja(v, x0, y0, z0, x1, y1, z1, uvTapa, uvLado, s = [1, .7, .6]) {
+    const Q = Motor.quad, [a, b, c, d] = uvTapa, [e, f, g, h] = uvLado, m = (k, t) => Array.isArray(t) ? t.map(q => q * k) : t * k;
+    Q(v, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], a, d, c, b, s[0]);
+    Q(v, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], e, h, g, f, s[1]);
+    Q(v, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], e, h, g, f, s[2]);
+    Q(v, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], e, h, g, f, s[2]);
+  }
+  function construir() {
+    const v = [], Q = Motor.quad;
+    // casillas: losetas con bisel, separadas por una junta oscura
+    for (let f = 0; f < FILAS; f++) for (let c = 0; c < COLS; c++) {
+      const juega = f > 0 && f < 6, esq = !juega && (c === 0 || c === 4), x = X(c), z = Z(f), r = az(f, c);
+      const h = juega ? ALTO : ALTO + .06, m = juega ? .465 : .5;
+      const zona = f <= 1 ? [1.18, .74, .7] : f >= 5 ? [.74, .9, 1.24] : (f + c) % 2 ? [1.04, 1.04, 1.04] : [.9, .9, .9];
+      const uv = uvT(r < .62 ? 0 : r < .82 ? 6 : 12, 0);
+      caja(v, x - m, -.06, z - m, x + m, h, z + m, esq ? uvT(4, 0) : uv, uvT(0, 4, 0, 4, 16, 8), [zona, zona.map(q => q * .62), zona.map(q => q * .5)]);
+      if (juega) { // bisel claro arriba y a la izquierda, para que cada casilla se lea sola
+        const b = 1 / 16, y = h + .002, u = uvT(0, 4, 1, 1, 2, 2), cl = zona.map(q => q * 1.02);
+        Q(v, [x - m, y, z - m + b], [x + m, y, z - m + b], [x + m, y, z - m], [x - m, y, z - m], ...u, cl);
+        Q(v, [x - m, y, z + m], [x - m + b, y, z + m], [x - m + b, y, z - m], [x - m, y, z - m], ...u, cl);
+        Q(v, [x - m, y, z + m], [x + m, y, z + m], [x + m, y, z + m - b], [x - m, y, z + m - b], ...uvT(0, 4, 1, 1, 2, 2), zona.map(q => q * .42));
+        Q(v, [x + m - b, y, z + m], [x + m, y, z + m], [x + m, y, z - m], [x + m - b, y, z - m], ...uvT(0, 4, 1, 1, 2, 2), zona.map(q => q * .42));
+      }
+    }
+    // junta oscura bajo las casillas
+    Q(v, [-2.5, -.02, 2.5], [2.5, -.02, 2.5], [2.5, -.02, -2.5], [-2.5, -.02, -2.5], ...uvT(0, 0, 4, 4, 6, 6), .16);
+    // pared del fondo, con piezas especiales (nicho, contrafuerte)
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const x0 = -4 + i, col = [0, 4, 8, 0, 0, 8, 4, 0][i];
+      Q(v, [x0, -.06, -3.5], [x0 + 1, -.06, -3.5], [x0 + 1, 1.05, -3.5], [x0, 1.05, -3.5], ...((u) => [u[0], u[3], u[2], u[1]])(uvT(col, 4)), 1);
+      Q(v, [x0, 1.05, -3.5], [x0 + 1, 1.05, -3.5], [x0 + 1, 1.05, -3.82], [x0, 1.05, -3.82], ...((u) => [u[0], u[3], u[2], u[1]])(uvT(col, 3, 0, 8, 16, 13)), 1.05);
+    }
+    // muretes de los lados y bordillo del frente
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) {
+      const x = s * 3.75, z = -3.5 + i;
+      caja(v, x - .25, -.3, z, x + .25, .34, z + 1, uvT(0, 4, 0, 0, 8, 16), uvT(0, 4, 0, 0, 16, 10), [.95, .8, .62]);
+    }
+    // canales de agua: fondo y orillas
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const x0 = s < 0 ? -3.5 : 2.5, z = -3.5 + i;
+      if (i === 0 || i === 6) caja(v, x0, -.3, z, x0 + 1, ALTO, z + 1, uvT(i ? 6 : 0, 0), uvT(0, 4), [.86, .6, .5]);
+    }
+    // canto de la losa: ladrillo que se pierde en lo oscuro
+    for (let i = 0; i < 8; i++) { const u = uvT(11, 1); Q(v, [-4 + i, -1.15, 3.5], [-3 + i, -1.15, 3.5], [-3 + i, -.0, 3.5], [-4 + i, -.0, 3.5], u[0], u[3], u[2], u[1], .95); }
+    for (let i = 0; i < 6; i++) { const u = uvT(0, 4, 0, 0, 16, 5); caja(v, -3 + i, -.05, 3.5, -2 + i, .2, 3.62, uvT(0, 4, 0, 0, 16, 2), u, [1.05, .85, .6]); }
+    if (estatico) estatico.n = 0; estatico = Motor.malla(v);
+    const w = []; for (const s of [-3.5, 2.5]) Q(w, [s, -.2, 2.5], [s + 1, -.2, 2.5], [s + 1, -.2, -2.5], [s, -.2, -2.5], 0, 2.5, .5, 0, .95);
+    agua = Motor.malla(w);
+  }
+  // Alrededores: dos salas de la misma mazmorra a los lados de la losa, con la misma cámara. Cada letra es una baldosa;
+  // la primera columna es la más cercana al tablero y las filas van del fondo al frente.
+  // # muro  F muro con fuego  L libros  e estatua  j jaula  o caldero  m madera  h hierba alta  g hierba baja  r rejilla  s manchas  d escombro  ~ agua
+  const HONDO = -1.15, Z0 = -9; let afuera = null, aguaF = null, fuegos = [], cosas = [];
+  const LADOS = [[   // izquierda
+    '#########', '##L##L###', 'LLFLLFLL#', '.d....h.#', '.e.rr.e.#', '#LFLL#F##', 'h.e..eh.#', '.~~~~.gL#', 'g~~~~..F#', '.~~~~h.L#', 'e.g..se.#', '.drro..L#', 'hgrr.hgF#', '#FLL#h.##', '.....g..#', '........#', '#########'], [   // derecha
+    '#########', '##LL#####', '#FLLFLL##', '.h....d.#', '.e.rr.e.#', '#F#LLF#L#', 'h.ehje.h#', '..rrrr.L#', 's.rorr.F#', '.drrrr.L#', 'e.s..he.#', '.g~~~..L#', 'h.~~~hgF#', '#LLF#g.##', '....d...#', '........#', '#########']];
+  const letra = (x, z) => { const l = LADOS[x < 0 ? 0 : 1], k = x < 0 ? -5 - x : x - 4, f = l[z - Z0]; return k < 0 ? (z === -6 ? '#LFLLFL#'[x + 4] : z < -6 ? '#' : '') : f && f[k] || '#'; };
+  function alrededores() {
+    const v = [], w = [], Q = Motor.quad, calor = LUZ[bioma][1]; fuegos = []; cosas = [];
+    for (let z = Z0; z < Z0 + 17; z++) for (let x = -13; x < 13; x++) if (letra(x, z) === 'F') fuegos.push({ x: x + .5, y: HONDO + .72, z: z + 1.06 });
+    // luz horneada en cada baldosa: penumbra general más el calor de los fuegos cercanos
+    const luz = (x, z) => { let c = 0; fuegos.forEach(f => c += .8 / (1 + ((x - f.x) ** 2 + (z - f.z - .3) ** 2) * 1.1)); c = Math.min(.85, c); const b = Math.max(.1, .44 - Math.max(0, Math.abs(x) - 7) * .06 - Math.max(0, -z - 5) * .07 - Math.max(0, z - 4) * .05); return calor.map(q => b + c * (.18 + q * .4)); }, por = (c, k) => c.map(q => q * k);
+    for (let z = -16; z < 13; z++) for (let x = -18; x < 18; x++) {
+      if (x >= -4 && x < 4 && z >= -3 && z < 3) continue;
+      const t = letra(x, z), r = az(z + 31, x + 17), cx = x + .5, cz = z + .5, c = por(luz(cx, cz), .9 + .2 * az(x, z)), borde = x >= -4 && x < 4 ? (z < 4 && z > -5 ? .5 : 1.15) : x === -5 || x === 4 ? .8 : 1;
+      if (t && '#FL'.includes(t)) {
+        const h = HONDO + 1.3, frente = luz(cx, z + 1.3), col = t === 'F' ? 4 : t === 'L' ? 12 + Math.floor(r * 4) : r < .6 ? 0 : 8, tapa = t === 'L' ? uvT(12, 3, 0, 8, 16, 11.5) : uvT(0, 4, 0, 0, 16, 10);
+        caja(v, x, HONDO, z, x + 1, h, z + 1, tapa, uvT(col, 4), [por(c, 1.15), por(frente, 1.2), por(c, .5)]); continue;
+      }
+      if (t === '~') { Q(w, [x, HONDO - .1, z + 1], [x + 1, HONDO - .1, z + 1], [x + 1, HONDO - .1, z], [x, HONDO - .1, z], (x & 1) * .5, (z & 1) * .5 + .5, (x & 1) * .5 + .5, (z & 1) * .5, por(c, 1.35)); if (letra(x, z - 1) !== '~') Q(v, [x, HONDO - .1, z], [x + 1, HONDO - .1, z], [x + 1, HONDO, z], [x, HONDO, z], ...uvT(0, 4, 0, 0, 16, 3), por(c, 1.2)); continue; }
+      const col = t === 'r' || t === 'o' ? 4 : t === 's' ? 1 : t === 'd' ? 3 : t === 'g' || t === 'h' ? 2 : r < .7 ? 0 : r < .88 ? 6 : 12, u = uvT(col, 0);
+      Q(v, [x, HONDO, z + 1], [x + 1, HONDO, z + 1], [x + 1, HONDO, z], [x, HONDO, z], u[0], u[3], u[2], u[1], por(c, borde));
+      // orilla de ladrillo alrededor del agua
+      if (letra(x, z + 1) === '~') caja(v, x, HONDO, z + .8, x + 1, HONDO + .1, z + 1, uvT(0, 4, 0, 0, 16, 3), uvT(0, 4, 0, 0, 16, 2), [por(c, 1.25), por(c, .9), por(c, .7)]);
+      const p = { e: 0, j: 2, o: 4, m: 5, h: 6, g: 8 }[t]; if (p !== undefined) cosas.push({ p, x: cx, z: cz, os: Math.max(0, .5 - luz(cx, cz)[0] * .5) });
+    }
+    if (afuera) afuera.n = 0; afuera = Motor.malla(v); aguaF = w.length ? Motor.malla(w) : null;
+  }
+  // pieza de 16x32 de pie, quitándole el suelo dibujado (se compara con la baldosa de piso)
+  async function pieza(col, fila = 9) {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 32; const g = c.getContext('2d', { willReadFrequently: true }), h = await Motor.hoja(RUTA.a + 'mapa/tiles_' + bioma + '.png');
+    g.drawImage(h.img, col * 16, fila * 16, 16, 32, 0, 0, 16, 32);
+    const d = g.getImageData(0, 0, 16, 32), p = d.data;
+    for (let y = 16; y < 32; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; for (const pc of [0, 4]) { const j = ((y - 16) * h.w + pc * 16 + x) * 4; if (Math.abs(p[i] - h.px[j]) + Math.abs(p[i + 1] - h.px[j + 1]) + Math.abs(p[i + 2] - h.px[j + 2]) < 10) p[i + 3] = 0; } }
+    g.putImageData(d, 0, 0);
+    return { url: bioma + col + ',' + fila, w: 16, h: 32, px: p, tx: Motor.textura(c) };
+  }
+  async function ambientar(b) {
+    bioma = b; const h = await Motor.hoja(RUTA.a + 'mapa/tiles_' + b + '.png'); texT = h.tx;
+    texA = Motor.textura(await Motor.cargarImg(RUTA.a + 'mapa/water' + AGUA[b] + '.png'), true);
+    construir(); alrededores(); const [amb, col] = LUZ[b]; Motor.ambiente(amb);
+    teas = [-2.5, 2.5].map(x => ({ x, y: .62, z: -3.42 })); // nichos (columna 4 de la hoja)
+    luces = [...teas.map(t => ({ x: t.x, y: 1, z: -2.9, f: .9, c: col })), { x: -3.6, y: .9, z: 2.4, f: .55, c: col }, { x: 3.6, y: .9, z: 2.4, f: .55, c: col }];
+    Motor.luces(luces);
+    const est = await pieza(0), hie = await pieza(6), hie2 = await pieza(8);
+    adornos = [[est, -3.08, -3, 3], [est, 3.08, -3, 3], [hie2, -3, 3, 1], [hie, 3, 3, 1], [est, -2, 3, 3], [est, 2, 3, 3]].map(([p, x, z, g], i) => ({ m: Motor.extruir(p, 0, 0, 16, 32, g), tx: p.tx, x, z, viento: g === 1 ? 1 : 0, f: i }));
+    const pz = {}; for (const q of cosas) { const p = pz[q.p] = pz[q.p] || await pieza(q.p), hierba = q.p >= 6; adornos.push({ m: Motor.extruir(p, 0, 0, 16, 32, hierba ? 1 : 3), tx: p.tx, x: q.x, z: q.z, os: q.os, viento: hierba ? 1 : 0, lejos: true, f: q.x * 2 + q.z }); }
+  }
+
+  /* ---------- texturas auxiliares ---------- */
+  const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
+  function auxiliares() {
+    blanda = Motor.textura(lienzo(16, 8, g => { g.fillStyle = 'rgba(0,0,0,.5)';[[4, 0, 8], [2, 1, 12], [1, 2, 14], [0, 3, 16], [0, 4, 16], [1, 5, 14], [2, 6, 12], [4, 7, 8]].forEach(([x, y, w]) => g.fillRect(x, y, w, 1)); }));
+    for (const [b, c] of [['yo', '#7fc0ff'], ['rival', '#ff8a6a']]) halos[b] = Motor.textura(lienzo(128, 128, g => { const r = g.createRadialGradient(64, 64, 48, 64, 64, 63); r.addColorStop(0, '#ffffff'); r.addColorStop(.3, c); r.addColorStop(1, c + '00'); g.fillStyle = r; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); }), false, true);
+    const v = []; Motor.quad(v, [-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5], [-.5, 0, -.5], 0, 1, 1, 0); sombraM = Motor.malla(v);
+    const w = []; Motor.quad(w, [-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0], 0, 1, 1, 0); unidadQ = Motor.malla(w);
+    const COL = { mover: ['#ffd84a', .3], atacar: ['#ff3b2e', .42], colocar: ['#5dff8a', .28], elegida: ['#ffffff', .22], ultima: ['#b98cff', .3] };
+    for (const k in COL) texM[k] = Motor.textura(lienzo(16, 16, g => {
+      const [c, a] = COL[k]; g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, 16, 16); g.globalAlpha = 1;
+      for (const [x, y] of [[0, 0], [11, 0], [0, 15], [11, 15]]) g.fillRect(x, y, 5, 1); for (const [x, y] of [[0, 0], [15, 0], [0, 11], [15, 11]]) g.fillRect(x, y, 1, 5);
+      if (k === 'atacar') { for (let i = 5; i < 11; i++) { g.fillRect(i, i, 1, 1); g.fillRect(15 - i, i, 1, 1); } }
+      if (k === 'mover') g.fillRect(7, 7, 2, 2);
+    }));
+  }
+  // peana: prisma de 12 lados, piedra arriba y banda del color del bando
+  function hacerPeana(color) {
+    const t = lienzo(4, 4, g => { g.fillStyle = '#4a4750'; g.fillRect(0, 0, 4, 2); g.fillStyle = color; g.fillRect(0, 2, 4, 2); }), v = [], n = 12, r = .4, h = .1, L = i => [Math.cos(i / n * 6.2832 + .26), Math.sin(i / n * 6.2832 + .26)];
+    for (let i = 0; i < n; i++) {
+      const [a, b] = L(i), [c, d] = L(i + 1), s = .55 + .45 * Math.max(0, (b + d) / 2), ri = r - .06;
+      Motor.quad(v, [a * r, 0, b * r], [c * r, 0, d * r], [c * r, h, d * r], [a * r, h, b * r], .5, .9, .6, .8, s);
+      Motor.quad(v, [a * r, h, b * r], [c * r, h, d * r], [c * ri, h, d * ri], [a * ri, h, b * ri], .5, .9, .6, .8, 1.35);
+      Motor.quad(v, [a * ri, h, b * ri], [c * ri, h, d * ri], [0, h, 0], [0, h, 0], .2, .2, .3, .3, 1);
+    }
+    return { m: Motor.malla(v), tx: Motor.textura(t) };
+  }
+
+  /* ---------- insignias de vida, daño y armadura ---------- */
+  const DIG = ['###|#.#|#.#|#.#|###', '.#.|##.|.#.|.#.|###', '###|..#|###|#..|###', '###|..#|.##|..#|###', '#.#|#.#|###|..#|..#', '###|#..|###|..#|###', '###|#..|###|#.#|###', '###|..#|.#.|.#.|.#.', '###|#.#|###|#.#|###', '###|#.#|###|..#|###'];
+  let iconos;
+  // Forma y color por dato: rombo ámbar = daño, corazón rojo = vida, escudo azul = armadura (los colores de la carta)
+  const RECORTE = { dano: [3, 2, 1, 0, 0, 0, 1, 2, 3], vida: [1, 0, 0, 0, 0, 1, 2, 3, 4], arm: [0, 0, 0, 0, 0, 0, 1, 2, 4] };
+  function insignia(tipo, n) {
+    if (tipo === 'dano') {   // la misma espadita de la carta, sobre su mismo marrón
+      const s = String(n), w = s.length * 4 + 12, h = 11, c = lienzo(w, h, g => {
+        g.fillStyle = '#160e14'; g.fillRect(1, 0, w - 2, h); g.fillRect(0, 1, w, h - 2); g.fillStyle = '#d08a4a'; g.fillRect(1, 1, w - 2, h - 2); g.fillStyle = '#7a3f1c'; g.fillRect(2, 2, w - 3, h - 3);
+        g.drawImage(iconos, 2, 30, 6, 6, 2, 2, 7, 7);
+        for (const [d, col] of [[1, '#160e14'], [0, '#fff']]) { g.fillStyle = col; [...s].forEach((q, k) => DIG[+q].split('|').forEach((l, y) => [...l].forEach((p, x) => p === '#' && g.fillRect(9 + k * 4 + x + d, 3 + y + d, 1, 1)))); }
+      });
+      return { tx: Motor.textura(c), w, h };
+    }
+    const s = String(n), w = s.length * 4 + 7, h = 11, B = { dano: ['#c47a14', '#ffc65a'], arm: ['#4a64a8', '#a9c0ff'], vida: ['#c21f36', '#ff7a86'] }[tipo];
+    const c = lienzo(w, h, g => {
+      for (const [d, col] of [[0, '#160e14'], [1, B[1]], [2, B[0]]]) { g.fillStyle = col; for (let y = 0; y < h - d; y++) { const q = Math.max(0, Math.min(8, y - 1)), r = Math.max(d, RECORTE[tipo][q] + d - (d ? 0 : 1)); if (y < d || (d === 2 && y < 2) || (d === 2 && y > h - 3)) continue; if (w - 2 * r > 0) g.fillRect(r, y, w - 2 * r, 1); } }
+      if (tipo === 'vida') { g.clearRect((w >> 1), 0, 1, 1); g.fillStyle = '#160e14'; g.fillRect(w >> 1, 1, 1, 1); }
+      for (const [d, col] of [[1, '#160e14'], [0, '#fff']]) { g.fillStyle = col; [...s].forEach((q, k) => DIG[+q].split('|').forEach((l, y) => [...l].forEach((p, x) => p === '#' && g.fillRect(4 + k * 4 + x + d, 3 + y + d, 1, 1)))); }
+    });
+    return { tx: Motor.textura(c), w, h };
+  }
+  const cacheIns = new Map(); const ins = (t, n) => { const k = t + n; if (!cacheIns.has(k)) cacheIns.set(k, insignia(t, n)); return cacheIns.get(k); };
+
+  /* ================= figura ================= */
+  class Figura {
+    constructor(o) {
+      Object.assign(this, { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, giro: 0, incl: 0, sx: 1, sy: 1, dir: 1, dis: 0, brillo: 0, bc: [1, 1, 1], an: 'reposo', t0: Reloj.t - Math.random() * 3, cansada: false, peana: true, fin: null, nums: true }, o);
+      this.anim = this.ficha.a;
+    }
+    poner(n, luego = 'reposo') { this.an = this.anim[n] ? n : n === 'disparar' ? 'atacar' : 'reposo'; this.t0 = Reloj.t; this.luego = luego; return this.dura(this.an); }
+    dura(n) { const a = this.anim[n]; return a ? a.c.length / a.fps * 1000 : 300; }
+    cuadro(t) {
+      const a = this.anim[this.an]; let k = Math.floor((t - this.t0) * a.fps);
+      if (a.bucle) k %= a.c.length; else if (k >= a.c.length) { if (this.luego && this.an !== 'morir') { this.an = this.luego; this.t0 = t; return this.cuadro(t); } k = a.c.length - 1; }
+      return a.c[Math.max(0, k)];
+    }
+    get centro() { return [this.x + this.dx, this.y + this.dy + ALTO + .12 + this.ficha.h * PX * .5 * ESC, this.z + this.dz - .02]; }
+  }
+  const ESC = .86, INCL = 25 * Math.PI / 180, ESTIRA = 1 / Math.cos(PITCH - INCL);
+  const VUELAN = { murcielago: 1, 'enjambre-de-moscas': 1, 'cristal-viviente': 1, espectro: 1, 'espectro-infernal': 1, 'halcon-familiar': 1, abeja: 1, 'ojo-demoniaco': 1, 'elemental-de-hielo': 1, 'invocador-demoniaco': 1 };
+  async function crearFigura({ id, heroe, f, c, bando, vida, dano, arm }) {
+    const ficha = heroe ? Object.assign({ hoja: 'heroe' }, ANIMACIONES['@heroe']) : ANIMACIONES[id];
+    const h = await Motor.hoja(RUTA.a + (heroe ? 'heroes/' + heroe + '.png' : 'sprites/' + ficha.hoja));
+    const fila = heroe ? 3 : 0;  // la fila 3 de la hoja del héroe es su armadura de nivel 3
+    const fig = new Figura({ id: id || heroe, ficha, h, fila, f, c, x: X(c), z: Z(f), bando, vida, dano, arm, vuela: VUELAN[id] ? .16 : 0, dir: bando === 'yo' ? 1 : -1, heroe });
+    figuras.add(fig); return fig;
+  }
+  const quitar = f => figuras.delete(f);
+
+  /* ---------- escena para el motor ---------- */
+  function solido(dt, t) {
+    if (!estatico) return;
+    luces.forEach((l, i) => l.f = (i < 2 ? .9 : .55) * (1 + .1 * Math.sin(t * 9 + i * 2) + .06 * Math.sin(t * 23 + i)));
+    Motor.pinta(afuera, texT); if (aguaF) Motor.pinta(aguaF, texA, undefined, { dv: -t * .04 }); Motor.pinta(estatico, texT); Motor.pinta(agua, texA, undefined, { dv: -t * .07 });
+    adornos.forEach(a => {
+      if (a.lejos && Sala.sinLados) return; const y = a.lejos ? HONDO : a.viento ? .02 : ALTO + .06;
+      Motor.pinta(a.m, a.tx, M4.modelo(a.x, y, a.z + .28, a.viento ? 0 : .12 * -Math.sign(a.x), -.3, .84, .92, .84, a.viento ? Math.sin(t * 1.3 + a.f) * .05 : 0), a.os ? { brillo: [.05, .04, .08, a.os] } : undefined);
+    });
+    pilas.forEach(p => { const n = p.n; if (n > 0) Motor.pinta(pilaM(Math.min(40, n)), p.cara || cartaDorso, M4.modelo(p.x, ALTO + .06, p.z, p.g, 0, 1, 1, 1)); });
+    figuras.forEach(f => {
+      f.vr = f.vuela ? f.vuela + Math.sin(t * 3 + f.x * 2) * .035 : 0;
+      if (f.peana) Motor.pinta(peanas[f.bando].m, peanas[f.bando].tx, M4.modelo(f.x, f.y + ALTO, f.z, 0, 0, 1, 1, 1), { dis: f.disP || 0, brillo: f.cansada ? [.1, .1, .13, .45] : f.activa ? [.8, .92, 1, .06 + .26 * (.5 + .5 * Math.sin(t * 3 + f.x))] : undefined });
+      const col = f.ficha.w, por = Math.floor(f.h.w / col), k = f.cuadro(t), sx = (k % por) * col, sy = (Math.floor(k / por) + f.fila) * f.ficha.h;
+      const m = Motor.extruir(f.h, sx, sy, f.ficha.w, f.ficha.h);
+      Motor.pinta(m, f.h.tx, M4.modelo(f.x + f.dx, f.y + f.dy + f.vr + ALTO + .1, f.z + f.dz + .1, f.giro + f.dir * .2, -INCL + f.incl, ESC * f.sx * f.dir, ESC * f.sy * ESTIRA, ESC, 0),
+        { dis: f.dis, brillo: f.brillo > .01 ? [...f.bc, f.brillo] : f.cansada ? [.1, .1, .13, .24] : undefined });
+    });
+    if (!Sala.sinLados && Motor.calidad !== 'baja' && (bioma === 'prison' || bioma === 'halls')) fuegos.forEach(l => { if (l.z > -5 && Math.random() < dt * 9) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .2, z: l.z, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .6), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 }); });
+    // llamas de los nichos (solo prisión e infierno) y goteo en alcantarillas
+    teas.forEach((l, i) => {
+      if ((bioma === 'prison' || bioma === 'halls') && Math.random() < dt * 26) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .22, z: l.z + .06, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .7), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 });
+      if (bioma === 'sewers' && Math.random() < dt * 22) Motor.particula({ x: l.x + Motor.al(-.12, .12), y: l.y - .2, z: l.z + .08, vy: -.2, g: -4, c: Motor.uno(['#9fc6c9', '#6f9aa0', '#d8ecec']), vida: .6, lado: Motor.al(2, 3.5), alfa: .7 });
+    });
+  }
+  const pilasM = {}; let marcoCarta = null;
+  function pilaM(n) {
+    if (pilasM[n]) return pilasM[n];
+    const v = [], w = .3, l = .43, h = Math.max(.03, n * .0115), pasos = Math.max(1, Math.round(n / 3));
+    Motor.quad(v, [-w, h, l], [w, h, l], [w, h, -l], [-w, h, -l], 0, .9, 1, 0, 1.05);
+    for (let i = 0; i < pasos; i++) { const a = h * i / pasos, b = h * (i + 1) / pasos, s = i % 2 ? .95 : .62, d = i % 2 ? .008 : 0, W = w + d, L = l + d; Motor.quad(v, [-W, a, L], [W, a, L], [W, b, L], [-W, b, L], .1, .97, .9, .95, s); Motor.quad(v, [W, a, L], [W, a, -L], [W, b, -L], [W, b, L], .1, .97, .9, .95, s * .75); Motor.quad(v, [-W, a, -L], [-W, a, L], [-W, b, L], [-W, b, -L], .1, .97, .9, .95, s * .75); }
+    return pilasM[n] = Motor.malla(v);
+  }
+  // Enseña una carta boca arriba en lo alto de una pila (la basura). El lienzo trae la carta y, debajo, una franja para el canto
+  function ponerCara(i, lz) { pilas[i].cara = lz ? Motor.textura(lz, false, true) : null; }
+  function encima(dt, t) {
+    marcas.forEach((tipo, k) => { const [f, c] = k.split(',').map(Number), s = .93 + .025 * Math.sin(t * 5); Motor.pinta(sombraM, texM[tipo], M4.modelo(X(c), ALTO + .012, Z(f), 0, 0, s, 1, s), { alfa: .8 + .19 * Math.sin(t * 5) }); });
+    // halo del color del bando: esta criatura aún puede actuar
+    figuras.forEach(f => { if (!f.activa || f.dis > .2) return; const k = .5 + .5 * Math.sin(t * 3 + f.x), s = .98 + .05 * k; Motor.pinta(sombraM, halos[f.bando], M4.modelo(f.x, ALTO + .014, f.z, 0, 0, s, 1, s), { alfa: .5 + .45 * k }); });
+    figuras.forEach(f => {
+      if (f.dis > .6) return; const a = Math.max(0, 1 - (f.dy + (f.vr || 0)) * .8) * (1 - f.dis);
+      if (f.peana && !f.disP) Motor.pinta(sombraM, blanda, M4.modelo(f.x + .05, ALTO + .008, f.z + .06, 0, 0, 1.05, 1, 1.0), { alfa: .7 });
+      Motor.pinta(sombraM, blanda, M4.modelo(f.x + f.dx, ALTO + .108 + f.y, f.z + f.dz + .06, 0, 0, f.ficha.w * PX * ESC * 1.1, 1, .3), { alfa: a * .95 });
+    });
+    rayos.forEach(r => r(t));
+    if (flecha) { const { a, b, tx } = flecha, n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3.2)), P = k => [a[0] + (b[0] - a[0]) * k, ALTO + .25 + Math.sin(k * Math.PI) * .75, a[1] + (b[1] - a[1]) * k];
+      for (let i = 0; i < n; i++) { const k = ((i + t * 2.2) % n) / n, p = P(k), q = P(Math.min(1, k + .03)), u = Motor.arriba, an = Math.atan2((q[1] - p[1]) * u[1] + (q[2] - p[2]) * u[2], q[0] - p[0]); Motor.pinta(unidadQ, tx, M4.modelo(p[0], p[1], p[2], 0, -PITCH, .26, .26, 1, an), { alfa: Math.min(.99, Math.sin(k * Math.PI) * 3) }); } }
+  }
+  // Las insignias se dibujan al final y sin profundidad: nunca las tapa nada
+  function letreros(dt, t) {
+    figuras.forEach(f => {
+      if (!f.nums || f.dis > .3) return; const y = ALTO + .06 + f.y, z = f.z + .44, e = 1 / 32 * (Sala.escalaNum || .8), P = -PITCH;
+      const pon = (tipo, n, x, yy, lado) => { const i = ins(tipo, n), w = i.w * e, k = 1 + (f['pulso' + tipo] || 0) * .6; Motor.pinta(unidadQ, i.tx, M4.modelo(f.x + x - lado * w / 2, yy, z, 0, P, w * k, i.h * e * k, 1), { alfa: .99 }); };
+      if (f.dano) pon('dano', f.dano, -.52, y, -1);
+      if (!f.heroe) pon('vida', Math.max(0, f.vida), .52, y, 1); if (f.arm > 0) pon('arm', f.arm, .52, f.heroe ? y : y + .38, 1);
+    });
+  }
+
+  let flecha = null; const txFlecha = {};
+  // Flecha en arco entre dos casillas: {f,c} de origen y destino, color del bando. Sin argumentos se quita.
+  function senalar(de, a, color = '#ffd84a') {
+    if (!de) return flecha = null;
+    txFlecha[color] = txFlecha[color] || Motor.textura(lienzo(7, 7, g => { for (const [d, c] of [[1, '#120b14'], [0, color]]) { g.fillStyle = c; for (let y = 0; y < 7; y++) { const x = 3 - Math.abs(y - 3); g.fillRect(x + d, y, 3, 1); } } }));
+    flecha = { a: [X(de.c), Z(de.f)], b: [X(a.c), Z(a.f)], tx: txFlecha[color] };
+  }
+
+  /* ---------- rayos (trozo de effects.png estirado; 0,7 s adelgazando) ---------- */
+  const rayos = new Set(); let texE; const TROZO = { electrico: [16, 0], muerte: [16, 16], luz: [16, 23], vida: [16, 30] };
+  async function rayo(a, b, tipo) {
+    texE = texE || (await Motor.hoja(RUTA.a + 'ui/effects.png')).tx;
+    const [sx, sy] = TROZO[tipo], v = []; Motor.quad(v, [0, -.5, 0], [1, -.5, 0], [1, .5, 0], [0, .5, 0], sx / texE.w, (sy + 8) / texE.h, (sx + 16) / texE.w, sy / texE.h); const m = Motor.malla(v);
+    let vida = 1, pts, ultimo = -1; const u = Motor.arriba;
+    const dib = t => {
+      const paso = Math.floor(t * 20);
+      if (paso !== ultimo) { ultimo = paso; pts = [a]; if (tipo === 'electrico') for (let i = 1; i < 4; i++) { const r = Motor.al(-5, 5) * PX, s = Motor.al(-5, 5) * PX; pts.push([a[0] + (b[0] - a[0]) * i / 4 + r, a[1] + (b[1] - a[1]) * i / 4 + s * u[1], a[2] + (b[2] - a[2]) * i / 4 + s * u[2]]); } pts.push(b); }
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const p = pts[i], q = pts[i + 1], d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(...d), n = [0, Math.sin(PITCH), Math.cos(PITCH)], g = 8 * PX * (.35 + .65 * vida);
+        const w = [n[1] * d[2] - n[2] * d[1], n[2] * d[0], -n[1] * d[0]], lw = Math.hypot(...w) || 1;
+        Motor.pinta(m, texE, new Float32Array([...d, 0, w[0] / lw * g, w[1] / lw * g, w[2] / lw * g, 0, ...n, 0, ...p, 1]), { alfa: Math.min(.99, vida * 1.3) });
+      }
+    };
+    rayos.add(dib); await Reloj.anim(700, k => vida = 1 - k); rayos.delete(dib);
+  }
+  // Tajo: marca de herida del juego cruzando al objetivo
+  let texH; async function tajo(p, dir) {
+    texE = texE || (await Motor.hoja(RUTA.a + 'ui/effects.png')).tx;
+    const v = []; Motor.quad(v, [-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0], 16 / texE.w, 16 / texE.h, 32 / texE.w, 8 / texE.h); const m = Motor.malla(v); let k = 0;
+    const d = () => Motor.pinta(m, texE, M4.modelo(p[0], p[1], p[2] + .3, 0, -PITCH, 1.25 * Math.min(1, k * 4) * dir, .7 * (1 - k * .8), 1, -.5 * dir), { alfa: Math.min(.99, 2 - 2 * k) });
+    rayos.add(d); await Reloj.anim(240, q => k = q); rayos.delete(d);
+  }
+
+  /* ---------- números flotantes (con icono y el motivo) ---------- */
+  let capa;
+  function numero(p, html, clase = '') {
+    const e = document.createElement('div'); e.className = 'flota ' + clase; e.innerHTML = html; capa.append(e);
+    const x0 = Motor.al(-.06, .06);
+    Reloj.anim(1150, k => { const q = Motor.aPantalla(p[0] + x0, p[1] + .25, p[2]), s = k < .12 ? .5 + k / .12 * .8 : k < .22 ? 1.3 - (k - .12) * 3 : 1; e.style.transform = `translate(${q.x}px,${q.y - 46 * Curva.sale(k)}px) translate(-50%,-50%) scale(${s})`; e.style.opacity = k > .72 ? (1 - k) / .28 : 1; }).then(() => e.remove());
+  }
+
+  // Aviso de habilidad: cartel dorado sobre la figura (la sigue), destello y chispas. Espera lo justo para leerlo
+  async function habilidad(a, txt) {
+    const e = document.createElement('div'); e.className = 'hab'; e.textContent = txt; capa.append(e); suena('habilidad', a); a.bc = [1, .84, .3]; Motor.estallido(a.centro, ['#ffd84a', '#fff3b0', '#ff9d2a'], 20);
+    const an = e.offsetWidth / 2 + 6, W = capa.clientWidth, pon = k => { const q = Motor.aPantalla(a.x + (a.dx || 0), ALTO + 1.15, a.z), s = k < .08 ? .6 + k * 5 : 1; e.style.transform = `translate(${Math.max(an, Math.min(W - an, q.x))}px,${Math.max(22, q.y)}px) translate(-50%,-100%) scale(${Math.min(1, s)})`; e.style.opacity = k > .88 ? (1 - k) / .12 : 1; a.brillo = k < .35 ? .75 * Math.abs(Math.sin(k * 18)) : 0; };
+    pon(0); Reloj.anim(1500, pon).then(() => e.remove()); await Reloj.espera(700);
+  }
+  // Esquivar: paso al lado y vuelta, sin daño
+  async function esquivar(b, dir) { suena('esquiva', b); b.esquiva = false; await Reloj.anim(360, k => { b.dx = (dir || 1) * .42 * Math.sin(k * Math.PI); b.incl = .12 * Math.sin(k * Math.PI); }); b.dx = b.incl = 0; return false; }
+
+  /* ================= coreografías ================= */
+  const mira = (a, x) => { if (Math.abs(x - a.x) > .1) a.dir = x > a.x ? 1 : -1; };
+  const suena = (n, fig, extra) => Sala.sonido && Sala.sonido(n, fig, extra);
+  // Caminar: velocidad constante de punta a punta del camino (sin pararse en cada casilla), saltito y polvo por paso
+  async function caminar(a, camino) {
+    const pts = [[a.x, a.z], ...camino.map(p => [X(p.c), Z(p.f)])], n = camino.length; let ult = 0;
+    a.an = a.anim.caminar ? 'caminar' : 'reposo'; a.t0 = Reloj.t; a.nums = false;
+    await Reloj.anim(420 * n, k => {
+      const q = k * n, i = Math.min(n - 1, Math.floor(q)), r = q - i, [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+      mira(a, x1); a.x = x0 + (x1 - x0) * r; a.z = z0 + (z1 - z0) * r;
+      const paso = q * 2; if (!a.vuela) a.dy = Math.abs(Math.sin(paso * Math.PI)) * .055; a.incl = Math.sin(paso * Math.PI) * .03;
+      if (Math.floor(paso) > ult) { ult = Math.floor(paso); if (!a.vuela) Motor.polvo([a.x - a.dir * .12, ALTO, a.z + .15]); suena('paso', a); }
+    }, k => k < .12 ? k * k / .24 / .88 : k > .88 ? 1 - (1 - k) ** 2 / .24 / .88 : (k - .06) / .88);
+    const p = camino[n - 1]; a.f = p.f; a.c = p.c; a.x = X(p.c); a.z = Z(p.f); a.dy = a.incl = 0; a.nums = true; a.an = 'reposo'; a.t0 = Reloj.t;
+  }
+  // Recibir golpe: destello, retroceso, sangre propia, armadura antes que vida. Devuelve si murió
+  async function recibir(b, n, dir = 0) {
+    const porArm = Math.min(b.arm || 0, n), porVida = n - porArm; b.arm -= porArm; b.vida -= porVida;
+    const p = b.centro; if (porArm) { numero([p[0] - (porVida ? .3 : 0), p[1], p[2]], `<i class="arm"></i>-${porArm}`, 'arm'); suena('armadura', b); Motor.estallido(p, ['#cfdcff', '#8a94ad', '#ffffff'], 10); }
+    if (porVida) { suena('dolor', b); numero([p[0] + (porArm ? .3 : 0), p[1], p[2]], `<i class="vida"></i>-${porVida}`, 'dano'); if (b.ficha.sangre) Motor.sangre(p, b.ficha.sangre, dir); else Motor.estallido(p, ['#ffffff', '#ffd0a0'], 10); }
+    b.bc = [1, 1, 1]; const muere = b.vida <= 0;
+    await Reloj.anim(300, k => { b.brillo = k < .35 ? .9 : Math.max(0, .9 - (k - .35) * 3); b.dx = dir * .17 * Math.sin(Math.min(1, k * 1.15) * Math.PI); b.sx = 1 + .14 * Math.sin(k * Math.PI) * (k < .5 ? 1 : .3); b.sy = 1 - .12 * Math.sin(k * Math.PI); b.pulsovida = porVida ? 1 - k : 0; b.pulsoarm = porArm ? 1 - k : 0; });
+    b.brillo = b.dx = 0; b.sx = b.sy = 1; b.pulsovida = b.pulsoarm = 0; return muere;
+  }
+  async function morir(b) {
+    const d = b.poner('morir', null); b.nums = false; suena('muerte', b);
+    await Reloj.espera(Math.max(260, d)); await Reloj.espera(180);
+    Motor.estallido([b.x, ALTO + .25, b.z], ['#e8e2d0', '#9a9482', '#6b6456'], 18);
+    await Reloj.anim(480, k => { b.dis = k; b.disP = k; b.y = -.05 * k; }); quitar(b);
+  }
+  // Cuerpo a cuerpo: agacharse, impulso con estela, tajo, pausa de impacto y volver
+  async function golpe(a, b, n) {
+    mira(a, b.x); const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), q = (d - .52) / d, dir = Math.sign(dx) || a.dir; a.nums = false;
+    await Reloj.anim(170, k => { a.dx = -dx * .13 * k; a.dz = -dz * .13 * k; a.sy = 1 - .12 * k; a.sx = 1 + .08 * k; }, Curva.sale);
+    const at = a.anim.atacar, dur = a.poner('atacar'), hasta = Math.min(190, dur * .55); suena('impulso', a);
+    await Reloj.anim(hasta, k => {
+      const e = -.13 + (q + .13) * k; a.dx = dx * e; a.dz = dz * e; a.sy = 1 + .06 * k; a.sx = 1 - .04 * k; a.dy = .1 * Math.sin(k * Math.PI);
+      const c = a.centro; Motor.particula({ x: c[0], y: c[1] + Motor.al(-.2, .2), z: c[2], c: '#ffffff', vida: .16, lado: 4, alfa: .4 });
+    }, Curva.entra);
+    const falla = b.esquiva; if (!falla) { suena('golpe', a, n); tajo(b.centro, dir); Motor.sacudir(.45 + Math.min(.6, n * .08)); Reloj.impacto(70); }
+    const golpeado = falla ? esquivar(b, dir) : recibir(b, n, Math.sign(dx)); await Reloj.espera(90);
+    await Reloj.anim(230, k => { a.dx = dx * q * (1 - k); a.dz = dz * q * (1 - k); a.dy = .05 * Math.sin(k * Math.PI); a.sx = a.sy = 1; }, Curva.suave);
+    a.dx = a.dz = a.dy = 0; a.nums = true; return golpeado;
+  }
+  // A distancia: cada criatura con lo suyo (colores de la receta; rayos del propio juego)
+  const DISPAROS = {
+    dm100: ['rayo', 'electrico', 'lightning'], 'ojo-demoniaco': ['rayo', 'muerte', 'ray'], 'cristal-viviente': ['rayo', 'luz', 'ray'], nigromante: ['rayo', 'vida', 'chargeup'], 'nigromante-de-espectros': ['rayo', 'vida', 'chargeup'],
+    'elemental-de-hielo': ['bola', ['#8ee3ff', '#ffffff', '#4a9dff']], 'enano-mago': ['bola', ['#8a3fd0', '#4b1a73', '#c79bff']], 'gnoll-geomante': ['bola', ['#8f8778', '#5f584c', '#c4b89a']], 'aprendiz-geomante': ['bola', ['#8f8778', '#5f584c', '#c4b89a']],
+    'escorpion-corrosivo': ['bola', ['#ff8c1a', '#c85a00', '#ffd27a']], 'escorpion-de-aguijones': ['bola', ['#66ff66', '#2e8b2e', '#c6ffb0']], sucubo: ['bola', ['#ff6ad5', '#b0208a', '#ffd0f2']], 'gnoll-lancero': ['bola', ['#d8d2c0', '#8d826e', '#ffffff']],
+    normal: ['bola', ['#8fe8ff', '#4a8dff', '#d8f8ff']]
+  };
+  async function disparar(a, b, n) {
+    const [modo, que] = DISPAROS[a.id] || DISPAROS.normal; mira(a, b.x);
+    await Reloj.anim(200, k => { a.incl = -.14 * k; a.sy = 1 - .06 * k; }, Curva.sale);
+    a.poner('disparar'); Reloj.anim(240, k => { a.incl = -.14 * (1 - k); a.sy = 1; a.dx = -a.dir * .1 * Math.sin(k * Math.PI); });
+    const p = a.centro; p[0] += a.dir * .22; suena('disparo', a, modo === 'rayo' ? que : 'bola');
+    if (modo === 'rayo') { rayo(p, b.centro, que); await Reloj.espera(60); Motor.estallido(b.centro, que === 'electrico' ? ['#ffffff', '#9ab8ff', '#ffff88'] : que === 'muerte' ? ['#ff2a4a', '#ffffff'] : ['#ffffff', '#b8f0ff'], 26); Motor.sacudir(.5); }
+    else await Motor.disparo(p, b.centro, que);
+    a.dx = a.incl = 0; if (b.esquiva) return esquivar(b, a.dir); suena('impacto', a); return recibir(b, n, Math.sign(b.x - a.x));
+  }
+  // La figura brota de su peana entre polvo
+  async function invocar(o) {
+    const a = await crearFigura(Object.assign(o)); a.nums = false; a.dis = 1; a.y = 1.6;
+    a.disP = .01; await Reloj.anim(260, k => { a.y = 1.6 * (1 - k); }, Curva.entra);
+    a.y = 0; a.disP = 0; Motor.sacudir(.5); suena('invocar', a); for (let i = 0; i < 3; i++) Motor.polvo([a.x + (i - 1) * .25, ALTO, a.z + .1]); Motor.estallido([a.x, ALTO + .3, a.z], ['#cfc6b2', '#8a7f6c', '#fff1cf'], 24);
+    await Reloj.anim(420, k => { a.dis = Math.max(0, 1 - k * 1.6); a.sy = .3 + .7 * Curva.rebota(k); a.sx = 1.3 - .3 * Curva.rebota(k); a.brillo = .7 * (1 - k); a.bc = [1, .92, .7]; });
+    a.dis = a.brillo = 0; a.sx = a.sy = 1; a.nums = true; a.cansada = true; return a;
+  }
+
+  async function iniciar(canvas, capaNum, opc = {}) {
+    if (opc.ruta) RUTA.a = opc.ruta; capa = capaNum;
+    iconos = await Motor.cargarImg(RUTA.a + 'capas/stats.png');
+    pilas = [{ x: -1, z: 3, n: 30, g: .05 }, { x: 1, z: 3, n: 3, g: -.08 }, { x: -1, z: -3, n: 32, g: -.04 }, { x: 1, z: -3, n: 5, g: .06 }];
+    Motor.encuadre({ x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.5 }, opc.zona || null);
+    Motor.iniciar(canvas, { solido, encima, letreros }); auxiliares();
+    peanas = { yo: hacerPeana(LADO.yo), rival: hacerPeana(LADO.rival) };
+    cartaDorso = Motor.textura(opc.dorso || lienzo(12, 18, g => { g.fillStyle = '#3a2c4a'; g.fillRect(0, 0, 12, 18); g.fillStyle = '#d8c9a0'; g.fillRect(0, 17, 12, 1); }));
+    await ambientar(opc.bioma || 'prison');
+  }
+  return { ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
+})();

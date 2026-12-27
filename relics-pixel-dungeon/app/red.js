@@ -1,0 +1,114 @@
+/* Conexión en vivo por Supabase Realtime (el mismo proyecto de la comunidad): presencia y mensajes, sin tablas ni SQL.
+   Con ?local en la dirección usa BroadcastChannel entre pestañas del mismo navegador: sirve para probar sin internet. */
+const Red = (() => {
+  const REF = 'bwfsupabdcliwpacyrnb', CLAVE = 'sb_publishable_2fLZ-cZns4CjCzPR8eOaXA_HHUSR4-D', LOCAL = new URLSearchParams(location.search).has('local');
+  const azarId = (n, a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789') => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => a[x % a.length]).join('');
+  // una pestaña duplicada copia sessionStorage: solo se conserva la identidad al recargar
+  const tipo = (performance.getEntriesByType('navigation')[0] || {}).type; if (tipo === 'navigate') { sessionStorage.removeItem('relics.id'); sessionStorage.removeItem('relics.vuelve'); }
+  let id = sessionStorage.getItem('relics.id'); if (!id) sessionStorage.setItem('relics.id', id = azarId(12));
+  const canales = new Map(), oyentes = new Set(); let ws, ref = 0, vivo = LOCAL, espera = 1000;
+  const cambio = v => { if (vivo !== v) { vivo = v; oyentes.forEach(f => f(v)); } };
+
+  /* ----- Supabase: protocolo de Phoenix ----- */
+  const envia = (c, event, payload) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: 'realtime:' + c.nombre, event, payload, ref: String(++ref), join_ref: c.jr })); };
+  function conecta() {
+    if (LOCAL || (ws && ws.readyState < 2)) return;
+    const s = ws = new WebSocket(`wss://${REF}.supabase.co/realtime/v1/websocket?apikey=${CLAVE}&vsn=1.0.0`);
+    s.onopen = () => { espera = 1000; canales.forEach(unir); };
+    s.onclose = () => { if (ws !== s) return; ws = null; canales.forEach(c => c.unido = false); cambio(false); if (canales.size) setTimeout(conecta, espera); espera = Math.min(15000, espera * 1.8); };
+    s.onmessage = e => {
+      const m = JSON.parse(e.data), c = [...canales.values()].find(x => 'realtime:' + x.nombre === m.topic); if (!c) return; const p = m.payload || {};
+      if (m.event === 'phx_reply' && m.ref === c.jr) { if (p.status === 'ok') { c.unido = true; cambio(true); if (c.estado) seguir(c); c.pend.splice(0).forEach(x => c.manda(...x)); c.alUnir && c.alUnir(); } else setTimeout(() => canales.has(c.nombre) && unir(c), 3000); }
+      else if (m.event === 'broadcast') c.alMensaje && c.alMensaje(p.event, p.payload || {});
+      else if (m.event === 'presence_state') { c.metas = {}; for (const k in p) c.metas[k] = p[k].metas; c.alPresencia && c.alPresencia(); }
+      else if (m.event === 'presence_diff') {
+        for (const k in p.leaves) { const f = p.leaves[k].metas.map(x => x.phx_ref); c.metas[k] = (c.metas[k] || []).filter(x => !f.includes(x.phx_ref)); if (!c.metas[k].length) delete c.metas[k]; }
+        for (const k in p.joins) c.metas[k] = [...(c.metas[k] || []), ...p.joins[k].metas]; c.alPresencia && c.alPresencia();
+      } else if ((m.event === 'phx_error' || m.event === 'phx_close') && c.unido) { c.unido = false; setTimeout(() => canales.has(c.nombre) && unir(c), 1500); }
+    };
+  }
+  function unir(c) { c.jr = String(++ref); ws.send(JSON.stringify({ topic: 'realtime:' + c.nombre, event: 'phx_join', ref: c.jr, join_ref: c.jr, payload: { config: { broadcast: { self: false, ack: false }, presence: { key: id }, postgres_changes: [], private: false } } })); }
+  const seguir = c => envia(c, 'presence', { type: 'presence', event: 'track', payload: c.estado });
+  if (!LOCAL) { setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) })); }, 20000); addEventListener('online', conecta); document.addEventListener('visibilitychange', () => !document.hidden && canales.size && conecta()); }
+
+  function abre(nombre, estado) {
+    const c = { nombre, estado, metas: {}, pend: [], unido: false, gente: () => Object.entries(c.metas).filter(([, m]) => m.length).map(([k, m]) => ({ ...m[m.length - 1], id: k })) };
+    canales.set(nombre, c);
+    if (LOCAL) {
+      const bc = new BroadcastChannel(nombre), visto = {}, pub = k => bc.postMessage({ k, id, e: c.estado }); c.unido = true; if (estado) c.metas[id] = [estado];
+      bc.onmessage = ({ data: d }) => { if (d.k === 'm') return c.alMensaje && c.alMensaje(d.ev, d.p); if (d.k === 'adios') delete c.metas[d.id], delete visto[d.id]; else { if (d.e) { c.metas[d.id] = [d.e]; visto[d.id] = Date.now(); } if (d.k === 'hola') pub('p'); } c.alPresencia && c.alPresencia(); };
+      const t = setInterval(() => { pub('p'); let q = false; for (const k in visto) if (Date.now() - visto[k] > 7000) { delete visto[k]; delete c.metas[k]; q = true; } q && c.alPresencia && c.alPresencia(); }, 2000);
+      c.manda = (ev, p) => bc.postMessage({ k: 'm', ev, p }); c.marca = e => { c.estado = e; c.metas[id] = [e]; pub('p'); setTimeout(() => c.alPresencia && c.alPresencia()); }; c.cierra = () => { bc.postMessage({ k: 'adios', id }); clearInterval(t); bc.close(); canales.delete(nombre); };
+      addEventListener('pagehide', () => bc.postMessage({ k: 'adios', id })); pub('hola'); setTimeout(() => c.alUnir && c.alUnir(), 20); return c;
+    }
+    c.manda = (ev, p) => c.unido ? envia(c, 'broadcast', { type: 'broadcast', event: ev, payload: p }) : c.pend.length < 40 && c.pend.push([ev, p]);
+    c.marca = e => { c.estado = e; if (c.unido) seguir(c); };
+    c.cierra = () => { envia(c, 'phx_leave', {}); canales.delete(nombre); };
+    if (ws && ws.readyState === 1) unir(c); else conecta(); return c;
+  }
+  return { id, abre, azarId, LOCAL, get vivo() { return vivo; }, alCambiar: f => oyentes.add(f) };
+})();
+
+/* ================= vestíbulo y mesas ================= */
+const Mesa = (() => {
+  let lobby, yo = { estado: 'menu' }, c = null, modo = '', codigo = '', inicio = null, silla = -1, reintento = 0, plazo = 0, desde = 0, malas = new Set(), avisa = () => {}, falta = 0;
+  const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
+  function estado(e) { yo = { ...e, nombre: nombre() }; if (lobby) lobby.marca(yo); }
+  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo', { ...yo, nombre: nombre() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; }
+  function suelta() { clearInterval(reintento); clearTimeout(plazo); if (c) c.cierra(); c = null; inicio = null; silla = -1; codigo = ''; }
+  function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
+
+  // el primero que busca abre la mesa; el que llega después se sienta en ella
+  function buscar(f) { avisa = f || avisa; if (!f || modo !== 'buscar') { malas = new Set(); } modo = 'buscar'; if (f) desde = Date.now(); abreSala(Red.azarId(6), 'j'); silla = 0; estado({ estado: 'buscando', sala: codigo, desde }); avisa('buscando'); setTimeout(empareja, 300); }
+  function empareja() {
+    if (modo !== 'buscar' || inicio || silla !== 0) return;
+    const o = gente().filter(g => g.id !== Red.id && g.estado === 'buscando' && g.sala && !malas.has(g.sala)).sort((a, b) => a.desde - b.desde || (a.id < b.id ? -1 : 1))[0];
+    if (o && (o.desde < desde || (o.desde === desde && o.id < Red.id))) { silla = 1; estado({ estado: 'buscando', desde }); sentarse(o.sala); }
+  }
+  setInterval(empareja, 2000);
+  function crear(f) { avisa = f; modo = 'crear'; abreSala(Red.azarId(4), 'j'); silla = 0; estado({ estado: 'sala' }); avisa('codigo', codigo); }
+  function entrar(cod, f) { avisa = f; modo = 'entrar'; estado({ estado: 'sala' }); sentarse(cod); }
+  function sentarse(cod) {
+    abreSala(cod, 'j'); silla = 1; avisa('entrando'); const pide = () => c && c.manda('entrar', { id: Red.id, nombre: nombre(), mazo: Mazos.paraJugar() }); c.alUnir = pide; reintento = setInterval(pide, 1500);
+    plazo = setTimeout(() => fallo('No encontré esa sala. Revisa el código.'), modo === 'buscar' ? 7000 : 12000);
+  }
+  function fallo(t) { const m = codigo; if (modo === 'buscar') { malas.add(m); return buscar(); } cancelar(); avisa('error', t); }
+  function cancelar() { modo = ''; suelta(); estado({ estado: 'menu' }); }
+
+  function mensaje(ev, m) {
+    if (ev === 'entrar' && silla === 0 && modo !== 'ver') {
+      if (inicio) return inicio.ids[1] === m.id ? c.manda('empieza', inicio) : c.manda('llena', { id: m.id });
+      const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, String(m.id)], nombres: [nombre(), String(m.nombre || 'Rival').slice(0, 20)], mazos: [Mazos.paraJugar(), Mazos.valido(m.mazo)], primero: s & 1 }; c.manda('empieza', inicio); return arranca([]);
+    }
+    if (ev === 'llena' && m.id === Red.id && !inicio) return fallo('Esa sala ya está llena.');
+    if (ev === 'empieza' && silla === 1 && !inicio && m.ids[1] === Red.id) { inicio = m; return arranca([]); }
+    if (ev === 'pide' && inicio && modo !== 'ver' && m.id !== Red.id) { const otro = c.gente().some(g => g.id === inicio.ids[0]); if (silla === 0 || m.id === inicio.ids[0] || !otro) c.manda('reg', { para: m.id, inicio: m.desde < 0 ? inicio : null, desde: Math.max(0, m.desde), acciones: Juego.registro().slice(Math.max(0, m.desde)) }); return; }
+    if (ev === 'reg' && m.para === Red.id) { if (!inicio && m.inicio) { inicio = m.inicio; silla = Math.max(0, inicio.ids.indexOf(Red.id)); return arranca(m.acciones); } if (inicio) m.acciones.forEach((x, i) => Juego.recibe(m.desde + i, x)); return; }
+    if (!inicio) return;
+    if (ev === 'acc') Juego.recibe(m.n, m.x); else if (ev === 'late') { if (m.n > Juego.cuantas()) pedir(); } else if (ev === 'sticker') Juego.sticker(m.s, m.id); else if (ev === 'rendir') Juego.rinde(m.s);
+  }
+  let ultimo = 0; function pedir() { if (Date.now() - ultimo < 1200) return; ultimo = Date.now(); c.manda('pide', { id: Red.id, desde: Juego.cuantas() }); }
+  function arranca(acciones) {
+    clearInterval(reintento); clearTimeout(plazo); falta = 0; const ver = modo === 'ver', s = ver ? 0 : silla;
+    if (!ver) { sessionStorage.setItem('relics.vuelve', JSON.stringify({ sala: codigo, t: Date.now() })); estado({ estado: 'jugando', sala: codigo, silla, rival: inicio.nombres[1 - silla] }); } else estado({ estado: 'viendo' });
+    avisa('empieza'); Juego.empezar({ modo: ver ? 'ver' : 'red', silla: s, ...inicio, acciones, red: { accion: (n, x) => c && c.manda('acc', { n, x }), pedir, sticker: id => c && c.manda('sticker', { s: silla, id }), rendir: () => c && c.manda('rendir', { s: silla }), acaba, cierra: salir } });
+  }
+  function acaba() { sessionStorage.removeItem('relics.vuelve'); if (modo !== 'ver') estado({ estado: 'menu' }); }
+  function salir() { sessionStorage.removeItem('relics.vuelve'); cancelar(); }
+  function retoma(cod, rol, f) { avisa = f || (() => {}); modo = rol === 'ojo' ? 'ver' : 'volver'; abreSala(cod, rol); const p = () => c && !inicio && c.manda('pide', { id: Red.id, desde: -1 }); c.alUnir = p; reintento = setInterval(p, 1500); plazo = setTimeout(() => { sessionStorage.removeItem('relics.vuelve'); cancelar(); avisa('error', 'Esa partida ya terminó.'); }, 9000); }
+  const espectar = (cod, f) => retoma(cod, 'ojo', f), volver = f => { try { const v = JSON.parse(sessionStorage.getItem('relics.vuelve')); if (!v || Date.now() - v.t > 36e5) return false; retoma(v.sala, 'j', f); return true; } catch { return false; } };
+  // latido: detecta mensajes perdidos y rivales que se fueron
+  setInterval(() => { if (c && inicio && modo !== 'ver' && !Juego.acabo()) c.manda('late', { n: Juego.cuantas() }); }, 4000);
+  setInterval(() => { if (!c || !inicio || Juego.acabo()) return falta = 0; if (!Red.vivo) return Juego.conexion('Sin conexión. Reintentando…'); if (modo === 'ver') return; const esta = c.gente().some(g => g.id === inicio.ids[1 - silla]); if (esta) { if (falta) Juego.conexion(''); return falta = 0; } if (++falta > 5) Juego.conexion(`${inicio.nombres[1 - silla]} se desconectó. Ganas en ${50 - falta} s`); if (falta >= 50) Juego.rinde(1 - silla); }, 1000);
+  return { vestibulo, gente, estado, buscar, crear, entrar, cancelar, espectar, volver, get yo() { return yo; } };
+})();
+
+/* Nombre del jugador: el de la cuenta de la comunidad si hay sesión; si no, uno de invitado que se puede cambiar */
+const EN_WEB = /\/Juegos_de_Mesa\//.test(location.pathname);
+const Identidad = { cuenta: '', ID: 'relics-pixel-dungeon',
+  sala(c) { if (window.Cuenta) Cuenta.sala(this.ID, c); },
+  // victorias y derrotas en línea a la cuenta; lo que no se pudo guardar se reintenta más tarde
+  anota(r) { if (!this.cuenta) return; const l = this.cola(); l.push({ u: Cuenta.usuario().id, r }); localStorage.setItem('relics.pendientes', JSON.stringify(l.slice(-50))); this.envia(); },
+  cola() { try { return JSON.parse(localStorage.getItem('relics.pendientes')) || []; } catch { return []; } },
+  async envia() { if (this.ocupada || !this.cuenta) return; this.ocupada = true; for (;;) { const yo = Cuenta.usuario().id, x = this.cola().find(q => q.u === yo); if (!x || !await Cuenta.guardar(this.ID, { resultado: x.r, modo: 'en linea' })) break; const l = this.cola(); l.splice(l.findIndex(q => q.u === yo), 1); localStorage.setItem('relics.pendientes', JSON.stringify(l)); await new Promise(k => setTimeout(k, 3500)); } this.ocupada = false; },
+  nombre() { let n = this.cuenta || localStorage.getItem('relics.nombre'); if (!n) localStorage.setItem('relics.nombre', n = 'Invitado ' + (100 + Math.floor(Math.random() * 900))); return n; }, poner(n) { n = n.replace(/\s+/g, ' ').trim().slice(0, 16); if (n) localStorage.setItem('relics.nombre', n); return this.nombre(); } };

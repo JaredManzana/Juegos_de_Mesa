@@ -1,0 +1,153 @@
+/* Carta nueva (MUESTRA, pendiente del visto bueno de Jared): cada carta es un trozo de su mazmorra.
+   48x80 píxeles. La ventana es un cuarto de verdad hecho con las baldosas del bioma; la criatura está de pie dentro,
+   por delante del fondo, y respira con sus cuadros reales. Debajo, la losa del mismo muro con los datos grabados.
+   Capas separadas en profundidad (CSS 3D): cuarto hundido, marco, criatura que asoma. Canto y dorso propios. */
+const Carta3D = (() => {
+  const AN = 48, AL = 80, GROSOR = 2.4;
+  let R = '../assets/';
+  const BIOMA = ['objetos', 'sewers', 'prison', 'caves', 'city', 'halls'], NIVEL = { comun: 0, 'poco-comun': 1, rara: 2, legendaria: 3 };
+  const METAL = [ // tono del marco, brillo, canto, letra, margen de letra
+    ['#a9a8b0', '#e8e8ee', '#55535d', '#f0f0f0', '#26242c'], ['#4fae58', '#b9f0b0', '#1d5a2a', '#dcf5d4', '#0d3a16'], ['#4d7de0', '#bcd4ff', '#1f3a8a', '#d9e4ff', '#10245e'], ['#a45be0', '#f0ceff', '#56208a', '#f0dcff', '#34104f']];
+  const D = ['.##.|#..#|#..#|#..#|#..#|.##.', '.#..|##..|.#..|.#..|.#..|###.', '###.|...#|..#.|.#..|#...|####', '###.|...#|.##.|...#|...#|###.', '#..#|#..#|####|...#|...#|...#', '####|#...|###.|...#|...#|###.', '.##.|#...|###.|#..#|#..#|.##.', '####|...#|..#.|..#.|.#..|.#..', '.##.|#..#|.##.|#..#|#..#|.##.', '.##.|#..#|#..#|.###|...#|.##.'];
+  const im = {}, img = u => im[u] || (im[u] = new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => x(Error('falta ' + u)); i.src = u; }));
+  const lz = (w = AN, h = AL) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return [c, g]; };
+  const ventana = c => c.tipo === 'criatura' || c.tipo === 'edificio' ? { y0: 4, y1: 37 } : { y0: 4, y1: 50 };
+  const tile = (g, t, c, r, x, y, sx = 0, sy = 0, w = 16, h = 16) => g.drawImage(t, c * 16 + sx, r * 16 + sy, w, h, x, y, w, h);
+  const hojaBioma = c => img(R + 'mapa/tiles_' + (c.zona ? BIOMA[c.zona] : 'prison') + '.png');
+
+  // ---- cuarto: muro con remate, piezas del bioma, piso y su luz
+  async function cuarto(c) {
+    const [cv, g] = lz(), t = await hojaBioma(c), v = ventana(c), suelo = v.y1 - 11, pared = suelo - 16, lib = !c.zona;
+    g.fillStyle = '#0b090e'; g.fillRect(0, 0, AN, AL);
+    const s = [...c.id].reduce((a, l) => a * 31 + l.charCodeAt(0) >>> 0, 7), esp = s % 2;
+    for (let i = -1; i < 4; i++) {
+      const x = i * 16 + (lib ? 0 : -8 * 0), col = lib ? 12 : i === (esp ? 0 : 2) ? 4 : i === (esp ? 2 : 0) ? 8 : 0;
+      for (let y = pared - 16; y > v.y0 - 16; y -= 16) tile(g, t, lib ? 12 : 0, 4, x, y);
+      tile(g, t, col, 4, x, pared); tile(g, t, lib ? 4 : [0, 6, 12, 0][(s + i + 1) % 4], 0, x, suelo); tile(g, t, lib ? 4 : 0, 0, x, suelo + 16);
+    }
+    // un adorno del bioma a un lado (hierba, barril o estatua), a su tamaño real
+    if (!lib) { const col = [6, 2, 6, 0][s % 4], x = esp ? 33 : -1; tile(g, t, col, 9, x, suelo - 17); tile(g, t, col, 10, x, suelo - 1); }
+    // sombra del muro sobre el piso y oscuridad arriba
+    for (let y = v.y0; y < v.y1; y++) { const a = y < suelo ? Math.max(0, .72 - (y - v.y0) / (suelo - v.y0) * .72) : y < suelo + 3 ? .35 : 0; g.fillStyle = `rgba(8,5,14,${a})`; g.fillRect(0, y, AN, 1); }
+    // luz detrás de la figura, en escalones (sin difuminar)
+    const lu = c.zona === 5 ? '255,90,40' : c.zona === 1 ? '150,220,150' : c.zona === 3 ? '255,210,110' : c.zona === 4 ? '170,190,255' : '255,180,90';
+    for (const [r, a] of [[17, .1], [13, .1], [9, .12]]) { g.fillStyle = `rgba(${lu},${a})`; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillRect(24 - w, suelo - 5 + y, w * 2, 1); } }
+    return cv;
+  }
+
+  // ---- marco: el del propio juego (chrome.png) teñido por rareza, sobre la losa del bioma
+  async function marco(c) {
+    const [cv, g] = lz(), n = NIVEL[c.rareza], M = METAL[n], v = ventana(c), t = await hojaBioma(c), ch = await img(R + 'ui/chrome.png'), cri = v.y1 === 37;
+    // losa inferior: el muro del bioma, oscurecido y teñido
+    for (let y = v.y1; y < AL; y += 12) for (let x = 0; x < AN; x += 16) tile(g, t, c.zona ? 0 : 12, c.zona ? 4 : 3, x, y, 0, c.zona ? 4 : 8, 16, c.zona ? 12 : 5);
+    if (!c.zona) { for (let y = v.y1; y < AL; y += 16) for (let x = 0; x < AN; x += 16) tile(g, t, 4, 0, x, y); }
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,15,28,.62)'; g.fillRect(0, v.y1, AN, AL); g.globalAlpha = .22; g.fillStyle = M[0]; g.fillRect(0, v.y1, AN, AL); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    // marco de 9 partes: la ventana de chrome.png (0,0,20,20), borde de 6
+    const [mc, m] = lz(), b = 6, q = (sx, sy, sw, sh, x, y, w, h) => m.drawImage(ch, sx, sy, sw, sh, x, y, w, h);
+    for (let x = b; x < AN - b; x += 8) { const w = Math.min(8, AN - b - x); q(b, 0, w, 4, x, 0, w, 4); q(b, 16, w, 4, x, AL - 4, w, 4); }
+    for (let y = b; y < AL - b; y += 8) { const h = Math.min(8, AL - b - y); q(0, b, 4, h, 0, y, 4, h); q(16, b, 4, h, AN - 4, y, 4, h); }
+    q(0, 0, b, b, 0, 0, b, b); q(14, 0, b, b, AN - b, 0, b, b); q(0, 14, b, b, 0, AL - b, b, b); q(14, 14, b, b, AN - b, AL - b, b, b);
+    // travesaño entre la ventana y la losa
+    for (let x = 4; x < AN - 4; x += 8) q(b, 0, Math.min(8, AN - 4 - x), 4, x, v.y1 - 1, Math.min(8, AN - 4 - x), 4);
+    const d = m.getImageData(0, 0, AN, AL), p = d.data, [r1, g1, b1] = [1, 3, 5].map(i => parseInt(M[0].slice(i, i + 2), 16));
+    // piedra con un tinte leve; el color fuerte de la rareza va en las 4 esquinas
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3]) {
+      const x = i / 4 % AN, y = i / 4 / AN | 0, esq = (x < 6 || x >= AN - 6) && (y < 6 || y >= AL - 6), l = (p[i] + p[i + 1] + p[i + 2]) / 3 / 150, q = esq ? 1.15 : .42;
+      [r1, g1, b1].forEach((v, k) => p[i + k] = Math.min(255, l * (v * q + [150, 142, 138][k] * (1 - q) * (esq ? 0 : 1))));
+    }
+    // esquinas: hueco del centro de la pieza fuera
+    m.putImageData(d, 0, 0); g.drawImage(mc, 0, 0);
+    // arco de la ventana
+    g.fillStyle = '#15101c'; for (const [y, w] of [[4, 5], [5, 3], [6, 2], [7, 1], [8, 1]]) { g.fillRect(4, y, w, 1); g.fillRect(AN - 4 - w, y, w, 1); }
+    // gemas de rareza en el travesaño (1 a 4), con brillo
+    for (let i = 0; i <= n; i++) { const x = 24 - (n + 1) * 2.5 + i * 5 | 0, y = v.y1 - 2; g.fillStyle = '#120d18'; g.fillRect(x - 0, y, 5, 6); g.fillRect(x - 1, y + 1, 7, 4); g.fillStyle = M[0]; g.fillRect(x + 1, y + 1, 3, 4); g.fillRect(x, y + 2, 5, 2); g.fillStyle = M[1]; g.fillRect(x + 1, y + 1, 2, 1); g.fillRect(x + 1, y + 2, 1, 1); g.fillStyle = M[2]; g.fillRect(x + 3, y + 4, 1, 1); }
+    // datos grabados: mismo orden que la carta de Jared (izquierda costo/daño/velocidad, derecha vida/armadura/alcance)
+    const st = await img(R + 'capas/stats.png'), S = { costo: [2, 23], dano: [2, 30], velocidad: [2, 37], vida: [28, 23], armadura: [28, 30], alcance: [28, 37] };
+    const F = { costo: '#5c430f', dano: '#5a3218', velocidad: '#43341f', vida: '#641426', armadura: '#39415a', alcance: '#3f4a1c' };
+    const hueco = (k, x, y) => {
+      g.fillStyle = '#0d0a12'; g.fillRect(x, y, 18, 9); g.fillStyle = F[k]; g.fillRect(x + 1, y + 1, 16, 7); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 1, y + 1, 16, 1); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, y + 9, 18, 1);
+      g.drawImage(st, S[k][0], S[k][1], 6, 6, x + 1, y + 1, 6, 6);
+      const s = String(c[k] | 0), x0 = x + 12 - Math.floor((s.length * 5 - 1) / 2);
+      for (const [d, col] of [[1, 'rgba(0,0,0,.75)'], [0, k !== 'costo' && !(c[k] | 0) ? '#8f8a96' : '#fff']]) { g.fillStyle = col; [...s].forEach((n, i) => D[+n].split('|').forEach((f, yy) => [...f].forEach((q, xx) => q === '#' && g.fillRect(x0 + i * 5 + xx + d, y + 1 + yy + d, 1, 1)))); }
+    };
+    if (c.tipo === 'criatura') [['costo', 5, 41], ['dano', 5, 49], ['velocidad', 5, 57], ['vida', 25, 41], ['armadura', 25, 49], ['alcance', 25, 57]].forEach(a => hueco(...a));
+    if (c.tipo === 'edificio') [['costo', 5, 41], ['vida', 25, 41], ['armadura', 25, 49]].forEach(a => hueco(...a));
+    if (!cri) hueco('costo', 5, 5);
+    return cv;
+  }
+
+  // ---- figura: sombra, sprite con sus cuadros de reposo y hierba o pedestal delante
+  async function figura(c, t = 0) {
+    const [cv, g] = lz(), v = ventana(c), s = c.sprite, h = await img(R + 'sprites/' + s.archivo.split('/').map(encodeURIComponent).join('/')), pie = v.y1 - 4;
+    const fi = typeof ANIMACIONES !== 'undefined' && ANIMACIONES[c.id.replace(/^\w+?-/, '')];
+    const obj = s.archivo.startsWith('objetos/') && c.tipo !== 'edificio';
+    if (fi) {
+      const a = fi.a.reposo, k = a.c[Math.floor(t * a.fps) % a.c.length], por = Math.floor(h.width / fi.w), vu = typeof Sala !== 'undefined' && Sala.VUELAN[c.id.replace(/^\w+?-/, '')] ? 3 + Math.round(Math.sin(t * 3)) : 0;
+      g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(24 - fi.w / 2 - 1 | 0, pie - 1, fi.w + 2, 2); g.fillRect(24 - fi.w / 2 + 1 | 0, pie - 2, fi.w - 2, 4);
+      g.drawImage(h, k % por * fi.w, Math.floor(k / por) * fi.h, fi.w, fi.h, Math.round(24 - fi.w / 2), pie - fi.h - vu, fi.w, fi.h);
+    } else {
+      const cw = s.cw, ch = s.ch, por = Math.floor(h.width / cw), k = s.cuadro | 0, [o, q] = lz(cw, ch); q.drawImage(h, k % por * cw, Math.floor(k / por) * ch, cw, ch, 0, 0, cw, ch);
+      if (s.icono) q.drawImage(await img(R + 'sprites/objetos/item_icons.png'), s.icono[1] * 8, s.icono[0] * 8, 8, 8, cw - 8, 0, 8, 8);
+      const p = q.getImageData(0, 0, cw, ch).data; let x0 = cw, x1 = 0, y1 = 0; for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (p[(y * cw + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      const x = Math.round(24 - (x0 + x1 + 1) / 2);
+      if (c.tipo === 'trampa') g.drawImage(o, 16, pie - 13);
+      else if (obj) { // sobre el pedestal del juego
+        const t0 = await img(R + 'mapa/tiles_prison.png'), sw = await img(R + 'mapa/tiles_sewers.png'); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(14, pie - 1, 20, 3);
+        g.drawImage(sw, 4 * 16, 16, 16, 16, 16, pie - 15, 16, 16); g.drawImage(o, x, pie - 9 - y1 - 1 - Math.round(1 + Math.sin(t * 2.4)));
+      } else { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(16, pie - 2, 16, 3); g.drawImage(o, x, pie - y1 - 1); }
+    }
+    return cv;
+  }
+
+  // ---- texto en alta resolución con la fuente del juego
+  function texto(c, cv, S) {
+    const v = ventana(c); if (!c.texto) return true;
+    const M = METAL[NIVEL[c.rareza]], o = cv.getContext('2d'), cri = c.tipo === 'criatura', y0 = cri ? 66.5 : c.tipo === 'edificio' ? 59 : v.y1 + 4, y1 = AL - 4, an = (AN - 9) * S;
+    for (let tam = Math.round(S * 5); tam >= S * 1.8; tam -= .5) {
+      o.font = tam + 'px PixCarta'; const li = []; let l = '';
+      c.texto.split(/\s+/).forEach(w => { const p = l ? l + ' ' + w : w; if (o.measureText(p).width <= an || !l) l = p; else { li.push(l); l = w; } }); li.push(l);
+      const lh = tam * 1.12; if (li.length * lh > (y1 - y0) * S || li.some(q => o.measureText(q).width > an)) continue;
+      o.textAlign = 'center'; o.textBaseline = 'top'; o.lineJoin = 'round'; o.lineWidth = Math.max(2, S * .8); o.strokeStyle = M[4]; o.fillStyle = M[3];
+      const top = y0 * S + ((y1 - y0) * S - li.length * lh) / 2; li.forEach((q, i) => { o.strokeText(q, AN * S / 2, top + i * lh); o.fillText(q, AN * S / 2, top + i * lh); }); return true;
+    }
+    return false;
+  }
+
+  let dorsoCv; async function dorso() {
+    if (dorsoCv) return dorsoCv; const [cv, g] = lz(), ch = await img(R + 'ui/chrome.png'), t = await img(R + 'mapa/tiles_halls.png'), it = await img(R + 'sprites/objetos/items.png');
+    for (let y = 0; y < AL; y += 16) for (let x = 0; x < AN; x += 16) tile(g, t, 0, 0, x, y); g.fillStyle = 'rgba(60,24,96,.62)'; g.fillRect(0, 0, AN, AL);
+    g.fillStyle = 'rgba(255,190,80,.13)'; for (const r of [19, 15, 11]) for (let y = -r; y <= r; y++) { const w = r - Math.abs(y); g.fillRect(24 - w, 36 + y, w * 2, 1); }
+    const b = 6, q = (sx, sy, sw, sh, x, y, w, h) => g.drawImage(ch, sx, sy, sw, sh, x, y, w, h);
+    for (let x = b; x < AN - b; x += 8) { const w = Math.min(8, AN - b - x); q(b, 0, w, 4, x, 0, w, 4); q(b, 16, w, 4, x, AL - 4, w, 4); } for (let y = b; y < AL - b; y += 8) { const h = Math.min(8, AL - b - y); q(0, b, 4, h, 0, y, 4, h); q(16, b, 4, h, AN - 4, y, 4, h); }
+    q(0, 0, b, b, 0, 0, b, b); q(14, 0, b, b, AN - b, 0, b, b); q(0, 14, b, b, 0, AL - b, b, b); q(14, 14, b, b, AN - b, AL - b, b, b);
+    const [sx, sy] = Carta3D.amuleto; g.drawImage(it, sx, sy, 16, 16, 16, 28, 16, 16); return dorsoCv = cv;
+  }
+
+  // La carta plana en un solo lienzo de ancho 48*k (más una franja abajo para el canto de la pila)
+  async function plana(c, k = 4) {
+    const [a, g] = lz(AN * k, Math.round(AL * k / .9)), [tx] = lz(AN * k, AL * k), v = ventana(c); g.imageSmoothingEnabled = false; g.fillStyle = '#d9ceb0'; g.fillRect(0, 0, a.width, a.height);
+    const pon = s => g.drawImage(s, 0, 0, AN * k, AL * k); g.save(); g.beginPath(); g.rect(3 * k, 3 * k, 42 * k, (v.y1 - 2) * k); g.clip(); pon(await cuarto(c)); g.restore(); pon(await marco(c)); pon(await figura(c)); texto(c, tx, k); g.drawImage(tx, 0, 0); return a;
+  }
+
+  /* Pieza 3D completa. Devuelve el elemento; .voltear(bool), .animar(t) */
+  async function crear(c, ancho = 192) {
+    const S = ancho / AN, n = NIVEL[c.rareza], e = document.createElement('div'); e.className = 'c3 r' + n; e.style.cssText = `--s:${S}px;--canto:${METAL[n][2]};--luz:${METAL[n][1]};--g:${Math.max(4, S * GROSOR).toFixed(1)}px`;
+    const cu = document.createElement('div'); cu.className = 'c3-cuerpo'; e.append(cu);
+    const capa = (cv, cl) => { cv.classList.add('c3-capa', cl); cu.append(cv); return cv; }, copia = s => { const [a, g] = lz(s.width, s.height); g.drawImage(s, 0, 0); return a; };
+    const v = ventana(c), hondo = document.createElement('div'); hondo.className = 'c3-hondo'; hondo.style.cssText = `top:${3 * S}px;height:${(v.y1 - 2) * S}px`; const q = await cuarto(c); q.className = 'c3-cuarto'; hondo.append(q); cu.append(hondo);
+    capa(await marco(c), 'c3-marco'); const f = capa(await figura(c), 'c3-figura');
+    const k = Math.max(4, Math.round(S * Math.min(2, devicePixelRatio || 1))), [tx] = lz(AN * k, AL * k); texto(c, tx, k); capa(tx, 'c3-texto');
+    const br = document.createElement('div'); br.className = 'c3-brillo'; cu.append(br);
+    capa(copia(await dorso()), 'c3-dorso'); ['ar', 'ab', 'iz', 'de'].forEach(l => { const d = document.createElement('i'); d.className = 'c3-canto ' + l; cu.append(d); });
+    e.animar = async t => { const s = await figura(c, t), g = f.getContext('2d'); g.clearRect(0, 0, AN, AL); g.drawImage(s, 0, 0); };
+    e.voltear = b => e.classList.toggle('dorso', b);
+    // inclinación suave siguiendo al puntero (dedo o ratón)
+    let rx = 0, ry = 0, ox = 0, oy = 0, viva = false;
+    const paso = () => { rx += (ox - rx) * .16; ry += (oy - ry) * .16; cu.style.setProperty('--rx', rx.toFixed(2) + 'deg'); cu.style.setProperty('--ry', ry.toFixed(2) + 'deg'); br.style.setProperty('--b', (50 + ry * 2.2).toFixed(1) + '%'); if (Math.abs(ox - rx) + Math.abs(oy - ry) > .05) requestAnimationFrame(paso); else viva = false; };
+    const mueve = (a, b) => { ox = a; oy = b; if (!viva) { viva = true; requestAnimationFrame(paso); } };
+    e.inclinar = mueve;
+    e.onpointermove = ev => { const r = e.getBoundingClientRect(); mueve(-((ev.clientY - r.top) / r.height - .5) * 26, ((ev.clientX - r.left) / r.width - .5) * 34); };
+    e.onpointerleave = () => mueve(0, 0); return e;
+  }
+  return { crear, plana, dorso, cuarto, marco, figura, texto, ventana, AN, AL, METAL, NIVEL, amuleto: [208, 48], ruta: r => R = r };
+})();
