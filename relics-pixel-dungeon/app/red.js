@@ -49,14 +49,15 @@ const Red = (() => {
   return { id, abre, azarId, LOCAL, get vivo() { return vivo; }, alCambiar: f => oyentes.add(f) };
 })();
 
-/* ================= vestíbulo y mesas ================= */
+/* ================= vestíbulo y mesas =================
+   Si cambian las reglas de las cartas, subir el número de los dos canales: así nadie con la versión vieja en caché juega contra la nueva y se separan. */
 const Mesa = (() => {
   let lobby, yo = { estado: 'menu' }, c = null, modo = '', codigo = '', inicio = null, silla = -1, reintento = 0, plazo = 0, desde = 0, malas = new Set(), avisa = () => {}, falta = 0;
   const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
   function estado(e) { yo = { ...e, nombre: nombre() }; if (lobby) lobby.marca(yo); }
-  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo', { ...yo, nombre: nombre() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; }
+  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-2', { ...yo, nombre: nombre() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; }
   function suelta() { clearInterval(reintento); clearTimeout(plazo); if (c) c.cierra(); c = null; inicio = null; silla = -1; codigo = ''; }
-  function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
+  function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala2-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
 
   // el primero que busca abre la mesa; el que llega después se sienta en ella
   function buscar(f) { avisa = f || avisa; if (!f || modo !== 'buscar') { malas = new Set(); } modo = 'buscar'; if (f) desde = Date.now(); abreSala(Red.azarId(6), 'j'); silla = 0; estado({ estado: 'buscando', sala: codigo, desde }); avisa('buscando'); setTimeout(empareja, 300); }
@@ -66,6 +67,13 @@ const Mesa = (() => {
     if (o && (o.desde < desde || (o.desde === desde && o.id < Red.id))) { silla = 1; estado({ estado: 'buscando', desde }); sentarse(o.sala); }
   }
   setInterval(empareja, 2000);
+  // contra un bot también hay mesa: nadie se sienta, pero cualquiera puede mirar. Solo se manda algo si hay alguien mirando
+  const ojos = () => c ? c.gente().filter(g => g.rol === 'ojo').length : 0;
+  function bot(op) {
+    modo = 'bot'; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], mazos: op.mazos, primero: 0 }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival });
+    return { ...inicio, silla: 0, red: enlace(() => ojos() > 0) };
+  }
+  const enlace = (si = () => true) => ({ accion: (n, x) => c && si() && c.manda('acc', { n, x }), pedir, sticker: (id, s = silla) => c && si() && c.manda('sticker', { s, id }), rendir: () => c && c.manda('rendir', { s: silla }), acaba, cierra: salir, resumen: r => { if (modo !== 'ver' && yo.sala) estado({ ...yo, ...r }); } });
   function crear(f) { avisa = f; modo = 'crear'; abreSala(Red.azarId(4), 'j'); silla = 0; estado({ estado: 'sala' }); avisa('codigo', codigo); }
   function entrar(cod, f) { avisa = f; modo = 'entrar'; estado({ estado: 'sala' }); sentarse(cod); }
   function sentarse(cod) {
@@ -87,20 +95,20 @@ const Mesa = (() => {
     if (!inicio) return;
     if (ev === 'acc') Juego.recibe(m.n, m.x); else if (ev === 'late') { if (m.n > Juego.cuantas()) pedir(); } else if (ev === 'sticker') Juego.sticker(m.s, m.id); else if (ev === 'rendir') Juego.rinde(m.s);
   }
-  let ultimo = 0; function pedir() { if (Date.now() - ultimo < 1200) return; ultimo = Date.now(); c.manda('pide', { id: Red.id, desde: Juego.cuantas() }); }
+  let ultimo = 0; function pedir() { if (modo === 'bot') return; if (Date.now() - ultimo < 1200) return; ultimo = Date.now(); c.manda('pide', { id: Red.id, desde: Juego.cuantas() }); }
   function arranca(acciones) {
     clearInterval(reintento); clearTimeout(plazo); falta = 0; const ver = modo === 'ver', s = ver ? 0 : silla;
     if (!ver) { sessionStorage.setItem('relics.vuelve', JSON.stringify({ sala: codigo, t: Date.now() })); estado({ estado: 'jugando', sala: codigo, silla, rival: inicio.nombres[1 - silla] }); } else estado({ estado: 'viendo' });
-    avisa('empieza'); Juego.empezar({ modo: ver ? 'ver' : 'red', silla: s, ...inicio, acciones, red: { accion: (n, x) => c && c.manda('acc', { n, x }), pedir, sticker: id => c && c.manda('sticker', { s: silla, id }), rendir: () => c && c.manda('rendir', { s: silla }), acaba, cierra: salir } });
+    avisa('empieza'); Juego.empezar({ modo: ver ? 'ver' : 'red', silla: s, ...inicio, acciones, red: enlace() });
   }
   function acaba() { sessionStorage.removeItem('relics.vuelve'); if (modo !== 'ver') estado({ estado: 'menu' }); }
   function salir() { sessionStorage.removeItem('relics.vuelve'); cancelar(); }
   function retoma(cod, rol, f) { avisa = f || (() => {}); modo = rol === 'ojo' ? 'ver' : 'volver'; abreSala(cod, rol); const p = () => c && !inicio && c.manda('pide', { id: Red.id, desde: -1 }); c.alUnir = p; reintento = setInterval(p, 1500); plazo = setTimeout(() => { sessionStorage.removeItem('relics.vuelve'); cancelar(); avisa('error', 'Esa partida ya terminó.'); }, 9000); }
   const espectar = (cod, f) => retoma(cod, 'ojo', f), volver = f => { try { const v = JSON.parse(sessionStorage.getItem('relics.vuelve')); if (!v || Date.now() - v.t > 36e5) return false; retoma(v.sala, 'j', f); return true; } catch { return false; } };
   // latido: detecta mensajes perdidos y rivales que se fueron
-  setInterval(() => { if (c && inicio && modo !== 'ver' && !Juego.acabo()) c.manda('late', { n: Juego.cuantas() }); }, 4000);
-  setInterval(() => { if (!c || !inicio || Juego.acabo()) return falta = 0; if (!Red.vivo) return Juego.conexion('Sin conexión. Reintentando…'); if (modo === 'ver') return; const esta = c.gente().some(g => g.id === inicio.ids[1 - silla]); if (esta) { if (falta) Juego.conexion(''); return falta = 0; } if (++falta > 5) Juego.conexion(`${inicio.nombres[1 - silla]} se desconectó. Ganas en ${50 - falta} s`); if (falta >= 50) Juego.rinde(1 - silla); }, 1000);
-  return { vestibulo, gente, estado, buscar, crear, entrar, cancelar, espectar, volver, get yo() { return yo; } };
+  setInterval(() => { if (c && inicio && modo !== 'ver' && !Juego.acabo() && (modo !== 'bot' || ojos())) c.manda('late', { n: Juego.cuantas() }); }, 4000);
+  setInterval(() => { if (!c || !inicio || modo === 'bot' || Juego.acabo()) return falta = 0; if (!Red.vivo) return Juego.conexion('Sin conexión. Reintentando…'); if (modo === 'ver') { if (c.gente().some(g => inicio.ids.includes(g.id))) { if (falta > 5) Juego.conexion(''); return falta = 0; } if (++falta > 5) Juego.conexion('Quien jugaba se desconectó. Esperando…'); if (falta >= 40) Juego.corta('Quien jugaba se fue y la partida quedó a medias.'); return; } const esta = c.gente().some(g => g.id === inicio.ids[1 - silla]); if (esta) { if (falta) Juego.conexion(''); return falta = 0; } if (++falta > 5) Juego.conexion(`${inicio.nombres[1 - silla]} se desconectó. Ganas en ${50 - falta} s`); if (falta >= 50) Juego.rinde(1 - silla); }, 1000);
+  return { vestibulo, gente, estado, bot, buscar, crear, entrar, cancelar, espectar, volver, get yo() { return yo; } };
 })();
 
 /* Nombre del jugador: el de la cuenta de la comunidad si hay sesión; si no, uno de invitado que se puede cambiar */

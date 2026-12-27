@@ -79,7 +79,7 @@ const Carta3D = (() => {
   // ---- figura: sombra, sprite con sus cuadros de reposo y hierba o pedestal delante
   async function figura(c, t = 0) {
     const [cv, g] = lz(), v = ventana(c), s = c.sprite, h = await img(R + 'sprites/' + s.archivo.split('/').map(encodeURIComponent).join('/')), pie = v.y1 - 4;
-    const fi = typeof ANIMACIONES !== 'undefined' && ANIMACIONES[c.id.replace(/^\w+?-/, '')];
+    let fi = c.tipo !== 'trampa' && typeof ANIMACIONES !== 'undefined' && ANIMACIONES[c.id.replace(/^\w+?-/, '')]; if (fi && fi.soloFigura) fi = null;
     const obj = s.archivo.startsWith('objetos/') && c.tipo !== 'edificio';
     if (fi) {
       const a = fi.a.reposo, k = a.c[Math.floor(t * a.fps) % a.c.length], por = Math.floor(h.width / fi.w), vu = typeof Sala !== 'undefined' && Sala.VUELAN[c.id.replace(/^\w+?-/, '')] ? 3 + Math.round(Math.sin(t * 3)) : 0;

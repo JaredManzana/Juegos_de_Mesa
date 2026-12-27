@@ -1,13 +1,13 @@
 /* Menú: pantallas, conectados y tutorial */
 const Menu = (() => {
   const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  let listo, cargado = new Promise(r => listo = r), sonando = null, vista = 'inicio';
+  let listo, cargado = new Promise(r => listo = r), sonando = null, vista = 'inicio', viendo = false;
   // el navegador solo deja sonar después del primer toque
   const sonido = () => sonando = sonando || Sonido.abrir();
-  function ir(p) { vista = p; $('#menu').dataset.p = p; if (p === 'mazos') Mazos.estante(); if (p === 'jugar' || p === 'bots') mazos(); $$('.error').forEach(e => e.textContent = ''); $('#menu').scrollTop = 0; }
+  function ir(p) { vista = p; if (p === 'jugar') viendo = false; $('#menu').dataset.p = p; if (p === 'mazos') Mazos.estante(); if (p === 'mirar') gente(); if (p === 'jugar' || p === 'bots') mazos(); $$('.error').forEach(e => e.textContent = ''); $('#menu').scrollTop = 0; }
   function mazos() { $$('.s-mazo').forEach(s => { s.replaceChildren(...Mazos.lista.map(m => { const o = el('option', '', m.nombre); o.value = m.id; return o; })); if (!Mazos.lista.length) s.append(el('option', '', 'Mazo al azar')); else s.value = Mazos.activo.id; s.onchange = () => { Mazos.usar(s.value); mazos(); }; }); }
   async function espera() { $('#cargando').classList.add('ve'); await cargado; const s = navigator.userActivation && !navigator.userActivation.hasBeenActive ? [] : await Promise.race([sonido(), new Promise(r => setTimeout(r, 12000))]); window.SIN_CARGAR = s; $('#cargando').classList.remove('ve'); }
-  async function bot(nivel) { await espera(); Mesa.estado({ estado: 'bot' }); empezar({ modo: 'bot', nivel, nombres: ['Tú', 'Bot ' + (nivel === 'facil' ? 'fácil' : 'normal')], mazos: [Mazos.paraJugar(), Mazos.completa()] }); }
+  async function bot(nivel) { await espera(); const op = Mesa.bot({ rival: 'Bot ' + (nivel === 'facil' ? 'fácil' : 'normal'), mazos: [Mazos.paraJugar(), Mazos.completa()] }); empezar({ modo: 'bot', nivel, ...op }); }
   function abre() { Motor.pausa = true; document.body.classList.add('en-menu'); delete document.body.dataset.modo; FondoMenu.prende(true); Sonido.musica('theme_1'); ir('inicio'); gente(); }
   function fuera() { Motor.pausa = false; document.body.classList.remove('en-menu'); FondoMenu.prende(false); $('#gente').classList.remove('ve'); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
 
@@ -20,18 +20,30 @@ const Menu = (() => {
     else if (q === 'entrando') pantalla('Entrando a la sala', 'Saludando al rival…');
     else if (q === 'codigo') { pantalla('Sala creada', 'Dale este código a tu amigo. Empieza en cuanto entre.'); const c = $('#p-espera .cod'); c.textContent = d; c.hidden = $('#b-copiar').hidden = false; $('#b-copiar').textContent = 'Copiar código'; }
     else if (q === 'empieza') { suceso.t0 = 0; ir('inicio'); }
-    else if (q === 'error') { suceso.t0 = 0; if (document.body.classList.contains('en-menu')) { ir('jugar'); $('#p-jugar .error').textContent = d; } }
+    else if (q === 'error') { suceso.t0 = 0; if (document.body.classList.contains('en-menu')) { const v = viendo ? 'mirar' : 'jugar'; ir(v); $('#p-' + v + ' .error').textContent = d; } }
   }
   const red = f => async (...a) => { await espera(); if (!Red.vivo) { ir('jugar'); return $('#p-jugar .error').textContent = 'No hay conexión con el servidor. Revisa tu internet.'; } f(...a); };
 
   /* ----- quién está conectado ----- */
   const TXT = { menu: 'En el menú', buscando: 'Buscando rival', sala: 'Esperando en una sala', bot: 'Contra un bot', viendo: 'Mirando una partida', jugando: 'Jugando', tutorial: 'En el tutorial' };
+  // las partidas que se pueden mirar: entre jugadores y contra bots
+  function partidas(g) {
+    const m = new Map(), T = (x, d) => String(x || d).slice(0, 20), num = x => Number.isFinite(x) ? Math.max(0, Math.round(x)) : 0;
+    g.filter(x => (x.estado === 'jugando' || x.estado === 'bot') && x.sala).forEach(x => { const s = x.silla === 1 ? 1 : 0, p = m.get(x.sala) || { sala: String(x.sala), n: [], bot: x.estado === 'bot', turno: 0 }; p.n[s] = T(x.nombre, 'Invitado'); p.n[1 - s] = p.n[1 - s] || T(x.rival, 'Rival'); if (num(x.turno) >= p.turno && Array.isArray(x.vida)) { p.turno = num(x.turno); p.vida = [num(x.vida[0]), num(x.vida[1])]; } m.set(x.sala, p); });
+    return [...m.values()].map(p => ({ ...p, a: p.n[0], b: p.n[1] })).sort((a, b) => a.bot - b.bot || b.turno - a.turno);
+  }
+  const mirarla = sala => { viendo = true; $('#gente').classList.remove('ve'); Mesa.cancelar(); red(() => { pantalla('Entrando a mirar', 'Buscando la partida…'); Mesa.espectar(sala, suceso); })(); };
   function gente() {
-    const g = Mesa.gente(), l = $('#gente .lista-g'), jug = g.filter(x => x.estado === 'jugando' && x.sala), mesas = new Map(); jug.forEach(x => { const m = mesas.get(x.sala) || []; m[x.silla === 1 ? 1 : 0] = x; mesas.set(x.sala, m); }); const n = g.length;
+    const g = Mesa.gente(), l = $('#gente .lista-g'), n = g.length, mesas = partidas(g), enMenu = document.body.classList.contains('en-menu');
     $$('.nro').forEach(e => { e.textContent = n; }); $('#gente .est').textContent = Red.vivo ? '' : 'Sin conexión. Reintentando…'; l.replaceChildren();
-    if (mesas.size) l.append(el('h3', '', 'Partidas en curso'));
-    mesas.forEach((m, sala) => { const a = m[0] || m[1], f = el('div', 'mesa'), t = el('span'); t.append(el('b', '', String((m[0] || {}).nombre || a.rival).slice(0, 20)), ' contra ', el('b', '', String((m[1] || {}).nombre || a.rival).slice(0, 20))); f.append(t); if (Mesa.yo.sala !== sala && document.body.classList.contains('en-menu')) { const b = el('button', '', 'Mirar'); b.onclick = () => { $('#gente').classList.remove('ve'); Mesa.cancelar(); red(() => { pantalla('Entrando a mirar', 'Buscando la partida…'); Mesa.espectar(sala, suceso); })(); }; f.append(b); } l.append(f); });
-    l.append(el('h3', '', 'En el juego')); g.filter(x => !(x.estado === 'jugando' && x.sala)).sort((a, b) => (b.id === Red.id) - (a.id === Red.id) || String(a.nombre).localeCompare(String(b.nombre))).slice(0, 60).forEach(x => { const f = el('div', 'uno e-' + (TXT[x.estado] ? x.estado : 'menu')); f.append(el('b', '', String(x.nombre || 'Invitado').slice(0, 20) + (x.id === Red.id ? ' (tú)' : '')), el('small', '', TXT[x.estado] || TXT.menu)); l.append(f); });
+    if (mesas.length) l.append(el('h3', '', 'Partidas en curso'));
+    mesas.forEach(m => { const f = el('div', 'mesa'), t = el('span'); t.append(el('b', '', m.a), ' contra ', el('b', '', m.b)); f.append(t); if (Mesa.yo.sala !== m.sala && enMenu) { const b = el('button', '', 'Mirar'); b.onclick = () => mirarla(m.sala); f.append(b); } l.append(f); });
+    const otras = mesas.filter(m => m.sala !== Mesa.yo.sala), nm = $('#n-mirar'); nm.textContent = otras.length; nm.hidden = !otras.length;
+    if (vista === 'mirar' && enMenu) {
+      const c = $('#mesas'); c.replaceChildren(...otras.map(m => { const b = el('button', 'partida'), q = el('span', 'quienes'), v = (x, i) => { const s = el('span', 'bando b' + i); s.append(el('i', 'foto'), el('b', '', x), el('small', '', m.vida ? m.vida[i] + ' de vida' : 'Empezando')); return s; }; q.append(v(m.a, 0), el('em', '', 'VS'), v(m.b, 1)); b.append(q, el('span', 'pie-p', (m.bot ? 'Contra la máquina' : 'Entre jugadores') + (m.turno ? ', turno ' + m.turno : ''))); b.onclick = () => mirarla(m.sala); b.setAttribute('aria-label', 'Mirar a ' + m.a + ' contra ' + m.b); return b; }));
+      $('#sin-mesas').textContent = !Red.vivo ? 'Sin conexión. Reintentando…' : otras.length ? '' : 'Ahora mismo nadie más está jugando. En cuanto alguien empiece, contra un amigo o contra un bot, saldrá aquí.';
+    }
+    l.append(el('h3', '', 'En el juego')); g.filter(x => !((x.estado === 'jugando' || x.estado === 'bot') && x.sala)).sort((a, b) => (b.id === Red.id) - (a.id === Red.id) || String(a.nombre).localeCompare(String(b.nombre))).slice(0, 60).forEach(x => { const f = el('div', 'uno e-' + (TXT[x.estado] ? x.estado : 'menu')); f.append(el('b', '', String(x.nombre || 'Invitado').slice(0, 20) + (x.id === Red.id ? ' (tú)' : '')), el('small', '', TXT[x.estado] || TXT.menu)); l.append(f); });
     if (n < 2 && Red.vivo) l.append(el('p', 'solo', 'Ahora mismo solo estás tú. Pásale el enlace a un amigo.'));
   }
   function ponNombre() { $('#b-nombre span').textContent = Identidad.nombre(); }
@@ -57,7 +69,7 @@ const Menu = (() => {
     const inv = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if (inv) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); Promise.all([cargado, cuenta]).then(async () => { for (let i = 0; i < 40 && !Red.vivo; i++) await new Promise(r => setTimeout(r, 200)); red(() => Mesa.entrar(inv, suceso))(); }); }
     cargado.then(() => { if (!inv && sessionStorage.getItem('relics.vuelve')) red(() => { if (Mesa.volver(suceso)) pantalla('Volviendo a tu partida', 'Un momento…'); })(); });
   }
-  return { iniciar, listo: () => { listo(); window.LISTO = true; }, abre, fuera, ir };
+  return { iniciar, bot, listo: () => { listo(); window.LISTO = true; }, abre, fuera, ir };
 })();
 
 /* Tutorial: una partida corta de verdad, con una indicación cada vez. Avanza cuando haces lo que pide */

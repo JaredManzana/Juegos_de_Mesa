@@ -175,7 +175,7 @@ const Sala = (() => {
     poner(n, luego = 'reposo') { this.an = this.anim[n] ? n : n === 'disparar' ? 'atacar' : 'reposo'; this.t0 = Reloj.t; this.luego = luego; return this.dura(this.an); }
     dura(n) { const a = this.anim[n]; return a ? a.c.length / a.fps * 1000 : 300; }
     cuadro(t) {
-      const a = this.anim[this.an]; let k = Math.floor((t - this.t0) * a.fps);
+      const a = (this.oculta && this.an === 'reposo' && this.anim.escondido) || this.anim[this.an]; let k = Math.floor((t - this.t0) * a.fps);
       if (a.bucle) k %= a.c.length; else if (k >= a.c.length) { if (this.luego && this.an !== 'morir') { this.an = this.luego; this.t0 = t; return this.cuadro(t); } k = a.c.length - 1; }
       return a.c[Math.max(0, k)];
     }
@@ -183,11 +183,11 @@ const Sala = (() => {
   }
   const ESC = .86, INCL = 25 * Math.PI / 180, ESTIRA = 1 / Math.cos(PITCH - INCL);
   const VUELAN = { murcielago: 1, 'enjambre-de-moscas': 1, 'cristal-viviente': 1, espectro: 1, 'espectro-infernal': 1, 'halcon-familiar': 1, abeja: 1, 'ojo-demoniaco': 1, 'elemental-de-hielo': 1, 'invocador-demoniaco': 1 };
-  async function crearFigura({ id, heroe, f, c, bando, vida, dano, arm }) {
+  async function crearFigura({ id, heroe, f, c, bando, vida, dano, arm, mas }) {
     const ficha = heroe ? Object.assign({ hoja: 'heroe' }, ANIMACIONES['@heroe']) : ANIMACIONES[id];
     const h = await Motor.hoja(RUTA.a + (heroe ? 'heroes/' + heroe + '.png' : 'sprites/' + ficha.hoja));
     const fila = heroe ? 3 : 0;  // la fila 3 de la hoja del héroe es su armadura de nivel 3
-    const fig = new Figura({ id: id || heroe, ficha, h, fila, f, c, x: X(c), z: Z(f), bando, vida, dano, arm, vuela: VUELAN[id] ? .16 : 0, dir: bando === 'yo' ? 1 : -1, heroe });
+    const fig = new Figura({ id: id || heroe, ficha, h, fila, f, c, x: X(c), z: Z(f), bando, vida, dano, arm, vuela: VUELAN[id] ? .16 : 0, dir: bando === 'yo' ? 1 : -1, heroe, ...mas });
     figuras.add(fig); return fig;
   }
   const quitar = f => figuras.delete(f);
@@ -211,6 +211,7 @@ const Sala = (() => {
         { dis: f.dis, brillo: f.brillo > .01 ? [...f.bc, f.brillo] : f.cansada ? [.1, .1, .13, .24] : undefined });
     });
     if (!Sala.sinLados && Motor.calidad !== 'baja' && (bioma === 'prison' || bioma === 'halls')) fuegos.forEach(l => { if (l.z > -5 && Math.random() < dt * 9) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .2, z: l.z, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .6), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 }); });
+    chispasSuelo(dt);
     // llamas de los nichos (solo prisión e infierno) y goteo en alcantarillas
     teas.forEach((l, i) => {
       if ((bioma === 'prison' || bioma === 'halls') && Math.random() < dt * 26) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .22, z: l.z + .06, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .7), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 });
@@ -236,18 +237,42 @@ const Sala = (() => {
       if (f.peana && !f.disP) Motor.pinta(sombraM, blanda, M4.modelo(f.x + .05, ALTO + .008, f.z + .06, 0, 0, 1.05, 1, 1.0), { alfa: .7 });
       Motor.pinta(sombraM, blanda, M4.modelo(f.x + f.dx, ALTO + .108 + f.y, f.z + f.dz + .06, 0, 0, f.ficha.w * PX * ESC * 1.1, 1, .3), { alfa: a * .95 });
     });
-    rayos.forEach(r => r(t));
+    cosasSuelo(t); rayos.forEach(r => r(t));
     if (flecha) { const { a, b, tx } = flecha, n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3.2)), P = k => [a[0] + (b[0] - a[0]) * k, ALTO + .25 + Math.sin(k * Math.PI) * .75, a[1] + (b[1] - a[1]) * k];
       for (let i = 0; i < n; i++) { const k = ((i + t * 2.2) % n) / n, p = P(k), q = P(Math.min(1, k + .03)), u = Motor.arriba, an = Math.atan2((q[1] - p[1]) * u[1] + (q[2] - p[2]) * u[2], q[0] - p[0]); Motor.pinta(unidadQ, tx, M4.modelo(p[0], p[1], p[2], 0, -PITCH, .26, .26, 1, an), { alfa: Math.min(.99, Math.sin(k * Math.PI) * 3) }); } }
   }
   // Las insignias se dibujan al final y sin profundidad: nunca las tapa nada
   function letreros(dt, t) {
     figuras.forEach(f => {
-      if (!f.nums || f.dis > .3) return; const y = ALTO + .06 + f.y, z = f.z + .44, e = 1 / 32 * (Sala.escalaNum || .8), P = -PITCH;
+      if (!f.nums || f.tapada || f.dis > .3) return; const y = ALTO + .06 + f.y, z = f.z + .44, e = 1 / 32 * (Sala.escalaNum || .8), P = -PITCH;
       const pon = (tipo, n, x, yy, lado) => { const i = ins(tipo, n), w = i.w * e, k = 1 + (f['pulso' + tipo] || 0) * .6; Motor.pinta(unidadQ, i.tx, M4.modelo(f.x + x - lado * w / 2, yy, z, 0, P, w * k, i.h * e * k, 1), { alfa: .99 }); };
       if (f.dano) pon('dano', f.dano, -.52, y, -1);
       if (!f.heroe) pon('vida', Math.max(0, f.vida), .52, y, 1); if (f.arm > 0) pon('arm', f.arm, .52, f.heroe ? y : y + .38, 1);
+      // estados: iconos del propio juego, en columna a la izquierda
+      let n = 0; for (const k in f.ef) if (f.ef[k] && ESTADO[k] && n < 4) { const tx = txEstado(ESTADO[k].i); if (tx) Motor.pinta(unidadQ, tx, M4.modelo(f.x - .4, y + .36 + n * .3, z, 0, P, 9 * e, 9 * e, 1), { alfa: .99 }); n++; }
     });
+  }
+
+  const txE = {}; function txEstado(i) { if (!buffs) return null; return txE[i] = txE[i] || Motor.textura(lienzo(9, 9, g => { g.fillStyle = '#160e14'; g.fillRect(0, 0, 9, 9); g.drawImage(buffs, i % 18 * 7, Math.floor(i / 18) * 7, 7, 7, 1, 1, 7, 7); })); }
+  let buffs = null;
+  /* ---------- cosas en el suelo: trampas a la vista, plantas, bombas, telarañas, tumbas; el fuego y el humo son partículas ---------- */
+  const txS = {}; async function dibujar(o) { const s = o.sprite, k = s.archivo + s.cuadro; if (!txS[k]) { const h = await Motor.hoja(RUTA.a + 'sprites/' + s.archivo), por = Math.floor(h.w / s.cw); txS[k] = Motor.textura(lienzo(16, 16, g => g.drawImage(h.img, s.cuadro % por * s.cw, Math.floor(s.cuadro / por) * s.ch, s.cw, s.ch, (16 - s.cw) / 2, 16 - s.ch, s.cw, s.ch))); } o.tx = txS[k]; }
+  let txTela; const tela = () => txTela = txTela || Motor.textura(lienzo(16, 16, g => { g.strokeStyle = '#e8e8f0'; g.globalAlpha = .85; g.lineWidth = 1; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(8 + Math.cos(a) * 8, 8 + Math.sin(a) * 8); g.stroke(); } for (const r of [3, 5.5, 7.5]) { g.beginPath(); for (let i = 0; i <= 8; i++) g.lineTo(8 + Math.cos(i * Math.PI / 4) * r, 8 + Math.sin(i * Math.PI / 4) * r); g.stroke(); } }));
+  function cosasSuelo(t) {
+    for (const o of Sala.suelo) {
+      if (o.tipo === 'trampa' ? !(o.visto && (o.visto.yo || P.modo === 'ver' && o.visto.rival)) : false) continue; const x = X(o.c), z = Z(o.f);
+      if (o.tipo === 'telarana') Motor.pinta(sombraM, tela(), M4.modelo(x, ALTO + .016, z, 0, 0, .95, 1, .95), { alfa: .9 }); else if (!o.tx) continue;
+      else if (o.tipo === 'trampa') Motor.pinta(sombraM, o.tx, M4.modelo(x, ALTO + .016, z, 0, 0, .9, 1, .9), { alfa: .7 + .25 * Math.sin(t * 4) });
+      else { const b = o.tipo === 'bomba' ? 1 + .1 * Math.abs(Math.sin(t * 7)) : 1; Motor.pinta(sombraM, blanda, M4.modelo(x, ALTO + .01, z + .1, 0, 0, .7, 1, .3), { alfa: .8 }); Motor.pinta(unidadQ, o.tx, M4.modelo(x, ALTO + .36 * b, z, 0, -INCL - .25, .8 * b, .8 * b, 1, o.tipo === 'planta' ? Math.sin(t * 1.6 + o.c) * .06 : 0), { alfa: .99 }); }
+    }
+  }
+  function chispasSuelo(dt) {
+    for (const o of Sala.suelo) {
+      const x = X(o.c), z = Z(o.f);
+      if (o.tipo === 'fuego') { if (Math.random() < dt * 34) Motor.particula({ x: x + Motor.al(-.4, .4), y: ALTO + .05, z: z + Motor.al(-.3, .4), vx: Motor.al(-.08, .08), vy: Motor.al(.5, 1.1), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a', '#ff3b1a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 6), alfa: .85, modo: 1 }); }
+      else if (o.tipo === 'humo') { if (Math.random() < dt * 14) Motor.particula({ x: x + Motor.al(-.5, .5), y: ALTO + Motor.al(.1, .6), z: z + Motor.al(-.4, .4), vx: Motor.al(-.15, .15), vy: Motor.al(.05, .2), c: Motor.uno(['#8a8a94', '#b8b8c2', '#5a5a64']), vida: Motor.al(.8, 1.4), lado: Motor.al(7, 12), alfa: .5 }); }
+      else if (o.tipo === 'bomba' && Math.random() < dt * 18) Motor.particula({ x: x + .16, y: ALTO + .72, z, vx: Motor.al(-.3, .3), vy: Motor.al(.2, .7), c: Motor.uno(['#ffdf6a', '#ffffff', '#ff7a1a']), vida: .25, lado: 3, alfa: 1 });
+    }
   }
 
   let flecha = null; const txFlecha = {};
@@ -316,8 +341,8 @@ const Sala = (() => {
     const p = camino[n - 1]; a.f = p.f; a.c = p.c; a.x = X(p.c); a.z = Z(p.f); a.dy = a.incl = 0; a.nums = true; a.an = 'reposo'; a.t0 = Reloj.t;
   }
   // Recibir golpe: destello, retroceso, sangre propia, armadura antes que vida. Devuelve si murió
-  async function recibir(b, n, dir = 0) {
-    const porArm = Math.min(b.arm || 0, n), porVida = n - porArm; b.arm -= porArm; b.vida -= porVida;
+  async function recibir(b, n, dir = 0, ign = 0) {
+    const porArm = Math.min(Math.max(0, (b.arm || 0) - ign), n), porVida = n - porArm; b.arm -= porArm; b.vida -= porVida;
     const p = b.centro; if (porArm) { numero([p[0] - (porVida ? .3 : 0), p[1], p[2]], `<i class="arm"></i>-${porArm}`, 'arm'); suena('armadura', b); Motor.estallido(p, ['#cfdcff', '#8a94ad', '#ffffff'], 10); }
     if (porVida) { suena('dolor', b); numero([p[0] + (porArm ? .3 : 0), p[1], p[2]], `<i class="vida"></i>-${porVida}`, 'dano'); if (b.ficha.sangre) Motor.sangre(p, b.ficha.sangre, dir); else Motor.estallido(p, ['#ffffff', '#ffd0a0'], 10); }
     b.bc = [1, 1, 1]; const muere = b.vida <= 0;
@@ -331,7 +356,7 @@ const Sala = (() => {
     await Reloj.anim(480, k => { b.dis = k; b.disP = k; b.y = -.05 * k; }); quitar(b);
   }
   // Cuerpo a cuerpo: agacharse, impulso con estela, tajo, pausa de impacto y volver
-  async function golpe(a, b, n) {
+  async function golpe(a, b, n, ign = 0) {
     mira(a, b.x); const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), q = (d - .52) / d, dir = Math.sign(dx) || a.dir; a.nums = false;
     await Reloj.anim(170, k => { a.dx = -dx * .13 * k; a.dz = -dz * .13 * k; a.sy = 1 - .12 * k; a.sx = 1 + .08 * k; }, Curva.sale);
     const at = a.anim.atacar, dur = a.poner('atacar'), hasta = Math.min(190, dur * .55); suena('impulso', a);
@@ -340,7 +365,7 @@ const Sala = (() => {
       const c = a.centro; Motor.particula({ x: c[0], y: c[1] + Motor.al(-.2, .2), z: c[2], c: '#ffffff', vida: .16, lado: 4, alfa: .4 });
     }, Curva.entra);
     const falla = b.esquiva; if (!falla) { suena('golpe', a, n); tajo(b.centro, dir); Motor.sacudir(.45 + Math.min(.6, n * .08)); Reloj.impacto(70); }
-    const golpeado = falla ? esquivar(b, dir) : recibir(b, n, Math.sign(dx)); await Reloj.espera(90);
+    const golpeado = falla ? esquivar(b, dir) : recibir(b, n, Math.sign(dx), ign); await Reloj.espera(90);
     await Reloj.anim(230, k => { a.dx = dx * q * (1 - k); a.dz = dz * q * (1 - k); a.dy = .05 * Math.sin(k * Math.PI); a.sx = a.sy = 1; }, Curva.suave);
     a.dx = a.dz = a.dy = 0; a.nums = true; return golpeado;
   }
@@ -351,15 +376,30 @@ const Sala = (() => {
     'escorpion-corrosivo': ['bola', ['#ff8c1a', '#c85a00', '#ffd27a']], 'escorpion-de-aguijones': ['bola', ['#66ff66', '#2e8b2e', '#c6ffb0']], sucubo: ['bola', ['#ff6ad5', '#b0208a', '#ffd0f2']], 'gnoll-lancero': ['bola', ['#d8d2c0', '#8d826e', '#ffffff']],
     normal: ['bola', ['#8fe8ff', '#4a8dff', '#d8f8ff']]
   };
-  async function disparar(a, b, n) {
+  async function disparar(a, b, n, ign = 0) {
     const [modo, que] = DISPAROS[a.id] || DISPAROS.normal; mira(a, b.x);
     await Reloj.anim(200, k => { a.incl = -.14 * k; a.sy = 1 - .06 * k; }, Curva.sale);
     a.poner('disparar'); Reloj.anim(240, k => { a.incl = -.14 * (1 - k); a.sy = 1; a.dx = -a.dir * .1 * Math.sin(k * Math.PI); });
     const p = a.centro; p[0] += a.dir * .22; suena('disparo', a, modo === 'rayo' ? que : 'bola');
     if (modo === 'rayo') { rayo(p, b.centro, que); await Reloj.espera(60); Motor.estallido(b.centro, que === 'electrico' ? ['#ffffff', '#9ab8ff', '#ffff88'] : que === 'muerte' ? ['#ff2a4a', '#ffffff'] : ['#ffffff', '#b8f0ff'], 26); Motor.sacudir(.5); }
     else await Motor.disparo(p, b.centro, que);
-    a.dx = a.incl = 0; if (b.esquiva) return esquivar(b, a.dir); suena('impacto', a); return recibir(b, n, Math.sign(b.x - a.x));
+    a.dx = a.incl = 0; if (b.esquiva) return esquivar(b, a.dir); suena('impacto', a); return recibir(b, n, Math.sign(b.x - a.x), ign);
   }
+  // Saltar por encima de todo hasta una casilla
+  async function saltar(a, p) {
+    const x0 = a.x, z0 = a.z, x1 = X(p.c), z1 = Z(p.f); mira(a, x1); a.nums = false; await Reloj.anim(150, k => { a.sy = 1 - .2 * k; a.sx = 1 + .14 * k; }); suena('impulso', a);
+    await Reloj.anim(430, k => { a.x = x0 + (x1 - x0) * k; a.z = z0 + (z1 - z0) * k; a.dy = Math.sin(k * Math.PI) * 1.1; a.sy = 1.1 - .1 * k; a.sx = .95 + .05 * k; }); a.f = p.f; a.c = p.c; a.dy = 0; a.nums = true; Motor.sacudir(.45); for (let i = 0; i < 3; i++) Motor.polvo([a.x + (i - 1) * .25, ALTO, a.z + .1]); suena('paso', a);
+    await Reloj.anim(170, k => { a.sy = 1 - .18 * Math.sin(k * Math.PI); }); a.sx = a.sy = 1;
+  }
+  async function desvanecer(a) { a.nums = false; Motor.estallido(a.centro, ['#c79bff', '#8a3fd0', '#ffffff'], 30); a.bc = [.8, .6, 1]; await Reloj.anim(320, k => { a.dis = a.disP = k; a.brillo = .8 * k; a.dy = .5 * k; }); quitar(a); }
+  async function teleportar(a, f, c) {
+    a.nums = false; Motor.estallido(a.centro, ['#c79bff', '#8a3fd0', '#ffffff'], 30); a.bc = [.8, .6, 1]; await Reloj.anim(280, k => { a.dis = a.disP = k; a.brillo = .8 * k; }); a.f = f; a.c = c; a.x = X(c); a.z = Z(f);
+    Motor.estallido(a.centro, ['#c79bff', '#8a3fd0', '#ffffff'], 30); await Reloj.anim(280, k => { a.dis = a.disP = 1 - k; a.brillo = .8 * (1 - k); }); a.dis = a.disP = a.brillo = 0; a.nums = true;
+  }
+  // La cadena del guardia trae a la víctima a rastras
+  async function arrastrar(a, f, c) { const x0 = a.x, z0 = a.z, x1 = X(c), z1 = Z(f); a.nums = false; await Reloj.anim(380, k => { a.x = x0 + (x1 - x0) * k; a.z = z0 + (z1 - z0) * k; a.incl = .3 * Math.sin(k * Math.PI); if (Math.random() < .4) Motor.polvo([a.x, ALTO, a.z + .1]); }, Curva.entra); a.f = f; a.c = c; a.incl = 0; a.nums = true; Motor.sacudir(.4); }
+  // Los héroes caen del cielo al empezar
+  async function aterriza(a) { a.nums = false; a.dy = 5; await Reloj.anim(420, k => { a.dy = 5 * (1 - k); a.sy = 1.15; }, Curva.entra); a.dy = 0; Motor.sacudir(1.2); suena('caida', a); for (let i = 0; i < 6; i++) Motor.polvo([a.x + (i - 2.5) * .22, ALTO, a.z + .12]); Motor.estallido([a.x, ALTO + .2, a.z], a.bando === 'yo' ? ['#5da0ff', '#ffffff', '#cfc6b2'] : ['#ff5a48', '#ffffff', '#cfc6b2'], 46, 12, 46); await Reloj.anim(320, k => { a.sy = .55 + .45 * Curva.rebota(k); a.sx = 1.35 - .35 * Curva.rebota(k); }); a.sx = a.sy = 1; a.nums = true; }
   // La figura brota de su peana entre polvo
   async function invocar(o) {
     const a = await crearFigura(Object.assign(o)); a.nums = false; a.dis = 1; a.y = 1.6;
@@ -371,7 +411,7 @@ const Sala = (() => {
 
   async function iniciar(canvas, capaNum, opc = {}) {
     if (opc.ruta) RUTA.a = opc.ruta; capa = capaNum;
-    iconos = await Motor.cargarImg(RUTA.a + 'capas/stats.png');
+    iconos = await Motor.cargarImg(RUTA.a + 'capas/stats.png'); buffs = await Motor.cargarImg(RUTA.a + 'ui/buffs.png');
     pilas = [{ x: -1, z: 3, n: 30, g: .05 }, { x: 1, z: 3, n: 3, g: -.08 }, { x: -1, z: -3, n: 32, g: -.04 }, { x: 1, z: -3, n: 5, g: .06 }];
     Motor.encuadre({ x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.5 }, opc.zona || null);
     Motor.iniciar(canvas, { solido, encima, letreros }); auxiliares();
@@ -379,5 +419,5 @@ const Sala = (() => {
     cartaDorso = Motor.textura(opc.dorso || lienzo(12, 18, g => { g.fillStyle = '#3a2c4a'; g.fillRect(0, 0, 12, 18); g.fillStyle = '#d8c9a0'; g.fillRect(0, 17, 12, 1); }));
     await ambientar(opc.bioma || 'prison');
   }
-  return { ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
+  return { suelo: [], dibujar, saltar, desvanecer, teleportar, arrastrar, aterriza, ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
 })();

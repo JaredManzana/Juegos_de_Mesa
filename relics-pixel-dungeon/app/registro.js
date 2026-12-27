@@ -6,18 +6,18 @@ const Registro = (() => {
   // retrato: la criatura (cuadro de reposo) a su tamaño, sobre el color de su bando
   async function retrato(q) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 20; const g = cv.getContext('2d');
-    if (q.carta && q.carta.tipo !== 'criatura' && q.carta.tipo !== 'edificio') { const s = await Carta3D.figura(q.carta); g.drawImage(s, 14, Carta3D.ventana(q.carta).y1 - 27, 20, 20, 0, 0, 20, 20); return cv; }
-    const f = q.heroe ? ANIMACIONES['@heroe'] : ANIMACIONES[q.id], h = await Motor.hoja(R + (q.heroe ? 'heroes/' + q.heroe + '.png' : 'sprites/' + f.hoja)), k = f.a.reposo.c[0], por = Math.floor(h.w / f.w);
+    if (q.carta && (q.carta.tipo !== 'criatura' && q.carta.tipo !== 'edificio')) { const s = await Carta3D.figura(q.carta); g.drawImage(s, 14, Carta3D.ventana(q.carta).y1 - 27, 20, 20, 0, 0, 20, 20); return cv; }
+    const f = q.heroe ? ANIMACIONES['@heroe'] : ANIMACIONES[q.id], h = await Motor.hoja(R + (q.heroe ? 'heroes/' + q.heroe + '.png' : 'sprites/' + f.hoja)), k = (q.oculta && f.a.escondido || f.a.reposo).c[0], por = Math.floor(h.w / f.w);
     g.drawImage(h.img, k % por * f.w, (Math.floor(k / por) + (q.heroe ? 3 : 0)) * f.h, f.w, f.h, Math.round(10 - f.w / 2), 19 - f.h, f.w, f.h); return cv;
   }
-  const foto = f => ({ id: f.id, heroe: f.heroe, bando: f.bando, f: f.f, c: f.c, nombre: f.heroe ? (f.bando === 'yo' ? 'Tu héroe' : 'Héroe rival') : POR['criatura-' + f.id].nombre });
+  const foto = f => ({ id: f.id, heroe: f.heroe, bando: f.bando, f: f.f, c: f.c, oculta: f.tapada, nombre: f.heroe ? (P.modo === 'ver' ? 'Héroe de ' + nombreDe(f.bando) : f.bando === 'yo' ? 'Tu héroe' : 'Héroe rival') : f.tapada ? 'Cofre cerrado' : cartaU(f).nombre });
   async function cara(q, res) {
     const d = mk('span', 'cara ' + (q.bando || 'nadie')); d.append(await retrato(q));
     if (res) { if (res.arm) d.append(mk('b', 'g arm', '-' + res.arm)); if (res.vida) d.append(mk('b', 'g vida', '-' + res.vida)); if (res.cura) d.append(mk('b', 'g cura', '+' + res.cura)); if (res.muere) d.classList.add('muerta'); } return d;
   }
   const ICONO = { golpe: 'dano', disparo: 'alcance', mover: 'velocidad', invocar: 'costo', objeto: 'costo' };
   const FRASE = {
-    golpe: j => `<b>${j.a.nombre}</b> golpea a <b>${j.b.nombre}</b>`, disparo: j => `<b>${j.a.nombre}</b> dispara a <b>${j.b.nombre}</b>`, mover: j => `<b>${j.a.nombre}</b> avanza`, invocar: j => `${j.a.bando === 'yo' ? 'Invocas' : 'El rival invoca'} <b>${j.a.nombre}</b>`, objeto: j => `<b>${j.a.nombre}</b> sobre <b>${j.b.nombre}</b>`
+    golpe: j => `<b>${j.a.nombre}</b> golpea a <b>${j.b.nombre}</b>`, disparo: j => `<b>${j.a.nombre}</b> dispara a <b>${j.b.nombre}</b>`, mover: j => `<b>${j.a.nombre}</b> avanza`, invocar: j => `${j.a.bando === 'yo' ? 'Invocas' : 'El rival invoca'} <b>${j.a.nombre}</b>`, objeto: j => j.b ? `<b>${j.a.nombre}</b> sobre <b>${j.b.nombre}</b>` : `${j.a.bando === 'yo' ? 'Usas' : 'El rival usa'} <b>${j.a.nombre}</b>`
   };
   const cuenta = (r, n) => !r ? '' : r.cura ? `${n} recupera ${r.cura}` : [r.arm && `la armadura para ${r.arm}`, r.vida && `pierde ${r.vida} de vida`].filter(Boolean).join(' y ') + (r.muere ? ' y muere' : '');
   async function fila(j) {
