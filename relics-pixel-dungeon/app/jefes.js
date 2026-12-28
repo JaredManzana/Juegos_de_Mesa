@@ -5,10 +5,16 @@ const ACIDO = ['#2a2a30', '#5f6a4a', '#a8d86a'];
 const JEFES = {
   goo: {
     nombre: 'Goo', titulo: 'El Goo de las alcantarillas', texto: 'Una masa enorme que se lo traga todo.', vida: 40, dano: 1, esc: 2.5, tinte: [.55, .8, .35, .16], sala: 'sewers', furia: 20,
-    trucos: [['Se hincha', 'Marca las filas que tiene cerca y al turno siguiente revienta contra todo lo que siga ahí. Pega y aléjate a tiempo.'], ['Baba cáustica', 'Tocarlo quema, y al reventar deja charcos que corroen a quien los pisa.'], ['Agua', 'Vive en el agua: si en un turno no lo hieres, se cura.'], ['Pequeños goos', 'Suelta trozos suyos que van a por tu héroe.'], ['Crece', 'Cada pocos turnos su golpe llega una fila más lejos, hasta alcanzar a tu héroe. A media vida se enfurece y se hincha más seguido.']],
+    trucos: [['Se hincha', 'Marca las filas que tiene cerca y al turno siguiente revienta contra todo lo que siga ahí. Siempre deja una casilla libre en cada fila: métete ahí.'], ['Baba cáustica', 'Tocarlo quema, y al reventar deja charcos que corroen a quien los pisa.'], ['Agua', 'Si en un turno no lo hieres, el agua cura 2 de vida a sus pequeños goos. Él no se cura.'], ['Pequeños goos', 'Suelta de a dos trozos suyos que van a por tu héroe, pero nunca en el turno en que se hincha.'], ['Crece', 'Cada pocos turnos su golpe llega una fila más lejos, hasta alcanzar a tu héroe. Después vuelve a empezar desde una sola fila. A media vida se enfurece y se hincha más seguido.']],
     // Como en Shattered: se hincha un turno, avisando, y al siguiente golpea muy fuerte lo que tiene cerca. n: su turno, desde 1
-    filas: (h, n) => Math.min(6, 2 + (h.furia ? 1 : 0) + Math.floor(Math.max(0, n - 4) / 3)),   // 6: alcanza al héroe
-    planea(h, n) { if (h.furia ? n % 3 === 0 : n % 2) return []; const l = []; for (let i = 1; i <= this.filas(h, n); i++) for (let c = 0; c < 5; c++) l.push([h.f + adelante(h.bando) * i, c]); return [{ que: 'hincha', filas: this.filas(h, n), cs: l }]; },
+    // 6: alcanza al héroe. Tras llegar ahí vuelve a 1 fila (h.desde: el turno de ese primer golpe corto) y crece otra vez, una cada 2 turnos
+    filas: (h, n) => Math.min(6, h.desde ? 1 + Math.floor((n - h.desde) / 2) : 2 + (h.furia ? 1 : 0) + Math.floor(Math.max(0, n - 4) / 2)),
+    carga: (h, n) => h.furia ? n % 3 !== 0 : n % 2 === 0,
+    planea(h, n) {
+      if (!this.carga(h, n)) return []; if (h.lleno) { h.lleno = false; h.desde = n; } const k = this.filas(h, n), l = []; if (k > 5) h.lleno = true;
+      for (let i = 1; i <= k; i++) { const libre = Math.floor(azar() * 5); for (let c = 0; c < 5; c++) if (c !== libre) l.push([h.f + adelante(h.bando) * i, c]); }   // en cada fila queda 1 casilla a salvo
+      return [{ que: 'hincha', filas: k, cs: l }];
+    },
     fuerza: n => Math.max(0, Math.floor((n - 5) / 4)),   // cuánto pega de más según el turno
     duele: (h, x, n) => 4 + JEFES.goo.fuerza(n),
     frase: x => x.filas > 5 ? 'revienta y alcanza a tu héroe' : `revienta en ${x.filas} filas`,
@@ -18,10 +24,10 @@ const JEFES = {
       await area(x.cs, dn, null, u => u.bando === riv && !u.heroe); if (caida) return; if (suyo && viva(suyo)) { suyo.tocado = null; await herir(suyo, 2 + this.fuerza(n), null); if (caida) return; }
       const l = x.cs.filter(q => dentro(...q) && !en(...q) && !alli(...q, 'baba').length); for (let i = 0; i < (h.furia ? 3 : 2) && l.length; i++) { const [q] = l.splice(Math.floor(azar() * l.length), 1); deja({ tipo: 'baba', f: q[0], c: q[1], bando: h.bando, turnos: 3 }); }
     },
-    async despues(h, n) {   // al acabar su turno: suelta trozos y se cura
+    async despues(h, n) {   // al acabar su turno: suelta trozos (2, y nunca si le toca hincharse) y el agua cura a los que tenga
       suelo.filter(s => s.tipo === 'baba').forEach(s => { if (--s.turnos <= 0) quita(s); });
-      if (n % 3 === 0 || h.furia) { const l = celdas().filter(([f, c]) => f === filaDe(h.bando) && !en(f, c)); if (l.length && todas().filter(u => u.bando === h.bando && !u.heroe).length < 6) { await aviso(h, 'Suelta un trozo'); await nueva(POR['criatura-pequeno-goo'], ...alAzar(l), h.bando, { token: true, vida: 2 + (h.furia ? 1 : 0), dano: 1 + Math.floor((this.fuerza(n) + (h.furia ? 1 : 0)) / 2) }); } }
-      if (h.vida >= h.antes && h.vida < h.tope) { const v = Math.min(2, h.tope - h.vida); h.vida += v; Sonido.suena('cura'); await aviso(h, 'Nadie lo hirió: el agua le cura ' + v); }
+      if (n > 1 && !this.carga(h, n)) for (let q = 0; q < 2; q++) { const l = celdas().filter(([f, c]) => f === filaDe(h.bando) && !en(f, c)); if (l.length && todas().filter(u => u.bando === h.bando && !u.heroe).length < 6) { await aviso(h, 'Suelta un trozo'); await nueva(POR['criatura-pequeno-goo'], ...alAzar(l), h.bando, { token: true, vida: 2 + (h.furia ? 1 : 0), dano: 1 + Math.floor((this.fuerza(n) + (h.furia ? 1 : 0)) / 2) }); } }
+      if (h.vida >= h.antes) { const l = todas().filter(u => u.bando === h.bando && !u.heroe && u.vida < tope(u)); if (l.length) { Sonido.suena('cura'); await aviso(h, 'Nadie lo hirió: el agua cura a los suyos'); l.forEach(u => curar(u, 2)); } }
     },
     alTocar: (u, j, h) => pon(u, 'veneno', h.furia ? 2 : 1, j)
   }

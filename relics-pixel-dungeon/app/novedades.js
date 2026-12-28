@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-goo-ajuste', titulo: 'Goo, un poco más justo', fecha: '28 de diciembre de 2026', l: [
+      ['cartas', 'Al reventar siempre deja una casilla libre en cada fila: métete ahí y te salvas.'], ['cartas', 'Cuando su golpe alcanza todo el tablero, vuelve a empezar desde una sola fila.'], ['cartas', 'Ya no se cura: si no lo hieres, cura a sus pequeños goos.'], ['cartas', 'Ya no suelta goos en el turno en que se hincha. A cambio, los suelta de a dos y su golpe crece más rápido.']] },
     { id: '2026-12-ordenar', titulo: 'Ordena tus cartas', fecha: '28 de diciembre de 2026', l: [
       ['nuevo', 'En la Biblioteca y al armar un mazo puedes ordenar las cartas por oro, calidad, tipo, nombre, vida o daño, en los dos sentidos.'], ['arreglo', 'Ya puedes escribir el nombre de tus mazos y buscar cartas con el teclado.'], ['arreglo', 'Pasar las páginas de la Biblioteca va mucho más fluido.']] },
     { id: '2026-12-jefe-goo', titulo: 'El jefe de la semana: Goo', fecha: '28 de diciembre de 2026', l: [
