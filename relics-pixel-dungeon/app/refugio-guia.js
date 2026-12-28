@@ -18,7 +18,7 @@ const GuiaRefugio = (() => {
     { t: 'Tiene sed: tócala para regar', si: () => mem.m && mem.m.p && R.sed(mem.m.p), m: laMaceta, a: maceta, ya: () => !mem.m.p || !R.sed(mem.m.p) },
     { t: 'Aquí juegas con tus criaturas y te quieren más', info: true, a: () => deEl($('#b-pelota')) },
     { t: 'Aquí compras huevos, semillas y muebles', info: true, a: () => deEl($('#b-tienda')) },
-    { t: '¿No sabes qué hacer? Toca aquí y te llevo', info: true, a: () => deEl($('#pista')) }
+    { t: '¿No sabes qué hacer? Toca aquí y te llevo', info: true, si: () => !$('#pista').hidden, a: () => deEl($('#pista')) }
   ];
   function seve() { const p = Motor.aPantalla(mem.b.x, .3, mem.b.z); return p.x > 60 && p.x < innerWidth - 60 && p.y > 90 && p.y < innerHeight - 120; }
   const dentro = (r, e, m = 10) => r && e.clientX > r.x - m && e.clientX < r.x + r.w + m && e.clientY > r.y - m && e.clientY < r.y + r.h + m, lista = () => performance.now() > listoEn;

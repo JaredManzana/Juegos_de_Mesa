@@ -69,7 +69,7 @@ button.wa{display:flex;align-items:center;justify-content:center;gap:8px}
 /* dentro de la partida */
 #der .b-gente{top:68px;padding:0}#der .b-gente i{margin:0 auto}#der .b-gente .nro{position:absolute;right:-5px;bottom:-5px;font-size:14px;min-width:18px;padding:0 3px}#ojos{top:26px;right:64px!important;font-size:14px;text-shadow:1px 2px #000;white-space:nowrap}
 #conexion{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:9;background:#120a0ee6;border:2px solid #ffd98a;padding:6px 12px;text-align:center;max-width:92%}#aldia{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:#0b0709;font-size:22px}
-[data-modo=ver] :is(#t-basura,#b-sticker){display:none}[data-modo=tutorial] #tiempo,[data-modo=tutorial] #b-turno::after{display:none}
+[data-modo=ver] :is(#t-basura,#b-sticker){display:none}[data-modo=tutorial] #tiempo,[data-modo=tutorial] #b-turno::after,[data-reloj=no] #tiempo,[data-reloj=no] #b-turno::after{display:none}
 #d-nombre form{align-items:stretch}.extra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.extra button{display:flex;align-items:center;gap:7px}.extra .in{--t:24px}
 /* avisos del menú: versión nueva y cómo le fue a tu mazo */
 #avisos-menu{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:41;display:none;flex-direction:column;gap:6px;width:max-content;max-width:96vw}.en-menu #avisos-menu{display:flex}#avisos-menu>div{display:flex;align-items:center;gap:10px;padding:0 4px;border-width:10px;border-image-width:12px}#avisos-menu>[hidden]{display:none}#avisos-menu p{margin:0;font-size:17px;line-height:1.15}#avisos-menu button{flex:none}

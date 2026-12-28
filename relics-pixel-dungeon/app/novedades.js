@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-28-minijuegos', titulo: 'Los juegos del refugio, rehechos', fecha: '28 de diciembre de 2026', l: [
+      ['nuevo', 'Pesca en el estanque: tu mascota te avisa cuando pican. Hay 12 peces para el álbum, y algunos solo salen de noche.'], ['nuevo', 'Paseo por la mazmorra: salta y agáchate por los cinco lugares de la mazmorra, y supera tu récord.'], ['nuevo', 'Cocina de pociones: los vecinos llegan con pedidos raros. Descubre las 12 recetas.'],
+      ['nuevo', 'Contra la máquina ya no hay reloj: piensa tu turno todo lo que quieras. En línea sigue siendo de un minuto.'], ['nuevo', 'Los demás juegos del refugio ya no tienen reloj, traen sorpresas, y cada criatura juega a su manera.'], ['arreglo', 'Se fue el aviso de jugar. Ahora, si quiere jugar, tu mascota te trae la pelota.']] },
     { id: '2026-12-38-cartas', titulo: '38 cartas nuevas', fecha: '28 de diciembre de 2026', l: [
       ['nuevo', 'Goo casi cae el primer día, así que crece: ahora tiene 3000 de vida, y lo que ya le quitaron cuenta. Quien ya le había hecho daño se lleva el gesto «¡Casi!».'], ['nuevo', 'Ocho gestos nuevos de la mazmorra: mimic, esqueleto, ojo, ladrón, gólem, bomba, ración y ankh. Se van cinco de los antiguos.'],
       ['cartas', 'Llegan 38 cartas: 14 arrojadizos, 12 consumibles, 6 criaturas, 2 edificios y 4 trampas. Ya son 168.'], ['cartas', 'Entre ellas: dardos con efecto, bomba de lana, infusión infernal, rosa marchita, reloj de arena, los elementales y la estatua acorazada.'],

@@ -86,13 +86,19 @@ const Refugio = (() => {
   const TOPE = { juego: 60, mimo: 8, baya: 8, pelota: 10 }, nivel = b => { let n = 0; while (NIVELES[n + 1] && (b.lazo || 0) >= NIVELES[n + 1].p) n++; return n; };
   function quiere(b, n, clase) { if (!b.hoy || b.hoy.d !== dia()) b.hoy = { d: dia() }; const da = Math.min(n, TOPE[clase] - (b.hoy[clase] || 0)); if (da <= 0) return false; b.hoy[clase] = (b.hoy[clase] || 0) + da; const a = nivel(b); b.lazo = (b.lazo || 0) + da; luego(); return nivel(b) > a; }
   function premioJuego(nota) { if (!S.hoy || S.hoy.d !== dia()) S.hoy = { d: dia(), n: 0 }; if (S.hoy.n >= 6) return 0; S.hoy.n++; const r = 1 + Math.round(nota * 4); S.rocio += r; luego(); return r; }
+  /* ---------- minijuegos: récords, álbum de peces, recetario y hallazgos (con tope al día para no romper la economía) ---------- */
+  const logros = () => { S.rec = S.rec || {}; S.peces = S.peces || {}; S.recetas = S.recetas || {}; return { rec: S.rec, peces: S.peces, recetas: S.recetas }; };
+  const record = (k, n) => { const { rec } = logros(), a = rec[k] || 0; if (n <= a) return false; rec[k] = n; luego(); return a > 0; };
+  const pesca = (id, cm) => { const { peces } = logros(), p = peces[id], r = { nuevo: !p, mayor: !!p && cm > p.cm }; peces[id] = { n: (p ? p.n : 0) + 1, cm: Math.max(cm, p ? p.cm : 0) }; luego(); return r; }, receta = k => { const { recetas } = logros(), nueva = !recetas[k]; recetas[k] = (recetas[k] || 0) + 1; luego(); return nueva; };
+  const queda = (k, n) => { if (!S.hoy || S.hoy.d !== dia()) S.hoy = { d: dia(), n: 0 }; if ((S.hoy[k] || 0) >= n) return false; S.hoy[k] = (S.hoy[k] || 0) + 1; return true; };
+  const semillaJuego = () => { if (!queda('sem', 2)) return ''; const k = uno(Object.keys(PLANTAS)); S.semillas[k] = (S.semillas[k] || 0) + 1; luego(); return k; }, tesoro = () => { if (!queda('cofre', 2)) return null; const k = Math.random() < .5 ? uno(Object.keys(PLANTAS)) : ''; if (k) S.semillas[k] = (S.semillas[k] || 0) + 1; else S.rocio += 5; luego(); return k ? { semilla: k } : { rocio: 5 }; };
   const dia = () => { const d = new Date(ahora()); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }, regala = b => !b.susto && !hambre(b) && animo(b) >= 60 && b.regalo !== dia();
   function regalo(b) { if (!regala(b)) return null; b.regalo = dia(); const q = nivel(b) >= 4 ? 12 : 6, k = Math.random() < .35 ? uno(Object.keys(PLANTAS)) : ''; if (k) S.semillas[k] = (S.semillas[k] || 0) + 1; else S.rocio += q; luego(); return k ? { semilla: k } : { rocio: q }; }
   /* ---------- rocío: cae por todo el lugar ---------- */
   const sitioGota = () => { for (;;) { const [x, z] = uno(MUNDO.campo); if (pisa(x + 3, z + 3) && !S.gotas.some(g => Math.hypot(g.x - x, g.z - z) < 1)) return { x: x + azar(-.2, .2), z: z + azar(-.2, .2) }; } };
   function gotea() { if (S.sucio.length) { S.tg = ahora(); return; } const cada = CADA_GOTA / VEL; while (ahora() - S.tg > cada && S.gotas.length < MAX_GOTAS) { S.tg += cada; S.gotas.push(sitioGota()); luego(); } if (S.gotas.length >= MAX_GOTAS) S.tg = ahora(); }
   const paga = n => { if (S.rocio < n) return false; S.rocio -= n; luego(); return true; };
-  return { abre, guarda, luego, ahora, libre, pisa, sitioGota, casillas, vuelve, planta, crece, falta, sed, riega, cosecha, ponHuevo, calor, tibio, suelta, nace, animo, hambre, alegra, come, regala, regalo, nivel, quiere, premioJuego, gotea, paga, get S() { return S; },
+  return { abre, guarda, luego, ahora, libre, pisa, sitioGota, casillas, vuelve, planta, crece, falta, sed, riega, cosecha, ponHuevo, calor, tibio, suelta, nace, animo, hambre, alegra, come, regala, regalo, nivel, quiere, premioJuego, logros, record, pesca, receta, semillaJuego, tesoro, gotea, paga, get S() { return S; },
     // para conectarlo al juego: quién sale en la fogata del inicio y quién sustituye a cada reliquia (null: la reliquia de siempre)
     enInicio: () => S.inicio.map(u => S.bichos.find(b => b.u === u)).filter(Boolean), enReliquias: () => S.reliquias.map(u => S.bichos.find(b => b.u === u) || null) };
 })();

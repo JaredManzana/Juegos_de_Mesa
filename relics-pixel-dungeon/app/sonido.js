@@ -33,6 +33,7 @@ const Sonido = (() => {
     explosion: [['blast', .8, .9], ['debris', .4, .8, .08]], fuego: [['burning', .6, 1.1, 0, 0, 1]], hielo: [['shatter', .5, 1.2], ['amb_ice_1', .4, 1.2, 0, 0, .6]], trampa: [['trap', .8, 1]], mecha: [['burning', .3, 1.7, 0, 0, .5], ['click', .4, .8]], planta: [['plant', .6, 1]], teleporte: [['teleport', .6, 1]], estado: [['debuff', .4, 1]], cadena: [['chains', .7, 1.1]], oveja: [['sheep', .6, 1]], cuna: [['lullaby', .6, 1]], revive: [['evoke', .6, 1], ['charms', .4, 1]],
     choque: [['hit_strong', .9, .55, 0, 400], ['amb_thunder_near_1', .7, 1, 0, 0, 2.6], ['hit_parry', .6, .7]], viento: [['amb_gust_1', .6, 1.1, 0, 0, 1], ['miss', .5, .6]], caida: [['hit_strong', .9, .5, 0, 420], ['rocks', .6, .8, 0, 0, 1.2]], letra: [['stone_set', .8, .75], ['hit_strong', .4, .6, 0, 400]], desafio: [['challenge', .7, .9]], remate: [['hit_crush', .9, .6], ['blast', .6, .6], ['amb_thunder_near_1', .5, .8, .1, 0, 2.6]], gloria: [['boss', .8, 1], ['levelup', .5, 1, .5]], ruina: [['tomb', .8, .9], ['death', .7, .75, .15]], cuenta: [['gold', .3, 1.3]],
     invocar: [['hit_strong', .55, .7, 0, 500], ['stone_set', .8, .8], ['puff', .6, .8], ['debris', .3, 1, .06, 0, .7]], impulso: [['miss', .45, .8]], armadura: [['hit_parry', .75, .95], ['amb_anvil', .22, 1.3, 0, 0, .4]], cura: [['drink', .5, 1], ['charms', .35, 1.1, .15]],
+    nota0: [['amb_anvil', .3, 1.2, 0, 0, .5]], nota1: [['amb_anvil', .3, 1.8, 0, 0, .5]], nota2: [['amb_anvil', .3, 1.35, 0, 0, .5]], nota3: [['amb_anvil', .3, 1.6, 0, 0, .5]], sedal: [['click', .2, 2]], burbuja: [['amb_gurgle_1', .35, 1.7, 0, 0, .3]], trago: [['drink', .6, 1.1]], puerta: [['door_open', .5, 1, 0, 0, .7]],   // minijuegos del refugio
     pagina: [['click', .8, .85]], logro: [['badge', .8, 1], ['levelup', .4, 1.1, .12]], error: [['hit_parry', .25, .6]], boton: [['click', .8, 1]], turno: [['challenge', .35, 1.1], ['chains', .25, .8]], gas: [['gas', .7, 1]], contra: [['hit_parry', .35, 1.3], ['chargeup', .2, 1.8, 0, 0, .3]], 'poca-vida': [['health_critical', .8, 1]], victoria: [['boss', .8, 1]], derrota: [['death', .8, .9]],
     'disparo-bola': [['zap', .6, 1]], 'disparo-electrico': [['lightning', .8, 1], ['blast', .2, 1.6]], 'disparo-muerte': [['ray', .7, .8], ['chargeup', .3, 1.3, 0, 0, .4]], 'disparo-luz': [['ray', .6, 1.25]], 'disparo-vida': [['ghost', .5, .9, 0, 0, .8], ['ray', .3, .9]], impacto: [['hit_magic', .7, 1], ['hit_strong', .35, .8, 0, 600]], paso: [['step', .4, 1]], 'paso-pesado': [['step', .5, .65], ['stone_set', .2, .7]], aleteo: [['miss', .3, 1.5, 0, 1800, .2]]
   };
@@ -46,7 +47,7 @@ const Sonido = (() => {
     b.ini = Math.max(0, ini / b.sampleRate - .004); return b;
   }
   function montar(cx, sale, n, vol, t, fin) {
-    const al = .95 + Math.random() * .1;
+    const al = /^nota\d/.test(n) ? 1 : .95 + Math.random() * .1;   // las notas del baile no desafinan
     for (const [m, v, vel = 1, ret = 0, grave = 0, dur = 0] of S[n]) {
       if (!buf[m]) continue; const s = cx.createBufferSource(), g = cx.createGain(); s.buffer = buf[m]; s.playbackRate.value = vel * al; g.gain.value = v * vol; let p = s;
       if (grave) { const f = cx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = grave; p.connect(f); p = f; } p.connect(g); g.connect(sale);
