@@ -32,6 +32,8 @@ const Mazos = (() => {
   /* ----- estante: todos los mazos ----- */
   const mini = c => { const b = Premios.borde, k = c.id + '|' + b; let p = minis.get(k); if (!p) minis.set(k, p = Carta3D.plana(c, 4, b)); return p; };
   async function dibuja(caja, c) { const o = await mini(c), v = el('canvas'); v.width = o.width; v.height = o.height; v.getContext('2d').drawImage(o, 0, 0); caja.prepend(v); }
+  // va dibujando las cartas en los ratos libres, de una en una, para que luego salgan al momento
+  let calor = 0; function calienta(l, libre = () => true) { const vez = ++calor, q = l.filter(c => !minis.has(c.id + '|' + Premios.borde)), rato = window.requestIdleCallback || (f => setTimeout(f, 30)); const una = () => { if (vez !== calor || !q.length || !document.body.classList.contains('en-menu')) return; if (!libre()) return setTimeout(una, 200); mini(q.shift()).then(() => setTimeout(() => rato(una), 25)); }; rato(una); }
   function estante() {
     const l = $('#estante'); l.replaceChildren(); $('#p-mazos').classList.remove('editando');
     for (const m of D.lista) {
@@ -72,12 +74,13 @@ const Mazos = (() => {
   let calla = 0; function dice(t) { $('#m-aviso').textContent = t; clearTimeout(calla); calla = setTimeout(() => $('#m-aviso').textContent = '', 2600); }
   function rejilla() {
     const r = $('#rejilla'); obs = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { obs.unobserve(e.target); dibuja(e.target.querySelector('.mini'), POR[e.target.dataset.id]); } }), { root: r, rootMargin: '300px' });
-    [...CARTAS].sort((a, b) => a.costo - b.costo || a.nombre.localeCompare(b.nombre)).forEach(c => {
+    [...CARTAS].sort(filtro.compara).forEach(c => {
       const d = el('div', 'carta'), b = el('button', 'mini'), n = el('span', 'copias'), q = el('button', 'quita', '−'); d.dataset.id = c.id; b.setAttribute('aria-label', 'Añadir ' + c.nombre); q.setAttribute('aria-label', 'Quitar ' + c.nombre);
       let largo = 0, miro = false; const mira = () => { miro = true; verCarta(c); }; b.onpointerdown = e => { miro = false; if (!e.button) largo = setTimeout(mira, 430); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(largo); b.oncontextmenu = e => { e.preventDefault(); clearTimeout(largo); if (!miro) mira(); };
       b.onclick = () => miro ? miro = false : pon(c.id, 1); q.onclick = () => pon(c.id, -1); d.append(b, el('span', 'nom', c.nombre), n, q); r.append(d); obs.observe(d);
     });
   }
+  function ordena() { const r = $('#rejilla'); r.append(...[...r.children].sort((a, b) => filtro.compara(POR[a.dataset.id], POR[b.dataset.id]))); }
   function filtra() {
     let n = 0; $('#rejilla').querySelectorAll('.carta').forEach(d => { const si = filtro.pasa(POR[d.dataset.id]); d.hidden = !si; n += si; }); $('#nada').hidden = !!n;
   }
@@ -92,8 +95,9 @@ const Mazos = (() => {
   // la carta vuela hasta el mazo
   function vuela(e) { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const o = e.querySelector('.mini canvas'), a = o && o.getBoundingClientRect(), m = $('#lado').offsetParent ? $('#m-cuenta') : $('#m-ver'), b = m.getBoundingClientRect(); if (!a) return; const v = el('canvas', 'volando'); v.width = o.width; v.height = o.height; v.getContext('2d').drawImage(o, 0, 0); v.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; $('#p-mazos').append(v); const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2; v.animate([{ transform: 'none' }, { transform: `translate(${dx * .4}px,${dy * .4 - 46}px) scale(.7) rotate(5deg)`, offset: .45 }, { transform: `translate(${dx}px,${dy}px) scale(.16)`, opacity: .5 }], { duration: 380, easing: 'cubic-bezier(.35,0,.4,1)' }).onfinish = () => { v.remove(); m.animate([{ scale: 1.14 }, { scale: 1 }], 160); }; }
   function iniciar() {
-    carga(); filtro = Filtros.crear($('#col .filtros'), () => { filtra(); $('#rejilla').scrollTop = 0; }); $('#b-pega').onclick = abrePega; $('#pega form').onsubmit = pega; $('#pega .no').onclick = () => $('#pega').classList.remove('ve'); $('#m-comparte').onclick = () => comparte(act); $('#m-nombre').oninput = e => { act.nombre = e.target.value.trim() || 'Sin nombre'; guarda(); }; $('#m-nombre').onkeydown = e => e.key === 'Enter' && e.target.blur(); $('#m-listo').onclick = estante; $('#m-ver').onclick = () => $('#p-mazos').classList.toggle('ve-mazo');
+    carga(); filtro = Filtros.crear($('#col .filtros'), o => { if (o) ordena(); filtra(); $('#rejilla').scrollTop = 0; }, 'mazo'); $('#b-pega').onclick = abrePega; $('#pega form').onsubmit = pega; $('#pega .no').onclick = () => $('#pega').classList.remove('ve'); $('#m-comparte').onclick = () => comparte(act); $('#m-nombre').oninput = e => { act.nombre = e.target.value.trim() || 'Sin nombre'; guarda(); }; $('#m-nombre').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; $('#m-nombre').onblur = e => { if (act) e.target.value = act.nombre; };   // con llaves: si devolviera false, el navegador anularía cada tecla
+    $('#m-listo').onclick = estante; $('#m-ver').onclick = () => $('#p-mazos').classList.toggle('ve-mazo');
     $('#m-completa').onclick = () => { act.cartas = completa(act.cartas); guarda(); pinta(); }; $('#m-vacia').onclick = async () => { if (cuenta(act) && await Pregunta.abre({ titulo: '¿Vaciar el mazo?', texto: `Se quitan las ${cuenta(act)} cartas de este mazo.`, si: 'Sí, vaciarlo', no: 'No' })) { act.cartas = {}; guarda(); pinta(); } };
   }
-  return { iniciar, letras, recarga: carga, regalos: () => INICIALES.map(([nombre, cartas]) => ({ nombre, cartas })), estante, dibuja, codigo, descifra, paraJugar, valido, completa: () => plano({ cartas: completa() }), iniciales: () => INICIALES.map(([n, cartas]) => [n, plano({ cartas })]), get lista() { return D && D.lista.filter(m => cuenta(m) === TOTAL); }, get activo() { return activo(); }, usar(id) { D.activo = id; guarda(); } };
+  return { iniciar, letras, recarga: carga, regalos: () => INICIALES.map(([nombre, cartas]) => ({ nombre, cartas })), estante, dibuja, calienta, codigo, descifra, paraJugar, valido, completa: () => plano({ cartas: completa() }), iniciales: () => INICIALES.map(([n, cartas]) => [n, plano({ cartas })]), get lista() { return D && D.lista.filter(m => cuenta(m) === TOTAL); }, get activo() { return activo(); }, usar(id) { D.activo = id; guarda(); } };
 })();

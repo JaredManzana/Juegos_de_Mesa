@@ -11,15 +11,24 @@ const Filtros = (() => {
     ['hace', 'Qué hace', [['cura', 'Cura', 9], ['dano', 'Hace daño', 10], ['invoca', 'Invoca', 11], ['protege', 'Protege', 12], ['frena', 'Frena', 13], ['roba', 'Da cartas u oro', 14]]],
     ['zona', 'Zona', [['1', 'Alcantarillas', 'sewers'], ['2', 'Prisión', 'prison'], ['3', 'Cuevas', 'caves'], ['4', 'Ciudad enana', 'city'], ['5', 'Infierno', 'halls']]]
   ];
+  // ordenar: por qué dato y en qué sentido. A igualdad, por costo y nombre; lo que no tiene ese dato va siempre al final
+  const TIPO = ['criatura', 'consumible', 'edificio', 'trampa'], CALIDAD = ['comun', 'poco-comun', 'rara', 'legendaria'], num = v => v == null ? null : +v;
+  const ORDEN = { tipo: ['Por tipo', c => TIPO.indexOf(c.tipo)], costo: ['Por oro', c => c.costo], rareza: ['Por calidad', c => CALIDAD.indexOf(c.rareza)], nombre: ['Por nombre'], vida: ['Por vida', c => c.tipo === 'criatura' || c.tipo === 'edificio' ? num(c.vida) : null], dano: ['Por daño', c => c.tipo === 'criatura' ? num(c.dano) : null] };
   const hoja = document.querySelector('#hoja-f'); let actual = null;
   hoja.onclick = e => (e.target === hoja || e.target.closest('.cierra')) && hoja.classList.remove('ve'); addEventListener('keydown', e => e.key === 'Escape' && hoja.classList.remove('ve'));
-  function crear(caja, cambia) {
+  function crear(caja, cambia, sitio, campo = 'costo') {
     const S = { tipo: new Set(), costo: new Set(), rareza: new Set(), hace: new Set(), zona: new Set() }; let texto = '';
     const opcion = ([g], [v, n, i]) => { const b = el('button', 'opf f-' + g); b.type = 'button'; b.dataset.g = g; b.dataset.v = v; b.title = n; b.setAttribute('aria-label', n); if (g === 'costo') { b.classList.add('moneda'); b.append(el('b', '', v === '7' ? '7+' : v)); } else if (g === 'zona') { const q = el('i', 'losa'); q.style.backgroundImage = `url(assets/ui/fondo-${i}.png)`; b.append(q); } else b.append(icono(i)); if (g !== 'costo') b.append(el('span', '', n)); b.onclick = () => { S[g].has(v) ? S[g].delete(v) : S[g].add(v); aplica(); }; return b; };
     const barra = el('div', 'rapidos'), mas = el('button', 'b-filtros'), n = el('b', 'cuenta-f'), busca = el('input'), etiq = el('div', 'etiquetas');
     GRUPOS.slice(0, 3).forEach(g => { const d = el('div', 'grupo g-' + g[0]); d.setAttribute('role', 'group'); d.setAttribute('aria-label', g[1]); d.append(...g[2].map(o => opcion(g, o))); barra.append(d); });
-    mas.type = 'button'; mas.append(icono(15), el('span', '', 'Filtros'), n); mas.onclick = () => { actual = { pinta: abre }; abre(); hoja.classList.add('ve'); }; busca.type = 'search'; busca.placeholder = 'Buscar carta'; busca.setAttribute('aria-label', 'Buscar carta'); busca.oninput = () => { texto = llano(busca.value.trim()); aplica(); }; busca.onkeydown = e => e.key === 'Enter' && busca.blur();
-    caja.replaceChildren(barra, busca, mas, etiq);
+    mas.type = 'button'; mas.append(icono(15), el('span', '', 'Filtros'), n); mas.onclick = () => { actual = { pinta: abre }; abre(); hoja.classList.add('ve'); }; busca.type = 'search'; busca.placeholder = 'Buscar'; busca.setAttribute('aria-label', 'Buscar carta'); busca.oninput = () => { texto = llano(busca.value.trim()); aplica(); }; busca.onkeydown = e => { if (e.key === 'Enter') busca.blur(); };   // con llaves: si devolviera false, el navegador anularía cada tecla
+   
+    const CL = 'relics.orden-' + sitio, ord = el('div', 'ordena'), elige = el('select'), flecha = el('button', 'sentido'); let sube = true; try { const g = JSON.parse(localStorage.getItem(CL)); if (g && ORDEN[g[0]]) [campo, sube] = [g[0], g[1] !== false]; } catch { /* se queda el de siempre */ }
+    elige.setAttribute('aria-label', 'Ordenar las cartas'); elige.append(...Object.entries(ORDEN).map(([k, [t]]) => { const o = el('option', '', t); o.value = k; return o; })); elige.value = campo; flecha.type = 'button';
+    const sentido = () => { flecha.classList.toggle('baja', !sube); const t = campo === 'nombre' ? (sube ? 'De la A a la Z' : 'De la Z a la A') : campo === 'tipo' ? (sube ? 'Criaturas primero' : 'Trampas primero') : sube ? 'De menor a mayor' : 'De mayor a menor'; flecha.title = t; flecha.setAttribute('aria-label', t + '. Tocar para invertir'); }, reordena = () => { localStorage.setItem(CL, JSON.stringify([campo, sube])); sentido(); cambia(true); };
+    elige.onchange = () => { campo = elige.value; sube = true; reordena(); }; flecha.onclick = () => { sube = !sube; reordena(); }; sentido(); ord.append(elige, flecha);
+    const nom = (a, b) => a.nombre.localeCompare(b.nombre), compara = (a, b) => { const s = sube ? 1 : -1; if (campo === 'nombre') return s * nom(a, b); const f = ORDEN[campo][1], x = f(a), y = f(b); return x === y ? a.costo - b.costo || nom(a, b) : x == null ? 1 : y == null ? -1 : s * (x - y); };
+    caja.replaceChildren(barra, busca, mas, ord, etiq);
     function abre() { const p = hoja.querySelector('.panel'), fin = el('button', 'principal cierra'), lim = el('button', '', 'Quitar todos'), h = el('h1', '', 'Filtros'), pie = el('div', 'dos-op'), y = p.scrollTop; lim.onclick = limpia; lim.disabled = !cuantos(); fin.textContent = `Ver ${CARTAS.filter(pasa).length} cartas`; pie.append(lim, fin); p.replaceChildren(h, ...GRUPOS.map(g => { const d = el('div', 'grupo g-' + g[0]); d.append(el('h3', '', g[1]), ...g[2].map(o => opcion(g, o))); return d; }), pie); p.scrollTop = y; marca(p); }
     const cuantos = () => Object.values(S).reduce((a, s) => a + s.size, 0), marca = c => c.querySelectorAll('.opf').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.g].has(b.dataset.v)));
     const limpia = () => { Object.values(S).forEach(s => s.clear()); texto = busca.value = ''; aplica(); };
@@ -29,7 +38,7 @@ const Filtros = (() => {
       etiq.replaceChildren(...GRUPOS.flatMap(g => g[2].filter(o => S[g[0]].has(o[0])).map(o => { const b = el('button', 'etiqueta', o[1]); b.append(icono(30)); b.setAttribute('aria-label', 'Quitar el filtro ' + o[1]); b.onclick = () => { S[g[0]].delete(o[0]); aplica(); }; return b; }))); if (t > 1) { const b = el('button', 'etiqueta todas', 'Quitar todos'); b.onclick = limpia; etiq.append(b); }
       if (hoja.classList.contains('ve') && actual) actual.pinta(); cambia();
     }
-    marca(caja); n.hidden = true; return { pasa, limpia, get hay() { return cuantos() + (texto ? 1 : 0); } };
+    marca(caja); n.hidden = true; return { pasa, limpia, compara, get campo() { return campo; }, get sube() { return sube; }, valor: c => ORDEN[campo][1](c), get hay() { return cuantos() + (texto ? 1 : 0); } };
   }
   return { crear, icono, GRUPOS };
 })();

@@ -4,7 +4,7 @@ const Sonido = (() => {
   let R = '../assets/', cx = null, bus, eco, mFx = .8, mMu = .5, silFx = false, silMu = false, voces = 0;
   const buf = {}, lee = k => { try { return JSON.parse(localStorage.getItem('cpd.' + k)); } catch (e) { return null; } }, guarda = () => { try { localStorage.setItem('cpd.vol', JSON.stringify({ mFx, mMu, silFx, silMu })); } catch (e) {} };
   const v0 = lee('vol'); if (v0) ({ mFx, mMu, silFx, silMu } = v0);
-  const EXT = { snd_bite: 'ogg', dog_growl: 'ogg' };
+  const EXT = { dog_growl: 'ogg' };
   // capa: [grabación, volumen, velocidad, retraso en s, filtro grave en Hz, duración máxima en s]
   const F = {
     roedor: { ataca: [['amb_rat_1', .5, 1.5, 0, 0, .35]], duele: [['amb_rat_1', .6, 1.8, 0, 0, .3]], muere: [['amb_rat_1', .7, .9, 0, 0, .7]] },
@@ -13,15 +13,15 @@ const Sonido = (() => {
     baba: { ataca: [['amb_gurgle_1', .7, 1.3, 0, 0, .5]], duele: [['amb_splash_1', .5, 1.4, 0, 0, .4]], muere: [['amb_gurgle_1', .8, .8, 0, 0, 1], ['amb_splash_1', .5, .8, .1, 0, .7]] },
     hueso: { ataca: [['bones', .35, 1.5, 0, 0, .3]], duele: [['bones', .5, 1.35, 0, 0, .4]], muere: [['bones', .95, .95]] },
     insecto: { ataca: [['bee', .5, 1.1, 0, 0, .45]], duele: [['bee', .5, 1.6, 0, 0, .3]], muere: [['bee', .6, .65, 0, 0, .9]] },
-    arana: { ataca: [['amb_skitter_1', .7, .85, 0, 0, .5], ['snd_bite', .4, 1.2, .1, 0, .4]], duele: [['amb_skitter_1', .6, 1.5, 0, 0, .3]], muere: [['amb_skitter_1', .8, .55, 0, 0, 1]] },
+    arana: { ataca: [['amb_skitter_1', .7, .85, 0, 0, .5]], duele: [['amb_skitter_1', .6, 1.5, 0, 0, .3]], muere: [['amb_skitter_1', .8, .55, 0, 0, 1]] },
     ave: { ataca: [['amb_bat_1', .7, 1.1, 0, 0, .5]], duele: [['amb_bat_1', .7, 1.5, 0, 0, .35]], muere: [['amb_bat_1', .8, .75, 0, 0, .9]] },
     maquina: { ataca: [['amb_anvil', .3, .7, 0, 1800, .5]], duele: [['amb_anvil', .45, 1.1, 0, 0, .4]], muere: [['blast', .5, .8], ['amb_anvil', .5, .5, .1, 0, .9]] },
     piedra: { ataca: [['stone_set', .8, .8]], duele: [['rocks_light', .6, 1.1, 0, 0, .5]], muere: [['rocks', .8, .85], ['debris', .5, .8, .1]] },
     cristal: { ataca: [['amb_ice_1', .4, 1.4, 0, 0, .5]], duele: [['shatter', .35, 1.5]], muere: [['shatter', .8, .85]] },
     espectro: { ataca: [['ghost', .6, 1, 0, 0, .7]], duele: [['ghost', .5, 1.4, 0, 0, .5]], muere: [['ghost_scream', .5, 1.15, 0, 0, 1.3]] },
     demonio: { ataca: [['monster_roar', .45, 1.35, 0, 0, .6]], duele: [['monster_roar', .45, 1.7, 0, 0, .4]], muere: [['monster_roar', .65, .85, 0, 0, 1.6]] },
-    mimic: { ataca: [['snd_bite', .9, 1.1, 0, 0, .9], ['hit_crush', .4, .8]], duele: [['door_open', .35, 1.6, 0, 0, .3]], muere: [['door_open', .5, .8, 0, 0, .6], ['hit_crush', .5, .7]] },
-    pez: { ataca: [['snd_bite', .7, 1.2, 0, 0, .5], ['amb_splash_1', .4, 1.2, 0, 0, .4]], duele: [['amb_splash_1', .5, 1.4, 0, 0, .3]], muere: [['amb_splash_1', .8, .75]] },
+    mimic: { ataca: [['door_open', .4, 1.3, 0, 0, .35], ['hit_crush', .6, .8, .05]], duele: [['door_open', .35, 1.6, 0, 0, .3]], muere: [['door_open', .5, .8, 0, 0, .6], ['hit_crush', .5, .7]] },
+    pez: { ataca: [['amb_splash_1', .6, 1.25, 0, 0, .4], ['hit_stab', .4, 1.2, .05]], duele: [['amb_splash_1', .5, 1.4, 0, 0, .3]], muere: [['amb_splash_1', .8, .75]] },
     persona: { ataca: [], duele: [['hit', .4, .8]], muere: [['death', .5, 1.15, 0, 0, 1.4]] }
   };
   const FAM = [[/^rata/, 'roedor'], [/cangrejo|escorpion/, 'pinza'], [/gnoll|geomante/, 'gnoll'], [/goo|slime|larva|podrido/, 'baba'], [/esqueleto|sirviente|^enano$/, 'hueso'], [/abeja|moscas/, 'insecto'], [/arana|rueda|serpiente/, 'arana'], [/murcielago|halcon/, 'ave'], [/dm\d|electrico/, 'maquina'], [/golem|estatua|^roca|senuelo/, 'piedra'], [/cristal|hielo|centinela/, 'cristal'], [/espectro|nigromante/, 'espectro'], [/ojo|destripador|sucubo|demoniaco/, 'demonio'], [/mimic/, 'mimic'], [/pirana/, 'pez']];
