@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'cartas-20261228171938', titulo: 'Cartas ajustadas', fecha: '28 de diciembre de 2026', l: [
+      ['cartas', "Cadenas etéreas: costo de 2 a 10, ahora es épica."]] },
     { id: '2026-12-28-mazo-20', titulo: 'Los mazos son de 20 cartas', fecha: '28 de diciembre de 2026', l: [
       ['nuevo', 'Los mazos pasan de 40 a 20 cartas, con un máximo de 2 copias de cada una. Muchos lo pidieron: armar un mazo es más fácil y menos partidas llegan a la muerte súbita.'], ['nuevo', 'Tus mazos se pasaron solos a 20 cartas y conservan su estilo. Al editarlos ves las cartas que no entraron, por si quieres cambiarlas.'],
       ['nuevo', 'Los códigos de mazos de 40 siguen sirviendo: al pegarlos se convierten.'], ['cartas', 'Los cuatro mazos de regalo están más parejos entre sí, y los bots Infernal e Imposible estrenan mazos de 20.'], ['arreglo', 'Al ganarle a un bot, el rival vuelve a mostrar su gesto.']] },
