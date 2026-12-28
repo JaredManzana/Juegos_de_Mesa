@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-28-balance-objetos', titulo: 'Balance de arrojadizos y consumibles', fecha: '28 de diciembre de 2026', l: [
+      ['cartas', '56 cartas cambian de costo. Suben muchas de daño y de defensa que salían muy baratas, como kunai, jabalina, bomba, poción de fuego y poción de escudo.'], ['cartas', 'Bajan 24 que casi nadie aprovechaba, como reloj de arena, toque helado, sangre de dragón e imagen prismática.'],
+      ['cartas', 'Tridente: 6 de daño (antes 8). Martillo de hierro: 4 (antes 5). Bomba de metralla: 2 (antes 3).'], ['cartas', 'Canto de sirena: solo criaturas de costo 4 o menos.'], ['cartas', 'Canción de cuna: ahora duerme solo a las criaturas rivales.']] },
     { id: '2026-12-28-invocar-mano', titulo: 'Estados, invocaciones y mano', fecha: '28 de diciembre de 2026', l: [
       ['cartas', 'Nigromante, nigromante de espectros e invocador demoníaco: si su invocación muere, pueden volver a invocar. Solo pueden tener una viva a la vez.'], ['cartas', 'El máximo de cartas en la mano baja de 10 a 6.'],
       ['nuevo', 'Las criaturas cambian de aspecto con cada estado: hielo si están congeladas, rayos si están paralizadas, gotas si sangran y más.'], ['cartas', 'Estado nuevo, congelado: lo causan la bomba de hielo, la congelación, la trampa de escarcha y el toque helado. Antes paralizaban.'], ['cartas', 'Estado nuevo, cieno: lo causa el jefe Goo y daña igual que la corrosión, pero se lava al moverse a una casilla de los lados del tablero, junto al agua.']] },
