@@ -95,5 +95,5 @@ const Acceso = (() => {
     $('#entrada .ver-c').onclick = e => { const v = $('#entrada [name=clave]').type === 'password'; $$('#entrada .cl input').forEach(i => i.type = v ? 'text' : 'password'); e.currentTarget.setAttribute('aria-pressed', v); };
     $('#b-sale').hidden = !activo; $('#b-sale').onclick = async () => { if (await Pregunta.abre({ titulo: '¿Cerrar sesión?', texto: 'Para volver necesitarás tu nombre y tu contraseña. Nadie puede recuperarla si la olvidas.', si: 'Cerrar sesión', no: 'Quedarme' })) salir(); };
   }
-  return { iniciar, entra, sincroniza, activo, usuario: () => yo };
+  return { iniciar, entra, sincroniza, activo, usuario: () => yo, rpc: (f, d, conSesion) => api('/rest/v1/rpc/' + f, { cuerpo: d, conSesion }) };
 })();

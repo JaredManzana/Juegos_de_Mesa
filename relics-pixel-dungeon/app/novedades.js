@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-tablon', titulo: 'Anuncios y encuestas', fecha: '27 de diciembre de 2026', l: [
+      ['nuevo', 'Los anuncios del juego salen en el inicio, encima de «Jugar partida».'], ['nuevo', 'Encuestas: vota con tu cuenta y ayuda a decidir qué cambia.'], ['cartas', 'La piedra de salto cuesta 1 de oro (antes 5) y el bumerán cuesta 7 (antes 6).']] },
     { id: '2026-12-repeticiones', titulo: 'Repeticiones y reglas nuevas', fecha: '27 de diciembre de 2026', l: [
       ['nuevo', 'Copia una partida al terminarla y vuelve a verla, o pásasela a un amigo: pégala en Ver partidas, «Ver una repetición».'], ['nuevo', 'Puedes pegar a tus propias criaturas y edificios, atacando o con un arrojadizo, y usar en tus criaturas las pociones, pergaminos y piedras que eran solo para el enemigo. El juego siempre te pregunta antes.'],
       ['cartas', 'Los héroes tienen 15 de vida.'], ['cartas', 'La muerte súbita empieza en el turno 30.'], ['cartas', 'Volver a barajar tu basura ya no quita vida.'],

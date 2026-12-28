@@ -1,6 +1,6 @@
 /* Número de las reglas. SUBIRLO cada vez que cambie una regla o una carta: separa a quien tenga la versión vieja (va en el nombre de los canales)
    y avisa al abrir una repetición hecha con otras reglas */
-const REGLAS = 9;
+const REGLAS = 10;
 
 /* Conexión en vivo por Supabase Realtime (el mismo proyecto de la comunidad): presencia y mensajes, sin tablas ni SQL.
    Con ?local en la dirección usa BroadcastChannel entre pestañas del mismo navegador: sirve para probar sin internet. */
