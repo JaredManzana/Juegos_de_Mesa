@@ -5,14 +5,14 @@ const Filtros = (() => {
   const HACE = { cura: /\bcura\b|curados|\+2 de vida/i, dano: /(^|[^+])\b\d+ de daño|\d+ en cruz|\d cortes|veneno|sangrado|fuego|corrosión|arde|Golpea \d/i, invoca: /invoca|aparece|deja una cría|saca|sale una|copia de|se parte en dos|revive|una roca tuya/i, protege: /(^|\+\d de |\d de )armadura|esquiva|no se le puede apuntar|nadie apunta|da inmunidad|bloquea|disfrazado/i, frena: /paraliza|duerme|lisia|no se mueve|enraíza|ciega|ceguera|jala|empuja|huye|pierde su siguiente|frena|hechiza/i, roba: /roba|ganas \d de oro|a tu mano|a la mano/i };
   const hace = (c, h) => HACE[h].test(c.texto || '') && !(h === 'dano' && c.tipo === 'criatura') && !(h === 'frena' && c.tipo === 'edificio') && c.id !== { frena: 'consumible-armadura-de-tierra', protege: 'consumible-pincho' }[h];
   const GRUPOS = [
-    ['tipo', 'Tipo', [['criatura', 'Criaturas', 1], ['consumible', 'Objetos', 2], ['edificio', 'Edificios', 3], ['trampa', 'Trampas', 4]]],
+    ['tipo', 'Tipo', [['criatura', 'Criaturas', 1], ['arrojadizo', 'Arrojadizos', 36], ['consumible', 'Consumibles', 2], ['edificio', 'Edificios', 3], ['trampa', 'Trampas', 4]]],
     ['costo', 'Costo', [0, 1, 2, 3, 4, 5, 6, 7].map(n => [String(n), n === 7 ? '7 o más de oro' : n + ' de oro'])],
     ['rareza', 'Rareza', [['comun', 'Común', 5], ['poco-comun', 'Poco común', 6], ['rara', 'Rara', 7], ['legendaria', 'Épica', 8]]],
     ['hace', 'Qué hace', [['cura', 'Cura', 9], ['dano', 'Hace daño', 10], ['invoca', 'Invoca', 11], ['protege', 'Protege', 12], ['frena', 'Frena', 13], ['roba', 'Da cartas u oro', 14]]],
     ['zona', 'Zona', [['1', 'Alcantarillas', 'sewers'], ['2', 'Prisión', 'prison'], ['3', 'Cuevas', 'caves'], ['4', 'Ciudad enana', 'city'], ['5', 'Infierno', 'halls']]]
   ];
   // ordenar: por qué dato y en qué sentido. A igualdad, por costo y nombre; lo que no tiene ese dato va siempre al final
-  const TIPO = ['criatura', 'consumible', 'edificio', 'trampa'], CALIDAD = ['comun', 'poco-comun', 'rara', 'legendaria'], num = v => v == null ? null : +v;
+  const TIPO = ['criatura', 'arrojadizo', 'consumible', 'edificio', 'trampa'], CALIDAD = ['comun', 'poco-comun', 'rara', 'legendaria'], num = v => v == null ? null : +v;
   const ORDEN = { tipo: ['Por tipo', c => TIPO.indexOf(c.tipo)], costo: ['Por oro', c => c.costo], rareza: ['Por calidad', c => CALIDAD.indexOf(c.rareza)], nombre: ['Por nombre'], vida: ['Por vida', c => c.tipo === 'criatura' || c.tipo === 'edificio' ? num(c.vida) : null], dano: ['Por daño', c => c.tipo === 'criatura' ? num(c.dano) : null] };
   const hoja = document.querySelector('#hoja-f'); let actual = null;
   hoja.onclick = e => (e.target === hoja || e.target.closest('.cierra')) && hoja.classList.remove('ve'); addEventListener('keydown', e => e.key === 'Escape' && hoja.classList.remove('ve'));

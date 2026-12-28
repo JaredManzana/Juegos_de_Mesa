@@ -2,6 +2,11 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-38-cartas', titulo: '38 cartas nuevas', fecha: '28 de diciembre de 2026', l: [
+      ['nuevo', 'Goo casi cae el primer día, así que crece: ahora tiene 3000 de vida, y lo que ya le quitaron cuenta. Quien ya le había hecho daño se lleva el gesto «¡Casi!».'], ['nuevo', 'Ocho gestos nuevos de la mazmorra: mimic, esqueleto, ojo, ladrón, gólem, bomba, ración y ankh. Se van cinco de los antiguos.'],
+      ['cartas', 'Llegan 38 cartas: 14 arrojadizos, 12 consumibles, 6 criaturas, 2 edificios y 4 trampas. Ya son 168.'], ['cartas', 'Entre ellas: dardos con efecto, bomba de lana, infusión infernal, rosa marchita, reloj de arena, los elementales y la estatua acorazada.'],
+      ['nuevo', 'Compartir mazos, rehecho: copias solo el código, ves que se copió y puedes mandarlo por WhatsApp o al chat del juego.'], ['nuevo', 'Al pegar un código ves el mazo y le pones nombre antes de guardarlo.'],
+      ['nuevo', 'Los objetos ahora son dos tipos. Arrojadizos: armas, bombas, piedras, semillas y pociones que se lanzan. Consumibles: pociones que se beben, pergaminos, comida y ankh.'], ['nuevo', 'Las cartas que no apuntan a nadie, como la poción de experiencia, se activan soltándolas en cualquier parte del tablero.']] },
     { id: '2026-12-bots-ajedrez', titulo: 'Bots que calculan', fecha: '28 de diciembre de 2026', l: [
       ['nuevo', 'Desde Difícil, los bots prueban cientos de jugadas por dentro, imaginan tu respuesta y eligen la mejor, como en el ajedrez. No ven tu mano ni tus trampas.'], ['nuevo', 'Dos niveles más: Infernal e Imposible, con mazos temibles y oro de más.'], ['nuevo', 'Los mazos de otros jugadores ahora los lleva un bot que calcula como el Infernal.'], ['nuevo', 'Dos logros: «Jaque» y «Jaque mate».']] },
     { id: '2026-12-goo-ajuste', titulo: 'Goo, un poco más justo', fecha: '28 de diciembre de 2026', l: [

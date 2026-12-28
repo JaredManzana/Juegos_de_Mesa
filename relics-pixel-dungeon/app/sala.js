@@ -183,7 +183,7 @@ const Sala = (() => {
     get centro() { return [this.x + this.dx, this.y + this.dy + ALTO + .12 + this.ficha.h * PX * .5 * ESC * (this.esc || 1), this.z + this.dz - .02]; }
   }
   const ESC = .86, INCL = 25 * Math.PI / 180, ESTIRA = 1 / Math.cos(PITCH - INCL);
-  const VUELAN = { murcielago: 1, 'enjambre-de-moscas': 1, 'cristal-viviente': 1, espectro: 1, 'espectro-infernal': 1, 'halcon-familiar': 1, abeja: 1, 'ojo-demoniaco': 1, 'elemental-de-hielo': 1, 'invocador-demoniaco': 1 };
+  const VUELAN = { murcielago: 1, 'enjambre-de-moscas': 1, 'cristal-viviente': 1, espectro: 1, 'espectro-infernal': 1, 'halcon-familiar': 1, abeja: 1, 'ojo-demoniaco': 1, 'elemental-de-hielo': 1, 'cria-de-elemental': 1, 'elemental-de-fuego': 1, 'elemental-de-rayos': 1, 'fantasma-triste': 1, 'invocador-demoniaco': 1 };
   async function crearFigura({ id, heroe,  f, c, bando, vida, dano, arm, mas }) {
     const jefe = mas && mas.jefe, ficha = jefe ? ANIMACIONES['@' + jefe] : heroe ? Object.assign({ hoja: 'heroe' }, ANIMACIONES['@heroe']) : ANIMACIONES[id];
     const h = await Motor.hoja(RUTA.a + (heroe && !jefe ? 'heroes/' + heroe + '.png' : 'sprites/' + ficha.hoja));
@@ -310,6 +310,7 @@ const Sala = (() => {
     for (const o of Sala.suelo) {
       const x = X(o.c), z = Z(o.f);
       if (o.tipo === 'fuego') { if (Math.random() < dt * 34) Motor.particula({ x: x + Motor.al(-.4, .4), y: ALTO + .05, z: z + Motor.al(-.3, .4), vx: Motor.al(-.08, .08), vy: Motor.al(.5, 1.1), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a', '#ff3b1a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 6), alfa: .85, modo: 1 }); }
+      else if (o.tipo === 'nieve') { if (Math.random() < dt * 6) Motor.particula({ x: x + Motor.al(-.5, .5), y: ALTO + Motor.al(.5, 1), z: z + Motor.al(-.4, .4), vx: Motor.al(-.25, .25), vy: Motor.al(-.7, -.35), c: Motor.uno(['#ffffff', '#d8f8ff', '#8ee3ff']), vida: Motor.al(.6, 1), lado: Motor.al(2, 3.5), alfa: .8 }); }
       else if (o.tipo === 'humo') { if (Math.random() < dt * 14) Motor.particula({ x: x + Motor.al(-.5, .5), y: ALTO + Motor.al(.1, .6), z: z + Motor.al(-.4, .4), vx: Motor.al(-.15, .15), vy: Motor.al(.05, .2), c: Motor.uno(['#8a8a94', '#b8b8c2', '#5a5a64']), vida: Motor.al(.8, 1.4), lado: Motor.al(7, 12), alfa: .5 }); }
       else if (o.tipo === 'bomba' && Math.random() < dt * 18) Motor.particula({ x: x + .16, y: ALTO + .72, z, vx: Motor.al(-.3, .3), vy: Motor.al(.2, .7), c: Motor.uno(['#ffdf6a', '#ffffff', '#ff7a1a']), vida: .25, lado: 3, alfa: 1 });
     }
@@ -412,7 +413,7 @@ const Sala = (() => {
   }
   // A distancia: cada criatura con lo suyo (colores de la receta; rayos del propio juego)
   const DISPAROS = {
-    dm100: ['rayo', 'electrico', 'lightning'], 'ojo-demoniaco': ['rayo', 'muerte', 'ray'], 'cristal-viviente': ['rayo', 'luz', 'ray'], nigromante: ['rayo', 'vida', 'chargeup'], 'nigromante-de-espectros': ['rayo', 'vida', 'chargeup'],
+    dm100: ['rayo', 'electrico', 'lightning'], 'dm100-mejorado': ['rayo', 'electrico', 'lightning'], 'elemental-de-rayos': ['rayo', 'electrico', 'lightning'], 'gnoll-chaman': ['bola', ['#ff5a3a', '#c21f36', '#ffd0a0']], 'ojo-demoniaco': ['rayo', 'muerte', 'ray'], 'cristal-viviente': ['rayo', 'luz', 'ray'], nigromante: ['rayo', 'vida', 'chargeup'], 'nigromante-de-espectros': ['rayo', 'vida', 'chargeup'],
     'elemental-de-hielo': ['bola', ['#8ee3ff', '#ffffff', '#4a9dff']], 'enano-mago': ['bola', ['#8a3fd0', '#4b1a73', '#c79bff']], 'gnoll-geomante': ['bola', ['#8f8778', '#5f584c', '#c4b89a']], 'aprendiz-geomante': ['bola', ['#8f8778', '#5f584c', '#c4b89a']],
     'escorpion-corrosivo': ['bola', ['#ff8c1a', '#c85a00', '#ffd27a']], 'escorpion-de-aguijones': ['bola', ['#66ff66', '#2e8b2e', '#c6ffb0']], sucubo: ['bola', ['#ff6ad5', '#b0208a', '#ffd0f2']], 'gnoll-lancero': ['bola', ['#d8d2c0', '#8d826e', '#ffffff']],
     normal: ['bola', ['#8fe8ff', '#4a8dff', '#d8f8ff']]

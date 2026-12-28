@@ -24,7 +24,7 @@ const Semana = (() => {
   // la semana del 21 de diciembre de 2026 es la primera
   const cual = () => ORDEN[((Math.round((lunes() - Date.UTC(2026, 11, 21, 5)) / 6048e5) % ORDEN.length) + ORDEN.length) % ORDEN.length], lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } };
   let E = null, mejores = [], reloj = 0;   // E: { vida, dano, hoy, mio, gente } o null si no se pudo leer
-  const falso = () => { const s = lunes(), d = lee(PRUEBA); return d && d.s === s && d.dia === Diario.fecha() ? d : { s, dia: Diario.fecha(), vida: 1000, dano: 180, gente: 6, mio: 0, hoy: 0, ...(d && d.s === s && { dano: d.dano, mio: d.mio }) }; };
+  const falso = () => { const s = lunes(), d = lee(PRUEBA); return d && d.s === s && d.dia === Diario.fecha() ? d : { s, dia: Diario.fecha(), vida: 3000, dano: 700, gente: 6, mio: 0, hoy: 0, ...(d && d.s === s && { dano: d.dano, mio: d.mio }) }; };
   const pide = (f, d) => Acceso.rpc(f, d || {}, true);
   async function trae() {
     if (!real) { E = falso(); mejores = [['Marea', 41], ['Kobo', 33], ['Rata Feliz', 27]].map(([nombre, dano]) => ({ nombre, dano })); if (E.mio) mejores.push({ nombre: Identidad.nombre(), dano: E.mio, yo: true }); mejores.sort((a, b) => b.dano - a.dano); return; }
@@ -36,8 +36,8 @@ const Semana = (() => {
   // en la versión local no hay semanas cerradas: el título se da al entrar en los 3 primeros, y con ?premios salen los tres
   async function premia() {
     if (cerrado) return insignia();
-    if (!real) { const d = falso(), t = new URLSearchParams(location.search).has('premios'), l = []; if (t || d.hoy) l.push('gesto:goo'); if (t || (d.mio && d.dano >= d.vida)) l.push('borde:goo'); if (t || d.mio > 27) l.push('titulo:goo'); Premios.recibe(l); }
-    else if (Acceso.usuario()) try { const l = await pide('relics_jefe_premios'); if (Array.isArray(l)) Premios.recibe(l.map(x => x.premio + ':' + x.jefe).filter(x => /^(gesto|borde|titulo):\w+$/.test(x))); } catch { /* sin internet se queda la copia */ }
+    if (!real) { const d = falso(), t = new URLSearchParams(location.search).has('premios'), l = []; if (t || d.hoy) l.push('gesto:goo'); if (t) l.push('consuelo:goo'); if (t || (d.mio && d.dano >= d.vida)) l.push('borde:goo'); if (t || d.mio > 27) l.push('titulo:goo'); Premios.recibe(l); }
+    else if (Acceso.usuario()) try { const l = await pide('relics_jefe_premios'); if (Array.isArray(l)) Premios.recibe(l.map(x => x.premio + ':' + x.jefe).filter(x => /^(gesto|borde|titulo|consuelo):\w+$/.test(x))); } catch { /* sin internet se queda la copia */ }
     insignia();
   }
   const quedan = () => E ? Math.max(0, AL_DIA - E.hoy) : 0;
@@ -48,7 +48,7 @@ const Semana = (() => {
     p.querySelector('.nota').textContent = !E ? (real && Acceso.usuario() ? 'Ahora no se puede leer la vida compartida. Puedes practicar sin que cuente.' : 'Entra con tu cuenta para que tu daño cuente.') : resta ? `Es una sola vida entre todos. ${E.gente === 1 ? 'Ya peleó 1 jugador' : `Ya pelearon ${E.gente} jugadores`}${E.mio ? `, y tú le quitaste ${E.mio}` : ''}.` : 'Cayó entre todos. Tu daño todavía cuenta para la tabla.';
     p.querySelector('.trucos').replaceChildren(...J.trucos.map(([n, t]) => { const l = el('li'); l.append(el('b', '', n), el('span', '', t)); return l; }));
     const t = p.querySelector('.tabla'); t.replaceChildren(...mejores.slice(0, 10).map((x, i) => { const l = el('li', x.yo ? 'yo' : ''); l.append(el('i', '', i + 1), el('b', '', x.nombre), el('span', '', x.dano)); return l; })); p.querySelector('.sin-t').hidden = !!mejores.length;
-    const usa = Premios.usa(), N = J.nombre; p.querySelector('.premios').replaceChildren(...[['gesto', 'Gesto del ' + N, 'Pelea una vez.'], ['borde', 'Borde pegajoso', 'Pelea la semana en que caiga.', 'b'], ['titulo', `Título «${Premios.texto(id)}»`, 'Queda entre los 3 que más daño hicieron.', 't']].map(([q, nom, como, k]) => {
+    const usa = Premios.usa(), N = J.nombre; p.querySelector('.premios').replaceChildren(...[...(Premios.tiene('consuelo', id) ? [['consuelo', 'Gesto «¡Casi!»', '']] : []), ['gesto', 'Gesto del ' + N, 'Pelea una vez.'], ['borde', 'Borde pegajoso', 'Pelea la semana en que caiga.', 'b'], ['titulo', `Título «${Premios.texto(id)}»`, 'Queda entre los 3 que más daño hicieron.', 't']].map(([q, nom, como, k]) => {
       const ya = Premios.tiene(q, id), l = el('li', ya ? 'ya' : ''), t = el('span'); t.append(el('b', '', nom), el('small', '', ya ? (k ? (usa[k] === id ? 'Lo llevas puesto.' : 'Ganado.') : 'Ganado. Está con tus gestos.') : como)); l.append(el('i', 'pr-' + q), t);
       if (ya && k) { const b = el('button', '', usa[k] === id ? 'Quitar' : 'Poner'); b.onclick = () => { Premios.pon(k, id); Sonido.suena('carta-tomar'); dibuja(); }; l.append(b); } return l; }));
     const n = p.querySelector('.intentos'); n.hidden = !E; n.querySelector('span').textContent = q ? (q === 1 ? 'Te queda 1 pelea hoy' : `Te quedan ${q} peleas hoy`) : 'Mañana tienes 3 peleas más'; n.querySelector('div').replaceChildren(...[0, 1, 2].map(i => el('i', i < q ? 've' : '')));

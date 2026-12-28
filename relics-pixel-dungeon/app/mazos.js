@@ -7,7 +7,7 @@ const Mazos = (() => {
   // rellena con más baratas que caras, respetando lo que ya haya. Al menos 24 criaturas: sin ellas no se puede atacar
   function completa(cartas = {}, zonas) {
     const m = { ...cartas }, hay = () => Object.values(m).reduce((a, b) => a + b, 0), CUPO = [0, 6, 9, 8, 6, 4, 3, 2, 1, 1, 0], por = Array(11).fill(0), OTRAS = 16; let otras = 0; for (const id in m) { por[POR[id].costo] += m[id]; if (POR[id].tipo !== 'criatura') otras += m[id]; }
-    const l = baraja(CARTAS.filter(c => !zonas || c.tipo === 'consumible' || c.tipo === 'trampa' || zonas.includes(c.zona)));
+    const l = baraja(CARTAS.filter(c => !zonas || c.tipo === 'arrojadizo' || c.tipo === 'consumible' || c.tipo === 'trampa' || zonas.includes(c.zona)));
     for (const lim of [2, MAX]) for (const libre of [false, true]) for (const c of l) while (hay() < TOTAL && (m[c.id] || 0) < lim && (c.tipo === 'criatura' || otras < OTRAS) && (libre || por[c.costo] < CUPO[c.costo])) { m[c.id] = (m[c.id] || 0) + 1; por[c.costo]++; if (c.tipo !== 'criatura') otras++; }
     return m;
   }
@@ -33,7 +33,7 @@ const Mazos = (() => {
   }
   const activo = () => D.lista.find(m => m.id === D.activo && cuenta(m) === TOTAL) || D.lista.find(m => cuenta(m) === TOTAL);
   const paraJugar = () => { const m = activo(); return m ? plano(m) : plano({ cartas: completa() }); };
-  function valido(l) { const n = {}; const ok = Array.isArray(l) && l.length === TOTAL && l.every(id => typeof id === 'string' && Object.hasOwn(POR, id) && POR[id] !== OVEJA && POR[id] !== BUMERAN2 && (n[id] = (n[id] || 0) + 1) <= MAX); return ok ? l : plano({ cartas: completa() }); }
+  function valido(l) { const n = {}; const ok = Array.isArray(l) && l.length === TOTAL && l.every(id => typeof id === 'string' && Object.hasOwn(POR, id) && POR[id] !== OVEJA && POR[id] !== FANTASMA && POR[id] !== BUMERAN2 && (n[id] = (n[id] || 0) + 1) <= MAX); return ok ? l : plano({ cartas: completa() }); }
 
   /* ----- estante: todos los mazos ----- */
   const mini = c => { const b = Premios.borde, k = c.id + '|' + b; let p = minis.get(k); if (!p) minis.set(k, p = Carta3D.plana(c, 4, b)); return p; };
@@ -63,12 +63,42 @@ const Mazos = (() => {
     const de = new Map(CARTAS.map(c => [letras(c.id, 3), c.id])), cartas = {}; let faltan = 0; g.forEach((q, i) => { if (q !== '0') for (let j = 0; j < q.length; j += 3) { const id = de.get(q.slice(j, j + 3)); if (id && !cartas[id]) cartas[id] = 4 - i; else faltan += 4 - i; } });
     const n = cuenta({ cartas }); if (!n || n > TOTAL) return 'Ese código no es de un mazo válido.'; const nom = /«([^»\n]{1,24})»/.exec(t); return { nombre: nom ? nom[1].trim() : 'Mazo de un amigo', cartas, faltan };
   }
-  async function comparte(m) {
-    if (!cuenta(m)) return avisa('Este mazo está vacío.'); const t = `Mazo «${m.nombre}» de Relics Pixel Dungeon. Cópialo entero y pégalo en Mis mazos: ${codigo(m)}`; let si = false; try { await navigator.clipboard.writeText(t); si = true; } catch {}
-    if (si) { avisa('Copiado. Pégalo en un chat para pasárselo a otro.'); Logros.da('comparte'); } else { abrePega(); $('#pega h1').textContent = 'Copia este código'; $('#pega form>p').textContent = 'Tu navegador no dejó copiarlo solo: cópialo a mano.'; $('#pega textarea').value = t; $('#pega textarea').select(); $('#pega .principal').hidden = true; }
+  /* ----- compartir y añadir: una sola ventana (#pasa) con dos caras ----- */
+  const caja = () => $('#pasa'), abre = cara => { caja().dataset.cara = cara; caja().classList.add('ve'); }, cierra = () => { caja().classList.remove('ve'); clearTimeout(vuelve); };
+  const asoma = (d, cartas) => d.replaceChildren(...Object.keys(cartas).map(id => POR[id]).sort((a, b) => b.costo - a.costo).slice(0, 3).reverse().map(c => { const k = el('i', 'mini'); dibuja(k, c); return k; }));
+  let vuelve = 0;
+  // al portapapeles; si el navegador no deja, por el camino antiguo, que necesita el texto marcado
+  async function alPortapapeles(t, campo) { try { await navigator.clipboard.writeText(t); return true; } catch {} campo.focus({ preventScroll: true }); campo.select(); campo.setSelectionRange(0, t.length); try { return document.execCommand('copy'); } catch { return false; } }
+  function comparte(m) {
+    if (!cuenta(m)) return avisa('Este mazo está vacío.'); const p = caja(), cod = codigo(m), n = cuenta(m), campo = p.querySelector('.el-cod'), b = p.querySelector('.copia'), nota = p.querySelector('.dar .nota'), di = (t, si) => { nota.textContent = t; nota.classList.toggle('bien', !!si); };
+    p.querySelector('.dar h1').textContent = m.nombre; asoma(p.querySelector('.dar .tapas'), m.cartas); campo.value = cod; campo.onclick = () => campo.select(); di(n === TOTAL ? 'Este es el código de tu mazo.' : `Este es el código de tu mazo. Lleva ${n} de ${TOTAL} cartas.`);
+    const pon_ = si => { b.classList.toggle('hecho', si); b.querySelector('span').textContent = si ? '¡Copiado!' : 'Copiar código'; }; pon_(false); clearTimeout(vuelve);
+    b.onclick = async () => { const si = await alPortapapeles(cod, campo); clearTimeout(vuelve); if (!si) { Sonido.suena('error'); campo.select(); return di('No se pudo copiar solo. Mantén pulsado el código y elige Copiar.'); } pon_(true); Sonido.suena('logro'); di('Ya puedes pegarlo donde quieras. En el juego: Mazos, Pegar código.', true); Logros.da('comparte'); vuelve = setTimeout(() => pon_(false), 2600); };
+    p.querySelector('.wa-m').onclick = () => { window.open('https://wa.me/?text=' + encodeURIComponent(cod), '_blank', 'noopener'); Logros.da('comparte'); };
+    p.querySelector('.al-chat').onclick = async () => { if (!await Pregunta.abre({ titulo: '¿Enviarlo al chat?', texto: 'Todos los conectados podrán ver y guardar <b></b>.', nombre: m.nombre, si: 'Enviar', no: 'No' })) return; const e = Social.manda(cod); if (e) { Sonido.suena('error'); return di(e); } di('Enviado al chat global.', true); Sonido.suena('carta-soltar'); Logros.da('comparte'); };
+    const o = p.querySelector('.otras'); o.hidden = !navigator.share; o.onclick = () => navigator.share({ text: cod }).then(() => Logros.da('comparte'), () => {}); abre('dar'); b.focus({ preventScroll: true });
   }
-  function abrePega() { const p = $('#pega'); p.querySelector('form').onsubmit = pega; p.querySelector('textarea').placeholder = 'RPD1-…'; p.querySelector('.principal').textContent = 'Guardar mazo'; p.querySelector('h1').textContent = 'Pegar un mazo'; p.querySelector('form>p').textContent = 'Pega aquí el mensaje o el código que te pasaron.'; p.querySelector('textarea').value = ''; p.querySelector('.error').textContent = ''; p.querySelector('.principal').hidden = false; p.classList.add('ve'); p.querySelector('textarea').focus(); }
-  function pega(e) { e.preventDefault(); const r = descifra($('#pega textarea').value); if (typeof r === 'string') { Sonido.suena('error'); return $('#pega .error').textContent = r; } const m = { id: nuevoId(), nombre: r.nombre, cartas: r.cartas }; D.lista.push(m); guarda(); $('#pega').classList.remove('ve'); estante(); $('#estante').lastChild.previousSibling.scrollIntoView({ block: 'nearest' }); avisa(r.faltan ? `Mazo guardado, pero le faltan ${r.faltan} cartas que ya no existen.` : `«${r.nombre}» ya está en tus mazos.`); Sonido.suena('logro'); }
+  // lee lo escrito y enseña el mazo antes de guardarlo
+  let leido = null;
+  function mira(t) {
+    const p = caja(), r = t.trim() ? descifra(t) : null, e = p.querySelector('.traer .error'), v = p.querySelector('.vista-m'), ok = r && typeof r === 'object', campo = p.querySelector('.traer textarea'); leido = ok ? r : null; e.textContent = typeof r === 'string' ? r : ''; v.hidden = !ok; p.querySelector('.guarda-m').disabled = !ok; campo.classList.toggle('vale', !!ok); if (!ok) return;
+    campo.value = codigo(r); asoma(v.querySelector('.tapas'), r.cartas); const n = cuenta(r), ya = D.lista.find(m => codigo(m) === codigo(r)); v.querySelector('p').textContent = r.faltan ? `${n} cartas. ${r.faltan} ya no existen y no se añaden.` : ya ? `${n} cartas. Ya lo tienes: «${ya.nombre}».` : n === TOTAL ? `${n} cartas. Listo para jugar.` : `${n} de ${TOTAL} cartas.`; v.querySelector('input').value = r.nombre;
+  }
+  async function abrePega(t) {
+    const p = caja(), campo = p.querySelector('.traer textarea'); campo.value = ''; mira(''); abre('traer'); if (typeof t === 'string') { campo.value = t; return mira(t); }
+    // si ya hay un código copiado, entra solo; si no hay o el navegador no deja leerlo, se pega a mano
+    try { const c = await navigator.clipboard.readText(); if (!campo.value && typeof descifra(c) === 'object') { campo.value = c; mira(c); Sonido.suena('carta-tomar'); return; } } catch {} if (!campo.value && caja().classList.contains('ve')) campo.focus();
+  }
+  function guardaLeido(e) {
+    e.preventDefault(); if (!leido) return; const m = { id: nuevoId(), nombre: caja().querySelector('.vista-m input').value.trim() || leido.nombre, cartas: leido.cartas }; D.lista.push(m); guarda(); cierra(); Sonido.suena('logro'); avisa(`«${m.nombre}» ya está en tus mazos.`);
+    if ($('#p-mazos').classList.contains('editando')) return; estante(); const d = $('#estante').lastChild.previousSibling; d.scrollIntoView({ block: 'nearest' }); d.classList.add('recien-m');
+  }
+  function preparaPasa() {
+    const p = caja(); p.onclick = e => { if (e.target === p) cierra(); }; p.querySelectorAll('.no').forEach(b => b.onclick = cierra); p.querySelector('.traer').onsubmit = guardaLeido; p.querySelector('.traer textarea').oninput = e => mira(e.target.value); p.querySelector('.traer textarea').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); guardaLeido(e); } };
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#confirma').classList.contains('ve')) cierra(); });
+    // Ctrl+V en cualquier parte de Mis mazos
+    addEventListener('paste', e => { if (!$('#p-mazos').offsetParent || caja().classList.contains('ve') || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const t = e.clipboardData.getData('text'); if (/RPD1-/.test(t)) { e.preventDefault(); abrePega(t); } });
+  }
 
   /* ----- editor ----- */
   function editar(id) { act = D.lista.find(m => m.id === id); $('#p-mazos').classList.add('editando'); $('#p-mazos').classList.remove('ve-mazo'); $('#m-nombre').value = act.nombre; if (!$('#rejilla').children.length) rejilla(); filtra(); pinta(); $('#rejilla').scrollTop = 0; }
@@ -77,7 +107,7 @@ const Mazos = (() => {
     if (n + d <= 0) delete act.cartas[id]; else act.cartas[id] = n + d; Sonido.suena(d > 0 ? 'carta-tomar' : 'carta-soltar'); guarda(); pinta(id, d);
   }
   const avisa = t => dice(t);
-  let calla = 0; function dice(t) { $('#m-aviso').textContent = t; clearTimeout(calla); calla = setTimeout(() => $('#m-aviso').textContent = '', 2600); }
+  let calla = 0; function dice(t) { $('#m-aviso').textContent = t; clearTimeout(calla); calla = setTimeout(() => $('#m-aviso').textContent = '', 3000); }
   function rejilla() {
     const r = $('#rejilla'); obs = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { obs.unobserve(e.target); dibuja(e.target.querySelector('.mini'), POR[e.target.dataset.id]); } }), { root: r, rootMargin: '300px' });
     [...CARTAS].sort(filtro.compara).forEach(c => {
@@ -101,9 +131,9 @@ const Mazos = (() => {
   // la carta vuela hasta el mazo
   function vuela(e) { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const o = e.querySelector('.mini canvas'), a = o && o.getBoundingClientRect(), m = $('#lado').offsetParent ? $('#m-cuenta') : $('#m-ver'), b = m.getBoundingClientRect(); if (!a) return; const v = el('canvas', 'volando'); v.width = o.width; v.height = o.height; v.getContext('2d').drawImage(o, 0, 0); v.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; $('#p-mazos').append(v); const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2; v.animate([{ transform: 'none' }, { transform: `translate(${dx * .4}px,${dy * .4 - 46}px) scale(.7) rotate(5deg)`, offset: .45 }, { transform: `translate(${dx}px,${dy}px) scale(.16)`, opacity: .5 }], { duration: 380, easing: 'cubic-bezier(.35,0,.4,1)' }).onfinish = () => { v.remove(); m.animate([{ scale: 1.14 }, { scale: 1 }], 160); }; }
   function iniciar() {
-    carga(); filtro = Filtros.crear($('#col .filtros'), o => { if (o) ordena(); filtra(); $('#rejilla').scrollTop = 0; }, 'mazo'); $('#b-pega').onclick = abrePega; $('#pega form').onsubmit = pega; $('#pega .no').onclick = () => $('#pega').classList.remove('ve'); $('#m-comparte').onclick = () => comparte(act); $('#m-nombre').oninput = e => { act.nombre = e.target.value.trim() || 'Sin nombre'; guarda(); }; $('#m-nombre').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; $('#m-nombre').onblur = e => { if (act) e.target.value = act.nombre; };   // con llaves: si devolviera false, el navegador anularía cada tecla
+    carga(); filtro = Filtros.crear($('#col .filtros'), o => { if (o) ordena(); filtra(); $('#rejilla').scrollTop = 0; }, 'mazo'); $('#b-pega').onclick = () => abrePega(); preparaPasa(); $('#pega .no').onclick = () => $('#pega').classList.remove('ve'); $('#m-comparte').onclick = () => comparte(act); $('#m-nombre').oninput = e => { act.nombre = e.target.value.trim() || 'Sin nombre'; guarda(); }; $('#m-nombre').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; $('#m-nombre').onblur = e => { if (act) e.target.value = act.nombre; };   // con llaves: si devolviera false, el navegador anularía cada tecla
     $('#m-listo').onclick = estante; $('#m-ver').onclick = () => $('#p-mazos').classList.toggle('ve-mazo');
     $('#m-completa').onclick = () => { act.cartas = completa(act.cartas); guarda(); pinta(); }; $('#m-vacia').onclick = async () => { if (cuenta(act) && await Pregunta.abre({ titulo: '¿Vaciar el mazo?', texto: `Se quitan las ${cuenta(act)} cartas de este mazo.`, si: 'Sí, vaciarlo', no: 'No' })) { act.cartas = {}; guarda(); pinta(); } };
   }
-  return { iniciar, letras, recarga: carga, regalos: () => INICIALES.map(([nombre, cartas]) => ({ nombre, cartas })), estante, dibuja, calienta, codigo, descifra, paraJugar, valido, completa: () => plano({ cartas: completa() }), temibles: () => TEMIBLES.map(([n, cartas]) => [n, plano({ cartas })]), iniciales: () => INICIALES.map(([n, cartas]) => [n, plano({ cartas })]), get lista() { return D && D.lista.filter(m => cuenta(m) === TOTAL); }, get activo() { return activo(); }, usar(id) { D.activo = id; guarda(); } };
+  return { iniciar, letras, recarga: carga, regalos: () => INICIALES.map(([nombre, cartas]) => ({ nombre, cartas })), estante, dibuja, calienta, codigo, descifra, anade: abrePega, paraJugar, valido, completa: () => plano({ cartas: completa() }), temibles: () => TEMIBLES.map(([n, cartas]) => [n, plano({ cartas })]), iniciales: () => INICIALES.map(([n, cartas]) => [n, plano({ cartas })]), get lista() { return D && D.lista.filter(m => cuenta(m) === TOTAL); }, get activo() { return activo(); }, usar(id) { D.activo = id; guarda(); } };
 })();

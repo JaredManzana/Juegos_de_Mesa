@@ -39,10 +39,12 @@ const Social = (() => {
   const L = { global: [], rival: [] }, nuevos = { global: 0, rival: 0 }, mudos = new Set(), ritmo = new Map(), llegados = new Set(); let canal = 'global', rival = '', ultimo = 0, dado = 0;
   const abierto = () => $('#chat').classList.contains('ve');
   function cuentas() { const t = nuevos.global + nuevos.rival, pon = (e, n) => { e.hidden = !n; e.textContent = n > 9 ? '9+' : n; }; $$('.b-chat .sin-leer').forEach(e => pon(e, t)); $$('#chat [data-c]').forEach(b => pon(b.querySelector('.sin-leer'), nuevos[b.dataset.c])); }
+  // un código de mazo sale como botón: al tocarlo se ve el mazo y se puede guardar
+  function cuerpo(t) { if (!/^RPD1-\S+$/.test(t)) return el('span', '', t); const r = Mazos.descifra(t); if (typeof r === 'string') return el('span', '', t); const b = el('button', 'trae-m', 'Ver mazo'); b.type = 'button'; b.onclick = () => { $('#chat').classList.remove('ve'); Mazos.anade(t); }; return b; }
   function linea(m) {
     if (m.sis) return el('p', 'sis', m.t); const p = el('p', m.yo ? 'mio' : ''), n = el(m.yo || m.riv ? 'b' : 'button', 'quien', m.n);
     if (!m.yo && !m.riv) { n.title = 'Silenciar a ' + m.n; n.onclick = async () => { if (await Pregunta.abre({ titulo: '¿Silenciar?', texto: 'No verás más mensajes de <b></b> en esta sesión.', nombre: m.n, si: 'Silenciar', no: 'No' })) { mudos.add(m.id); L.global = L.global.filter(x => x.id !== m.id); pinta(); } }; }
-    p.append(n, ' ', ...(m.a ? [Premios.chapa(m.a), ' '] : []), el('span', '', m.t)); return p;
+    p.append(n, ' ', ...(m.a ? [Premios.chapa(m.a), ' '] : []), cuerpo(m.t)); return p;
   }
   function pinta() {
     const c = $('#chat .lista-c'), l = L[canal]; c.replaceChildren(...l.map(linea)); if (!l.length) c.append(el('p', 'sis', canal === 'global' ? 'Escribe a todos los que están en el juego. No compartas datos personales. Toca un nombre para silenciarlo.' : 'Este chat solo lo ven ' + rival + ' y tú.')); c.scrollTop = c.scrollHeight;
@@ -67,6 +69,8 @@ const Social = (() => {
     e.preventDefault(); const i = $('#chat input'), t = limpio(i.value, LARGO); if (!t) return; if (Date.now() - ultimo < 900) return; if (!Red.vivo) return mete(canal, { sis: true, t: 'Sin conexión: no se envió.' }); ultimo = Date.now(); i.value = '';
     if (canal === 'rival') { Mesa.alRival(t); return mete('rival', { n: Identidad.nombre(), t, yo: true }); } const m = { id: Red.id, k: Red.azarId(10), n: Identidad.nombre(), t, a: Premios.usa().t }; llegados.add(m.k); Mesa.alVestibulo('chat', m); mete('global', { ...m, yo: true });
   }
+  // enviar algo al chat global desde otra pantalla; devuelve el motivo si no se pudo
+  function manda(t) { if (!Red.vivo) return 'Sin conexión: no se envió.'; if (Date.now() - ultimo < 5000) return 'Espera unos segundos para volver a enviar.'; ultimo = Date.now(); const m = { id: Red.id, k: Red.azarId(10), n: Identidad.nombre(), t: limpio(t, LARGO), a: Premios.usa().t }; llegados.add(m.k); Mesa.alVestibulo('chat', m); mete('global', { ...m, yo: true }); return ''; }
   function enPartida(n) { rival = n; L.rival = []; nuevos.rival = 0; canal = n ? 'rival' : 'global'; $('#chat [data-c=rival]').hidden = !n; if (n) $('#chat').classList.remove('ve'); pinta(); }
 
   function iniciar(o) {
@@ -74,5 +78,5 @@ const Social = (() => {
     $$('.b-chat').forEach(b => b.onclick = () => { $('#chat').classList.toggle('ve'); if (abierto()) { Registro.cierra(); if (nuevos.rival) canal = 'rival'; else if (nuevos.global) canal = 'global'; } pinta(); }); $('.cierra-c').onclick = () => $('#chat').classList.remove('ve');
     $$('#chat [data-c]').forEach(b => b.onclick = () => { canal = b.dataset.c; pinta(); }); $('#chat form').onsubmit = envia; addEventListener('keydown', e => e.key === 'Escape' && e.target.closest && e.target.closest('#chat') && $('#chat').classList.remove('ve')); pinta(); avisos();
   }
-  return { iniciar, perfil, avisos, llega, pideHistoria, delRival, enPartida };
+  return { iniciar, perfil, manda, avisos, llega, pideHistoria, delRival, enPartida };
 })();

@@ -80,26 +80,26 @@ async function jugar(c, f, k, bando, el, x0, y0, s0) {
 const casilla = p => { const r = $('#lienzo').getBoundingClientRect(), q = Motor.alSuelo(p.x - r.left, p.y - r.top); return [Math.round(q.z + 3), Math.round(q.x + 2)]; };
 function alumbrar(c) {
   limpiar(); $('main').classList.toggle('con-carta', !!c && libre()); if (!c) return ayuda(); if (!libre()) return ayuda(c.nombre); if (c.costo > B.yo.oro) { ayuda(`${c.nombre} cuesta ${c.costo} de oro y tienes ${B.yo.oro}.`); return; }
-  let n = 0; const e = objeto(c); for (let f = 0; f < 7; f++) for (let k = 0; k < 5; k++) if (vale(c, f, k)) { Sala.marcas.set(f + ',' + k, e && (/^enemig/.test(e.meta) || e.forma) ? 'atacar' : 'colocar'); n++; }
+  let n = 0; const e = objeto(c); for (let f = 0; f < 7; f++) for (let k = 0; k < 5; k++) if (vale(c, f, k) || (sinApuntar(c) && vale(c, heroe('yo').f, heroe('yo').c))) { Sala.marcas.set(f + ',' + k, e && (/^enemig/.test(e.meta) || e.forma) ? 'atacar' : 'colocar'); n++; }
   let mias = 0; if (e) for (const u of todas()) if (aPropia(c, u.f, u.c)) { Sala.marcas.set(donde(u), 'propia'); mias++; }
   // solo se explica lo que las casillas iluminadas no dicen por sí solas
   ayuda(!n ? (mias ? c.nombre + ': no hay enemigos a los que darle. Naranja: los tuyos.' : sinSitio(c)) : mias ? 'Naranja: los tuyos.' : '');
 }
 // al arrastrar se ilumina la casilla, o toda la zona que va a alcanzar
 let bajo = []; function apunta(p) {
-  bajo.forEach(([k, m]) => m ? Sala.marcas.set(k, m) : Sala.marcas.delete(k)); bajo = []; if (!p) return; const [f, c] = casilla(p), k = f + ',' + c; if (!Sala.marcas.has(k)) return; const o = mano.arrastra && mano.arrastra.o.carta, e = o && objeto(o), l = e && e.forma ? e.forma(f, c).filter(([a, b]) => dentro(a, b) || en(a, b)) : [[f, c]];
+  bajo.forEach(([k, m]) => m ? Sala.marcas.set(k, m) : Sala.marcas.delete(k)); bajo = []; if (!p) return; const [f, c] = casilla(p), k = f + ',' + c; if (!Sala.marcas.has(k)) return; const o = mano.arrastra && mano.arrastra.o.carta, e = o && objeto(o), l = o && sinApuntar(o) ? [...Sala.marcas.keys()].map(q => q.split(',').map(Number)) : e && e.forma ? e.forma(f, c).filter(([a, b]) => dentro(a, b) || en(a, b)) : [[f, c]];
   l.forEach(q => { const w = q.join(); bajo.push([w, Sala.marcas.get(w)]); Sala.marcas.set(w, 'elegida'); });
 }
 // Siempre se dice por qué no se puede. sinSitio: no hay ninguna casilla buena; noVa: la que tocó no lo es
 function sinSitio(c) {
-  const e = objeto(c), m = e && e.meta; if (c.tipo === 'criatura' || m === 'fila') { const l = [0, 1, 2, 3, 4].map(k => en(filaDe('yo'), k)); return 'Tu fila azul está llena' + (l.some(u => u && u.bando === 'rival') ? ' y tiene enemigos dentro: derrótalos o mueve a los tuyos.' : ': mueve a alguno de los tuyos para hacer sitio.'); }
+  const e = objeto(c), m = e && e.meta; if (e && e.si && !e.si('yo')) return c.nombre + ': ' + e.falta; if (c.tipo === 'criatura' || m === 'fila') { const l = [0, 1, 2, 3, 4].map(k => en(filaDe('yo'), k)); return 'Tu fila azul está llena' + (l.some(u => u && u.bando === 'rival') ? ' y tiene enemigos dentro: derrótalos o mueve a los tuyos.' : ': mueve a alguno de los tuyos para hacer sitio.'); }
   return c.nombre + ': ' + (/^(blanco|enemig|menor)/.test(m) ? 'ahora no hay ningún enemigo que valga. ' : /^(mi|lista)/.test(m) ? 'ahora no tienes ninguna criatura que valga. ' : 'ahora no hay dónde usarla. ') + (m ? PIDE[m][0].toUpperCase() + PIDE[m].slice(1) : '');
 }
 function noVa(c, f, k) {
   if (P.modo === 'ver' || fin) return ''; if (turno !== 'yo') return 'Es el turno del rival: espera al tuyo.'; if (ocupado) return 'Espera a que acabe la jugada.'; if (c.costo > B.yo.oro) return `${c.nombre} cuesta ${c.costo} de oro y tienes ${B.yo.oro}.`; if (f < 0 || f > 6 || k < 0 || k > 4) return '';
   let hay = false; for (let a = 0; a < 7; a++) for (let b = 0; b < 5; b++) hay = hay || vale(c, a, b); if (!hay) return sinSitio(c); const u = en(f, k), e = objeto(c);
   if (c.tipo === 'criatura') return f !== filaDe('yo') ? 'Las criaturas solo se ponen en tu fila azul, la que está delante de tu héroe.' : 'Esa casilla está ocupada.'; if (!e) return u && !u.heroe ? 'Esa casilla está ocupada.' : f === filaDe('rival') ? 'En la fila roja del rival no se ponen edificios ni trampas.' : 'Ahí no se puede poner.';
-  return u && u.heroe && e.lanza ? 'Los lanzables no dañan a ningún héroe: para eso usa criaturas.' : c.nombre + ': ' + PIDE[e.meta];
+  return u && u.heroe && e.lanza ? 'Los arrojadizos no dañan a ningún héroe: para eso usa criaturas.' : c.nombre + ': ' + PIDE[e.meta];
 }
 // pegar a una criatura o edificio propio: se pregunta siempre. La pregunta es solo de esta pantalla; la jugada es una normal
 async function pegaMia(u, a, o, nota = '') {
@@ -110,6 +110,7 @@ async function pegaMia(u, a, o, nota = '') {
 function golpeaA(a, u) { const n = Cerebro.golpe(a, u, dist(a, u) === 1), r = cerca(a, u) && devuelve(u) && u.vida + (u.arm || 0) > n ? Cerebro.golpe(u, a, dist(a, u) === 1) : 0; return ` Le quitarás ${n}` + (r ? ` y te devolverá ${r}.` : '.'); }
 function usar(o, f, k) {
   if (P.modo === 'tutorial') { const q = Tutorial.sitio(f, k); if (!q) return false; [f, k] = q; }
+  if (sinApuntar(o.carta) && f >= 0 && f < 7 && k >= 0 && k < 5) { const h = heroe('yo'); [f, k] = [h.f, h.c]; }
   const mia = libre() && aPropia(o.carta, f, k); if (!libre() || !(mia || vale(o.carta, f, k))) return false; if (o.carta.costo > B.yo.oro) { Sonido.suena('error'); return false; }
   const a = { t: 'jugar', c: o.carta.id, f, k }; mia ? pegaMia(en(f, k), a, o) : haz('yo', a, o); return true;
 }
@@ -157,21 +158,21 @@ function legal(b, a) {
 }
 
 /* ---------- carta completa: en la mano o en el tablero ---------- */
-const NOMBRE = { criatura: 'Criatura', edificio: 'Edificio', consumible: 'Consumible', trampa: 'Trampa', comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Épica', 'poco-comun': 'Poco común' };
+const NOMBRE = { criatura: 'Criatura', edificio: 'Edificio', arrojadizo: 'Arrojadizo', consumible: 'Consumible', trampa: 'Trampa', comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Épica', 'poco-comun': 'Poco común' };
 const GLOSA = [[/en cruz/, 'En cruz', 'la casilla y las 4 de sus lados, también a los tuyos'], [/3×3/, '3×3', 'la casilla y las 8 de alrededor, también a los tuyos'], ...[['sangrado', /sangrado/i], ['veneno', /veneno/i], ['corrosion', /corrosi/i], ['lisiado', /lisia/i], ['paralisis', /paraliz/i], ['raices', /enraíza/i], ['ciego', /ciega |ceguera/i], ['levita', /vuela|flota/i]].map(([k, r]) => [r, ESTADO[k].n, ESTADO[k].d])];
 let latido = 0; function cerrarVer() { clearInterval(latido); $('#ver').classList.remove('ve'); $('#ver').replaceChildren(); }
 // lo que le pasa ahora a una ficha: nombre, cuánto le queda y qué significa. i: icono en buffs.png (-1, sin icono)
 function efectosDe(u) {
   const e = E(u), l = [], t = n => n >= 90 ? '' : n === 1 ? '1 turno' : n + ' turnos', mas = (n, d, malo) => l.push({ i: -1, n, d, malo });
   for (const k in e) if (ESTADO[k] && e[k]) l.push({ i: ESTADO[k].i, n: ESTADO[k].n, d: ESTADO[k].d, malo: ESTADO[k].malo, t: k === 'invisible' ? '' : t(+e[k]) });
-  if (u.heroe || u.edificio) return l; if (u.recarga) mas('Recargando', 'este turno no puede atacar', 1); if (u.salto) mas('Con impulso', 'puede moverse hasta 2 casillas'); if (u.hinchado) mas('Hinchado', 'su próximo golpe hace 1 más');
+  if (u.heroe || u.edificio) return l; if (dormida(u)) mas('Quieta', 'no se mueve ni ataca hasta que la golpeen', 1); if (u.recarga) mas('Recargando', 'este turno no puede atacar', 1); if (u.salto) mas('Con impulso', 'puede moverse hasta 2 casillas'); if (u.hinchado) mas('Hinchado', 'su próximo golpe hace 1 más');
   if (u.id === 'cangrejo-de-gran-tenaza' && u.bloqueo) mas('En guardia', 'bloquea el próximo golpe de este turno'); if (u.dano > u.danoBase || u.dano > (cartaU(u).dano || 0)) mas('Más fuerte', `pega ${u.dano} en vez de ${cartaU(u).dano}`); else if (u.dano < (cartaU(u).dano || 0)) mas('Debilitado', `pega ${u.dano} en vez de ${cartaU(u).dano}`, 1);
   if (u.cansada && u.bando === turno) mas('Descansa', 'ya actuó o acaba de llegar; podrá actuar en su próximo turno'); return l;
 }
 let pisada = false;   // si el toque actual empezó con la carta ya abierta: el mismo toque que la abre no debe cerrarla
 async function verCarta(c, u) {
   cerrarVer(); pisada = false; const caja = $('#ver'), m = $('main').getBoundingClientRect(), v = m.width <= 600, alto = v ? m.height * .52 : m.height - 36, el = await Carta3D.crear(c, Math.round(Math.min(alto * .6, v ? m.width * .7 : m.width * .4, 330)), bordeDe(u ? u.bando : 'yo')), p = document.createElement('div'); p.className = 'panel';
-  const dato = (i, n, base, ya) => `<div><i class="que ${i}"></i><dt>${n}</dt><dd class="${ya == null || ya === base ? '' : ya < base ? 'baja' : 'sube'}">${ya == null || ya === base ? base : ya + ' de ' + base}</dd></div>`, vivo = c.tipo === 'criatura' || c.tipo === 'edificio', pelea = c.tipo === 'criatura', est = u ? efectosDe(u) : [], glosa = GLOSA.filter(([r]) => r.test(c.texto || '')).map(g => `<b>${g[1]}</b>: ${g[2]}.`); if ((objeto(c) || {}).lanza) glosa.unshift('<b>Lanzable</b>: no afecta al héroe rival.');
+  const dato = (i, n, base, ya) => `<div><i class="que ${i}"></i><dt>${n}</dt><dd class="${ya == null || ya === base ? '' : ya < base ? 'baja' : 'sube'}">${ya == null || ya === base ? base : ya + ' de ' + base}</dd></div>`, vivo = c.tipo === 'criatura' || c.tipo === 'edificio', pelea = c.tipo === 'criatura', est = u ? efectosDe(u) : [], glosa = GLOSA.filter(([r]) => r.test(c.texto || '')).map(g => `<b>${g[1]}</b>: ${g[2]}.`); if ((objeto(c) || {}).lanza) glosa.unshift('<b>Arrojadizo</b>: no afecta al héroe rival.');
   p.innerHTML = `<h2>${c.nombre}</h2><p class="sub">${NOMBRE[c.tipo] || c.tipo}, ${(NOMBRE[c.rareza] || c.rareza).toLowerCase()}${u ? (u.bando === 'yo' ? '. Es tuya' : '. Es del rival') : ''}</p><dl>${dato('i-oro', 'Costo', c.costo)}${vivo ? dato('i-vida', 'Vida', (u && u.tope) || c.vida, u && u.vida) : ''}${vivo ? (pelea ? dato('i-dano', 'Daño', (u && u.danoBase) || c.dano, u && u.dano) : '') + dato('i-arm', 'Armadura', c.armadura || 0, u && u.arm) : ''}${pelea ? dato('i-vel', 'Velocidad', c.velocidad || 0) + dato('i-alc', 'Alcance', c.alcance || 0, u && alcanceDe(u)) : ''}</dl><h3>${vivo ? 'Habilidad' : 'Efecto'}</h3><p class="texto">${c.texto || 'No tiene habilidad.'}</p>${glosa.length ? `<p class="glosa">${glosa.join('<br>')}</p>` : ''}${u && !u.edificio ? `<h3>Ahora mismo</h3>${est.length ? `<ul class="efectos">${est.map(x => `<li class="${x.malo ? 'malo' : 'bueno'}"><i class="est" style="--i:${x.i % 18};--j:${Math.floor(x.i / 18)}"${x.i < 0 ? ' hidden' : ''}></i><span><b>${x.n}${x.t ? ', ' + x.t : ''}</b>: ${x.d}.</span></li>`).join('')}</ul>` : '<p class="glosa">Sin efectos.</p>'}` : ''}<button>Cerrar</button>`;
   caja.replaceChildren(el, p); caja.classList.add('ve'); Sonido.suena('carta-tomar'); latido = setInterval(() => el.animar(Reloj.t), 100); caja.tabIndex = -1; caja.focus({ preventScroll: true });
 }
@@ -289,7 +290,7 @@ addEventListener('beforeunload', e => { if (!fin && (P.modo === 'red' || P.modo 
 
 /* ---------- stickers ---------- */
 let enfria = 0; const cierraCaja = () => { $('#caja').classList.remove('ve'); $('#caja .lista').querySelectorAll('canvas').forEach(c => c.parar()); $('#caja .lista').replaceChildren(); };
-$('#b-sticker').onclick = async () => { if ($('#caja').classList.contains('ve')) return cierraCaja(); $('#caja').classList.add('ve'); const l = $('#caja .lista'); for (const id of Object.keys(Stickers.L).filter(Stickers.libre)) { const b = document.createElement('button'); b.setAttribute('aria-label', Stickers.L[id][8]); b.append(await Stickers.dibujo(id, 58)); if (Stickers.L[id][9]) b.append(Object.assign(document.createElement('small'), { textContent: Stickers.L[id][9] })); b.onclick = () => { cierraCaja(); if (Date.now() < enfria) return; enfria = Date.now() + 2500; Stickers.mostrar($('#yo'), id); P.red && P.red.sticker(id); if (Math.random() < .6) solita() && setTimeout(() => !fin && Stickers.mostrar($('#rival'), Motor.uno({ risa: ['enojo', 'llora'], llora: ['risa', 'baile'], enojo: ['risa', 'susto'], caigo: ['rey', 'risa'] }[id] || Object.keys(Stickers.L).filter(Stickers.libre))), 1300 + Math.random() * 1200); }; l.append(b); } };
+$('#b-sticker').onclick = async () => { if ($('#caja').classList.contains('ve')) return cierraCaja(); $('#caja').classList.add('ve'); const l = $('#caja .lista'); for (const id of Object.keys(Stickers.L).filter(Stickers.libre)) { const b = document.createElement('button'); b.setAttribute('aria-label', Stickers.L[id][8]); b.append(await Stickers.dibujo(id, 58)); if (Stickers.L[id][9]) b.append(Object.assign(document.createElement('small'), { textContent: Stickers.L[id][9] })); b.onclick = () => { cierraCaja(); if (Date.now() < enfria) return; enfria = Date.now() + 2500; Stickers.mostrar($('#yo'), id); P.red && P.red.sticker(id); if (Math.random() < .6) solita() && setTimeout(() => !fin && Stickers.mostrar($('#rival'), Motor.uno({ rata: ['enojo', 'uy'], enojo: ['rata', 'susto'], desarmo: ['rata', 'baile'], ya: ['uy', 'enojo'], hola: ['hola'], bien: ['bien'] }[id] || Object.keys(Stickers.L).filter(Stickers.libre))), 1300 + Math.random() * 1200); }; l.append(b); } };
 $('#b-mudo').onclick = e => { Stickers.mudo = !Stickers.mudo; e.target.textContent = Stickers.mudo ? 'Rival silenciado (chat y stickers)' : 'Silenciar al rival'; e.target.setAttribute('aria-pressed', Stickers.mudo); };
 addEventListener('pointerdown', e => $('#caja').classList.contains('ve') && !e.target.closest('#caja,#b-sticker') && cierraCaja());
 
@@ -315,10 +316,10 @@ function zona() {
   requestAnimationFrame(() => requestAnimationFrame(() => { for (const [i, x] of [['#t-basura', LADO_PILA]]) { const p = Motor.aPantalla(x + .02, .2, 3.36); $(i).style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; } }));
 }
 (async () => {
-  CARTAS = (await (await fetch((EN_WEB ? '' : '../') + 'datos/cartas.json?v=12')).json()).cartas; CARTAS.forEach(c => { c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro'); POR[c.id] = c; }); POR[OVEJA.id] = OVEJA; const bu = POR['consumible-bumeran']; POR[BUMERAN2.id] = Object.assign(BUMERAN2, { costo: bu.costo, rareza: bu.rareza, zona: bu.zona, sprite: bu.sprite }); Carta3D.ruta('assets/'); Sonido.ruta('assets/'); await document.fonts.load('16px PixCarta'); Sala.sonido = Sonido.evento;
+  CARTAS = (await (await fetch((EN_WEB ? '' : '../') + 'datos/cartas.json?v=14')).json()).cartas; CARTAS.forEach(c => { c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro'); POR[c.id] = c; }); POR[OVEJA.id] = OVEJA; POR[FANTASMA.id] = FANTASMA; const bu = POR['consumible-bumeran']; POR[BUMERAN2.id] = Object.assign(BUMERAN2, { costo: bu.costo, rareza: bu.rareza, zona: bu.zona, sprite: bu.sprite }); Carta3D.ruta('assets/'); Sonido.ruta('assets/'); await document.fonts.load('16px PixCarta'); Sala.sonido = Sonido.evento;
   Registro.iniciar('assets/'); mano = new Mano($('#mano'), { sinVer: () => P.modo === 'tutorial', borde: () => bordeDe('yo'), asoma: 100, grande: 1.75, elegir: alumbrar, ver: c => P.modo !== 'tutorial' && verCarta(c), apunta, enBasura, tirar, soltar: (o, p) => { const q = casilla(p); if (usar(o, ...q)) return true; const no = noVa(o.carta, ...q); if (no) queueMicrotask(() => niega(no)); return false; } });
   for (const [o, k] of [[Motor, 'hoja'], [Carta3D, 'crear']]) { const f = o[k]; o[k] = (...a) => { const p = partida, j = ocupado && !fin; return f(...a).then(x => j && p <= abandonada ? new Promise(() => {}) : x); }; }
-  await Sala.iniciar($('#lienzo'), $('#capa'), { ruta: 'assets/', dorso: await Carta3D.dorso() }); Sala.pilas.forEach(p => p.n = 0); zona(); addEventListener('resize', zona); ponVol(); reloj(); Stickers.dibujo('risa', 40).then(c => { $('#b-sticker').append(c); setTimeout(c.parar, 200); });
+  await Sala.iniciar($('#lienzo'), $('#capa'), { ruta: 'assets/', dorso: await Carta3D.dorso() }); Sala.pilas.forEach(p => p.n = 0); zona(); addEventListener('resize', zona); ponVol(); reloj(); Stickers.dibujo('veo', 40).then(c => { $('#b-sticker').append(c); setTimeout(c.parar, 200); });
   Pregunta.iniciar(); Mazos.iniciar(); Repeticion.iniciar(); Menu.listo();
 })().catch(e => { document.body.prepend(Object.assign(document.createElement('pre'), { textContent: 'Error: ' + e.stack })); });
 Menu.iniciar();

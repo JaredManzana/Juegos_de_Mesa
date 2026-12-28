@@ -29,7 +29,7 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
   p = cambia(p, "en = (f, c) => [...Sala.figuras].find(x => x.f === f && (x.c === c || (x.heroe && c >= 0 && c < 5)) && !x.muerta)", "en = (f, c) => { for (const x of Sala.figuras) if (x.f === f && (x.c === c || (x.heroe && c >= 0 && c < 5)) && !x.muerta) return x; }");
   ctx.lista = JSON.parse(JSON.stringify(cartas));
   const sim = `if (${JSON.stringify(env.PRUEBA || '')}) NIVELES.prueba = { ...NIVELES.experto, W: JSON.parse(${JSON.stringify(env.PRUEBA || '{}')}) };   // PRUEBA='{"heroe":2}' crea el nivel «prueba» con otros pesos
-    CARTAS = lista; CARTAS.forEach(c => POR[c.id] = c); POR[OVEJA.id] = OVEJA; POR[BUMERAN2.id] = Object.assign(BUMERAN2, { costo: POR['consumible-bumeran'].costo }); mano = { cartas: [] };
+    CARTAS = lista; CARTAS.forEach(c => POR[c.id] = c); POR[OVEJA.id] = OVEJA; POR[FANTASMA.id] = FANTASMA; POR[BUMERAN2.id] = Object.assign(BUMERAN2, { costo: POR['consumible-bumeran'].costo }); mano = { cartas: [] };
     var robadas = { yo: [], rival: [] }; { const s0 = sacar; sacar = async b => { const c = await s0(b); if (c) robadas[b].push(c.id); return c; }; }
     jugar = async (c, f, k, bando) => { P.est[bando].cartas++; const u = en(f, k), h = heroe(bando); await resuelve(c, f, k, bando, { tipo: 'objeto', a: { nombre: c.nombre }, de: { f: h.f, c: h.c }, a2: { f, c: k } }, u, h); };
     aLaPila = async (b, c) => aBasura(b, c); veRobo = async () => {}; masCarta = () => {}; estados = () => {}; final = () => { fin = true; };
