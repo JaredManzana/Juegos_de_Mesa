@@ -20,6 +20,7 @@ const Cerebro = (() => {
     let d = 0, oc = 0; const a = u.alcance != null ? u.alcance : alcanceDe(u);
     for (const e of T.ellos) { if (!e.heroe) { if (llega(e, f, c, u)) d += golpe(e, u, 1) * duda(u); d += vigila(e, f, c); } }
     if (alli(f, c, 'fuego').length) d += 2; if (Math.abs(T.meta.f - f) === 1 && dureza(u) <= T.meta.dano) d += T.meta.dano;   // su héroe o una reliquia lo remata
+    if (T.meta.plan) for (const x of T.meta.plan) if (x.cs.some(q => q[0] === f && q[1] === c)) d += jefeDe(T.meta.bando).duele(T.meta, x, B[T.meta.bando].n + 1);   // lo que el jefe avisó
     const cae = d >= dureza(u); for (const e of T.ellos) { const q = dist(e, { f, c }); if (q <= a && apuntable(e) && (q < 2 || e.heroe || !tapado({ f, c, bando: u.bando }, e.f, e.c, u))) oc = Math.max(oc, Math.min(12, cobro(golpe(u, e, q === 1), e, T.ph))); }
     let g = 0; if (T.riesgo.length && Math.abs(T.mio.f - f) <= 2) for (const e of T.riesgo) if (Math.abs(e.f - f) + Math.abs(e.c - c) <= a + 1) g += W.guardia * e.dano;
     const lejos = Math.abs(T.meta.f - f);
@@ -44,7 +45,7 @@ const Cerebro = (() => {
     for (const u of listos) {
       for (const e of blancos(u)) { const v = pelea(u, e, T, letal); if (v > 1 && golpe(u, e, dist(u, e) === 1) >= dureza(e) && duda(e) === 1) caeSolo.add(e); ops.push([v + ruido(), { t: 'atacar', f: G(u.f), c: u.c, a: G(e.f), b: e.heroe ? tocables(u, e)[0] : e.c }]); }
       if (u.id === 'dm200' && !E(u).ciego) { const v = pegadas(u).filter(x => !E(x).veneno).reduce((s, x) => s + (x.bando === yo ? -1.2 : 1) * cobro(2, x, T.ph), 0); if (v > 1) ops.push([v, { t: 'hab', f: G(u.f), c: u.c }]); }
-      const aqui = sitio(u, u.f, u.c, T); for (const cam of caminos(u).values()) { if (!cam.length || cam.some(w => alli(w.f, w.c).some(z => z.tipo === 'fuego' || z.tipo === 'telarana' || (z.tipo === 'trampa' && z.bando === yo)))) continue; const w = cam[cam.length - 1], cr = T.ellos.some(x => x.id === 'cristal-centinela' && cam.some(z => cerca(x, z))), v = sitio(u, w.f, w.c, T) - aqui - (cr ? (dureza(u) <= 2 ? valor(u) : 1.2) : 0) - cam.length * .02; if (v > .1) ops.push([v + ruido() * .3, { t: 'mover', f: G(u.f), c: u.c, cam: cam.map(z => ({ f: G(z.f), c: z.c })) }]); }
+      const aqui = sitio(u, u.f, u.c, T); for (const cam of caminos(u).values()) { if (!cam.length || cam.some(w => alli(w.f, w.c).some(z => z.tipo === 'fuego' || z.tipo === 'telarana' || (z.tipo === 'baba' && z.bando !== yo) || (z.tipo === 'trampa' && z.bando === yo)))) continue; const w = cam[cam.length - 1], cr = T.ellos.some(x => x.id === 'cristal-centinela' && cam.some(z => cerca(x, z))), v = sitio(u, w.f, w.c, T) - aqui - (cr ? (dureza(u) <= 2 ? valor(u) : 1.2) : 0) - cam.length * .02; if (v > .1) ops.push([v + ruido() * .3, { t: 'mover', f: G(u.f), c: u.c, cam: cam.map(z => ({ f: G(z.f), c: z.c })) }]); }
     }
     for (const c of PARTES) {   // el héroe y sus reliquias, contra quien tengan delante
       const e = delante(T.mio, c); if (!e) continue; const n = golpe(T.mio, e, true), mata = n >= dureza(e), r = (!mata && devuelve(e)) || (mata && e.id === 'gnoll-fiero') ? golpe(e, T.mio, true) : mata && e.id === 'esqueleto' ? 2 : 0;

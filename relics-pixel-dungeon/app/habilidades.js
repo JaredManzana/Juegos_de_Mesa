@@ -144,6 +144,7 @@ async function pisar(u, j) {
   for (const s of alli(f, c)) {
     if (!suelo.includes(s) || (aire && s.tipo !== 'fuego')) continue;
     if (s.tipo === 'fuego') { Sonido.suena('fuego', .6); await herir(u, 2, j); }
+    else if (s.tipo === 'baba') { if (u.bando !== s.bando) { Sonido.suena('gas', .5); pon(u, 'corrosion', 2, j); } }
     else if (s.tipo === 'telarana') { quita(s); alto = true; await aviso(u, 'Se enreda en la telaraña', j); pon(u, 'lisiado', 1, j); }
     else if (s.tipo === 'planta') { quita(s); alto = true; Sonido.suena('planta'); Motor.estallido(u.centro, VERDE, 18); await aviso(u, 'Pisa: ' + POR[s.carta].nombre, j); PLANTA[s.carta](u, j); aBasura(s.bando, POR[s.carta]); }
     else if (s.tipo === 'trampa' && u.id === 'gnoll-explorador' && s.bando !== u.bando) { quita(s); await aviso(u, 'Desarma: ' + POR[s.carta].nombre, j); if (!s.token) aBasura(s.bando, POR[s.carta]); }
@@ -198,6 +199,7 @@ async function pega(a, b, lejos, j) {
 }
 async function alGolpear(a, b, res, j) {
   const sigue = !res.muere, id = a.id;
+  if (a.heroe && jefeDe(a.bando) && viva(b) && !b.heroe) jefeDe(a.bando).alTocar(b, j, a);
   if (id === 'murcielago' && viva(a) && a.vida < tope(a)) { await aviso(a, 'Al golpear cura 1', j); curar(a, 1); }
   if (id === 'espectro-infernal' && viva(a) && res.vida > 0 && a.vida < tope(a)) { await aviso(a, 'Al golpear cura 1', j); curar(a, 1); }
   if (id === 'mimic-de-cristal' && !(res.muere && b.heroe)) { await aviso(a, 'Robas una carta', j); const c = nMano(a.bando) < MANO && await sacar(a.bando); if (c) await darCarta(a.bando, c, 'mazo'); }
@@ -273,8 +275,10 @@ async function finDeTurno(b) {
     if (u.recarga) u.recarga--; u.salto = false;
   }
   suelo.filter(s => s.tipo === 'fuego').forEach(s => { if (--s.turnos <= 0) quita(s); }); culpa = ''; await ankhs();
+  if (jefeDe(b) && !caida && heroe(b)) await Jefe.acaba(heroe(b));
 }
 async function inicioDeTurno(b) {
+  if (jefeDe(b) && heroe(b)) { await Jefe.golpea(heroe(b)); if (caida) return; }
   suelo.filter(s => s.tipo === 'humo' && s.bando === b).forEach(quita); todas().forEach(u => { u.bloqueo = true; });
   for (const u of todas()) if (u.bando === b && u.plazo && --u.plazo <= 0) { u.muerta = true; Sonido.suena('oveja'); await Sala.desvanecer(u); }
   for (const t of suelo.filter(s => s.tipo === 'tumba' && s.bando === b)) if (--t.turnos <= 0) await renace(t);
@@ -349,7 +353,7 @@ async function resuelve(c, f, k, b, j, u, h) {
 
 /* ================= la máquina: juega con las mismas reglas y sin ver tu mano ni las trampas ================= */
 async function maquina(p, yo = 'rival') {   // yo: a quién maneja (el simulador la pone en los dos lados)
-  const nivel = P.niveles ? P.niveles[sillaDe(yo)] : P.nivel, N = NIVELES[nivel]; if (N && N.piensa) return Cerebro.juega(p, yo, N);
+  const nivel = jefeDe(yo) ? 'experto' : P.niveles ? P.niveles[sillaDe(yo)] : P.nivel, N = NIVELES[nivel]; if (N && N.piensa) return Cerebro.juega(p, yo, N);
   const q = B[yo], G = f => yo === 'yo' ? f : 6 - f, L = f => 6 - G(f), sigue = () => !caida && !fin && p === partida && turno === yo, libreYa = async () => { while (ocupado && p === partida) await new Promise(r => setTimeout(r, 30)); };
   const hace = async a => { await libreYa(); if (!sigue()) return false; if (!legal(yo, a)) { console.warn('La máquina pensó algo no válido', JSON.stringify(a)); return false; } await haz(yo, a); await libreYa(); return sigue(); };
   await libreYa(); await Reloj.espera(700);

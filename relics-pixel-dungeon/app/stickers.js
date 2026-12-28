@@ -13,8 +13,10 @@ const Stickers = (() => {
     enojo: ['imp', 12, 14, 9, fila(5), 'tiembla', 'alto', 'sticker-enojo', 'Diablillo enojado'],
     susto: ['ghost', 14, 15, 7, fila(5), 'flota', 'duda', 'sticker-susto', 'Fantasma asustado'],
     baile: ['../sprites/' + ANIMACIONES.cangrejo.hoja, ANIMACIONES.cangrejo.w, ANIMACIONES.cangrejo.h, 12, null, 'baila', 'nota', 'sticker-baile', 'Cangrejo bailando'],
-    caigo: ['ratkingavatar', 16, 18, 5, [[7, 0], [8, 0], [12, 0], [13, 0], [14, 0], [14, 0], [14, 0], [14, 0]], '', 'calavera', 'sticker-caigo', 'Derrotado']
+    caigo: ['ratkingavatar', 16, 18, 5, [[7, 0], [8, 0], [12, 0], [13, 0], [14, 0], [14, 0], [14, 0], [14, 0]], '', 'calavera', 'sticker-caigo', 'Derrotado'],
+    goo: ['../sprites/enemigos/goo.png', 20, 14, 9, [[2, 0], [1, 0], [0, 0], [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [3, 0]], 'baila', null, 'gas', 'Goo pegajoso', '¡Blup!']
   };
+  const PREMIO = { goo: 'goo' }, libre = id => !PREMIO[id] || Premios.tiene('gesto', PREMIO[id]);   // gestos que hay que ganarse, y a qué jefe
   const imgs = {}, carga = u => imgs[u] = imgs[u] || new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => x(Error('sticker ' + u)); i.src = u; });
   const ICONO = { zz: [8, 88], alto: [16, 80], duda: [24, 80], calavera: [0, 80] };
   async function dibujo(id, lado) {
@@ -36,5 +38,5 @@ const Stickers = (() => {
     if (!caja || (mudo && caja.dataset.bando === 'rival')) return; const c = await dibujo(id, 92), b = document.createElement('div'); b.className = 'burbuja'; b.append(c); if (L[id][9]) b.append(Object.assign(document.createElement('b'), { textContent: L[id][9] })); caja.querySelectorAll('.burbuja').forEach(x => x.remove()); caja.append(b); Sonido.suena(L[id][7]);
     setTimeout(() => { b.classList.add('sale'); setTimeout(() => { c.parar(); b.remove(); }, 200); }, 3000);
   }
-  return { L, dibujo, mostrar, get mudo() { return mudo; }, set mudo(v) { mudo = v; } };
+  return { L, libre, dibujo, mostrar, get mudo() { return mudo; }, set mudo(v) { mudo = v; } };
 })();

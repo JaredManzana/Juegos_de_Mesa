@@ -1,0 +1,69 @@
+/* Premios del jefe: solo adornos. Gesto (pelear), borde de carta (cayó esa semana) y título (los 3 que más daño hicieron). Los reparte la base; aquí se guarda una copia para verlos al momento.
+   Lo que llega de otros jugadores pasa por limpio(): solo valen los nombres de esta lista. */
+const Premios = (() => {
+  const L = localStorage, TITULOS = { goo: 'Pegajoso' }, TIENE = 'relics.premios', USA = 'relics.adorno', lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } };
+  const de = () => EN_WEB ? (Acceso.usuario() || {}).id || '' : 'local', mios = () => { const d = lee(TIENE); return d && d.u === de() && Array.isArray(d.l) ? d : { u: de(), l: [], nuevo: false }; };
+  const tiene = (que, jefe) => mios().l.includes(que + ':' + jefe), vale = x => typeof x === 'string' && Object.hasOwn(TITULOS, x) ? x : '', limpio = a => ({ t: vale(a && a.t), b: vale(a && a.b) });
+  const usa = () => { const a = limpio(lee(USA)); return { t: tiene('titulo', a.t) ? a.t : '', b: tiene('borde', a.b) ? a.b : '' }; };
+  function pon(k, jefe) { const a = usa(); a[k] = a[k] === jefe ? '' : jefe; L.setItem(USA, JSON.stringify(a)); if (Mesa.yo) Mesa.estado(Mesa.yo); }
+  // lo recién ganado se pone solo si no llevaba nada
+  function recibe(l) { const d = mios(), n = l.filter(x => !d.l.includes(x)); L.setItem(TIENE, JSON.stringify({ u: d.u, l, nuevo: d.nuevo || n.length > 0 })); const a = usa(); for (const x of n) { const [q, j] = x.split(':'), k = { titulo: 't', borde: 'b' }[q]; if (k && !a[k]) a[k] = j; } if (n.length) { L.setItem(USA, JSON.stringify(a)); if (Mesa.yo) Mesa.estado(Mesa.yo); } }
+  const visto = () => { const d = mios(); if (d.nuevo) L.setItem(TIENE, JSON.stringify({ ...d, nuevo: false })); };
+  const texto = t => TITULOS[vale(t)] || '', chapa = t => { const e = document.createElement('em'); e.className = 'titulo'; e.textContent = texto(t); return e; };
+  return { TITULOS, tiene, usa, pon, recibe, visto, limpio, vale, texto, chapa, get nuevo() { return mios().nuevo; }, get borde() { return usa().b; } };
+})();
+
+/* El jefe de la semana: una sola vida entre todos, 3 peleas al día por cuenta y quién le quitó más (datos/supabase-jefe.sql).
+   La semana empieza el lunes a medianoche de Perú. Si la base no está puesta o no hay internet, se puede practicar sin que cuente.
+   En la versión local los números son de mentira y se guardan en el aparato. */
+const Semana = (() => {
+  const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, L = localStorage, DEBE = 'relics.jefe-debe', PRUEBA = 'relics.jefe-prueba', AL_DIA = 3;
+  // CANDADO: true cierra el jefe en el inicio (se ve, pero no se entra). Para abrirlo a todos: false. En local se prueba igual con ?jefe o ?premios
+  const CANDADO = true, cerrado = CANDADO && (EN_WEB || !/[?&](jefe|premios)\b/.test(location.search));
+  const ORDEN = ['goo'], real = EN_WEB, lunes = (d = 0) => { const t = new Date(Date.now() - 5 * 36e5), x = (t.getUTCDay() + 6) % 7; return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - x + 7 * d) + 5 * 36e5; };
+  // la semana del 21 de diciembre de 2026 es la primera
+  const cual = () => ORDEN[((Math.round((lunes() - Date.UTC(2026, 11, 21, 5)) / 6048e5) % ORDEN.length) + ORDEN.length) % ORDEN.length], lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } };
+  let E = null, mejores = [], reloj = 0;   // E: { vida, dano, hoy, mio, gente } o null si no se pudo leer
+  const falso = () => { const s = lunes(), d = lee(PRUEBA); return d && d.s === s && d.dia === Diario.fecha() ? d : { s, dia: Diario.fecha(), vida: 1000, dano: 180, gente: 6, mio: 0, hoy: 0, ...(d && d.s === s && { dano: d.dano, mio: d.mio }) }; };
+  const pide = (f, d) => Acceso.rpc(f, d || {}, true);
+  async function trae() {
+    if (!real) { E = falso(); mejores = [['Marea', 41], ['Kobo', 33], ['Rata Feliz', 27]].map(([nombre, dano]) => ({ nombre, dano })); if (E.mio) mejores.push({ nombre: Identidad.nombre(), dano: E.mio, yo: true }); mejores.sort((a, b) => b.dano - a.dano); return; }
+    if (!Acceso.usuario()) { E = null; return; }
+    try { await paga(); const [e, m] = await Promise.all([pide('relics_jefe_estado'), pide('relics_jefe_mejores')]); E = e && Number.isFinite(+e.vida) ? { vida: +e.vida, dano: +e.dano, hoy: +e.hoy, mio: +e.mio, gente: +e.gente } : null; mejores = Array.isArray(m) ? m.map(x => ({ nombre: String(x.nombre || 'Jugador').slice(0, 20), dano: +x.dano, yo: !!x.yo })) : []; } catch { E = null; }
+  }
+  // lo que no se pudo apuntar (se cerró el juego o falló internet) se apunta la próxima vez
+  async function paga() { const d = lee(DEBE), u = Acceso.usuario(); if (!d || !u || d.u !== u.id) return; try { await pide('relics_jefe_pega', { p_id: d.id, p_dano: d.dano }); L.removeItem(DEBE); } catch (e) { if (e.estado >= 400 && e.estado < 500 && e.estado !== 401) L.removeItem(DEBE); } }
+  // en la versión local no hay semanas cerradas: el título se da al entrar en los 3 primeros, y con ?premios salen los tres
+  async function premia() {
+    if (cerrado) return insignia();
+    if (!real) { const d = falso(), t = new URLSearchParams(location.search).has('premios'), l = []; if (t || d.hoy) l.push('gesto:goo'); if (t || (d.mio && d.dano >= d.vida)) l.push('borde:goo'); if (t || d.mio > 27) l.push('titulo:goo'); Premios.recibe(l); }
+    else if (Acceso.usuario()) try { const l = await pide('relics_jefe_premios'); if (Array.isArray(l)) Premios.recibe(l.map(x => x.premio + ':' + x.jefe).filter(x => /^(gesto|borde|titulo):\w+$/.test(x))); } catch { /* sin internet se queda la copia */ }
+    insignia();
+  }
+  const quedan = () => E ? Math.max(0, AL_DIA - E.hoy) : 0;
+  function insignia() { const e = $('#p-inicio [data-ir=jefe] em'); if (e) e.closest('button').classList.toggle('candado', cerrado); if (e) e.textContent = cerrado ? 'Pronto' : Premios.nuevo ? '¡Premio!' : JEFES[cual()].nombre; }
+  function dibuja() {
+    const id = cual(), J = JEFES[id], p = $('#p-jefe'), q = quedan(), resta = E ? Math.max(0, E.vida - E.dano) : 0; p.dataset.jefe = id; p.querySelector('h2').textContent = J.titulo; p.querySelector('.frase').textContent = J.texto;
+    const v = p.querySelector('.vida-t'); v.hidden = !E; if (E) { v.style.setProperty('--v', resta / E.vida); v.querySelector('b').textContent = resta ? `${resta} de ${E.vida}` : '¡Vencido!'; }
+    p.querySelector('.nota').textContent = !E ? (real && Acceso.usuario() ? 'Ahora no se puede leer la vida compartida. Puedes practicar sin que cuente.' : 'Entra con tu cuenta para que tu daño cuente.') : resta ? `Es una sola vida entre todos. ${E.gente === 1 ? 'Ya peleó 1 jugador' : `Ya pelearon ${E.gente} jugadores`}${E.mio ? `, y tú le quitaste ${E.mio}` : ''}.` : 'Cayó entre todos. Tu daño todavía cuenta para la tabla.';
+    p.querySelector('.trucos').replaceChildren(...J.trucos.map(([n, t]) => { const l = el('li'); l.append(el('b', '', n), el('span', '', t)); return l; }));
+    const t = p.querySelector('.tabla'); t.replaceChildren(...mejores.slice(0, 10).map((x, i) => { const l = el('li', x.yo ? 'yo' : ''); l.append(el('i', '', i + 1), el('b', '', x.nombre), el('span', '', x.dano)); return l; })); p.querySelector('.sin-t').hidden = !!mejores.length;
+    const usa = Premios.usa(), N = J.nombre; p.querySelector('.premios').replaceChildren(...[['gesto', 'Gesto del ' + N, 'Pelea una vez.'], ['borde', 'Borde pegajoso', 'Pelea la semana en que caiga.', 'b'], ['titulo', `Título «${Premios.texto(id)}»`, 'Queda entre los 3 que más daño hicieron.', 't']].map(([q, nom, como, k]) => {
+      const ya = Premios.tiene(q, id), l = el('li', ya ? 'ya' : ''), t = el('span'); t.append(el('b', '', nom), el('small', '', ya ? (k ? (usa[k] === id ? 'Lo llevas puesto.' : 'Ganado.') : 'Ganado. Está con tus gestos.') : como)); l.append(el('i', 'pr-' + q), t);
+      if (ya && k) { const b = el('button', '', usa[k] === id ? 'Quitar' : 'Poner'); b.onclick = () => { Premios.pon(k, id); Sonido.suena('carta-tomar'); dibuja(); }; l.append(b); } return l; }));
+    const n = p.querySelector('.intentos'); n.hidden = !E; n.querySelector('span').textContent = q ? (q === 1 ? 'Te queda 1 pelea hoy' : `Te quedan ${q} peleas hoy`) : 'Mañana tienes 3 peleas más'; n.querySelector('div').replaceChildren(...[0, 1, 2].map(i => el('i', i < q ? 've' : '')));
+    $('#b-jefe').textContent = q ? 'Pelear' : 'Practicar sin que cuente'; const falta = lunes(1) - Date.now(), d = Math.floor(falta / 864e5), h = Math.floor(falta / 36e5) % 24; p.querySelector('.queda-t').textContent = `Termina en ${d ? d + (d === 1 ? ' día y ' : ' días y ') : ''}${h ? h + ' h' : Math.max(1, Math.ceil(falta / 6e4) % 60) + ' min'}`;
+  }
+  async function pinta() { dibuja(); clearInterval(reloj); reloj = setInterval(() => $('#menu').dataset.p === 'jefe' ? dibuja() : clearInterval(reloj), 60000); await trae(); await premia(); if ($('#menu').dataset.p === 'jefe') { dibuja(); Premios.visto(); insignia(); } }
+  // tocar el botón cerrado: el candado se sacude
+  function llama() { const b = $('#p-inicio [data-ir=jefe]'); Sonido.suena('error'); b.classList.remove('sacude'); void b.offsetWidth; b.classList.add('sacude'); }
+  let empieza = false; async function pelear() {
+    if (empieza) return; empieza = true; $('#b-jefe').disabled = true; let id = null;
+    try { if (quedan()) { if (!real) { const d = falso(); d.hoy++; L.setItem(PRUEBA, JSON.stringify(d)); id = 'local'; } else { id = await pide('relics_jefe_empieza'); if (!id) { await trae(); return dibuja(); } L.setItem(DEBE, JSON.stringify({ u: Acceso.usuario().id, id, dano: 0 })); } } await Menu.bot('experto', null, null, { id: cual(), cuenta: id }); }
+    catch { E = null; dibuja(); } finally { empieza = false; $('#b-jefe').disabled = false; }
+  }
+  // cada turno se deja apuntado cuánto va, por si se cierra el juego
+  function lleva(n) { const d = lee(DEBE); if (d && P.pelea && d.id === P.pelea.cuenta && n > d.dano) { d.dano = n; L.setItem(DEBE, JSON.stringify(d)); } }
+  async function acaba(n) { const c = P.pelea && P.pelea.cuenta; if (!c) return; if (!real) { const d = falso(); d.dano = Math.min(d.vida, d.dano + n); d.mio += n; L.setItem(PRUEBA, JSON.stringify(d)); return; } lleva(n); await paga(); }
+  return { cerrado, llama, pinta, premia, pelear, lleva, acaba, insignia, cual };
+})();

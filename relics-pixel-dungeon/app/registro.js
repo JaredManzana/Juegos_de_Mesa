@@ -8,7 +8,7 @@ const Registro = (() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 20; const g = cv.getContext('2d'), f = ANIMACIONES['@heroe'], h = await Motor.hoja(R + 'heroes/' + q.heroe + '.png'), k = f.a.reposo.c[0], por = Math.floor(h.w / f.w);
     g.drawImage(h.img, k % por * f.w, (Math.floor(k / por) + 3) * f.h, f.w, f.h, Math.round(10 - f.w / 2), 19 - f.h, f.w, f.h); return cv;
   }
-  const foto = f => ({ id: f.id, heroe: f.heroe, bando: f.bando, f: f.f, c: f.c, oculta: f.tapada, nombre: f.heroe ? (P.modo === 'ver' ? 'Héroe de ' + nombreDe(f.bando) : f.bando === 'yo' ? 'Tu héroe' : 'Héroe rival') : f.tapada ? 'Cofre cerrado' : cartaU(f).nombre });
+  const foto = f => ({ id: f.id, heroe: f.heroe, bando: f.bando, f: f.f, c: f.c, oculta: f.tapada, nombre: f.jefe ? JEFES[f.jefe].nombre : f.heroe ? (P.modo === 'ver' ? 'Héroe de ' + nombreDe(f.bando) : f.bando === 'yo' ? 'Tu héroe' : 'Héroe rival') : f.tapada ? 'Cofre cerrado' : cartaU(f).nombre });
   const cartaDe = q => q.heroe ? null : q.carta || (q.oculta ? COFRE : POR['criatura-' + q.id] || POR['edificio-' + q.id]);
   const minis = new Map(), mini = c => { if (!minis.has(c.id)) minis.set(c.id, Carta3D.plana(c, 2)); return minis.get(c.id); };
   async function cara(q, res) {

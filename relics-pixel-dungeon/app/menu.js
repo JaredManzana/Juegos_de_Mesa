@@ -6,9 +6,10 @@ const Menu = (() => {
   const sonido = () => sonando = sonando || Sonido.abrir();
   const ORDEN = ['mazos', 'biblio', 'inicio', 'bots', 'ajustes'], PADRE = { duelos: 'bots' };
   function ir(p) {
+    if (p === 'jefe' && Semana.cerrado) return Semana.llama();
     const m = $('#menu'), a = ORDEN.indexOf(PADRE[m.dataset.p] || m.dataset.p), b = ORDEN.indexOf(PADRE[p] || p); m.style.setProperty('--dx', a < 0 || b < 0 || a === b ? 0 : b > a ? 1 : -1); vista = p; if (p === 'jugar') viendo = false; m.dataset.p = p; $$('#barra button').forEach(x => x.setAttribute('aria-current', x.dataset.ir === p || (b < 0 && x.dataset.ir === 'inicio') || PADRE[p] === x.dataset.ir));
     if (document.body.classList.contains('en-menu')) { $('#ajustes').classList.toggle('ve', p === 'ajustes'); Campamento.prende(p === 'inicio'); if (p === 'ajustes') abreAjustes(); FondoMenu.prende(true); } $('#d-nombre').dataset.primera || $('#d-nombre').classList.remove('ve'); $('#ficha').classList.remove('ve'); if (innerWidth <= 600) $('#chat').classList.remove('ve');
-    if (p === 'biblio') Biblioteca.abre(); if (p === 'logros') Logros.pinta(); if (p === 'diario') { Diario.pinta(); mazos(); } if (p === 'novedades') Novedades.pinta(); if (p === 'tablon') Tablon.pinta(); if (p === 'ranking') ranking(); if (p === 'mazos') Mazos.estante(); if (p === 'mirar') gente(); if (p === 'jugar' || p === 'bots') mazos(); $$('.error').forEach(e => e.textContent = ''); $('#menu').scrollTop = 0; }
+    if (p === 'biblio') Biblioteca.abre(); if (p === 'logros') Logros.pinta(); if (p === 'diario') { Diario.pinta(); mazos(); } if (p === 'jefe') { Semana.pinta(); mazos(); } if (p === 'novedades') Novedades.pinta(); if (p === 'tablon') Tablon.pinta(); if (p === 'ranking') ranking(); if (p === 'mazos') Mazos.estante(); if (p === 'mirar') gente(); if (p === 'jugar' || p === 'bots') mazos(); $$('.error').forEach(e => e.textContent = ''); $('#menu').scrollTop = 0; }
   async function ranking() {
     const l = $('#ranking'), t = $('#sin-ranking'); l.replaceChildren(); t.textContent = 'Buscando a los mejores…'; const r = await Nube.ranking(); if (vista !== 'ranking') return; const yo = Acceso.usuario();
     t.textContent = !r ? (EN_WEB ? 'No se pudo leer el ranking. Prueba dentro de un rato.' : 'El ranking solo se ve en la página publicada.') : r.length ? '' : 'Todavía nadie ha ganado una partida en línea con su cuenta. ¡El primer puesto está libre!';
@@ -16,7 +17,7 @@ const Menu = (() => {
   }
   function mazos() { $$('.s-mazo').forEach(s => { s.replaceChildren(...Mazos.lista.map(m => { const o = el('option', '', m.nombre); o.value = m.id; return o; })); if (!Mazos.lista.length) s.append(el('option', '', 'Mazo al azar')); else s.value = Mazos.activo.id; s.onchange = () => { Mazos.usar(s.value); mazos(); }; }); }
   async function espera() { $('#cargando').classList.add('ve'); await cargado; const s = navigator.userActivation && !navigator.userActivation.hasBeenActive ? [] : await Promise.race([sonido(), new Promise(r => setTimeout(r, 12000))]); window.SIN_CARGAR = s; $('#cargando').classList.remove('ve'); }
-  async function bot(nivel, duelo, reto) { await espera(); const N = NIVELES[nivel] || NIVELES.normal, buenos = Mazos.iniciales(), op = Mesa.bot(reto ? { rival: reto.nombre, heroe: reto.heroe, ventaja: reto.ventaja, semilla: reto.semilla, mazos: [Mazos.paraJugar(), reto.mazo] } : { rival: duelo ? 'Mazo de ' + duelo.nombre : 'Bot ' + N.n.toLowerCase(), heroe: duelo && duelo.heroe, ventaja: duelo ? 0 : N.ventaja || 0, mazos: [Mazos.paraJugar(), duelo ? duelo.mazo : N.mazo ? buenos[Math.floor(Math.random() * buenos.length)][1] : Mazos.completa()] }); Nube.guarda(); Nube.cuenta('bot'); empezar({ modo: 'bot', nivel, duelo, reto, ...op }); }
+  async function bot(nivel, duelo, reto, pelea) { await espera(); const N = NIVELES[nivel] || NIVELES.normal, buenos = Mazos.iniciales(), op = Mesa.bot(pelea ? { rival: JEFES[pelea.id].nombre, jefe: pelea.id, mazos: [Mazos.paraJugar(), []] } : reto ? { rival: reto.nombre, heroe: reto.heroe, ventaja: reto.ventaja, semilla: reto.semilla, mazos: [Mazos.paraJugar(), reto.mazo] } : { rival: duelo ? 'Mazo de ' + duelo.nombre : 'Bot ' + N.n.toLowerCase(), heroe: duelo && duelo.heroe, ventaja: duelo ? 0 : N.ventaja || 0, mazos: [Mazos.paraJugar(), duelo ? duelo.mazo : N.mazo ? buenos[Math.floor(Math.random() * buenos.length)][1] : Mazos.completa()] }); Nube.guarda(); Nube.cuenta('bot'); empezar({ modo: 'bot', nivel, duelo, reto, pelea, ...op }); }
 
   /* ----- mazos de otros jugadores: los lleva la máquina ----- */
   async function duelos() {
@@ -25,7 +26,7 @@ const Menu = (() => {
     l.replaceChildren(...r.map(d => { const b = el('button', 'partida'), f = el('i', 'foto'), q = el('span', 'quienes'); f.style.setProperty('--h', heroeN(d.heroe)); q.append(f, el('b', '', 'Mazo de ' + d.nombre)); b.append(q, el('span', 'pie-p', d.ganadas + d.perdidas ? `Ganó ${d.ganadas} y perdió ${d.perdidas}` : 'Nadie lo ha retado todavía')); b.onclick = () => bot('dificil', d); return b; }));
   }
   async function miMazo() { const r = await Nube.mio(); if (!r) return; const a = $('#aviso-mazo'), n = r.g + r.p; a.querySelector('p').textContent = `Retaron a tu mazo ${n === 1 ? 'una vez' : n + ' veces'} mientras no estabas: ganó ${r.g} y perdió ${r.p}.`; a.hidden = false; a.querySelector('button').onclick = () => { a.hidden = true; r.visto(); }; }
-  function abre() { Motor.pausa = true; document.body.classList.add('en-menu'); delete document.body.dataset.modo; Sonido.musica('theme_1'); ir('inicio'); gente(); }
+  function abre() { Motor.pausa = true; document.body.classList.add('en-menu'); delete document.body.dataset.modo; delete document.body.dataset.jefe; Sonido.musica('theme_1'); ir('inicio'); gente(); }
   function fuera() { Campamento.prende(false); Sala.hoguera(null); Motor.pausa = false; document.body.classList.remove('en-menu'); FondoMenu.prende(false); $('#gente').classList.remove('ve'); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
 
   /* ----- jugar en línea ----- */
@@ -61,7 +62,7 @@ const Menu = (() => {
       const c = $('#mesas'); c.replaceChildren(...otras.map(m => { const b = el('button', 'partida'), q = el('span', 'quienes'), v = (x, i) => { const s = el('span', 'bando b' + i); const ft = el('i', 'foto'); ft.style.setProperty('--h', heroeN(m.h[i])); s.append(ft, el('b', '', x), el('small', '', m.vida ? m.vida[i] + ' de vida' : 'Empezando')); return s; }; q.append(v(m.a, 0), el('em', '', 'VS'), v(m.b, 1)); b.append(q, el('span', 'pie-p', (m.bot ? 'Contra la máquina' : 'Entre jugadores') + (m.turno ? ', turno ' + m.turno : ''))); b.onclick = () => mirarla(m.sala); b.setAttribute('aria-label', 'Mirar a ' + m.a + ' contra ' + m.b); return b; }));
       $('#sin-mesas').textContent = !Red.vivo ? 'Sin conexión. Reintentando…' : otras.length ? '' : 'Ahora mismo nadie más está jugando. En cuanto alguien empiece, contra un amigo o contra un bot, saldrá aquí.';
     }
-    l.append(el('h3', '', 'En el juego')); g.filter(x => !((x.estado === 'jugando' || x.estado === 'bot') && x.sala)).sort((a, b) => (b.id === Red.id) - (a.id === Red.id) || String(a.nombre).localeCompare(String(b.nombre))).slice(0, 60).forEach(x => { const f = el('div', 'uno e-' + (TXT[x.estado] ? x.estado : 'menu')); f.append(el('b', '', String(x.nombre || 'Invitado').slice(0, 20) + (x.id === Red.id ? ' (tú)' : '')), el('small', '', TXT[x.estado] || TXT.menu)); l.append(f); });
+    l.append(el('h3', '', 'En el juego')); g.filter(x => !((x.estado === 'jugando' || x.estado === 'bot') && x.sala)).sort((a, b) => (b.id === Red.id) - (a.id === Red.id) || String(a.nombre).localeCompare(String(b.nombre))).slice(0, 60).forEach(x => { const f = el('div', 'uno e-' + (TXT[x.estado] ? x.estado : 'menu')); f.append(el('b', '', String(x.nombre || 'Invitado').slice(0, 20) + (x.id === Red.id ? ' (tú)' : '')), ...(Premios.vale(x.titulo) ? [Premios.chapa(x.titulo)] : []), el('small', '', TXT[x.estado] || TXT.menu)); l.append(f); });
     if (n < 2 && Red.vivo) l.append(el('p', 'solo', 'Ahora mismo solo estás tú. Pásale el enlace a un amigo.'));
   }
   function ponNombre() { $('#b-nombre span').textContent = Identidad.nombre(); $('#b-nombre small').textContent = Identidad.cuenta ? 'Cuenta de la comunidad' : 'Cuenta de invitado'; $('#b-nombre .foto').style.setProperty('--h', heroeN(Identidad.heroe())); $('#t-cuenta').textContent = Identidad.cuenta ? `Juegas como ${Identidad.cuenta}, con tu cuenta de la comunidad. Tus victorias en línea cuentan para el ranking.` : `Juegas como ${Identidad.nombre()}, de invitado. Tu héroe, tus mazos y tus logros se guardan solo en este dispositivo.`; Campamento.viste(); }
@@ -94,12 +95,12 @@ const Menu = (() => {
     $$('.b-gente').forEach(b => b.onclick = () => { gente(); $('#gente').classList.toggle('ve'); }); $('.cierra-g').onclick = () => $('#gente').classList.remove('ve'); addEventListener('pointerdown', e => !e.target.closest('#gente,.b-gente') && $('#gente').classList.remove('ve'));
     $('#b-nombre').onclick = () => Social.perfil(); Social.iniciar({ alCambiar: ponNombre, unirse: sala => { if (!document.body.classList.contains('en-menu')) salir(); viendo = false; red(() => Mesa.unirse(sala, suceso))(); } });
     Red.alCambiar(gente); gente(); Version.iniciar(); Nube.iniciar(); Tablon.iniciar();
-    $('.jugar-d').onclick = () => bot('dificil', null, Diario.hoy()); Diario.punto(); Aplicacion.iniciar();
+    $('.jugar-d').onclick = () => bot('dificil', null, Diario.hoy()); Diario.punto(); $('#b-jefe').onclick = () => Semana.pelear(); Semana.insignia(); Aplicacion.iniciar();
     // primero la cuenta; después, lo demás. La burbuja de la comunidad (comun/cuenta.js) se carga con la sesión ya puesta
     Acceso.iniciar({ alAplicar() { const u = Acceso.usuario(); Identidad.cuenta = u ? u.nombre : ''; Logros.recarga(); if (Mazos.lista) { Mazos.recarga(); if (vista === 'mazos') Mazos.estante(); } Campamento.refresca(); ponNombre(); Diario.punto(); Mesa.estado(Mesa.yo); } });
     const inv = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), vuelve = sessionStorage.getItem('relics.vuelve');
     const dentro = (async () => {
-      if (!vuelve) await Aplicacion.mira(); const u = await Acceso.entra(); await cargado; Mesa.vestibulo(gente); gente();
+      if (!vuelve) await Aplicacion.mira(); const u = await Acceso.entra(); await cargado; Mesa.vestibulo(gente); gente(); Semana.premia();
       if (u) { if (u.recien) await Promise.race([Acceso.sincroniza(), new Promise(r => setTimeout(r, 7000))]); else Acceso.sincroniza(); if (EN_WEB) { const s = document.createElement('script'); s.src = '../comun/cuenta.js?v=65'; s.onload = () => Cuenta.listo.then(c => { viste(); if (c) Identidad.envia(); $$('.b-comunidad').forEach(b => { if (!b.closest('#p-espera')) b.hidden = !!b.closest('#p-ranking'); }); }); document.head.append(s); } }
       const nuevo = Identidad.nueva && !vuelve; if (nuevo) await Social.perfil(true); if (nuevo && !inv && !Logros.tiene('tutorial') && await Pregunta.abre({ titulo: '¿Es tu primera vez?', texto: 'Una partida corta te enseña a jugar en unos minutos.', si: 'Aprender a jugar', no: 'Ya sé jugar' })) return $('#b-tutorial').click(); miMazo();
     })();
@@ -108,26 +109,4 @@ const Menu = (() => {
     dentro.then(() => { if (!inv && sessionStorage.getItem('relics.vuelve')) red(() => { if (Mesa.volver(suceso)) pantalla('Volviendo a tu partida', 'Un momento…'); })(); });
   }
   return { iniciar, bot, listo: () => { listo(); window.LISTO = true; Aplicacion.listo(); }, abre, fuera, ir };
-})();
-
-/* Tutorial: una partida corta de verdad, con una indicación cada vez. Avanza cuando haces lo que pide */
-const Tutorial = (() => {
-  const $ = s => document.querySelector(s); let i = -1;
-  const PASOS = [
-    ['Esta es tu meta: dejar en 0 la vida del héroe rival, el de arriba. Las cuatro reliquias a su lado son parte de él: golpear una también le quita vida. La vida de los dos está en los letreros de la izquierda.'],
-    ['Abajo tienes tu mano. El número junto a la moneda es lo que cuesta cada carta, y ahora tienes 2 de oro. Arrastra una criatura que puedas pagar hasta tu fila azul.', 'jugar'],
-    ['Las criaturas descansan el turno en que llegan. Pulsa el botón rojo para terminar tu turno.', 'pasar'],
-    ['Cada turno tienes 1 de oro más. El círculo que brilla dice qué criatura puede actuar: tócala y llévala a una casilla dorada.', 'mover'],
-    ['En cada turno una criatura se mueve o ataca, no las dos cosas. Te queda oro: pulsa «Robar», junto a tu nombre, para sacar una carta por 2.', 'robar'],
-    ['¿Una carta no te sirve? Tócala y pulsa «Tirar», o arrástrala hasta ese botón. Haz la prueba con una.', 'tirar'],
-    ['Sigue avanzando y termina tus turnos. Si un enemigo queda al alcance, su casilla se pone roja: atácalo. No se puede saltar ni disparar por encima de nadie, sea tuyo o del rival.', 'atacar'],
-    ['Si un enemigo llega justo delante de tu héroe o de una reliquia, tócala y golpéalo: 1 de daño por turno cada una. Quien recibe un golpe de cerca lo devuelve, si sobrevive. El escudo se gasta antes que la vida. Y si matas de cerca a una criatura, la tuya avanza a su casilla. Deja el dedo sobre una ficha para verla en grande con sus efectos.'],
-    ['Desde el turno 30 llega la muerte súbita: los dos héroes pierden vida en cada ronda, cada vez más. Gana quien resista. ¡Ya sabes jugar! Puedes acabar esta partida o salir desde los ajustes.']
-  ];
-  function pinta() { const g = $('#guia'), p = PASOS[i]; g.hidden = !p; g.classList.toggle('meta', i === 0); if (!p) return zona(); requestAnimationFrame(zona); g.querySelector('p').textContent = p[0]; g.querySelector('button').hidden = !!p[1]; g.querySelector('button').textContent = i === PASOS.length - 1 ? 'Entendido' : 'Seguir'; }
-  $('#guia button').onclick = () => { i++; if (i === PASOS.length) Logros.da('tutorial'); pinta(); };
-  return {
-    jugar() { const c = n => 'criatura-' + n, l = [c('gnoll-explorador'), c('rata-albina'), c('cangrejo'), c('rata-marsupial'), c('serpiente')], r = [c('rata-marsupial'), c('rata-albina')]; empezar({ modo: 'tutorial', nivel: 'facil', nombres: ['Tú', 'Maestro'], heroes: [Identidad.heroe(), 'mage'], mazos: [Array.from({ length: 40 }, (_, k) => l[k % l.length]), Array.from({ length: 40 }, (_, k) => r[k % 2])] }); },
-    empezar() { i = 0; pinta(); }, hizo(b, t) { if (b === 'yo' && PASOS[i] && PASOS[i][1] === t) { i++; pinta(); Sonido.suena('oro'); } }, fin() { i = -1; $('#guia').hidden = true; }
-  };
 })();

@@ -42,7 +42,7 @@ const Social = (() => {
   function linea(m) {
     if (m.sis) return el('p', 'sis', m.t); const p = el('p', m.yo ? 'mio' : ''), n = el(m.yo || m.riv ? 'b' : 'button', 'quien', m.n);
     if (!m.yo && !m.riv) { n.title = 'Silenciar a ' + m.n; n.onclick = async () => { if (await Pregunta.abre({ titulo: '¿Silenciar?', texto: 'No verás más mensajes de <b></b> en esta sesión.', nombre: m.n, si: 'Silenciar', no: 'No' })) { mudos.add(m.id); L.global = L.global.filter(x => x.id !== m.id); pinta(); } }; }
-    p.append(n, ' ', el('span', '', m.t)); return p;
+    p.append(n, ' ', ...(m.a ? [Premios.chapa(m.a), ' '] : []), el('span', '', m.t)); return p;
   }
   function pinta() {
     const c = $('#chat .lista-c'), l = L[canal]; c.replaceChildren(...l.map(linea)); if (!l.length) c.append(el('p', 'sis', canal === 'global' ? 'Escribe a todos los que están en el juego. No compartas datos personales. Toca un nombre para silenciarlo.' : 'Este chat solo lo ven ' + rival + ' y tú.')); c.scrollTop = c.scrollHeight;
@@ -51,11 +51,11 @@ const Social = (() => {
   function mete(cual, m) { const l = L[cual]; l.push(m); if (l.length > 80) l.shift(); if (!abierto() || canal !== cual) { nuevos[cual]++; cuentas(); return; } const c = $('#chat .lista-c'), abajo = c.scrollHeight - c.scrollTop - c.clientHeight < 60; if (l.length === 1) c.replaceChildren(); c.append(linea(m)); while (c.children.length > 80) c.firstChild.remove(); if (abajo || m.yo) c.scrollTop = c.scrollHeight; }
   // freno por persona: como mucho 5 mensajes cada 8 segundos
   function deprisa(id) { const h = Date.now(), r = (ritmo.get(id) || []).filter(t => h - t < 8000); r.push(h); ritmo.set(id, r); return r.length > 5; }
-  const valida = m => { const x = m && { id: String(m.id).slice(0, 20), k: String(m.k).slice(0, 24), n: limpio(m.n, 20) || 'Invitado', t: limpio(m.t, LARGO) }; return x && x.t && !mudos.has(x.id) && !llegados.has(x.k) ? x : null; };
+  const valida = m => { const x = m && { id: String(m.id).slice(0, 20), k: String(m.k).slice(0, 24), n: limpio(m.n, 20) || 'Invitado', t: limpio(m.t, LARGO), a: Premios.vale(m.a) }; return x && x.t && !mudos.has(x.id) && !llegados.has(x.k) ? x : null; };
   function llega(ev, m) {
     if (ev === 'chat') { const x = valida(m); if (!x || x.id === Red.id || deprisa(x.id)) return; llegados.add(x.k); mete('global', x); }
     // a quien acaba de entrar le contesta uno solo de los que ya estaban
-    else if (ev === 'hist?' && m && m.id !== Red.id && L.global.length) { clearTimeout(dado); dado = setTimeout(() => Mesa.alVestibulo('hist', { para: m.id, l: L.global.slice(-GUARDA).map(({ id, k, n, t }) => ({ id, k, n, t })) }), 100 + Math.random() * 1400); }
+    else if (ev === 'hist?' && m && m.id !== Red.id && L.global.length) { clearTimeout(dado); dado = setTimeout(() => Mesa.alVestibulo('hist', { para: m.id, l: L.global.slice(-GUARDA).map(({ id, k, n, t, a }) => ({ id, k, n, t, a })) }), 100 + Math.random() * 1400); }
     else if (ev === 'hist') { clearTimeout(dado); if (m.para !== Red.id || !Array.isArray(m.l)) return; const l = m.l.slice(-GUARDA).map(valida).filter(Boolean); l.forEach(x => { llegados.add(x.k); x.yo = x.id === Red.id; }); L.global = [...l, ...L.global]; pinta(); }
   }
   let pedida = false; const pideHistoria = () => { if (pedida) return; pedida = true; Mesa.alVestibulo('hist?', { id: Red.id }); };
@@ -65,7 +65,7 @@ const Social = (() => {
   }
   function envia(e) {
     e.preventDefault(); const i = $('#chat input'), t = limpio(i.value, LARGO); if (!t) return; if (Date.now() - ultimo < 900) return; if (!Red.vivo) return mete(canal, { sis: true, t: 'Sin conexión: no se envió.' }); ultimo = Date.now(); i.value = '';
-    if (canal === 'rival') { Mesa.alRival(t); return mete('rival', { n: Identidad.nombre(), t, yo: true }); } const m = { id: Red.id, k: Red.azarId(10), n: Identidad.nombre(), t }; llegados.add(m.k); Mesa.alVestibulo('chat', m); mete('global', { ...m, yo: true });
+    if (canal === 'rival') { Mesa.alRival(t); return mete('rival', { n: Identidad.nombre(), t, yo: true }); } const m = { id: Red.id, k: Red.azarId(10), n: Identidad.nombre(), t, a: Premios.usa().t }; llegados.add(m.k); Mesa.alVestibulo('chat', m); mete('global', { ...m, yo: true });
   }
   function enPartida(n) { rival = n; L.rival = []; nuevos.rival = 0; canal = n ? 'rival' : 'global'; $('#chat [data-c=rival]').hidden = !n; if (n) $('#chat').classList.remove('ve'); pinta(); }
 

@@ -1,6 +1,6 @@
 /* Número de las reglas. SUBIRLO cada vez que cambie una regla o una carta: separa a quien tenga la versión vieja (va en el nombre de los canales)
    y avisa al abrir una repetición hecha con otras reglas */
-const REGLAS = 11;
+const REGLAS = 12;
 
 /* Conexión en vivo por Supabase Realtime (el mismo proyecto de la comunidad): presencia y mensajes, sin tablas ni SQL.
    Con ?local en la dirección usa BroadcastChannel entre pestañas del mismo navegador: sirve para probar sin internet. */
@@ -61,8 +61,8 @@ const Mesa = (() => {
   let lobby, yo = { estado: 'menu' }, c = null, modo = '', codigo = '', inicio = null, silla = -1, reintento = 0, plazo = 0, desde = 0, malas = new Set(), avisa = () => {}, falta = 0, sin = 0, oido = 0, cortada = null, meFui = false, nro = 0, quiero = null, quiere = null;
   const GRACIA = 15;   // segundos para volver antes de que termine la partida
   const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
-  function estado(e) { yo = { ...e, nombre: nombre(), heroe: Identidad.heroe() }; if (lobby) lobby.marca(yo); Social.avisos(); }
-  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-' + REGLAS, { ...yo, nombre: nombre(), heroe: Identidad.heroe() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
+  function estado(e) { yo = { ...e, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t }; if (lobby) lobby.marca(yo); Social.avisos(); }
+  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-' + REGLAS, { ...yo, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
   function suelta() { clearInterval(reintento); clearTimeout(plazo); if (c) c.cierra(); c = null; inicio = null; silla = -1; codigo = ''; }
   function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala' + REGLAS + '-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
 
@@ -77,7 +77,7 @@ const Mesa = (() => {
   // contra un bot también hay mesa: nadie se sienta, pero cualquiera puede mirar. Solo se manda algo si hay alguien mirando
   const ojos = () => c ? c.gente().filter(g => g.rol === 'ojo').length : 0;
   function bot(op) {
-    modo = 'bot'; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = op.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], heroes: [Identidad.heroe(), op.heroe || HEROES[s % HEROES.length][0]], mazos: op.mazos, primero: 0, ventaja: op.ventaja || 0 }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival, heroeR: inicio.heroes[1] });
+    modo = 'bot'; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = op.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], heroes: [Identidad.heroe(), op.heroe || HEROES[s % HEROES.length][0]], mazos: op.mazos, primero: 0, ventaja: op.ventaja || 0, jefe: op.jefe, adornos: [Premios.usa(), {}] }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival, heroeR: inicio.heroes[1] });
     return { ...inicio, silla: 0, red: enlace(() => ojos() > 0) };
   }
   const enlace = (si = () => true) => ({ accion: (n, x) => c && si() && c.manda('acc', { n, x }), pedir, sticker: (id, s = silla) => c && si() && c.manda('sticker', { s, id }), rendir: () => { if (c) c.manda('rendir', cortada = { s: silla }); }, revancha, acaba, cierra: salir, resumen: r => { if (modo !== 'ver' && yo.sala) estado({ ...yo, ...r }); } });
@@ -86,7 +86,7 @@ const Mesa = (() => {
   // unirse a quien está buscando, desde el aviso
   function unirse(cod, f) { avisa = f; modo = 'unirse'; estado({ estado: 'sala' }); sentarse(cod); }
   function sentarse(cod) {
-    abreSala(cod, 'j'); silla = 1; avisa('entrando'); const pide = () => c && c.manda('entrar', { id: Red.id, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar() }); c.alUnir = pide; reintento = setInterval(pide, 1500);
+    abreSala(cod, 'j'); silla = 1; avisa('entrando'); const pide = () => c && c.manda('entrar', { id: Red.id, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: Premios.usa() }); c.alUnir = pide; reintento = setInterval(pide, 1500);
     plazo = setTimeout(() => fallo('No encontré esa sala. Revisa el código.'), modo === 'buscar' ? 7000 : 12000);
   }
   function fallo(t) { const m = codigo; if (modo === 'buscar') { malas.add(m); return buscar(); } if (modo === 'unirse') t = 'Esa persona ya encontró rival o dejó de buscar. Prueba con «Emparejamiento».'; cancelar(); avisa('error', t); }
@@ -95,7 +95,7 @@ const Mesa = (() => {
   function mensaje(ev, m) {
     if (ev === 'entrar' && silla === 0 && modo !== 'ver') {
       if (inicio) return inicio.ids[1] === m.id ? c.manda('empieza', inicio) : c.manda('llena', { id: m.id });
-      const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, String(m.id)], nombres: [nombre(), String(m.nombre || 'Rival').slice(0, 20)], heroes: [Identidad.heroe(), heroeValido(m.heroe)], mazos: [Mazos.paraJugar(), Mazos.valido(m.mazo)], primero: s & 1 }; c.manda('empieza', inicio); return arranca([]);
+      const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, String(m.id)], nombres: [nombre(), String(m.nombre || 'Rival').slice(0, 20)], heroes: [Identidad.heroe(), heroeValido(m.heroe)], mazos: [Mazos.paraJugar(), Mazos.valido(m.mazo)], primero: s & 1, adornos: [Premios.usa(), Premios.limpio(m.adorno)] }; c.manda('empieza', inicio); return arranca([]);
     }
     if (ev === 'rendir' && m.para === Red.id && !inicio) { const jugaba = modo === 'volver'; sessionStorage.removeItem('relics.vuelve'); cancelar(); if (jugaba) setTimeout(() => Identidad.anota('derrota'), 6500); return avisa('error', jugaba ? 'Tu partida terminó porque te desconectaste. Cuenta como derrota.' : 'Esa partida ya terminó.'); }
     if (cortada && inicio && modo !== 'ver' && (ev === 'late' || (ev === 'pide' && m.id !== Red.id))) return c.manda('rendir', { ...cortada, para: m.id });
@@ -122,7 +122,7 @@ const Mesa = (() => {
   function revancha() { if (!enLinea() || !Juego.acabo() || quiero || !sigue()) return; quiero = { id: Red.id, nro, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar() }; c.manda('revancha', quiero); pintaRev(); otraVez(); }
   function otraVez() {
     if (silla !== 0 || !quiero || !quiere || !Juego.acabo()) return;
-    inicio = { semilla: crypto.getRandomValues(new Uint32Array(1))[0], ids: inicio.ids, nombres: [quiero.nombre, String(quiere.nombre || 'Rival').slice(0, 20)], heroes: [quiero.heroe, heroeValido(quiere.heroe)], mazos: [quiero.mazo, Mazos.valido(quiere.mazo)], primero: 1 - inicio.primero, nro: nro + 1 }; c.manda('otra', inicio); arranca([]);
+    inicio = { semilla: crypto.getRandomValues(new Uint32Array(1))[0], ids: inicio.ids, nombres: [quiero.nombre, String(quiere.nombre || 'Rival').slice(0, 20)], heroes: [quiero.heroe, heroeValido(quiere.heroe)], mazos: [quiero.mazo, Mazos.valido(quiere.mazo)], primero: 1 - inicio.primero, nro: nro + 1, adornos: inicio.adornos }; c.manda('otra', inicio); arranca([]);
   }
   setInterval(() => { if (!enLinea() || !Juego.acabo()) return; if (quiero) c.manda('revancha', quiero); pintaRev(); otraVez(); if (meFui && Red.vivo) c.manda('late', { n: Juego.cuantas() }); }, 2000);
   function salir() { sessionStorage.removeItem('relics.vuelve'); cancelar(); }

@@ -36,7 +36,15 @@ const Carta3D = (() => {
   }
 
   // ---- marco: el del propio juego (chrome.png) teñido por rareza, sobre la losa del bioma
-  async function marco(c) {
+  // borde de premio del Goo: baba que gotea por el marco. Deja libres las esquinas y las gemas, que dicen la rareza
+  function gotea(g) {
+    const M = ['#1a2410', '#4f7a26', '#8fc84a', '#dcff9a'], r = (c, x, y, w, h) => { g.fillStyle = M[c]; g.fillRect(x, y, w, h); }, cae = (x, w, y, h) => { r(0, x - 1, y, w + 2, h); r(0, x, y + h, w, 1); r(1, x, y, w, h); r(2, x, y, Math.max(1, w - 1), h - 1); r(3, x, y + h - 2, 1, 1); };
+    r(0, 6, 0, 36, 4); r(1, 7, 1, 34, 2); r(2, 7, 1, 34, 1); [10, 19, 27, 36].forEach(x => r(3, x, 1, 2, 1));
+    [[8, 2, 5], [13, 3, 2], [21, 2, 3], [29, 3, 2], [34, 2, 3], [38, 3, 6]].forEach(([x, w, h]) => cae(x, w, 2, h));
+    for (const [x, l] of [[1, [[9, 9], [26, 6], [47, 12]]], [AN - 3, [[14, 11], [40, 7], [58, 10]]]]) l.forEach(([y, h]) => cae(x, 2, y, h));
+    r(0, 8, AL - 5, 13, 4); r(1, 9, AL - 4, 11, 2); r(2, 9, AL - 4, 8, 1); r(3, 11, AL - 4, 2, 1); r(0, 28, AL - 4, 10, 3); r(1, 29, AL - 3, 8, 1); r(2, 30, AL - 3, 4, 1);
+  }
+  async function marco(c, borde) {
     const [cv, g] = lz(), n = NIVEL[c.rareza], M = METAL[n], v = ventana(c), t = await hojaBioma(c), ch = await img(R + 'ui/chrome.png'), cri = v.y1 === 37;
     // losa inferior: el muro del bioma, oscurecido y teñido
     for (let y = v.y1; y < AL; y += 12) for (let x = 0; x < AN; x += 16) tile(g, t, c.zona ? 0 : 12, c.zona ? 4 : 3, x, y, 0, c.zona ? 4 : 8, 16, c.zona ? 12 : 5);
@@ -61,6 +69,7 @@ const Carta3D = (() => {
     m.putImageData(d, 0, 0); g.drawImage(mc, 0, 0);
     // arco de la ventana
     g.fillStyle = '#15101c'; for (const [y, w] of [[4, 5], [5, 3], [6, 2], [7, 1], [8, 1]]) { g.fillRect(4, y, w, 1); g.fillRect(AN - 4 - w, y, w, 1); }
+    if (borde) gotea(g);
     // gemas de rareza en el travesaño (1 a 4), con brillo
     for (let i = 0; i <= n; i++) { const x = 24 - (n + 1) * 2.5 + i * 5 | 0, y = v.y1 - 2; g.fillStyle = '#120d18'; g.fillRect(x - 0, y, 5, 6); g.fillRect(x - 1, y + 1, 7, 4); g.fillStyle = M[0]; g.fillRect(x + 1, y + 1, 3, 4); g.fillRect(x, y + 2, 5, 2); g.fillStyle = M[1]; g.fillRect(x + 1, y + 1, 2, 1); g.fillRect(x + 1, y + 2, 1, 1); g.fillStyle = M[2]; g.fillRect(x + 3, y + 4, 1, 1); }
     // datos grabados: mismo orden que la carta de Jared (izquierda costo/daño/velocidad, derecha vida/armadura/alcance)
@@ -126,18 +135,18 @@ const Carta3D = (() => {
   }
 
   // La carta plana en un solo lienzo de ancho 48*k (más una franja abajo para el canto de la pila)
-  async function plana(c, k = 4) {
+  async function plana(c, k = 4, borde = '') {
     const [a, g] = lz(AN * k, Math.round(AL * k / .9)), [tx] = lz(AN * k, AL * k), v = ventana(c); g.imageSmoothingEnabled = false; g.fillStyle = '#d9ceb0'; g.fillRect(0, 0, a.width, a.height); g.fillStyle = '#1b1418'; g.fillRect(0, 0, AN * k, AL * k);
-    const pon = s => g.drawImage(s, 0, 0, AN * k, AL * k); g.save(); g.beginPath(); g.rect(3 * k, 3 * k, 42 * k, (v.y1 - 2) * k); g.clip(); pon(await cuarto(c)); g.restore(); pon(await marco(c)); pon(await figura(c)); texto(c, tx, k); g.drawImage(tx, 0, 0); return a;
+    const pon = s => g.drawImage(s, 0, 0, AN * k, AL * k); g.save(); g.beginPath(); g.rect(3 * k, 3 * k, 42 * k, (v.y1 - 2) * k); g.clip(); pon(await cuarto(c)); g.restore(); pon(await marco(c, borde)); pon(await figura(c)); texto(c, tx, k); g.drawImage(tx, 0, 0); return a;
   }
 
   /* Pieza 3D completa. Devuelve el elemento; .voltear(bool), .animar(t) */
-  async function crear(c, ancho = 192) {
+  async function crear(c, ancho = 192, borde = '') {
     const S = ancho / AN, n = NIVEL[c.rareza], e = document.createElement('div'); e.className = 'c3 r' + n; e.style.cssText = `--s:${S}px;--canto:${METAL[n][2]};--luz:${METAL[n][1]};--g:${Math.max(4, S * GROSOR).toFixed(1)}px`;
     const cu = document.createElement('div'); cu.className = 'c3-cuerpo'; e.append(cu);
     const capa = (cv, cl) => { cv.classList.add('c3-capa', cl); cu.append(cv); return cv; }, copia = s => { const [a, g] = lz(s.width, s.height); g.drawImage(s, 0, 0); return a; };
     const v = ventana(c), hondo = document.createElement('div'); hondo.className = 'c3-hondo'; hondo.style.cssText = `top:${3 * S}px;height:${(v.y1 - 2) * S}px`; const q = await cuarto(c); q.className = 'c3-cuarto'; hondo.append(q); cu.append(hondo);
-    capa(await marco(c), 'c3-marco'); const f = capa(await figura(c), 'c3-figura');
+    capa(await marco(c, borde), 'c3-marco'); const f = capa(await figura(c), 'c3-figura');
     const k = Math.max(4, Math.round(S * Math.min(2, devicePixelRatio || 1))), [tx] = lz(AN * k, AL * k); texto(c, tx, k); capa(tx, 'c3-texto');
     const br = document.createElement('div'); br.className = 'c3-brillo'; cu.append(br);
     capa(copia(await dorso()), 'c3-dorso'); ['ar', 'ab', 'iz', 'de'].forEach(l => { const d = document.createElement('i'); d.className = 'c3-canto ' + l; cu.append(d); });

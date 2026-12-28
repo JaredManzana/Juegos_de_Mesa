@@ -30,7 +30,7 @@ const Mazos = (() => {
   function valido(l) { const n = {}; const ok = Array.isArray(l) && l.length === TOTAL && l.every(id => typeof id === 'string' && Object.hasOwn(POR, id) && POR[id] !== OVEJA && POR[id] !== BUMERAN2 && (n[id] = (n[id] || 0) + 1) <= MAX); return ok ? l : plano({ cartas: completa() }); }
 
   /* ----- estante: todos los mazos ----- */
-  const mini = c => { let p = minis.get(c.id); if (!p) minis.set(c.id, p = Carta3D.plana(c, 4)); return p; };
+  const mini = c => { const b = Premios.borde, k = c.id + '|' + b; let p = minis.get(k); if (!p) minis.set(k, p = Carta3D.plana(c, 4, b)); return p; };
   async function dibuja(caja, c) { const o = await mini(c), v = el('canvas'); v.width = o.width; v.height = o.height; v.getContext('2d').drawImage(o, 0, 0); caja.prepend(v); }
   function estante() {
     const l = $('#estante'); l.replaceChildren(); $('#p-mazos').classList.remove('editando');

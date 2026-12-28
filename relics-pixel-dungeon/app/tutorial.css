@@ -1,0 +1,10 @@
+/* Tutorial guiado: capa con huecos, burbuja y botón de salir */
+#capa-tuto{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;image-rendering:pixelated}#capa-tuto[hidden]{display:none}
+#guia{position:fixed;z-index:31;width:max-content;max-width:min(330px,94vw);padding:2px 8px 4px;display:grid;grid-template-columns:66px auto;gap:0 8px;align-items:center;pointer-events:none}#guia[hidden]{display:none}#guia .rey{width:66px;height:62px;overflow:hidden;grid-row:1/3}#guia .rey canvas{display:block;margin:-34px 0 0 -21px}
+#guia .di{display:flex;align-items:center;gap:8px}#guia p{margin:0;font-size:25px;line-height:1.02}#guia .que{flex:none;transform:scale(1.5);margin:0 5px}#guia .que[hidden]{display:none}
+.pasitos{display:flex;gap:4px;margin-top:5px}.pasitos i{width:8px;height:8px;background:#0000002e;box-shadow:0 0 0 1px #0006}.pasitos i.ve{background:#6fae2c}.pasitos i.aqui{background:#ffb52e;animation:aqui .7s steps(2) infinite}@keyframes aqui{50%{background:#ffe9a0}}
+#guia.salta{animation:salta-g .28s cubic-bezier(.2,1.5,.5,1)}@keyframes salta-g{0%{transform:scale(.8)}}
+#b-dejar{display:none;position:fixed;z-index:41;right:8px;top:8px;min-height:46px;padding:0 14px 3px;font-size:19px}[data-modo=tutorial]:not(.en-menu) #b-dejar{display:block}body:has(#final.ve) #b-dejar{display:none!important}
+[data-modo=tutorial] :is(#b-ajustes,#der .b-gente,#der .b-chat,#b-historial,#b-sticker,#ayuda,#t-basura,#b-tirar,.b-chat){display:none!important}
+@media(max-width:600px){#guia p{font-size:23px}}@media(prefers-reduced-motion:reduce){#guia.salta,.pasitos i.aqui{animation:none}}
+#guia .que.vida{background-position:-112px -92px}
