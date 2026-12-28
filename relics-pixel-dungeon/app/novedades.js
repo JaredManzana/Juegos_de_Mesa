@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'cartas-20261228172003', titulo: 'Cartas ajustadas', fecha: '28 de diciembre de 2026', l: [
+      ['cartas', "Lanza: costo de 4 a 6."]] },
     { id: 'cartas-20261228171938', titulo: 'Cartas ajustadas', fecha: '28 de diciembre de 2026', l: [
       ['cartas', "Cadenas etéreas: costo de 2 a 10, ahora es épica."]] },
     { id: '2026-12-28-mazo-20', titulo: 'Los mazos son de 20 cartas', fecha: '28 de diciembre de 2026', l: [
