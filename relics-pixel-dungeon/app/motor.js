@@ -171,8 +171,9 @@ const Motor = (() => {
   }
   const aPantalla = (x, y, z) => { const q = M4.aplica(vp, x, y, z); return { x: (q[0] / q[3] * .5 + .5) * W / dpr, y: (.5 - q[1] / q[3] * .5) * H / dpr, k: H / dpr / (2 * Math.tan(FOV / 2) * q[3]) }; };
   // Punto del suelo (y=0) bajo un punto de la pantalla, en unidades del mundo
+  let pan = [0, 0];   // desplaza la cámara sin volver a encuadrar (el refugio sigue al héroe)
   function alSuelo(px, py) {
-    let x = 0, z = 0;
+    let x = pan[0], z = pan[1];
     for (let i = 0; i < 12; i++) { const a = aPantalla(x, .06, z); x += (px - a.x) / a.k; z += (py - a.y) / (a.k * Math.sin(PITCH)); }
     return { x, z };
   }
@@ -269,7 +270,7 @@ const Motor = (() => {
     if (!escena || Motor.pausa || Reloj.rapido || !cv.clientWidth) return;
     if (cv.clientWidth * dpr - W > 2 || W - cv.clientWidth * dpr > 2 || Math.abs(cv.clientHeight * dpr - H) > 2) medir();
     sacude = Math.max(0, sacude - dt * 5); const s = sacude * sacude * .09;
-    vp = matrizVista(base.d, (marco.x0 + marco.x1) / 2 + Math.sin(t * 71) * s, base.z + Math.cos(t * 83) * s);
+    vp = matrizVista(base.d, (marco.x0 + marco.x1) / 2 + pan[0] + Math.sin(t * 71) * s, base.z + pan[1] + Math.cos(t * 83) * s);
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, vp); luz();
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
@@ -294,7 +295,7 @@ const Motor = (() => {
   return {
     pausa: false, calmo: false, PX, PITCH, iniciar, medir, hoja, cargarImg, textura, subir, malla, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
     encuadre(m, z) { marco = m; zona = z; if (cv) medir(); },
-    luces: v => luces = v, ambiente: v => ambiente = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
+    pan: (x, z) => { pan[0] = x; pan[1] = z; }, luces: v => luces = v, ambiente: v => ambiente = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
     get calidad() { return calidad; }, set calidad(v) { calidad = v; if (cv) medir(); }, get arriba() { return arriba; }, get particulas() { return parts.length; }, get lienzo() { return cv; }
   };
 })();

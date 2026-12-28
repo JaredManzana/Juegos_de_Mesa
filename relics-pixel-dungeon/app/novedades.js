@@ -2,6 +2,10 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-jefe-goo', titulo: 'El jefe de la semana: Goo', fecha: '28 de diciembre de 2026', l: [
+      ['nuevo', 'El Goo ocupa toda la fila de enfrente. Se hincha un turno, marca el suelo y al siguiente revienta: pega y aléjate a tiempo.'], ['nuevo', 'Tiene una sola vida entre todos los jugadores. Peleas 3 veces al día y tu daño se suma.'], ['nuevo', 'Premios del Goo: un gesto por pelear, un borde de carta si cae esta semana y el título «Pegajoso» para los 3 que más daño hagan.']] },
+    { id: '2026-12-refugio', titulo: 'Tu refugio', fecha: '28 de diciembre de 2026', l: [
+      ['nuevo', 'Al terminar el tutorial se abre tu refugio: un lugar tuyo con criaturas, huerto y tienda.'], ['nuevo', 'Cuida huevos, ponles nombre a tus criaturas y juega con ellas a cinco minijuegos.'], ['nuevo', 'Tus criaturas te acompañan en la fogata del inicio y pueden ocupar el lugar de tus reliquias.'], ['nuevo', 'Tus partidas dan semillas y rocío, y el desafío diario da un huevo.']] },
     { id: '2026-12-tutorial', titulo: 'Tutorial nuevo', fecha: '28 de diciembre de 2026', l: [
       ['nuevo', 'Una mano te guía paso a paso, y puedes salir cuando quieras.'], ['nuevo', 'Toca dos veces una figura del tablero para ver su carta.'], ['nuevo', 'En Ajustes, Partida, puedes quitar los textos de ayuda.']] },
     { id: 'cartas-20261227231723', titulo: 'Cartas ajustadas', fecha: '27 de diciembre de 2026', l: [

@@ -6,7 +6,7 @@ const Menu = (() => {
   const sonido = () => sonando = sonando || Sonido.abrir();
   const ORDEN = ['mazos', 'biblio', 'inicio', 'bots', 'ajustes'], PADRE = { duelos: 'bots' };
   function ir(p) {
-    if (p === 'jefe' && Semana.cerrado) return Semana.llama();
+    if (p === 'jefe' && Semana.cerrado) return Semana.llama(); if (p !== 'inicio') ElRefugio.cierra(true); else ElRefugio.pinta();
     const m = $('#menu'), a = ORDEN.indexOf(PADRE[m.dataset.p] || m.dataset.p), b = ORDEN.indexOf(PADRE[p] || p); m.style.setProperty('--dx', a < 0 || b < 0 || a === b ? 0 : b > a ? 1 : -1); vista = p; if (p === 'jugar') viendo = false; m.dataset.p = p; $$('#barra button').forEach(x => x.setAttribute('aria-current', x.dataset.ir === p || (b < 0 && x.dataset.ir === 'inicio') || PADRE[p] === x.dataset.ir));
     if (document.body.classList.contains('en-menu')) { $('#ajustes').classList.toggle('ve', p === 'ajustes'); Campamento.prende(p === 'inicio'); if (p === 'ajustes') abreAjustes(); FondoMenu.prende(true); } $('#d-nombre').dataset.primera || $('#d-nombre').classList.remove('ve'); $('#ficha').classList.remove('ve'); if (innerWidth <= 600) $('#chat').classList.remove('ve');
     if (p === 'biblio') Biblioteca.abre(); if (p === 'logros') Logros.pinta(); if (p === 'diario') { Diario.pinta(); mazos(); } if (p === 'jefe') { Semana.pinta(); mazos(); } if (p === 'novedades') Novedades.pinta(); if (p === 'tablon') Tablon.pinta(); if (p === 'ranking') ranking(); if (p === 'mazos') Mazos.estante(); if (p === 'mirar') gente(); if (p === 'jugar' || p === 'bots') mazos(); $$('.error').forEach(e => e.textContent = ''); $('#menu').scrollTop = 0; }
@@ -27,7 +27,7 @@ const Menu = (() => {
   }
   async function miMazo() { const r = await Nube.mio(); if (!r) return; const a = $('#aviso-mazo'), n = r.g + r.p; a.querySelector('p').textContent = `Retaron a tu mazo ${n === 1 ? 'una vez' : n + ' veces'} mientras no estabas: ganó ${r.g} y perdió ${r.p}.`; a.hidden = false; a.querySelector('button').onclick = () => { a.hidden = true; r.visto(); }; }
   function abre() { Motor.pausa = true; document.body.classList.add('en-menu'); delete document.body.dataset.modo; delete document.body.dataset.jefe; Sonido.musica('theme_1'); ir('inicio'); gente(); }
-  function fuera() { Campamento.prende(false); Sala.hoguera(null); Motor.pausa = false; document.body.classList.remove('en-menu'); FondoMenu.prende(false); $('#gente').classList.remove('ve'); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
+  function fuera() { ElRefugio.cierra(true); Campamento.prende(false); Sala.hoguera(null); Motor.pausa = false; document.body.classList.remove('en-menu'); FondoMenu.prende(false); $('#gente').classList.remove('ve'); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
 
   /* ----- jugar en línea ----- */
   let reloj = 0;
@@ -86,7 +86,7 @@ const Menu = (() => {
     $$('[data-ir]').forEach(b => b.onclick = async () => { if (b.dataset.ir !== 'inicio') await cargado; ir(b.dataset.ir); }); $$('.atras').forEach(b => b.onclick = () => ir(b.dataset.a)); $$('[data-wa]').forEach(b => b.onclick = () => window.open('https://chat.whatsapp.com/BEusdZ3OmNbCJezWAp8MCT?s=cl&p=a&iam=2', '_blank', 'noopener'));
     $$('#ajustes [role=tab]').forEach(b => b.onclick = () => { $$('#ajustes [role=tab]').forEach(x => x.setAttribute('aria-selected', x === b)); $$('#ajustes section').forEach(x => x.hidden = x.dataset.aj !== b.dataset.aj); }); $('#b-perfil').onclick = () => Social.perfil();
     $$('.b-comunidad').forEach(b => b.onclick = e => { e.stopPropagation(); comunidad(); });
-    $('#niveles').replaceChildren(...Object.entries(NIVELES).map(([k, n]) => { const b = el('button', 'op' + (k === 'normal' ? ' principal' : '')); b.dataset.nivel = k; const q = el('span', 'cueva'), c = el('canvas'); q.append(c); bicho(c, BICHOS[k]); const v = el('span', 'calaveras'); v.append(...Array.from({ length: Object.keys(NIVELES).indexOf(k) + 1 }, () => Filtros.icono(27))); b.append(q, el('b', '', n.n), v, el('small', '', n.d)); return b; })); $$('[data-nivel]').forEach(b => b.onclick = () => bot(b.dataset.nivel)); $('#b-tutorial').onclick = async () => { await espera(); Mesa.estado({ estado: 'tutorial' }); Tutorial.jugar(); };
+    $('#niveles').replaceChildren(...Object.entries(NIVELES).map(([k, n]) => { const b = el('button', 'op' + (k === 'normal' ? ' principal' : '')); b.dataset.nivel = k; const q = el('span', 'cueva'), c = el('canvas'); q.append(c); bicho(c, BICHOS[k]); const v = el('span', 'calaveras'); v.append(...Array.from({ length: Object.keys(NIVELES).indexOf(k) + 1 }, () => Filtros.icono(27))); b.append(q, el('b', '', n.n), v, el('small', '', n.d)); return b; })); $$('[data-nivel]').forEach(b => b.onclick = () => bot(b.dataset.nivel)); $('#b-tutorial').onclick = async () => { if (ElRefugio.tiene()) { await cargado; return ElRefugio.abre(); } aprende(); }; $('#b-repite').onclick = () => { $('#ajustes').classList.remove('ve'); aprende(); }; const aprende = async () => { await espera(); Mesa.estado({ estado: 'tutorial' }); Tutorial.jugar(); };
     $('#b-emparejar').onclick = red(() => Mesa.buscar(suceso)); $('#b-crear').onclick = red(() => Mesa.crear(suceso)); const deja = () => { clearInterval(reloj); suceso.t0 = 0; Mesa.cancelar(); Identidad.sala(''); Pestana.pon(''); }; $('#b-cancelar').onclick = () => { deja(); ir('jugar'); };
     // mientras juega contra un mazo, si alguien busca partida le sale el aviso de siempre
     $('#b-mientras').onclick = () => { const l = Nube.lista, d = l[Math.floor(Math.random() * l.length)]; deja(); bot('dificil', d); }; $('#b-duelos').onclick = duelos;
@@ -97,7 +97,7 @@ const Menu = (() => {
     Red.alCambiar(gente); gente(); Version.iniciar(); Nube.iniciar(); Tablon.iniciar();
     $('.jugar-d').onclick = () => bot('dificil', null, Diario.hoy()); Diario.punto(); $('#b-jefe').onclick = () => Semana.pelear(); Semana.insignia(); Aplicacion.iniciar();
     // primero la cuenta; después, lo demás. La burbuja de la comunidad (comun/cuenta.js) se carga con la sesión ya puesta
-    Acceso.iniciar({ alAplicar() { const u = Acceso.usuario(); Identidad.cuenta = u ? u.nombre : ''; Logros.recarga(); if (Mazos.lista) { Mazos.recarga(); if (vista === 'mazos') Mazos.estante(); } Campamento.refresca(); ponNombre(); Diario.punto(); Mesa.estado(Mesa.yo); } });
+    Acceso.iniciar({ alAplicar() { const u = Acceso.usuario(); Identidad.cuenta = u ? u.nombre : ''; Logros.recarga(); if (Mazos.lista) { Mazos.recarga(); if (vista === 'mazos') Mazos.estante(); } ElRefugio.pinta(); Campamento.refresca(); ponNombre(); Diario.punto(); Mesa.estado(Mesa.yo); } });
     const inv = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), vuelve = sessionStorage.getItem('relics.vuelve');
     const dentro = (async () => {
       if (!vuelve) await Aplicacion.mira(); const u = await Acceso.entra(); await cargado; Mesa.vestibulo(gente); gente(); Semana.premia();

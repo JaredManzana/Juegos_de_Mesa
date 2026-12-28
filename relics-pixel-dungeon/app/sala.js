@@ -200,6 +200,8 @@ const Sala = (() => {
     hojaR = await Motor.hoja(RUTA.a + 'sprites/objetos/items.png'); reliquias = []; for (const b of ['yo', 'rival']) { txHilo[b] = Motor.textura(lienzo(4, 4, g => { g.fillStyle = LUZ_R[b][0]; g.fillRect(0, 0, 4, 4); g.fillStyle = '#ffffff'; g.fillRect(1, 1, 2, 2); }));
       [[0, 246], [1, 244], [3, 243], [4, 60]].forEach(([c, k]) => reliquias.push({ c, k, bando: b, x: X(c), z: Z(b === 'yo' ? 6 : 0), dx: 0, dy: 0, brillo: 0, s: 1, ficha: { h: 16 }, get centro() { return [this.x + this.dx, ALTO + .5 + this.dy, this.z]; } })); }
   }
+  // criaturas del refugio en lugar de tus reliquias: solo cambia el dibujo
+  let mias = []; async function misReliquias(l) { mias = []; const n = await Promise.all(l.map(async b => b && { h: await Tintes.hoja(b.id, b.v, RUTA.a), f: ANIMACIONES[b.id], vuela: VUELAN[b.id] ? .08 : 0 })); mias = n; }
   const duenioR = r => { for (const f of figuras) if (f.heroe && !f.jefe && f.bando === r.bando && !f.muerta && f.dis < .3 && f.dy < 1) return f; };
   // parte del cuerpo que recibe el golpe: el héroe o una reliquia
   const lado_ = (b, c) => ({ x: X(c), z: b.z, centro: [X(c), ALTO + .7, b.z + .35], bulto: true });
@@ -208,6 +210,7 @@ const Sala = (() => {
   async function duele(r, b, dir) { if (r.bulto) return Motor.estallido(r.centro, ['#2a2a30', '#5f6a4a', '#a8d86a'], 26, 10, 40); Motor.estallido(r.centro, LUZ_R[r.bando], 26, 10, 40); suena('armadura', b); Reloj.anim(420, k => { r.dx = dir * .16 * Math.sin(k * 12) * (1 - k); r.brillo = 1 - k; r.s = 1 + .3 * Math.sin(k * Math.PI); }).then(() => { r.dx = r.brillo = 0; r.s = 1; }); await Motor.disparo(r.centro, b.centro, LUZ_R[r.bando]); }
   function pintaReliquias(t) {
     reliquias.forEach(r => { const h = duenioR(r); if (!h) return; r.dy = Math.sin(t * 2 + r.c * 1.7) * .05; Motor.pinta(peanas[r.bando].m, peanas[r.bando].tx, M4.modelo(r.x, ALTO, r.z, 0, 0, .8, 1, .8), h.vida <= 0 ? { dis: .5 } : undefined);
+      const m = r.bando === 'yo' && mias[[0, 1, 3, 4].indexOf(r.c)]; if (m) { const a = m.f.a.reposo, k = a.c[Math.floor((t + r.c) * a.fps) % a.c.length], por = Math.floor(m.h.w / m.f.w); return Motor.pinta(Motor.extruir(m.h, k % por * m.f.w, Math.floor(k / por) * m.f.h, m.f.w, m.f.h), m.h.tx, M4.modelo(r.x + r.dx, ALTO + .12 + m.vuela + (m.vuela ? r.dy : 0), r.z + .1, r.c < 2 ? .15 : -.15, -INCL, ESC * .85 * r.s * (r.c < 2 ? 1 : -1), ESC * .85 * r.s * ESTIRA, ESC, 0), { brillo: r.brillo > .01 ? [1, 1, 1, r.brillo] : undefined }); }
       Motor.pinta(Motor.extruir(hojaR, r.k % 16 * 16, Math.floor(r.k / 16) * 16, 16, 16), hojaR.tx, M4.modelo(r.x + r.dx, ALTO + .2 + r.dy, r.z + .1, Math.sin(t * .9 + r.c) * .35, -INCL, ESC * .92 * r.s, ESC * .92 * r.s * ESTIRA, ESC, 0), { brillo: r.brillo > .01 ? [1, 1, 1, r.brillo] : undefined }); });
   }
   function pintaHilos(t) { reliquias.forEach(r => { const h = duenioR(r); if (!h) return; const a = r.centro, b = h.centro, n = Math.round(Math.abs(b[0] - a[0]) * 6); for (let i = 0; i < n; i++) { const k = ((i + t * 1.6) % n) / n; Motor.pinta(unidadQ, txHilo[r.bando], M4.modelo(a[0] + (b[0] - a[0]) * k, ALTO + .34 + .07 * Math.sin(k * 9 + t * 3), a[2] - .12, 0, -PITCH, .055, .055, 1), { alfa: .3 + .5 * Math.sin(k * Math.PI) + r.brillo * .19 }); } }); }
@@ -457,5 +460,5 @@ const Sala = (() => {
     cartaDorso = Motor.textura(opc.dorso || lienzo(12, 18, g => { g.fillStyle = '#3a2c4a'; g.fillRect(0, 0, 12, 18); g.fillStyle = '#d8c9a0'; g.fillRect(0, 17, 12, 1); }));
     await ponReliquias(); await ambientar(opc.bioma || 'prison');
   }
-  return { hoguera, avisos: new Map(), suelo: [], dibujar, saltar, desvanecer, teleportar, arrastrar, aterriza, ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
+  return { misReliquias, hoguera, avisos: new Map(), suelo: [], dibujar, saltar, desvanecer, teleportar, arrastrar, aterriza, ponerCara, habilidad, senalar, iniciar, ambientar, crearFigura, invocar, caminar, golpe, disparar, recibir, morir, numero, quitar, rayo, X, Z, ALTO, marcas, figuras, get pilas() { return pilas; }, DISPAROS, VUELAN };
 })();

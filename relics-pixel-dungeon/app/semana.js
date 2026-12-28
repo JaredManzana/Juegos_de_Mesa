@@ -19,7 +19,7 @@ const Premios = (() => {
 const Semana = (() => {
   const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, L = localStorage, DEBE = 'relics.jefe-debe', PRUEBA = 'relics.jefe-prueba', AL_DIA = 3;
   // CANDADO: true cierra el jefe en el inicio (se ve, pero no se entra). Para abrirlo a todos: false. En local se prueba igual con ?jefe o ?premios
-  const CANDADO = true, cerrado = CANDADO && (EN_WEB || !/[?&](jefe|premios)\b/.test(location.search));
+  const CANDADO = false, cerrado = CANDADO && (EN_WEB || !/[?&](jefe|premios)\b/.test(location.search));
   const ORDEN = ['goo'], real = EN_WEB, lunes = (d = 0) => { const t = new Date(Date.now() - 5 * 36e5), x = (t.getUTCDay() + 6) % 7; return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - x + 7 * d) + 5 * 36e5; };
   // la semana del 21 de diciembre de 2026 es la primera
   const cual = () => ORDEN[((Math.round((lunes() - Date.UTC(2026, 11, 21, 5)) / 6048e5) % ORDEN.length) + ORDEN.length) % ORDEN.length], lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } };

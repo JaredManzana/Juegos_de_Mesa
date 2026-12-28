@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><meta name="theme-color" content="#120b0f"><title>El refugio · Relics Pixel Dungeon</title>
+<link rel="icon" type="image/png" href="assets/ui/icono-96.png"><link rel="stylesheet" href="app/carta3d.css?v=6"><link rel="stylesheet" href="app/ui.css?v=9"><link rel="stylesheet" href="app/refugio.css?v=5"></head>
+<body data-ui="n">
+<canvas id="lienzo" aria-label="Tu refugio"></canvas><div id="etq" aria-hidden="true"></div>
+<header id="cab"><div class="arriba"><button id="b-inicio" aria-label="Volver al inicio">Inicio</button><h1>El refugio</h1><div class="mon" id="bayas" title="Bayas"><b>0</b></div><div class="mon" id="rocio" title="Rocío"><b>0</b></div></div><button id="pista" aria-live="polite"></button><div id="limpieza" hidden><i></i></div></header>
+<nav id="pie"><button id="b-tienda"><i class="in" style="--i:0"></i>Tienda</button><button id="b-album"><i class="in" style="--i:0"></i>Álbum</button><button id="b-pelota" aria-pressed="false"><i class="in" style="--i:0"></i>Jugar</button><button id="b-decorar"><i class="in" style="--i:0"></i>Decorar</button><button id="b-lugares"><i class="in" style="--i:0"></i>Lugares</button></nav>
+<div id="tira"><p class="que-t"></p><div class="cosas"></div><div class="bots"><button id="guardar" hidden>Guardar</button><button id="b-listo" class="principal">Listo</button></div></div>
+<div id="zona" aria-hidden="true"></div><div id="dice" role="status"></div>
+<div id="panel" role="dialog" aria-modal="true"><div class="panel"><h2></h2><button class="equis" aria-label="Cerrar">×</button><div class="cu"></div></div></div>
+<div id="escena" role="dialog" aria-modal="true"></div>
+<div id="nace" role="dialog" aria-modal="true"></div>
+<canvas id="capa-guia" hidden></canvas><div id="guia-r" class="panel" role="status" hidden><i class="cara"></i><p></p><span class="pasitos"></span></div><button id="b-salta" hidden>Saltar guía</button>
+<div id="carga">Abriendo el refugio…</div>
+<script src="app/animaciones.js?v=2"></script><script src="app/motor.js?v=11"></script><script src="app/sonido.js?v=15"></script><script src="app/tintes.js?v=1"></script><script src="app/refugio-atlas.js?v=3"></script><script src="app/refugio-mundo.js?v=3"></script><script src="app/refugio-datos.js?v=6"></script><script src="app/refugio-juegos.js?v=1"></script><script src="app/refugio-guia.js?v=1"></script><script src="app/refugio.js?v=8"></script>
+</body></html>
