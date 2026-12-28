@@ -14,7 +14,7 @@ const OCULTA = { id: 'trampa-oculta', nombre: 'Trampa oculta', tipo: 'trampa', r
 const FUEGO = ['#ffd34a', '#ff7a1a', '#ff3b1a'], HIELO = ['#8ee3ff', '#ffffff', '#4a9dff'], VERDE = ['#7ddf4a', '#3f8f2a', '#c8ff9a'], HUMO = ['#8a8a94', '#b8b8c2', '#5a5a64'], LUZ_ = ['#fff6c0', '#ffffff', '#ffd84a'], MORADO = ['#c79bff', '#8a3fd0', '#ffffff'];
 
 /* ---------- mirar el tablero ---------- */
-let suelo = [], caida = null;
+let suelo = [], caida = null, culpa = '';   // culpa: qué está haciendo daño ahora, para poder decir al final de qué cayó el héroe
 const viva = u => !!u && u.vida > 0 && !u.muerta, todas = () => [...Sala.figuras].filter(viva).sort((a, b) => a.uid - b.uid), E = u => u.ef || (u.ef = {});
 const cartaU = u => POR[u.carta] || POR['criatura-' + u.id] || POR['edificio-' + u.id], esCriatura = u => !u.heroe && !u.edificio, tope = u => u.tope || VIDA;
 const dentro = (f, c) => f >= 1 && f <= 5 && c >= 0 && c <= 4, sentido = () => P.silla === 0 ? 1 : -1, adelante = b => b === 'yo' ? -1 : 1, filaDe = b => b === 'yo' ? 5 : 1;
@@ -88,8 +88,8 @@ const sinHeroe = () => u => !u.heroe;
 const REVIENTA = { esqueleto: 2 }, esEnano = u => /^(enano|anciano-monje)/.test(u.id), INVOCA = { nigromante: ['criatura-esqueleto', 1, 2, 'un esqueleto'], 'nigromante-de-espectros': ['criatura-espectro', 2, 1, 'un espectro'], 'invocador-demoniaco': ['criatura-larva-de-dios', null, null, 'una larva de dios'] };
 async function muere(b, quien, j) {
   if (b.muerta) return; b.muerta = true; const q = B[b.bando], due = b.duenio || b.bando, c = b.heroe ? null : cartaU(b);
-  if (b.heroe) { caida = caida || b.bando; return Epico.caida(b); }
-  if (!b.edificio) P.est[otro(b.bando)].bajas++;
+  if (b.heroe) { if (!caida) { caida = b.bando; P.causa = P.causa || { que: quien ? Registro.foto(quien).nombre : j && j.a ? j.a.nombre : culpa }; } return Epico.caida(b); }
+  if (!b.edificio && !(quien ? quien.bando === b.bando : j && j.a && j.a.bando === b.bando)) P.est[otro(b.bando)].bajas++;   // las que mata uno mismo no cuentan para nadie
   if (b.id === 'gnoll-fiero' && viva(quien) && cerca(b, quien)) { await aviso(b, 'Último ataque', j); const v = quien.vida, m = await Sala.golpe(b, quien, filtro(quien, b.dano)); if (quien.heroe) apunta_dano(quien, v - quien.vida); if (m) { await Sala.morir(b); fin_(); return muere(quien, null, j); } }
   const n = REVIENTA[b.id];
   if (n) { await aviso(b, `Al morir: ${n} de daño a su lado`, j); await Sala.morir(b); Motor.sacudir(.6); await area(alLado(b.f, b.c), n, j); } else await Sala.morir(b);
@@ -184,6 +184,8 @@ function blancos(u) {
   if (!atacaYa(u)) return []; const ve = e => e.bando !== u.bando && apuntable(e) && !(E(u).hechizo && e.id === 'sucubo'), s = todas().filter(e => e.id === 'senuelo' && ve(e) && cerca(u, e)); if (s.length) return s;
   const a = alcanceDe(u), jala = u.id === 'guardia-de-prision' && !u.cadena; return todas().filter(e => ve(e) && (dist(u, e) <= a || (jala && esCriatura(e) && dist(u, e) <= 3 && hueco(u.f, u.c))) && (e.heroe ? tocables(u, e).length : !tapado(u, e.f, e.c)));
 }
+// las criaturas y edificios de su mismo bando a los que puede pegar. Aparte de blancos(): la máquina no las mira y en pantalla se pregunta antes
+const propios = u => !atacaYa(u) || todas().some(e => e.id === 'senuelo' && e.bando !== u.bando && apuntable(e) && cerca(u, e)) ? [] : todas().filter(e => e !== u && e.bando === u.bando && !e.heroe && apuntable(e) && dist(u, e) <= alcanceDe(u) && !tapado(u, e.f, e.c));
 // un golpe con sus habilidades; devuelve lo que le pasó al objetivo
 async function pega(a, b, lejos, j) {
   let n = a.dano; if (a.id === 'dm100' && !lejos) { n++; await aviso(a, '+1 de daño de cerca', j); } if (a.id === 'mimic-de-ebano' && !a.estreno) { a.estreno = true; n *= 2; await aviso(a, 'Primer golpe: el doble', j); }
@@ -247,7 +249,7 @@ async function finDeTurno(b) {
   const sigue = () => !caida, propias = () => todas().filter(u => u.bando === b), riv = otro(b);
   for (const s of suelo.filter(s => s.tipo === 'bomba' && s.bando === b)) { quita(s); const c = POR[s.carta], cs = s.area === 9 ? cuadro(s.f, s.c) : cruz(s.f, s.c); explota(cs, FUEGO, 'explosion', 1.3); await area(cs, s.dano, null, sinHeroe(b)); if (s.fuego) prende(cs); if (s.veneno) { gasea(cs); todas().filter(u => hay(cs, u) && sinHeroe(b)(u)).forEach(u => pon(u, 'veneno', s.veneno, null, true)); } aBasura(b, c); await Reloj.espera(350); if (!sigue()) return; }
   for (const u of propias()) {
-    if (!viva(u) || !sigue()) continue;
+    if (!viva(u) || !sigue()) continue; culpa = Registro.foto(u).nombre;
     if (u.id === 'centinela') { u.edad = (u.edad || 0) + 1; const n = u.edad >= 3 ? 2 : 1, o = todas().filter(x => x.bando === riv && apuntable(x) && dist(x, u) <= 2).sort((x, y) => dist(x, u) - dist(y, u) || x.vida - y.vida || x.uid - y.uid)[0]; if (o) { await aviso(u, `Dispara: ${n} de daño`); Sonido.suena('disparo-luz'); Sala.rayo(u.centro, o.centro, 'luz'); await herir(o, n, null); } }
     if (u.id === 'pilar-electrico') { const l = pegadas(u).filter(x => x.bando === riv); if (l.length) { await aviso(u, 'Descarga: 1 a cada enemigo que toca'); Sonido.suena('disparo-electrico'); l.forEach(x => Sala.rayo(u.centro, x.centro, 'electrico')); await area(alLado(u.f, u.c), 1, null, x => x.bando === riv); } }
     if (u.id === 'latigo-podrido') { const o = pegadas(u).filter(x => x.bando === riv && apuntable(x)).sort((x, y) => x.vida - y.vida || x.uid - y.uid)[0]; if (o) { await aviso(u, 'Latigazo'); const v = o.vida, m = await Sala.golpe(u, o, filtro(o, 2)); if (o.heroe) apunta_dano(o, v - o.vida); if (E(o).sueno) quitaEstado(o, 'sueno'); if (m) await muere(o, null); else await sobrevive(o); } }
@@ -263,14 +265,14 @@ async function finDeTurno(b) {
     }
   }
   for (const u of propias()) {
-    if (!viva(u) || !sigue()) continue; const e = E(u), duele = async (k, n) => { if (!viva(u) || caida) return; Sala.numero([u.centro[0], u.centro[1] + .3, u.centro[2]], ESTADO[k].n, 'mal'); Motor.estallido(u.centro, k === 'sangrado' ? ['#c21f36', '#ff7a86'] : VERDE, 12); await herir(u, n, null, { ign: 99, puro: true }); };
+    if (!viva(u) || !sigue()) continue; const e = E(u), duele = async (k, n) => { if (!viva(u) || caida) return; culpa = ESTADO[k].n; Sala.numero([u.centro[0], u.centro[1] + .3, u.centro[2]], ESTADO[k].n, 'mal'); Motor.estallido(u.centro, k === 'sangrado' ? ['#c21f36', '#ff7a86'] : VERDE, 12); await herir(u, n, null, { ign: 99, puro: true }); };
     if (e.sangrado) { const n = e.sangrado--; await duele('sangrado', n); } if (e.veneno) { e.veneno--; await duele('veneno', 1); } if (e.corrosion) { const n = 3 - e.corrosion--; await duele('corrosion', n); }
     if (viva(u) && !caida && esCriatura(u) && alli(u.f, u.c, 'fuego').length) { Sonido.suena('fuego', .6); await herir(u, 2, null); }
     DURAN.forEach(k => { if (e[k] && --e[k] <= 0) quitaEstado(u, k); }); ['sangrado', 'veneno', 'corrosion'].forEach(k => { if (!e[k]) delete e[k]; });
     if (e.sueno && e.sueno < 90 && --e.sueno <= 0) { const s = u.sana; quitaEstado(u, 'sueno'); if (s && viva(u)) { await aviso(u, 'Despierta curado'); curar(u, 99); } }
     if (u.recarga) u.recarga--; u.salto = false;
   }
-  suelo.filter(s => s.tipo === 'fuego').forEach(s => { if (--s.turnos <= 0) quita(s); }); await ankhs();
+  suelo.filter(s => s.tipo === 'fuego').forEach(s => { if (--s.turnos <= 0) quita(s); }); culpa = ''; await ankhs();
 }
 async function inicioDeTurno(b) {
   suelo.filter(s => s.tipo === 'humo' && s.bando === b).forEach(quita); todas().forEach(u => { u.bloqueo = true; });
@@ -331,6 +333,8 @@ const EF = {
   ankh: { meta: 'heroe', ia: x => todas().filter(u => u.bando === x.b && esCriatura(u) && !u.token).length ? 4 : -1, async hace(x) { brilla(x.u, LUZ_, 'revive'); B[x.b].ankh = (B[x.b].ankh || 0) + 1; await aviso(x.u, 'La próxima criatura que muera revive', x.j); } }
 };
 const objeto = c => c.tipo === 'consumible' ? EF[c.id.slice(11)] : null;
+// ¿es un arrojadizo (criatura o edificio), una poción o un pergamino de los que van al enemigo (solo criatura), sobre uno propio? También se puede, pero va aparte de vale() por lo mismo que propios()
+const aPropia = (c, f, k, b = 'yo') => { const e = objeto(c), u = en(f, k); return !!(e && u && u.bando === b && !u.heroe && viva(u) && apuntable(u) && (e.meta === 'blanco' || (e.meta === 'enemiga' && esCriatura(u)))); };
 // ¿se puede jugar esa carta en esa casilla?
 function vale(c, f, k, b = 'yo') { const u = en(f, k); if (c.tipo === 'criatura') return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); return !!META[objeto(c).meta](u, b, f, k); }
 // lo que pasa cuando la carta llega a su casilla

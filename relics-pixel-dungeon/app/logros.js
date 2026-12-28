@@ -7,7 +7,7 @@ const Logros = (() => {
     ['tutorial', 'Primeros pasos', 'Termina el tutorial', 6, 2], ['primera', 'Primera victoria', 'Gana una partida', 0, 2, () => D.victorias, 1], ['diez', 'Veterano', 'Gana 10 partidas', 7, 8, () => D.victorias, 10], ['cincuenta', 'Leyenda de la mazmorra', 'Gana 50 partidas', 7, 15, () => D.victorias, 50],
     ['enlinea', 'Duelo de verdad', 'Gana una partida en línea', 0, 4], ['enlinea10', 'Terror de la sala', 'Gana 10 partidas en línea', 1, 4, () => D.linea, 10],
     ['dificil', 'Contra un monje', 'Vence al bot difícil', 5, 8], ['experto', 'Contra un mago', 'Vence al bot experto', 6, 13], ['pesadilla', 'Despertar', 'Vence al bot de pesadilla', 2, 8],
-    ['intacto', 'Ni un rasguño', 'Gana sin perder vida', 7, 1], ['pelo', 'Por un pelo', 'Gana con 1 o 2 de vida', 1, 10], ['rapido', 'Relámpago', 'Gana antes de tu turno 10', 3, 6], ['muerte', 'Muerte súbita', 'Gana desde el turno 22', 0, 13],
+    ['intacto', 'Ni un rasguño', 'Gana sin perder vida', 7, 1], ['pelo', 'Por un pelo', 'Gana con 1 o 2 de vida', 1, 10], ['rapido', 'Relámpago', 'Gana antes de tu turno 10', 3, 6], ['muerte', 'Muerte súbita', 'Gana desde el turno 30', 0, 13],
     ['cazador', 'Cazador', 'Vence 10 criaturas en una partida', 6, 4], ['plaga', 'Exterminador', 'Vence 200 criaturas en total', 0, 10, () => D.vencidas, 200], ['cartas', 'Mano larga', 'Juega 500 cartas', 6, 10, () => D.jugadas, 500],
     ['heroes', 'Los seis héroes', 'Gana con cada uno de los seis', 3, 13, () => D.heroes.length, 6], ['mazo', 'A mi manera', 'Arma un mazo tuyo de 40 cartas', 7, 2], ['comparte', 'Entre amigos', 'Comparte el código de un mazo', 4, 12], ['mira', 'En la tribuna', 'Mira la partida de otros', 0, 15],
     ['diario', 'El reto del día', 'Supera un desafío diario', 2, 4], ['racha', 'Una semana entera', 'Supera el desafío 7 días seguidos', 3, 8]
@@ -19,7 +19,7 @@ const Logros = (() => {
   // lo que cuenta al acabar una partida propia
   function partida({ gana, modo, nivel, vida, tope, turnos, est, heroe }) {
     D.vencidas += est.bajas; D.jugadas += est.cartas; if (est.bajas >= 10) da('cazador');
-    if (gana) { D.victorias++; if (modo === 'red') D.linea++; if (!D.heroes.includes(heroe)) D.heroes.push(heroe); if (modo === 'red') da('enlinea'); if (modo === 'bot' && ['dificil', 'experto', 'pesadilla'].includes(nivel)) da(nivel); if (vida >= tope) da('intacto'); else if (vida > 0 && vida <= 2) da('pelo'); if (turnos < 10) da('rapido'); if (turnos >= 22) da('muerte'); }
+    if (gana) { D.victorias++; if (modo === 'red') D.linea++; if (!D.heroes.includes(heroe)) D.heroes.push(heroe); if (modo === 'red') da('enlinea'); if (modo === 'bot' && ['dificil', 'experto', 'pesadilla'].includes(nivel)) da(nivel); if (vida >= tope) da('intacto'); else if (vida > 0 && vida <= 2) da('pelo'); if (turnos < 10) da('rapido'); if (turnos >= 30) da('muerte'); }
     L.forEach(x => x[5] && x[5]() >= x[6] && da(x[0])); guarda();
   }
   function pinta() {

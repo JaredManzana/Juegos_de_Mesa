@@ -9,7 +9,7 @@ const Carta3D = (() => {
   const METAL = [ // tono del marco, brillo, canto, letra, margen de letra
     ['#a9a8b0', '#e8e8ee', '#55535d', '#f0f0f0', '#26242c'], ['#4fae58', '#b9f0b0', '#1d5a2a', '#dcf5d4', '#0d3a16'], ['#4d7de0', '#bcd4ff', '#1f3a8a', '#d9e4ff', '#10245e'], ['#a45be0', '#f0ceff', '#56208a', '#f0dcff', '#34104f']];
   const D = ['.##.|#..#|#..#|#..#|#..#|.##.', '.#..|##..|.#..|.#..|.#..|###.', '###.|...#|..#.|.#..|#...|####', '###.|...#|.##.|...#|...#|###.', '#..#|#..#|####|...#|...#|...#', '####|#...|###.|...#|...#|###.', '.##.|#...|###.|#..#|#..#|.##.', '####|...#|..#.|..#.|.#..|.#..', '.##.|#..#|.##.|#..#|#..#|.##.', '.##.|#..#|#..#|.###|...#|.##.'];
-  const im = {}, img = u => im[u] || (im[u] = new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => x(Error('falta ' + u)); i.src = u; }));
+  const im = {}, img = u => im[u] || (im[u] = Motor.cargarImg(u).catch(e => { delete im[u]; throw e; }));
   const lz = (w = AN, h = AL) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return [c, g]; };
   const ventana = c => c.tipo === 'criatura' || c.tipo === 'edificio' ? { y0: 4, y1: 37 } : { y0: 4, y1: 50 };
   const tile = (g, t, c, r, x, y, sx = 0, sy = 0, w = 16, h = 16) => g.drawImage(t, c * 16 + sx, r * 16 + sy, w, h, x, y, w, h);

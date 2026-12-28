@@ -122,11 +122,11 @@ const Sala = (() => {
     for (const [b, c] of [['yo', '#7fc0ff'], ['rival', '#ff8a6a']]) halos[b] = Motor.textura(lienzo(128, 128, g => { const r = g.createRadialGradient(64, 64, 48, 64, 64, 63); r.addColorStop(0, '#ffffff'); r.addColorStop(.3, c); r.addColorStop(1, c + '00'); g.fillStyle = r; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); }), false, true);
     const v = []; Motor.quad(v, [-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5], [-.5, 0, -.5], 0, 1, 1, 0); sombraM = Motor.malla(v);
     const w = []; Motor.quad(w, [-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0], 0, 1, 1, 0); unidadQ = Motor.malla(w);
-    const COL = { mover: ['#ffd84a', .3], atacar: ['#ff3b2e', .42], colocar: ['#5dff8a', .28], elegida: ['#ffffff', .22], ultima: ['#b98cff', .3] };
+    const COL = { mover: ['#ffd84a', .3], atacar: ['#ff3b2e', .42], colocar: ['#5dff8a', .28], propia: ['#ff9a2e', .4], elegida: ['#ffffff', .22], ultima: ['#b98cff', .3] };
     for (const k in COL) texM[k] = Motor.textura(lienzo(16, 16, g => {
       const [c, a] = COL[k]; g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, 16, 16); g.globalAlpha = 1;
       for (const [x, y] of [[0, 0], [11, 0], [0, 15], [11, 15]]) g.fillRect(x, y, 5, 1); for (const [x, y] of [[0, 0], [15, 0], [0, 11], [15, 11]]) g.fillRect(x, y, 1, 5);
-      if (k === 'atacar') { for (let i = 5; i < 11; i++) { g.fillRect(i, i, 1, 1); g.fillRect(15 - i, i, 1, 1); } }
+      if (k === 'atacar' || k === 'propia') { for (let i = 5; i < 11; i++) { g.fillRect(i, i, 1, 1); g.fillRect(15 - i, i, 1, 1); } }
       if (k === 'mover') g.fillRect(7, 7, 2, 2);
     }));
   }

@@ -122,7 +122,7 @@ const Tutorial = (() => {
     ['¿Una carta no te sirve? Tócala y pulsa «Tirar», o arrástrala hasta ese botón. Haz la prueba con una.', 'tirar'],
     ['Sigue avanzando y termina tus turnos. Si un enemigo queda al alcance, su casilla se pone roja: atácalo. No se puede saltar ni disparar por encima de nadie, sea tuyo o del rival.', 'atacar'],
     ['Si un enemigo llega justo delante de tu héroe o de una reliquia, tócala y golpéalo: 1 de daño por turno cada una. Quien recibe un golpe de cerca lo devuelve, si sobrevive. El escudo se gasta antes que la vida. Y si matas de cerca a una criatura, la tuya avanza a su casilla. Deja el dedo sobre una ficha para verla en grande con sus efectos.'],
-    ['Desde el turno 22 llega la muerte súbita: los dos héroes pierden vida en cada ronda, cada vez más. Gana quien resista. ¡Ya sabes jugar! Puedes acabar esta partida o salir desde los ajustes.']
+    ['Desde el turno 30 llega la muerte súbita: los dos héroes pierden vida en cada ronda, cada vez más. Gana quien resista. ¡Ya sabes jugar! Puedes acabar esta partida o salir desde los ajustes.']
   ];
   function pinta() { const g = $('#guia'), p = PASOS[i]; g.hidden = !p; g.classList.toggle('meta', i === 0); if (!p) return zona(); requestAnimationFrame(zona); g.querySelector('p').textContent = p[0]; g.querySelector('button').hidden = !!p[1]; g.querySelector('button').textContent = i === PASOS.length - 1 ? 'Entendido' : 'Seguir'; }
   $('#guia button').onclick = () => { i++; if (i === PASOS.length) Logros.da('tutorial'); pinta(); };

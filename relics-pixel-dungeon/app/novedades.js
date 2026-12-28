@@ -2,6 +2,10 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-repeticiones', titulo: 'Repeticiones y reglas nuevas', fecha: '27 de diciembre de 2026', l: [
+      ['nuevo', 'Copia una partida al terminarla y vuelve a verla, o pásasela a un amigo: pégala en Ver partidas, «Ver una repetición».'], ['nuevo', 'Puedes pegar a tus propias criaturas y edificios, atacando o con un arrojadizo, y usar en tus criaturas las pociones, pergaminos y piedras que eran solo para el enemigo. El juego siempre te pregunta antes.'],
+      ['cartas', 'Los héroes tienen 15 de vida.'], ['cartas', 'La muerte súbita empieza en el turno 30.'], ['cartas', 'Volver a barajar tu basura ya no quita vida.'],
+      ['arreglo', 'Al acabar, el juego dice de qué cayó el héroe.'], ['arreglo', 'Si no puedes atacar o poner una carta, te dice por qué.'], ['arreglo', 'Siempre se puede salir de una partida, aunque algo se quede trabado.']] },
     { id: '2026-12-salto-epicas', titulo: 'Piedra de salto y cartas épicas', fecha: '27 de diciembre de 2026', l: [
       ['cartas', 'La piedra de salto ahora cuesta 5 y mueve hasta 2 casillas. No se puede usar en una criatura que ya se movió o ya atacó en ese turno.'], ['cartas', 'Las cartas moradas ahora se llaman épicas.'], ['arreglo', 'Las cartas ya no tienen una línea de píxeles que sobresalía del marco.']] },
     { id: '2026-12-heroe-ataca', titulo: 'Tu héroe se defiende', fecha: '27 de diciembre de 2026', l: [

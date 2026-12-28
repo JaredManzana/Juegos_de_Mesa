@@ -66,7 +66,7 @@ const Epico = (() => {
 
   /* ---------- victoria y derrota ---------- */
   let fxFinal = null; async function final({ gana, titulo, texto, heroe: quien, datos, otra }) {
-    const mia = ++vez, f = $('#final'), h = f.querySelector('h1'), poco = quieto(), pasa = ms => new Promise(r => setTimeout(r, poco ? 0 : ms)), sigue = () => mia === vez, corta = titulo === 'Partida cortada'; $('#intro').hidden = true;
+    const mia = ++vez, f = $('#final'), h = f.querySelector('h1'), poco = quieto(), pasa = ms => new Promise(r => setTimeout(r, poco ? 0 : ms)), sigue = () => mia === vez, corta = titulo === 'Partida cortada' || titulo === 'Fin de la repetición'; $('#intro').hidden = true;
     f.className = 'capa ' + (gana ? 'gana' : 'pierde'); f.querySelector('.retrato').style.backgroundImage = `url(assets/ui/heroe-${quien}.webp)`; h.setAttribute('aria-label', titulo || (gana ? 'Victoria' : 'Derrota')); const l = corta ? [] : letrero(h, gana ? 'victoria' : 'derrota'); if (corta) h.replaceChildren(); l.forEach(s => s.style.opacity = 0);
     f.querySelector('.sub').textContent = titulo; f.querySelector('.txt').textContent = texto; const dl = f.querySelector('.datos'); dl.replaceChildren(...datos.map(([n, v]) => { const d = el('div'), dd = el('dd', '', '0'); dd.dataset.v = v; d.append(el('dt', '', n), dd); return d; })); $('#b-otra').hidden = !otra; f.classList.add('ve'); document.body.classList.remove('cine'); sueltaCamara();
     if (fxFinal) fxFinal.para(); const fx = fxFinal = lluvia(f.querySelector('canvas')); if (!poco) gana ? fx.monedas() : fx.ceniza(); Sonido.suena(gana ? 'gloria' : 'ruina'); await pasa(320);

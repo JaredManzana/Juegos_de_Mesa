@@ -7,7 +7,7 @@
 /* ================= reloj único ================= */
 const Reloj = (() => {
   let t = 0, antes = 0, vel = 1, congelado = 0;
-  const vivos = new Set(), cadaCuadro = [];
+  const vivos = new Set(), cadaCuadro = [], vistos = new Set(), fallo = e => { const k = String(e && e.message); if (!vistos.has(k)) { vistos.add(k); console.error(e); } };
   function paso(ms) {
     requestAnimationFrame(paso); const real = Math.min(.05, (ms - antes) / 1000 || 0); antes = ms; avanza(real);
   }
@@ -21,10 +21,10 @@ const Reloj = (() => {
     t += dt;
     vivos.forEach(a => {
       const k = a.dur ? Math.min(1, (t - a.ini) / a.dur) : 1;
-      if (a.fn) a.fn(a.curva ? a.curva(k) : k, k);
+      if (a.fn) try { a.fn(a.curva ? a.curva(k) : k, k); } catch (e) { fallo(e); vivos.delete(a); return a.res(); }   // una animación rota se da por acabada: antes paraba todas las demás para siempre
       if (k >= 1) { vivos.delete(a); a.res(); }
     });
-    cadaCuadro.forEach(f => f(dt, t, real));
+    cadaCuadro.forEach(f => { try { f(dt, t, real); } catch (e) { fallo(e); } });
   }
   requestAnimationFrame(paso);
   const anim = (ms, fn, curva) => new Promise(res => vivos.add({ ini: t, dur: ms / 1000, fn, curva, res }));
@@ -92,7 +92,9 @@ const Motor = (() => {
     return { t, w: fuente.width, h: fuente.height };
   }
   function subir(tx, fuente) { gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente); }
-  const cargarImg = url => new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => x(Error('No carga ' + url)); i.src = url; });
+  // una imagen que tarda o falla se vuelve a pedir (3 veces): una sola que no llegue no puede dejar la partida parada
+  const unaImg = (url, ms) => new Promise((r, x) => { const i = new Image(), t = setTimeout(() => { i.onload = i.onerror = null; x(Error('Tarda demasiado ' + url)); }, ms); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); x(Error('No carga ' + url)); }; i.src = url; });
+  const cargarImg = async url => { for (let n = 0; ; n++) try { return await unaImg(url, 7000 + n * 4000); } catch (e) { if (n > 1) throw e; await new Promise(r => setTimeout(r, 400 * (n + 1))); } };
   const hojas = new Map();
   // Hoja de sprites: imagen, textura y sus píxeles (para extruir)
   function hoja(url) {
@@ -100,7 +102,7 @@ const Motor = (() => {
       const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
       const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
       return { img: c, w: i.width, h: i.height, px: g.getImageData(0, 0, i.width, i.height).data, tx: textura(c), url };
-    }));
+    }).catch(e => { hojas.delete(url); throw e; }));
     return hojas.get(url);
   }
 

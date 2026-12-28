@@ -76,5 +76,5 @@ const Cerebro = (() => {
     }
     await hace({ t: 'pasar' });
   }
-  return { juega };
+  return { juega, golpe };
 })();

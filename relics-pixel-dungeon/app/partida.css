@@ -60,3 +60,11 @@ main{flex:1;position:relative;min-height:0;background:#07060a!important}#lienzo{
 @media(max-width:385px){#b-robar{font-size:15px}#b-robar small{font-size:12.5px;white-space:nowrap}}
 /* gestos con frase */
 .burbuja b{display:block;max-width:130px;margin-top:2px;font-weight:400;font-size:17px;line-height:1;text-align:center;color:#3b2412}#caja .lista button{align-content:center}#caja small{font-size:12px;line-height:.95;margin-top:-6px}
+
+/* muerte súbita: aviso grande con explicación, y debajo del turno lo que viene */
+#crono{white-space:pre;text-align:center;line-height:1.15}@media(max-width:600px){#crono{white-space:pre-line;width:max-content;max-width:116px}}
+#anuncio.fuerte{left:0;right:0;padding:12px 10px 14px;text-align:center;white-space:normal;font-size:46px;line-height:1.05;color:#fff;background:linear-gradient(90deg,#7a101600,#7a1016f2 18% 82%,#7a101600);transform:translate(0,-50%) scaleY(.3)}#anuncio.fuerte.ve{transform:translate(0,-50%)}#anuncio small{display:block;font-size:22px;line-height:1.15;margin-top:4px;color:#ffe9b0}
+/* repetición: mandos donde iría la mano */
+#repe{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 12px)}#repe[hidden]{display:none}#repe p{width:100%;margin:0;text-align:center;font-size:16px;line-height:1.15;text-shadow:2px 2px #000,-1px -1px #000}#repe button{min-height:52px;min-width:78px;padding:0 10px;font-size:18px}#repe .principal{min-width:104px}#repe .fl{display:inline-block;width:10px;height:14px;margin-left:7px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}#repe .izq-f{margin:0 7px 0 0;transform:scaleX(-1)}
+#copia-p{display:flex;flex-direction:column;gap:4px}#copia-p[hidden]{display:none}#copia-p small{font-size:15px;line-height:1.15}
+@media(max-width:600px){#anuncio.fuerte{font-size:36px}#anuncio small{font-size:18px}#repe button{min-width:70px;padding:0 6px;font-size:16px}}
