@@ -191,10 +191,10 @@ const Motor = (() => {
   function nace(p, cols, radio, vida, lado, vel) {
     const a = arriba;
     const r = al(-radio, radio) * PX, s = al(-radio, radio) * PX, vx = al(-vel, vel) * PX, vs = al(-vel, vel) * PX;
-    particula({ x: p[0] + r, y: p[1] + s * a[1], z: p[2] + s * a[2], vx, vy: vs * a[1], vz: vs * a[2], c: uno(cols), vida, lado });
+    particula({ x: p[0] + r, y: p[1] + s * a[1], z: p[2] + s * a[2], vx, vy: vs * a[1], vz: vs * a[2], c: uno(cols), vida, lado, alfa: cols.alfa || .65 });
   }
   function estallido(p, cols, n = 26, v0 = 6, v1 = 26) {
-    for (let i = 0; i < cantidad(n); i++) { const a = al(0, 6.2832), v = al(v0, v1) * PX, s = Math.sin(a) * v; particula({ x: p[0], y: p[1], z: p[2], vx: Math.cos(a) * v, vy: s * arriba[1], vz: s * arriba[2], c: uno(cols), vida: al(.2, .5), lado: al(2, 5) }); }
+    for (let i = 0; i < cantidad(n); i++) { const a = al(0, 6.2832), v = al(v0, v1) * PX, s = Math.sin(a) * v; particula({ x: p[0], y: p[1], z: p[2], vx: Math.cos(a) * v, vy: s * arriba[1], vz: s * arriba[2], c: uno(cols), vida: al(.2, .5), lado: al(2, 5), alfa: cols.alfa || .65 }); }   // cols.alfa: colores que tienen que tapar (el negro del cieno)
   }
   // Disparo de varita: la receta tal cual (0,75 s; una emisión cada 6 ms; punta densa, estela suelta; 26 al llegar)
   async function disparo(a, b, cols, ms = 750) {
@@ -293,7 +293,7 @@ const Motor = (() => {
     escena = esc; medir(); vp = matrizVista(base.d, 0, base.z); Reloj.cuadro(cuadro);
   }
   return {
-    pausa: false, calmo: false, PX, PITCH, iniciar, medir, hoja, cargarImg, textura, subir, malla, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
+    pausa: false, calmo: false, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, cargarImg, textura, subir, malla, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
     encuadre(m, z) { marco = m; zona = z; if (cv) medir(); },
     pan: (x, z) => { pan[0] = x; pan[1] = z; }, luces: v => luces = v, ambiente: v => ambiente = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
     get calidad() { return calidad; }, set calidad(v) { calidad = v; if (cv) medir(); }, get arriba() { return arriba; }, get particulas() { return parts.length; }, get lienzo() { return cv; }

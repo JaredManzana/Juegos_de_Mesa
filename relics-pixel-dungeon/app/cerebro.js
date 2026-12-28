@@ -21,7 +21,7 @@ const Cerebro = (() => {
   const duda = b => ESQUIVA.includes(b.id) && !quieta(b) ? 1 - PROB_ESQUIVA : 1;
   // lo que vale quitarle n a alguien
   function cobro(n, e, ph = W.heroe) { if (n <= 0) return 0; if (e.heroe) return n >= e.vida ? 400 : n * (ph + 3 * n / e.vida); const d = dureza(e); return duda(e) * (n >= d ? valor(e) + .6 : n / d * valor(e) * W.herir); }
-  const llega = (e, f, c, u) => { const d = Math.abs(e.f - f) + (u.heroe ? 0 : Math.abs(e.c - c)); return e.dano > 0 && !e.edificio && !dormida(e) && (E(e).paralisis || 0) < 2 && !E(e).sueno && !e.recarga && (d <= alcanceDe(e) || (e.id === 'guardia-de-prision' && !e.cadena && !u.heroe && d <= 3)) && (d < 2 || u.heroe || !tapado(e, f, c, u)); };
+  const llega = (e, f, c, u) => { const d = Math.abs(e.f - f) + (u.heroe ? 0 : Math.abs(e.c - c)); return e.dano > 0 && !e.edificio && !dormida(e) && (E(e).paralisis || 0) < 2 && (E(e).congelado || 0) < 2 && !E(e).sueno && !e.recarga && (d <= alcanceDe(e) || (e.id === 'guardia-de-prision' && !e.cadena && !u.heroe && d <= 3)) && (d < 2 || u.heroe || !tapado(e, f, c, u)); };
   const vigila = (e, f, c) => { const d = Math.abs(e.f - f) + Math.abs(e.c - c), m = Math.max(Math.abs(e.f - f), Math.abs(e.c - c)); return e.id === 'centinela' && d <= 2 ? 1.5 : e.id === 'latigo-podrido' && m === 1 ? 2 : e.id === 'pilar-electrico' && m === 1 ? 1 : e.id === 'dm200' && m === 1 ? 1 : 0; };
   // qué tan buena es una casilla para u, pensando en el turno que viene
   function sitio(u, f, c, T) {
@@ -100,7 +100,7 @@ const Cerebro = (() => {
     for (let i = 0; i < 45 && sigue(); i++) {
       if (N.flojo && i && Math.random() < N.flojo) break;   // se distrae y termina el turno antes de tiempo
       const [o] = opciones(yo, N); if (o && o[0] > .1) { if (!await hace(o[1])) { if (!sigue()) return; break; } await Reloj.espera(o[1].t === 'jugar' ? 250 : 180); continue; }
-      if (q.oro >= COSTO_ROBAR && q.mano.length < 8 && q.mazo.length + q.basura.length > 4) { if (!await hace({ t: 'robar' })) return; continue; } break;
+      if (q.oro >= COSTO_ROBAR && q.mano.length < MANO && q.mazo.length + q.basura.length > 4) { if (!await hace({ t: 'robar' })) return; continue; } break;
     }
     await hace({ t: 'pasar' });
   }

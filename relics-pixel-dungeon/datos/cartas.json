@@ -422,7 +422,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "A los 2 turnos invoca 1 solo esqueleto 1/2",
+   "texto": "Cada 2 turnos invoca un esqueleto 1/2, si no tiene otro vivo",
    "sprite": {
     "archivo": "enemigos/necromancer.png",
     "cuadro": 0,
@@ -446,7 +446,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "A los 2 turnos invoca 1 solo espectro 2/1",
+   "texto": "Cada 2 turnos invoca un espectro 2/1, si no tiene otro vivo",
    "sprite": {
     "archivo": "enemigos/necromancer.png",
     "cuadro": 16,
@@ -1502,7 +1502,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "A los 2 turnos saca 1 sola larva de dios",
+   "texto": "Cada 2 turnos invoca una larva de dios, si no tiene otra viva",
    "sprite": {
     "archivo": "enemigos/spawner.png",
     "cuadro": 0,
@@ -1862,7 +1862,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "2 de daño en cruz y paraliza 1 turno",
+   "texto": "2 de daño en cruz y congela 1 turno",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 83,
@@ -2258,7 +2258,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Paraliza 2 turnos a una criatura",
+   "texto": "Congela 2 turnos a una criatura",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 371,
@@ -2998,7 +2998,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Paraliza 1 turno",
+   "texto": "Congela 1 turno",
    "sprite": {
     "archivo": "objetos/terrain_features.png",
     "cuadro": 6,
@@ -4022,7 +4022,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "El próximo golpe de una criatura tuya paraliza 2 turnos",
+   "texto": "El próximo golpe de una criatura tuya congela 2 turnos",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 413,

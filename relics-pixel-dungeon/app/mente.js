@@ -65,7 +65,7 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
       if (caida) return caida === yo ? 0 : 1; const l = todas(), a = heroe(yo), b = heroe(otro(yo)); let s = 0;
       const vh = h => K.vida * h.vida - K.apuro * Math.max(0, 6 - h.vida); s += vh(a) - vh(b);
       for (const u of l) { if (u.heroe) continue; const c = cartaU(u), en_ = u.bando === yo ? a : b, e = u.bando === yo ? b : a, t = Math.max(1, tope(u) + (c.armadura || 0)), q = Math.min(1, (u.vida + (u.arm || 0)) / t), base = (u.token ? 1 + u.dano : (c.costo || 0) + 1) * (u.edificio ? .6 : 1);
-        let v = base * (.45 + .55 * q); if (!u.edificio && u.dano > 0) { const d = Math.abs(e.f - u.f); v += u.dano * (d <= alcanceDe(u) ? K.amenaza : K.cerca * (1 - d / 6)); if (E(u).paralisis || E(u).sueno || E(u).ciego) v *= .8; } s += (u.bando === yo ? 1 : -1) * v * K.mesa; }
+        let v = base * (.45 + .55 * q); if (!u.edificio && u.dano > 0) { const d = Math.abs(e.f - u.f); v += u.dano * (d <= alcanceDe(u) ? K.amenaza : K.cerca * (1 - d / 6)); if (E(u).paralisis || E(u).congelado || E(u).sueno || E(u).ciego) v *= .8; } s += (u.bando === yo ? 1 : -1) * v * K.mesa; }
       s += K.mano * (B[yo].mano.length - B[otro(yo)].mano.length); return 1 / (1 + Math.exp(-s / K.escala));
     }
     const K = { vida: 1.6, apuro: 1.2, mesa: 1, amenaza: 1.3, cerca: .5, mano: 1.1, escala: 9, ...JSON.parse(${JSON.stringify(env.NOTA || '{}')}) };

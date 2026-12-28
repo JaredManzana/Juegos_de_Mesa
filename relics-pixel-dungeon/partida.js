@@ -1,5 +1,5 @@
 /* Relics Pixel Dungeon: la partida. Reglas en ../datos/reglas.json y en el LEEME. */
-const $ = s => document.querySelector(s); const TURNO = 60, MAX_ORO = 10, MANO = 10, COSTO_ROBAR = 2, VIDA = 15;
+const $ = s => document.querySelector(s); const TURNO = 60, MAX_ORO = 10, MANO = 6, COSTO_ROBAR = 2, VIDA = 15;
 const SUBITA = 30, ORO_2 = 2, CARTA_2 = 1;   // ronda en que empieza la muerte súbita; oro y cartas de más para quien va segundo
 // vibración en celular: aviso de turno y de pulsación larga
 const Vibra = { puede: !!navigator.vibrate && matchMedia('(pointer:coarse)').matches, get si() { return this.puede && localStorage.getItem('relics.vibra') !== 'no'; }, set si(v) { localStorage.setItem('relics.vibra', v ? 'si' : 'no'); }, turno() { if (this.si && !document.hidden) navigator.vibrate([70, 50, 110]); } };
@@ -63,7 +63,7 @@ let robando = false; async function veRobo(b, c, pago) {
 }
 function masCarta(b) { const e = document.createElement('b'); e.className = 'mas-carta ' + b; e.textContent = '+1 carta'; $('#' + b).append(e); setTimeout(() => e.remove(), 1500); }
 function robar() {
-  if (!libre()) return; if (mano.cartas.length >= MANO) { Sonido.suena('error'); return dice('Tu mano está llena: máximo 10 cartas.'); } if (B.yo.oro < COSTO_ROBAR) { Sonido.suena('error'); return dice('Robar una carta cuesta 2 de oro.'); }
+  if (!libre()) return; if (mano.cartas.length >= MANO) { Sonido.suena('error'); return dice(`Tu mano está llena: máximo ${MANO} cartas.`); } if (B.yo.oro < COSTO_ROBAR) { Sonido.suena('error'); return dice('Robar una carta cuesta 2 de oro.'); }
   haz('yo', { t: 'robar' });
 }
 
@@ -161,7 +161,7 @@ function legal(b, a) {
 
 /* ---------- carta completa: en la mano o en el tablero ---------- */
 const NOMBRE = { criatura: 'Criatura', edificio: 'Edificio', arrojadizo: 'Arrojadizo', consumible: 'Consumible', trampa: 'Trampa', comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Épica', 'poco-comun': 'Poco común' };
-const GLOSA = [[/en cruz/, 'En cruz', 'la casilla y las 4 de sus lados, también a los tuyos'], [/3×3/, '3×3', 'la casilla y las 8 de alrededor, también a los tuyos'], ...[['sangrado', /sangrado/i], ['veneno', /veneno/i], ['corrosion', /corrosi/i], ['lisiado', /lisia/i], ['paralisis', /paraliz/i], ['raices', /enraíza/i], ['ciego', /ciega |ceguera/i], ['levita', /vuela|flota/i]].map(([k, r]) => [r, ESTADO[k].n, ESTADO[k].d])];
+const GLOSA = [[/en cruz/, 'En cruz', 'la casilla y las 4 de sus lados, también a los tuyos'], [/3×3/, '3×3', 'la casilla y las 8 de alrededor, también a los tuyos'], ...[['sangrado', /sangrado/i], ['veneno', /veneno/i], ['corrosion', /corrosi/i], ['cieno', /cieno/i], ['congelado', /congela/i], ['lisiado', /lisia/i], ['paralisis', /paraliz/i], ['raices', /enraíza/i], ['ciego', /ciega |ceguera/i], ['levita', /vuela|flota/i]].map(([k, r]) => [r, ESTADO[k].n, ESTADO[k].d])];
 let latido = 0; function cerrarVer() { clearInterval(latido); $('#ver').classList.remove('ve'); $('#ver').replaceChildren(); }
 // lo que le pasa ahora a una ficha: nombre, cuánto le queda y qué significa. i: icono en buffs.png (-1, sin icono)
 function efectosDe(u) {
@@ -217,7 +217,7 @@ let cansada = null; function porqueNo(a, u) {
 // elegir una criatura mía: a dónde va y a quién alcanza
 function elige(u) {
   limpiar(); ayuda(); const k = cartaU(u), e = E(u); cansada = null;
-  if (turno !== 'yo' || !puede(u)) { cansada = u; ayuda(k.nombre + (turno !== 'yo' ? '' : e.paralisis ? ': paralizada, este turno no hace nada.' : e.sueno ? ': duerme hasta que la golpeen.' : ': ya actuó o acaba de llegar.')); return; }
+  if (turno !== 'yo' || !puede(u)) { cansada = u; ayuda(k.nombre + (turno !== 'yo' ? '' : e.congelado ? ': congelada, este turno no hace nada.' : e.paralisis ? ': paralizada, este turno no hace nada.' : e.sueno ? ': duerme hasta que la golpeen.' : ': ya actuó o acaba de llegar.')); return; }
   sel = u; Sala.marcas.set(donde(u), 'elegida'); sel.pasos = caminos(u); sel.pasos.forEach((v, w) => v.length && Sala.marcas.set(w, 'mover')); blancos(u).forEach(x => x.heroe ? tocables(u, x).forEach(k => Sala.marcas.set(x.f + ',' + k, 'atacar')) : Sala.marcas.set(donde(x), 'atacar')); ayuda(u.recarga ? k.nombre + ': recarga, este turno no ataca.' : e.ciego ? k.nombre + ': está ciega, no puede atacar.' : ''); $('#b-hab').hidden = !(u.id === 'dm200' && !e.ciego); $('#b-mia').hidden = !propios(u).length;
 }
 // a las propias solo se les pega pasando por este botón: tocar a otra criatura mía sigue siendo elegirla
@@ -318,7 +318,7 @@ function zona() {
   requestAnimationFrame(() => requestAnimationFrame(() => { for (const [i, x] of [['#t-basura', LADO_PILA]]) { const p = Motor.aPantalla(x + .02, .2, 3.36); $(i).style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; } }));
 }
 (async () => {
-  CARTAS = (await (await fetch((EN_WEB ? '' : '../') + 'datos/cartas.json?v=20')).json()).cartas; CARTAS.forEach(c => { c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro'); POR[c.id] = c; }); POR[OVEJA.id] = OVEJA; POR[FANTASMA.id] = FANTASMA; const bu = POR['consumible-bumeran']; POR[BUMERAN2.id] = Object.assign(BUMERAN2, { costo: bu.costo, rareza: bu.rareza, zona: bu.zona, sprite: bu.sprite }); Carta3D.ruta('assets/'); Sonido.ruta('assets/'); await document.fonts.load('16px PixCarta'); Sala.sonido = Sonido.evento;
+  CARTAS = (await (await fetch((EN_WEB ? '' : '../') + 'datos/cartas.json?v=22')).json()).cartas; CARTAS.forEach(c => { c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro'); POR[c.id] = c; }); POR[OVEJA.id] = OVEJA; POR[FANTASMA.id] = FANTASMA; const bu = POR['consumible-bumeran']; POR[BUMERAN2.id] = Object.assign(BUMERAN2, { costo: bu.costo, rareza: bu.rareza, zona: bu.zona, sprite: bu.sprite }); Carta3D.ruta('assets/'); Sonido.ruta('assets/'); await document.fonts.load('16px PixCarta'); Sala.sonido = Sonido.evento;
   Registro.iniciar('assets/'); mano = new Mano($('#mano'), { sinVer: () => P.modo === 'tutorial', borde: () => bordeDe('yo'), asoma: 100, grande: 1.75, elegir: alumbrar, ver: c => P.modo !== 'tutorial' && verCarta(c), apunta, enBasura, tirar, soltar: (o, p) => { const q = casilla(p); if (usar(o, ...q)) return true; const no = noVa(o.carta, ...q); if (no) queueMicrotask(() => niega(no)); return false; } });
   for (const [o, k] of [[Motor, 'hoja'], [Carta3D, 'crear']]) { const f = o[k]; o[k] = (...a) => { const p = partida, j = ocupado && !fin; return f(...a).then(x => j && p <= abandonada ? new Promise(() => {}) : x); }; }
   await Sala.iniciar($('#lienzo'), $('#capa'), { ruta: 'assets/', dorso: await Carta3D.dorso() }); Sala.pilas.forEach(p => p.n = 0); zona(); addEventListener('resize', zona); ponVol(); reloj(); Stickers.dibujo('veo', 40).then(c => { $('#b-sticker').append(c); setTimeout(c.parar, 200); });
