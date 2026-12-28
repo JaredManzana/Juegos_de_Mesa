@@ -353,7 +353,7 @@ async function resuelve(c, f, k, b, j, u, h) {
 
 /* ================= la máquina: juega con las mismas reglas y sin ver tu mano ni las trampas ================= */
 async function maquina(p, yo = 'rival') {   // yo: a quién maneja (el simulador la pone en los dos lados)
-  const nivel = jefeDe(yo) ? 'experto' : P.niveles ? P.niveles[sillaDe(yo)] : P.nivel, N = NIVELES[nivel]; if (N && N.piensa) return Cerebro.juega(p, yo, N);
+  const nivel = jefeDe(yo) ? 'rapido' : P.niveles ? P.niveles[sillaDe(yo)] : P.reto ? 'reto' : P.nivel, N = NIVELES[nivel]; if (N && N.piensa) return Cerebro.juega(p, yo, N);
   const q = B[yo], G = f => yo === 'yo' ? f : 6 - f, L = f => 6 - G(f), sigue = () => !caida && !fin && p === partida && turno === yo, libreYa = async () => { while (ocupado && p === partida) await new Promise(r => setTimeout(r, 30)); };
   const hace = async a => { await libreYa(); if (!sigue()) return false; if (!legal(yo, a)) { console.warn('La máquina pensó algo no válido', JSON.stringify(a)); return false; } await haz(yo, a); await libreYa(); return sigue(); };
   await libreYa(); await Reloj.espera(700);

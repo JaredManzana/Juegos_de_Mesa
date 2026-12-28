@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-bots-ajedrez', titulo: 'Bots que calculan', fecha: '28 de diciembre de 2026', l: [
+      ['nuevo', 'Desde Difícil, los bots prueban cientos de jugadas por dentro, imaginan tu respuesta y eligen la mejor, como en el ajedrez. No ven tu mano ni tus trampas.'], ['nuevo', 'Dos niveles más: Infernal e Imposible, con mazos temibles y oro de más.'], ['nuevo', 'Los mazos de otros jugadores ahora los lleva un bot que calcula como el Infernal.'], ['nuevo', 'Dos logros: «Jaque» y «Jaque mate».']] },
     { id: '2026-12-goo-ajuste', titulo: 'Goo, un poco más justo', fecha: '28 de diciembre de 2026', l: [
       ['cartas', 'Al reventar siempre deja una casilla libre en cada fila: métete ahí y te salvas.'], ['cartas', 'Cuando su golpe alcanza todo el tablero, vuelve a empezar desde una sola fila.'], ['cartas', 'Ya no se cura: si no lo hieres, cura a sus pequeños goos.'], ['cartas', 'Ya no suelta goos en el turno en que se hincha. A cambio, los suelta de a dos y su golpe crece más rápido.']] },
     { id: '2026-12-ordenar', titulo: 'Ordena tus cartas', fecha: '28 de diciembre de 2026', l: [

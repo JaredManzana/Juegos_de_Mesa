@@ -1,11 +1,19 @@
-/* El bot que piensa (Difícil, Experto y Pesadilla). Juega con las mismas reglas que tú y NO mira tu mano ni tus trampas.
-   En cada paso puntúa todo lo que puede hacer (carta, golpe o movimiento), hace lo mejor y vuelve a mirar el tablero.
-   La idea que más pesa: aquí se mueve O se ataca, así que quien se acerca primero recibe el primer golpe. */
+/* Los bots. Hay dos cabezas:
+   - el cerebro rápido (este archivo): en cada paso puntúa todo lo que puede hacer (carta, golpe o movimiento), hace lo mejor y vuelve a mirar el tablero.
+     La idea que más pesa: aquí se mueve O se ataca, así que quien se acerca primero recibe el primer golpe;
+   - la mente (mente.js), de Difícil para arriba: prueba por dentro muchos turnos enteros, imagina la respuesta y elige el mejor, como un programa de ajedrez.
+   Ninguna mira tu mano ni tus trampas. ruido: cuánto se despista. flojo: cada cuánto termina antes de tiempo. busca: cuántos futuros prueba. hondo: cuántos turnos mira. ms: lo más que puede tardar en un turno */
 const NIVELES = {
-  facil: { n: 'Fácil', d: 'Se equivoca y se distrae' }, normal: { n: 'Normal', d: 'Juega directo, sin pensar mucho' },
-  dificil: { n: 'Difícil', d: 'Piensa, pero a veces falla', piensa: 1, ruido: 2.6 }, experto: { n: 'Experto', d: 'Piensa y trae un buen mazo', piensa: 1, ruido: .1, mazo: 1 },
-  pesadilla: { n: 'Pesadilla', d: 'Experto, con 1 de oro más por turno', piensa: 1, ruido: .1, mazo: 1, ventaja: 1 }
+  facil: { n: 'Fácil', d: 'Piensa, pero se despista', piensa: 1, ruido: 14, flojo: .12 },
+  normal: { n: 'Normal', d: 'Juega bien y va a por ti', piensa: 1, ruido: 1 },
+  dificil: { n: 'Difícil', d: 'Prueba jugadas antes de mover', piensa: 1, ruido: .1, busca: 30, hondo: 2, ms: 1800 },
+  experto: { n: 'Experto', d: 'Calcula tu respuesta. Buen mazo', piensa: 1, ruido: .1, busca: 70, hondo: 3, ms: 2600, mazo: 1 },
+  pesadilla: { n: 'Pesadilla', d: 'Calcula más. +1 de oro por turno', piensa: 1, ruido: .1, busca: 200, hondo: 3, ms: 3500, mazo: 1, ventaja: 1 },
+  infernal: { n: 'Infernal', d: 'Mazo temible. +2 de oro por turno', piensa: 1, ruido: .1, busca: 320, hondo: 3, ms: 4200, mazo: 2, ventaja: 2 },
+  imposible: { n: 'Imposible', d: 'No perdona. +3 de oro por turno', piensa: 1, ruido: .1, busca: 500, hondo: 3, ms: 5000, mazo: 2, ventaja: 3 }
 };
+// no salen en el menú. reto: el desafío diario, que está medido con él; rapido: las criaturas del jefe y las mediciones
+Object.defineProperties(NIVELES, { reto: { value: { piensa: 1, ruido: 2.6 } }, rapido: { value: { piensa: 1, ruido: .1 } } });
 const Cerebro = (() => {
   const BASE = { heroe: 1.5, herir: .55, avance: .3, avanceDano: .14, peligro: .75, ocasion: .6, guardia: .6, quita: .5, carta: .3 }; let W = BASE;
   const dureza = u => u.vida + (u.arm || 0), valor = u => u.heroe ? 6 : (u.token ? u.vida * .6 + u.dano * 1.3 + .4 : cartaU(u).costo + 1) * (u.edificio ? .7 : 1);
@@ -55,7 +63,7 @@ const Cerebro = (() => {
     for (const c of paga) {
       if (vistas.has(c.id)) continue; vistas.add(c.id); const e = objeto(c), resto = cuerpos.slice(); if (!e && c.tipo !== 'trampa') resto.splice(resto.indexOf(c.costo), 1); const lleno = e ? 0 : relleno(resto, q.oro - c.costo), r = ruido(), h = T.mio;
       const fig = c.tipo === 'criatura' ? { id: c.id.slice(9), carta: c.id, bando: yo, vida: c.vida, arm: c.armadura, dano: c.dano, alcance: c.alcance, ef: {} } : null;
-      for (let f = 0; f < 7; f++) for (let k = 0; k < 5; k++) if (vale(c, f, k, yo)) {
+      for (let f = fig ? filaDe(yo) : e ? 0 : 1, f1 = fig ? f : e ? 6 : 5; f <= f1; f++) for (let k = 0; k < 5; k++) if (vale(c, f, k, yo)) {
         const u = en(f, k), L = yo === 'yo' ? 6 - f : f; let v;
         if (fig) v = llenas ? 0 : 2.4 + c.costo + lleno * .6 + .6 * (sitio(fig, f, k, T) + (Math.abs(T.meta.f - f) + 1) * (W.avance + W.avanceDano * c.dano) * T.prisa);
         else if (c.tipo === 'edificio') v = 1.4 + c.costo * .7 + lleno * .5 - Math.abs(L - 2) * .5 - Math.abs(k - 2) * .2 + Math.min(2, T.ellos.filter(x => esCriatura(x) && Math.abs(x.f - f) + Math.abs(x.c - k) <= 2).length * .6);
@@ -66,16 +74,35 @@ const Cerebro = (() => {
     }
     return ops.sort((a, b) => b[0] - a[0]);
   }
-  async function juega(p, yo, N) {
+  // lo que este bot puede ver, listo para mandárselo a la mente. De la mano y el mazo del otro solo va el número de cartas; las trampas sin descubrir no van
+  const plana = o => { const r = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function' && typeof v !== 'symbol') r[k] = v; } return r; };
+  function foto(yo) {
+    const id = l => l.map(c => c.id), b = otro(yo), q = B[b], numeros = ({ oro, max, n, bono, ankh }) => ({ oro, max, n, bono: bono || 0, ankh: ankh || 0 });
+    return { P: { silla: P.silla, primero: P.primero, ventaja: P.ventaja || 0, uid: P.uid }, figuras: todas().map(u => ({ ...plana(u), ef: { ...u.ef }, usadas: (u.usadas || []).slice() })), suelo: suelo.filter(s => s.tipo !== 'trampa' || s.bando === yo || (s.visto && s.visto[yo])).map(s => ({ ...plana(s), visto: { ...s.visto } })),
+      B: { [yo]: { ...numeros(B[yo]), mano: id(B[yo].mano), mazo: id(B[yo].mazo).sort(), basura: id(B[yo].basura) }, [b]: { ...numeros(q), mano: nMano(b), mazo: q.mazo.length, basura: id(q.basura) } } };
+  }
+  const huella = () => todas().map(u => [u.id || 'h', u.bando[0], u.f, u.c, u.vida, u.arm || 0].join()).join(';');
+  // como en ajedrez: pide un plan para todo el turno y lo va jugando; si algo sale distinto (una esquiva, una carta robada), vuelve a pensar
+  async function calcula(p, yo, N, { sigue, hace, libreYa }) {
+    let plan = [], veces = 0, gasto = 0; await libreYa();
+    for (let i = 0; i < 60 && sigue(); i++) {
+      if (!plan.length) { if (veces > 9) return false; const t0 = Date.now(), tope = N.ms || 1e9; P.piensa = true; estados(); const r = await Mente.piensa(foto(yo), yo, { ...N, busca: veces ? Math.ceil(N.busca * .6) : N.busca, ms: Math.max(tope * .12, Math.min(tope * .6, tope - gasto)) }); if (p === partida) { P.piensa = false; estados(); } gasto += Date.now() - t0; veces++; if (!sigue()) return true; if (!r || !r.l.length) return false; plan = r.l.slice(); }
+      const [a, h] = plan.shift(); if (!legal(yo, a)) { plan = []; continue; } if (!await hace(a)) return !sigue() || a.t === 'pasar'; if (a.t === 'robar' || h !== huella()) plan = []; await Reloj.espera(a.t === 'jugar' ? 250 : 180);
+    }
+    return !sigue();
+  }
+  async function juega(p, yo, N, hecho) {
     W = N.W ? { ...BASE, ...N.W } : BASE;
     const q = B[yo], sigue = () => !caida && !fin && p === partida && turno === yo, libreYa = async () => { while (ocupado && p === partida) await new Promise(r => setTimeout(r, 30)); };
-    const hace = async a => { await libreYa(); if (!sigue()) return false; if (!legal(yo, a)) { console.warn('La máquina pensó algo no válido', JSON.stringify(a)); return false; } await haz(yo, a); await libreYa(); return sigue(); };
-    await libreYa(); await Reloj.espera(700);
+    const hace = async a => { await libreYa(); if (!sigue()) return false; if (!legal(yo, a)) { console.warn('La máquina pensó algo no válido', JSON.stringify(a)); return false; } await haz(yo, a); if (hecho) hecho(); await libreYa(); return sigue(); };
+    if (N.busca && await calcula(p, yo, N, { sigue, hace, libreYa })) return; if (!sigue()) return;   // si la mente no responde, sigue con el cerebro rápido
+    await libreYa(); if (!N.busca) await Reloj.espera(700);
     for (let i = 0; i < 45 && sigue(); i++) {
+      if (N.flojo && i && Math.random() < N.flojo) break;   // se distrae y termina el turno antes de tiempo
       const [o] = opciones(yo, N); if (o && o[0] > .1) { if (!await hace(o[1])) { if (!sigue()) return; break; } await Reloj.espera(o[1].t === 'jugar' ? 250 : 180); continue; }
       if (q.oro >= COSTO_ROBAR && q.mano.length < 8 && q.mazo.length + q.basura.length > 4) { if (!await hace({ t: 'robar' })) return; continue; } break;
     }
     await hace({ t: 'pasar' });
   }
-  return { juega, golpe };
+  return { juega, golpe, huella };
 })();

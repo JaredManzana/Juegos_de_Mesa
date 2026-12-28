@@ -29,7 +29,7 @@ function estados() {
   for (const b of ['yo', 'rival']) { const n = conMano(b) ? mano.cartas.length : B[b].mano.length, q = $('#' + b); const oro = q.querySelector('.oro'), tx = B[b].oro + '/' + B[b].max; if (oro.textContent !== tx) { oro.textContent = tx; if (b === 'yo') oro.parentNode.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); } q.querySelector('.cartas').textContent = n; q.classList.toggle('toca', turno === b && !fin); }
   Sala.figuras.forEach(f => { f.listas = f.heroe && !fin && f.bando === turno ? PARTES.filter(c => delante(f, c)) : null; f.activa = !fin && f.bando === turno && (puede(f) || !!f.listas && f.listas.includes(2)); });
   mano.cartas.forEach(o => o.el.classList.toggle('caro', turno === 'yo' && o.carta.costo > B.yo.oro));
-  const t = $('#b-turno'); t.disabled = !libre(); t.querySelector('b').textContent = turno === 'yo' && P.modo !== 'ver' ? 'Terminar turno' : P.modo === 'ver' && turno ? 'Turno de ' + nombreDe(turno) : 'Turno del rival';
+  const t = $('#b-turno'); t.disabled = !libre(); t.querySelector('b').textContent = turno === 'yo' && P.modo !== 'ver' ? 'Terminar turno' : P.modo === 'ver' && turno ? 'Turno de ' + nombreDe(turno) : P.piensa ? 'El rival piensa…' : 'Turno del rival';
   const r = $('#b-robar'); r.hidden = P.modo === 'ver'; r.classList.toggle('puede', libre() && B.yo.oro >= COSTO_ROBAR && mano.cartas.length < MANO); r.querySelector('small').textContent = B.yo.mazo.length === 1 ? 'queda 1' : 'quedan ' + B.yo.mazo.length; Sala.pilas[0].n = B.yo.mazo.length; Sala.pilas[2].n = B.rival.mazo.length;
 }
 // barra de vida de los héroes: sigue la vida real en cada momento; el trozo perdido se queda claro un instante
