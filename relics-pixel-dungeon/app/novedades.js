@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-28-tenaza-sangrado', titulo: 'Cangrejo de gran tenaza y sangrado', fecha: '28 de diciembre de 2026', l: [
+      ['cartas', 'Cangrejo de gran tenaza: tras bloquear, tarda 2 turnos en volver a hacerlo. Ahora también bloquea arrojadizos.'], ['cartas', 'El sangrado quita 1 de vida por turno, igual para todos.'],
+      ['cartas', 'Los que no tienen sangre ya no sangran: esqueletos, espectros, estatuas, máquinas, gólems, cristales, elementales y edificios. Las plantas sí.']] },
     { id: 'cartas-20261228172308', titulo: 'Cartas ajustadas', fecha: '28 de diciembre de 2026', l: [
       ['cartas', "Pastel de carne: costo de 6 a 10."]] },
     { id: 'cartas-20261228172113', titulo: 'Cartas ajustadas', fecha: '28 de diciembre de 2026', l: [

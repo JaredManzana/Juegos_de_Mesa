@@ -230,7 +230,7 @@
    "velocidad": 2,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Bloquea el primer golpe de cada turno",
+   "texto": "Bloquea un golpe o arrojadizo. Se recarga en 2 turnos",
    "sprite": {
     "archivo": "enemigos/crab.png",
     "cuadro": 32,
