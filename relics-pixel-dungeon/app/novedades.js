@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-28-mazo-20', titulo: 'Los mazos son de 20 cartas', fecha: '28 de diciembre de 2026', l: [
+      ['nuevo', 'Los mazos pasan de 40 a 20 cartas, con un máximo de 2 copias de cada una. Muchos lo pidieron: armar un mazo es más fácil y menos partidas llegan a la muerte súbita.'], ['nuevo', 'Tus mazos se pasaron solos a 20 cartas y conservan su estilo. Al editarlos ves las cartas que no entraron, por si quieres cambiarlas.'],
+      ['nuevo', 'Los códigos de mazos de 40 siguen sirviendo: al pegarlos se convierten.'], ['cartas', 'Los cuatro mazos de regalo están más parejos entre sí, y los bots Infernal e Imposible estrenan mazos de 20.'], ['arreglo', 'Al ganarle a un bot, el rival vuelve a mostrar su gesto.']] },
     { id: '2026-12-28-minijuegos', titulo: 'Los juegos del refugio, rehechos', fecha: '28 de diciembre de 2026', l: [
       ['nuevo', 'Pesca en el estanque: tu mascota te avisa cuando pican. Hay 12 peces para el álbum, y algunos solo salen de noche.'], ['nuevo', 'Paseo por la mazmorra: salta y agáchate por los cinco lugares de la mazmorra, y supera tu récord.'], ['nuevo', 'Cocina de pociones: los vecinos llegan con pedidos raros. Descubre las 12 recetas.'],
       ['nuevo', 'Contra la máquina ya no hay reloj: piensa tu turno todo lo que quieras. En línea sigue siendo de un minuto.'], ['nuevo', 'Los demás juegos del refugio ya no tienen reloj, traen sorpresas, y cada criatura juega a su manera.'], ['arreglo', 'Se fue el aviso de jugar. Ahora, si quiere jugar, tu mascota te trae la pelota.']] },

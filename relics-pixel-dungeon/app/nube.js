@@ -6,9 +6,15 @@ const Nube = (() => {
   // una clave al azar por aparato: sirve para cambiar o quitar solo tu propio mazo
   const clave = () => { let k = L.getItem('relics.clave'); if (!k) L.setItem('relics.clave', k = Red.azarId(32)); return k; };
   const comparte = () => L.getItem('relics.comparte') !== 'no';
-  async function guarda() { const m = Mazos.activo; if (!activa || !comparte() || !m) return; const d = { p_nombre: Identidad.nombre(), p_heroe: Identidad.heroe(), p_mazo: Mazos.paraJugar() }, h = JSON.stringify(d) + Math.floor(Date.now() / 6048e5); if (L.getItem('relics.subido') === h) return; if (await rpc('relics_guarda_mazo', { p_clave: clave(), ...d }) !== null) L.setItem('relics.subido', h); }
+  async function guarda() { const m = Mazos.activo; if (!activa || !comparte() || !m) return; const d = { p_nombre: Identidad.nombre(), p_heroe: Identidad.heroe(), p_mazo: Mazos.paraJugar() }, h = JSON.stringify(d) + Math.floor(Date.now() / 6048e5); if (L.getItem('relics.subido') === h) return; if (await rpc('relics_guarda_mazo', { p_clave: clave(), ...d }) === true) L.setItem('relics.subido', h); }
   async function ponComparte(v) { L.setItem('relics.comparte', v ? 'si' : 'no'); L.removeItem('relics.subido'); if (v) guarda(); else rpc('relics_quita_mazo', { p_clave: clave() }); }
   async function trae() { const r = await rpc('relics_trae_mazos', { p_clave: clave() }); if (!Array.isArray(r)) return lista || []; return lista = r.filter(x => x && Array.isArray(x.mazo) && Mazos.valido(x.mazo) === x.mazo).map(x => ({ id: String(x.id), nombre: String(x.nombre || 'Invitado').slice(0, 16), heroe: heroeValido(x.heroe), mazo: x.mazo, ganadas: +x.ganadas || 0, perdidas: +x.perdidas || 0 })); }
+  // el tamaño de mazo que acepta la base sale de sus ajustes, y solo los cambia el dueño de la página: al entrar con su cuenta se ponen solos. A los demás la base les dice que no.
+  // mazo_reglas evita que una versión vieja del juego deshaga lo de una nueva
+  async function regla() {
+    if (!EN_WEB || !Acceso.usuario()) return; const a = await rpc('relics_lee_ajustes', {}); if (!a || typeof a !== 'object' || (+a.mazo_reglas || 0) >= REGLAS) return;
+    try { for (const [k, v] of [['mazo_tamano', Mazos.TOTAL], ['mazo_copias', Mazos.MAX], ['mazo_reglas', REGLAS]]) if (await Acceso.rpc('relics_pon_ajuste', { p_clave: k, p_valor: v }, true) !== true) return; guarda(); } catch { /* otra vez será */ }
+  }
   const resultado = (id, ganoMazo) => rpc('relics_resultado', { p_id: id, p_gano: !!ganoMazo });
   // el ranking sale de las partidas en línea que guarda la comunidad: solo lectura, sin cuenta. null si no se pudo leer
   async function lee(q) { const r = await fetch(`https://${Red.REF}.supabase.co/rest/v1/${q}`, { headers: { apikey: Red.CLAVE } }); if (!r.ok) throw Error(r.status); return r.json(); }
@@ -24,5 +30,5 @@ const Nube = (() => {
   const cuenta = que => rpc('relics_cuenta', { p_que: que, p_pico: Math.max(1, Mesa.gente().length) });
   function visita() { const h = String(Math.floor(Date.now() / 36e5)); if (document.hidden || !activa || L.getItem('relics.hora') === h) return; L.setItem('relics.hora', h); cuenta('persona'); }
   function iniciar() { setTimeout(visita, 8000); setInterval(visita, 120000); }
-  return { iniciar, guarda, trae, resultado, mio, cuenta, ranking, ponComparte, get comparte() { return comparte(); }, get lista() { return lista || []; } };
+  return { iniciar, regla, guarda, trae, resultado, mio, cuenta, ranking, ponComparte, get comparte() { return comparte(); }, get lista() { return lista || []; } };
 })();

@@ -1,14 +1,14 @@
 /* Desafío diario: un rival distinto cada día, con su mazo de tema, y el mismo para todos (mismo mazo, mismo orden de cartas).
-   El día cambia a medianoche de Perú. Los mazos no siguen la regla de 4 copias: por eso son especiales.
+   El día cambia a medianoche de Perú. Los mazos son de 40 cartas y no siguen la regla de 20 y 2 copias: por eso son especiales.
    Se miden con herramientas/simulador/diario.cjs */
 const Diario = (() => {
   const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   // nombre, héroe, qué trae, cartas que se enseñan, mazo («c:» criatura, «e:» edificio, «t:» trampa, «o:» objeto) y oro extra por turno
   const RETOS = [
-    ['Plaga de ratas', 'rogue', 'Salen de todas partes y no paran.', 'c:rata-fetida c:rata-albina c:rata-marsupial', 'c:rata-albina*12 c:rata-fetida*7 c:rata-marsupial*3 c:cangrejo-ermitano*4 c:gnoll-lancero*4 c:gnoll-fiero*3 o:lanza-corta*4 o:lanza*3', 2],
+    ['Plaga de ratas', 'rogue', 'Salen de todas partes y no paran.', 'c:rata-fetida c:rata-albina c:rata-marsupial', 'c:rata-albina*12 c:rata-fetida*7 c:rata-marsupial*3 c:cangrejo-ermitano*4 c:gnoll-lancero*4 c:gnoll-fiero*3 o:lanza-corta*4 o:lanza*3', 1],
     ['El criadero de mímicos', 'duelist', 'Nada es lo que parece, ni siquiera los cofres.', 'c:mimic-de-ebano c:mimic-de-oro c:mimic', 'c:mimic*14 c:mimic-de-oro*7 c:mimic-de-cristal*4 c:mimic-de-ebano*3 c:rata-albina*6 c:gnoll-explorador*4 e:senuelo*2'],
-    ['Marea alta', 'huntress', 'Pinzas, dientes y mucha agua.', 'c:cangrejo-de-gran-tenaza c:pirana-fantasmal c:cangrejo', 'c:cangrejo*7 c:cangrejo-ermitano*9 c:rata-albina*4 c:pirana*6 c:pirana-fantasmal*3 c:cangrejo-de-gran-tenaza*4 o:lanza-corta*4 o:lanza*3', 1],
-    ['El laboratorio de Tengu', 'rogue', 'Cuida dónde pisas y de lejos también.', 'o:shuriken t:trampa-explosiva o:bomba', 'c:ladron*4 c:ladron-desquiciado*3 c:serpiente*4 c:gnoll-explorador*4 c:rata-albina*7 c:cangrejo-ermitano*4 c:guardia-de-prision*4 c:gnoll-lancero*2 o:shuriken*3 o:kunai*2 t:trampa-explosiva*2 o:bomba*1', 2],
+    ['Marea alta', 'huntress', 'Pinzas, dientes y mucha agua.', 'c:cangrejo-de-gran-tenaza c:pirana-fantasmal c:cangrejo', 'c:cangrejo*7 c:cangrejo-ermitano*9 c:rata-albina*4 c:pirana*6 c:pirana-fantasmal*3 c:cangrejo-de-gran-tenaza*4 o:lanza-corta*4 o:lanza*3', 2],
+    ['El laboratorio de Tengu', 'rogue', 'Cuida dónde pisas y de lejos también.', 'o:shuriken t:trampa-explosiva o:bomba', 'c:ladron*4 c:ladron-desquiciado*3 c:serpiente*4 c:gnoll-explorador*4 c:rata-albina*7 c:cangrejo-ermitano*4 c:guardia-de-prision*4 c:gnoll-lancero*2 o:shuriken*3 o:kunai*2 t:trampa-explosiva*2 o:bomba*1', 1],
     ['Los muertos se levantan', 'mage', 'Los nigromantes traen compañía.', 'c:nigromante c:nigromante-de-espectros c:esqueleto', 'c:esqueleto*8 c:espectro*5 c:nigromante*1 c:nigromante-de-espectros*2 c:rata-albina*10 c:cangrejo-ermitano*7 c:gnoll-lancero*3 o:lanza-corta*4', 2],
     ['La tribu gnoll', 'warrior', 'Lanzas, magia de tierra y muy mal genio.', 'c:gnoll-fiero-acorazado c:gnoll-geomante c:gnoll-lancero', 'c:gnoll-explorador*12 c:gnoll-lancero*8 c:gnoll-fiero*7 c:aprendiz-geomante*4 c:gnoll-zapador*3 c:gnoll-fiero-acorazado*2 c:gnoll-geomante*1 o:lanza*3'],
     ['La fábrica de DM', 'duelist', 'Máquinas con demasiada corriente.', 'c:dm200 c:dm100 e:pilar-electrico', 'c:dm100*13 c:dm200*4 c:serpiente*6 c:rata-albina*6 c:ruedacuevas*3 e:pilar-electrico*2 o:piedra-electrica*4 t:trampa-electrica*2'],
@@ -17,8 +17,8 @@ const Diario = (() => {
     ['El rey enano despierta', 'cleric', 'Su guardia todavía le obedece.', 'c:golem c:anciano-monje c:sirviente-del-rey', 'c:enano*4 c:sirviente-del-rey*4 c:enano-monje*2 c:enano-mago*2 c:anciano-monje*1 c:golem*2 c:rata-marsupial*9 c:cangrejo-ermitano*2 c:serpiente*6 c:ladron*5 o:pocion-de-escudo*3'],
     ['Fuegos artificiales', 'mage', 'Le sobra pólvora.', 'o:bomba-super-potente o:bomba-de-fuego o:pocion-de-fuego', 'c:rata-albina*9 c:cangrejo-ermitano*7 c:dm100*6 c:gnoll-lancero*4 c:serpiente*4 o:bomba*4 o:bomba-de-fuego*3 o:pocion-de-fuego*2 o:bomba-super-potente*1'],
     ['Corazón de cristal', 'mage', 'Brillan mucho y cuesta romperlos.', 'c:guardian-de-cristal c:cristal-viviente e:cristal-centinela', 'c:cristal-viviente*7 c:guardian-de-cristal*1 c:mimic-de-cristal*2 c:rata-albina*10 c:cangrejo-ermitano*8 c:gnoll-lancero*5 c:esqueleto*3 o:lanza-corta*4', 1],
-    ['Puertas del infierno', 'warrior', 'Lo peor de abajo del todo.', 'c:ojo-demoniaco c:destripador c:escorpion-corrosivo', 'c:larva-de-dios*4 c:rata-albina*10 c:gnoll-lancero*8 c:espectro*6 c:sucubo*2 c:destripador*2 c:escorpion-corrosivo*2 c:ojo-demoniaco*2 c:espectro-infernal*1 o:lanza-corta*3', 1],
-    ['La gran gelatina', 'cleric', 'Pegajosos y difíciles de aplastar.', 'c:slime c:pequeno-goo c:rata-fetida', 'c:slime*10 c:pequeno-goo*2 c:rata-fetida*4 c:rata-albina*9 c:cangrejo-ermitano*5 c:gnoll-lancero*3 o:lanza-corta*4 o:lanza*3', 2]
+    ['Puertas del infierno', 'warrior', 'Lo peor de abajo del todo.', 'c:ojo-demoniaco c:destripador c:escorpion-corrosivo', 'c:larva-de-dios*4 c:rata-albina*10 c:gnoll-lancero*8 c:espectro*6 c:sucubo*2 c:destripador*2 c:escorpion-corrosivo*2 c:ojo-demoniaco*2 c:espectro-infernal*1 o:lanza-corta*3', 2],
+    ['La gran gelatina', 'cleric', 'Pegajosos y difíciles de aplastar.', 'c:slime c:pequeno-goo c:rata-fetida', 'c:slime*10 c:pequeno-goo*2 c:rata-fetida*4 c:rata-albina*9 c:cangrejo-ermitano*5 c:gnoll-lancero*3 o:lanza-corta*4 o:lanza*3', 1]
   ];
   const LARGO = { c: 'criatura-', e: 'edificio-', t: 'trampa-', o: 'consumible-' }, id = x => LARGO[x[0]] + x.slice(2);
   const abre = m => m.split(' ').flatMap(x => { const [k, n] = x.split('*'); return Array(+n || 1).fill(id(k)); });

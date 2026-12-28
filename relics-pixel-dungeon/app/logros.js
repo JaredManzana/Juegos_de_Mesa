@@ -9,7 +9,7 @@ const Logros = (() => {
     ['dificil', 'Contra un monje', 'Vence al bot difícil', 5, 8], ['experto', 'Contra un mago', 'Vence al bot experto', 6, 13], ['pesadilla', 'Despertar', 'Vence al bot de pesadilla', 2, 8], ['infernal', 'Jaque', 'Vence al bot infernal', 0, 9], ['imposible', 'Jaque mate', 'Vence al bot imposible', 2, 12],
     ['intacto', 'Ni un rasguño', 'Gana sin perder vida', 7, 1], ['pelo', 'Por un pelo', 'Gana con 1 o 2 de vida', 1, 10], ['rapido', 'Relámpago', 'Gana antes de tu turno 10', 3, 6], ['muerte', 'Muerte súbita', 'Gana desde el turno 30', 0, 13],
     ['cazador', 'Cazador', 'Vence 10 criaturas en una partida', 6, 4], ['plaga', 'Exterminador', 'Vence 200 criaturas en total', 0, 10, () => D.vencidas, 200], ['cartas', 'Mano larga', 'Juega 500 cartas', 6, 10, () => D.jugadas, 500],
-    ['heroes', 'Los seis héroes', 'Gana con cada uno de los seis', 3, 13, () => D.heroes.length, 6], ['mazo', 'A mi manera', 'Arma un mazo tuyo de 40 cartas', 7, 2], ['comparte', 'Entre amigos', 'Comparte el código de un mazo', 4, 12], ['mira', 'En la tribuna', 'Mira la partida de otros', 0, 15],
+    ['heroes', 'Los seis héroes', 'Gana con cada uno de los seis', 3, 13, () => D.heroes.length, 6], ['mazo', 'A mi manera', 'Arma un mazo tuyo de 20 cartas', 7, 2], ['comparte', 'Entre amigos', 'Comparte el código de un mazo', 4, 12], ['mira', 'En la tribuna', 'Mira la partida de otros', 0, 15],
     ['diario', 'El reto del día', 'Supera un desafío diario', 2, 4], ['racha', 'Una semana entera', 'Supera el desafío 7 días seguidos', 3, 8]
   ];
   const guarda = () => localStorage.setItem(CL, JSON.stringify(D)), cola = []; let puesto = false;
