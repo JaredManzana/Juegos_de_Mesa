@@ -1,3 +1,14 @@
 {
- "avisos": []
+ "avisos": [
+  {
+   "id": "a-20261229-095126",
+   "tipo": "anuncio",
+   "titulo": "CONSIGAN GOTAS DE ROCIO",
+   "texto": "Las gotas de rocio son la moneda del juego y serviran para comprar sobres y cartas. Cuando el juego deje de estar en beta se les quitara todo y solo mantendran sus refugios, por favor farmeen gotas de rocio",
+   "fecha": "2026-12-29",
+   "importante": true,
+   "cerrada": false,
+   "opciones": []
+  }
+ ]
 }
