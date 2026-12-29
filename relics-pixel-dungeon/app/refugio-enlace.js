@@ -5,6 +5,9 @@ const ElRefugio = (() => {
   const lee = () => { try { const s = JSON.parse(localStorage.getItem(CL)); return s && s.v === 1 && Array.isArray(s.bichos) ? s : null; } catch { return null; } }, tiene = () => Logros.tiene('tutorial');
   const buenos = l => l.map(b => b && Tintes.conoce(b.id) ? { id: b.id, v: b.v === 1 || b.v === 2 ? b.v : 0, n: String(b.n || '').slice(0, 14) } : null), busca = (s, u) => s.bichos.find(b => b.u === u);
   const enInicio = () => { const s = tiene() && lee(); return s ? buenos((s.inicio || []).map(u => busca(s, u))).filter(Boolean).slice(0, 3) : []; }, enReliquias = () => { const s = tiene() && lee(); return s ? buenos([0, 1, 2, 3].map(i => busca(s, (s.reliquias || [])[i]))) : []; };
+  // para el menú de personalización: todas las que tienes, quién está en cada reliquia y cambiarlo. Si ya estaba en otro sitio, se intercambian
+  const todas = () => { const s = tiene() && lee(); return s ? s.bichos.filter(b => b && Tintes.conoce(b.id)).map(b => ({ u: b.u, ...buenos([b])[0] })) : []; }, puestas = () => { const s = tiene() && lee(); return [0, 1, 2, 3].map(i => { const u = s ? (s.reliquias || [])[i] : null; return u != null && busca(s, u) ? u : null; }); };
+  function ponReliquia(i, u) { const s = !marco && tiene() && lee(); if (!s || (u != null && !busca(s, u))) return false; const l = puestas(), j = u == null ? -1 : l.indexOf(u); if (j >= 0) l[j] = l[i]; l[i] = u; s.reliquias = l; s.ts = Date.now(); try { localStorage.setItem(CL, JSON.stringify(s)); } catch { return false; } return true; }
   // las que manda otro jugador: siempre cuatro sitios y solo criaturas que existen
   const limpias = l => Array.isArray(l) ? buenos([0, 1, 2, 3].map(i => l[i] && typeof l[i] === 'object' ? l[i] : null)) : [];
   // el botón del inicio: Tutorial hasta que lo terminas; desde entonces, Refugio
@@ -27,5 +30,5 @@ const ElRefugio = (() => {
     if (s.partidas.n < TOPE) { s.partidas.n++; if (gana) { const k = SEMILLAS[Math.floor(Math.random() * SEMILLAS.length)]; s.semillas[k] = (s.semillas[k] || 0) + 1; g.sem++; t.push('una semilla'); } else { s.rocio += 3; g.rocio += 3; t.push('3 de rocío'); } }
     if (!t.length) return ''; try { localStorage.setItem(CL, JSON.stringify(s)); } catch { return ''; } return ` Para tu refugio: ${t.join(' y ')}.`;
   }
-  return { pinta, abre, cierra, premio, enInicio, enReliquias, limpias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
+  return { pinta, abre, cierra, premio, enInicio, enReliquias, todas, puestas, ponReliquia, limpias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
 })();

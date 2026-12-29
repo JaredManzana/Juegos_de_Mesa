@@ -7,9 +7,9 @@ const Sala = (() => {
   const LADO = { yo: '#3f7fd6', rival: '#c8372d' };
   const AGUA = { sewers: 0, prison: 1, caves: 2, city: 3, halls: 4 };
   const LUZ = {  // luz ambiente y color de las luces por bioma
-    prison: [[.74, .72, .82], [.95, .55, .22]], sewers: [[.8, .84, .82], [.35, .5, .32]], caves: [[.8, .78, .84], [.75, .6, .25]], city: [[.8, .8, .9], [.55, .5, .75]], halls: [[.78, .68, .72], [1, .32, .12]]
+    prison: [[.74, .72, .82], [.95, .55, .22]], sewers: [[.8, .84, .82], [.35, .5, .32]], caves: [[1.02, 1, 1.02], [.85, .7, .3]], city: [[.8, .8, .9], [.55, .5, .75]], halls: [[.78, .68, .72], [1, .32, .12]]
   };
-  let estatico, tapas, agua, texT, texA, texL, bioma = 'prison', luces = [], blanda, sombraM, unidadQ, casillaM, marcas = new Map(), texM = {}, adornos = [], pilas, figuras = new Set(), peanas = {}, insignias, cartaDorso;
+  let mitad = [], bioma = 'prison', arriba = 'prison', ambM = [1, 1, 1], luces = [], blanda, sombraM, unidadQ, casillaM, marcas = new Map(), texM = {}, adornos = [], pilas, figuras = new Set(), peanas = {}, insignias, cartaDorso;
   let teas = []; const halos = {};
 
   /* ---------- la losa ---------- */
@@ -22,98 +22,141 @@ const Sala = (() => {
     Q(v, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], e, h, g, f, s[2]);
     Q(v, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], e, h, g, f, s[2]);
   }
+  // El tablero se parte en dos por el centro (z = 0): arriba, el bioma del rival; abajo, el mío. V[0] y V[1] son las mallas de cada mitad
+  const biomaDe = z => z < 0 ? arriba : bioma, FIN = 16 * 18;
+  // la grieta: por cada píxel de ancho, cuánto se desvía del centro (J) y cuánto se abre (A). Siempre la misma
+  const J = [], A = []; { let j = 0, a = 1, meta = 3, abre = 2; for (let p = 0; p < FIN * 2; p++) { if (p % 7 === 0) { meta = Math.round(az(p, 3) * 9 - 4.5); abre = az(p, 9) < .3 ? 1 : az(p, 9) < .8 ? 2 : 3; } if (p % 2 === 0) { j += Math.sign(meta - j); a += Math.sign(abre - a); } J.push(j); A.push(a); } }
+  // de x0 a x1 a la altura y. tapa(lado, x) da la baldosa de ese lado [columna, x donde empieza, fila de píxeles, sombra]: con ella el borde sale mellado, no recto
+  function grieta(V, y, x0, x1, tapa) {
+    const Q = Motor.quad, U = 1 / 16, tira = (v, a, za, zb, yy, uv, s) => Q(v, [a, yy, zb], [a + U, yy, zb], [a + U, yy, za], [a, yy, za], uv[0], uv[3], uv[2], uv[1], s), liso = uvT(0, 4, 1, 1, 2, 2);
+    for (let p = Math.round(x0 * 16); p < Math.round(x1 * 16); p++) {
+      const x = p * U, j = J[p + FIN], a = A[p + FIN], l = j > 0 ? 0 : 1, n = Math.abs(j), t = [tapa(0, x), tapa(1, x)];
+      if (n && t[l]) { const [c, xi, fi, so] = t[l], u = Math.min(15, Math.floor((x - xi) * 16 + .01)), f = l ? fi - n : fi; tira(V[l], x, l ? -n * U : 0, l ? 0 : n * U, y, uvT(c, 0, u, f, u + 1, f + n), so); }
+      const s0 = (t[0] || t[1] || [0, 0, 0, [.6, .6, .6]])[3], s1 = (t[1] || [0, 0, 0, s0])[3];
+      tira(V[1], x, (j - a) * U, (j + a) * U, y + .002, liso, [.05, .035, .05]);                    // el hueco
+      tira(V[0], x, (j - a) * U, (j - a + 1) * U, y + .003, liso, s0.map(q => q * .34));            // la pared de atrás, que se ve por dentro
+      tira(V[1], x, (j + a) * U, (j + a + 1) * U, y + .003, liso, s1.map(q => q * 1.15));           // el labio de delante, con luz
+      if (az(p, 21) < .07) { const d = az(p, 5) < .5 ? -1 : 1, k = 3 + Math.floor(az(p, 8) * 4), g = az(p, 6) < .5 ? -1 : 1; for (let i = 0; i < k; i++) { const xx = x + g * Math.floor(i / 2) * U, z = (j + d * (a + i)) * U; if (xx < x0 || xx + U > x1) break; tira(V[d < 0 ? 0 : 1], xx, d < 0 ? z - U : z, d < 0 ? z : z + U, y + .004, liso, [.09, .07, .08]); } }
+    }
+  }
   function construir() {
-    const v = [], Q = Motor.quad;
+    const V = [[], []], Q = Motor.quad, parte = (z0, z1, f) => { if (z0 < 0) f(V[0], z0, Math.min(0, z1)); if (z1 > 0) f(V[1], Math.max(0, z0), z1); }, baldosa = r => r < .62 ? 0 : r < .82 ? 6 : 12;
+    const zonaDe = (f, c) => f <= 1 ? [1.18, .74, .7] : f >= 5 ? [.74, .9, 1.24] : (f + c) % 2 ? [1.04, 1.04, 1.04] : [.9, .9, .9];
     // casillas: losetas con bisel, separadas por una junta oscura
     for (let f = 0; f < FILAS; f++) for (let c = 0; c < COLS; c++) {
-      const juega = f > 0 && f < 6, esq = !juega && (c === 0 || c === 4), x = X(c), z = Z(f), r = az(f, c);
-      const h = juega ? ALTO : ALTO + .06, m = juega ? .465 : .5;
-      const zona = f <= 1 ? [1.18, .74, .7] : f >= 5 ? [.74, .9, 1.24] : (f + c) % 2 ? [1.04, 1.04, 1.04] : [.9, .9, .9];
-      const uv = uvT(r < .62 ? 0 : r < .82 ? 6 : 12, 0);
-      caja(v, x - m, -.06, z - m, x + m, h, z + m, esq ? uvT(4, 0) : uv, uvT(0, 4, 0, 4, 16, 8), [zona, zona.map(q => q * .62), zona.map(q => q * .5)]);
+      const juega = f > 0 && f < 6, esq = !juega && (c === 0 || c === 4), x = X(c), z = Z(f), h = juega ? ALTO : ALTO + .06, m = juega ? .465 : .5, zona = zonaDe(f, c), col = esq ? 4 : baldosa(az(f, c)), medio = f === 3;
+      parte(z - m, z + m, (v, a, b) => caja(v, x - m, -.06, a, x + m, h, b, uvT(col, 0, 0, medio && a === 0 ? 8 : 0, 16, medio && b === 0 ? 8 : 16), uvT(0, 4, 0, 4, 16, 8), [zona, zona.map(q => q * .62), zona.map(q => q * .5)]));
       if (juega) { // bisel claro arriba y a la izquierda, para que cada casilla se lea sola
-        const b = 1 / 16, y = h + .002, u = uvT(0, 4, 1, 1, 2, 2), cl = zona.map(q => q * 1.02);
-        Q(v, [x - m, y, z - m + b], [x + m, y, z - m + b], [x + m, y, z - m], [x - m, y, z - m], ...u, cl);
-        Q(v, [x - m, y, z + m], [x - m + b, y, z + m], [x - m + b, y, z - m], [x - m, y, z - m], ...u, cl);
-        Q(v, [x - m, y, z + m], [x + m, y, z + m], [x + m, y, z + m - b], [x - m, y, z + m - b], ...uvT(0, 4, 1, 1, 2, 2), zona.map(q => q * .42));
-        Q(v, [x + m - b, y, z + m], [x + m, y, z + m], [x + m, y, z - m], [x + m - b, y, z - m], ...uvT(0, 4, 1, 1, 2, 2), zona.map(q => q * .42));
+        const b = 1 / 16, y = h + .002, u = uvT(0, 4, 1, 1, 2, 2), cl = zona.map(q => q * 1.02), os = zona.map(q => q * .42), franja = (x0, x1, z0, z1, s) => parte(z0, z1, (v, a, e) => Q(v, [x0, y, e], [x1, y, e], [x1, y, a], [x0, y, a], ...u, s));
+        franja(x - m, x + m, z - m, z - m + b, cl); franja(x - m, x - m + b, z - m, z + m, cl); franja(x - m, x + m, z + m - b, z + m, os); franja(x + m - b, x + m, z - m, z + m, os);
       }
     }
     // junta oscura bajo las casillas
-    Q(v, [-2.5, -.02, 2.5], [2.5, -.02, 2.5], [2.5, -.02, -2.5], [-2.5, -.02, -2.5], ...uvT(0, 0, 4, 4, 6, 6), .16);
+    Q(V[1], [-2.5, -.02, 2.5], [2.5, -.02, 2.5], [2.5, -.02, -2.5], [-2.5, -.02, -2.5], ...uvT(0, 0, 4, 4, 6, 6), .16);
     // pared del fondo, con piezas especiales (nicho, contrafuerte)
-    const n = 8;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < 8; i++) {
       const x0 = -4 + i, col = [0, 4, 8, 0, 0, 8, 4, 0][i];
-      Q(v, [x0, -.06, -3.5], [x0 + 1, -.06, -3.5], [x0 + 1, 1.05, -3.5], [x0, 1.05, -3.5], ...((u) => [u[0], u[3], u[2], u[1]])(uvT(col, 4)), 1);
-      Q(v, [x0, 1.05, -3.5], [x0 + 1, 1.05, -3.5], [x0 + 1, 1.05, -3.82], [x0, 1.05, -3.82], ...((u) => [u[0], u[3], u[2], u[1]])(uvT(col, 3, 0, 8, 16, 13)), 1.05);
+      Q(V[0], [x0, -.06, -3.5], [x0 + 1, -.06, -3.5], [x0 + 1, 1.05, -3.5], [x0, 1.05, -3.5], ...((u) => [u[0], u[3], u[2], u[1]])(uvT(col, 4)), 1);
+      Q(V[0], [x0, 1.05, -3.5], [x0 + 1, 1.05, -3.5], [x0 + 1, 1.05, -3.82], [x0, 1.05, -3.82], ...((u) => [u[0], u[3], u[2], u[1]])(uvT(col, 3, 0, 8, 16, 13)), 1.05);
     }
     // muretes de los lados y bordillo del frente
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) {
-      const x = s * 3.75, z = -3.5 + i;
-      caja(v, x - .25, -.3, z, x + .25, .34, z + 1, uvT(0, 4, 0, 0, 8, 16), uvT(0, 4, 0, 0, 16, 10), [.95, .8, .62]);
-    }
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const x = s * 3.75, z = -3.5 + i; parte(z, z + 1, (v, a, b) => caja(v, x - .25, -.3, a, x + .25, .34, b, uvT(0, 4, 0, 0, 8, (b - a) * 16), uvT(0, 4, 0, 0, 16, 10), [.95, .8, .62])); }
     // canales de agua: fondo y orillas
-    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
-      const x0 = s < 0 ? -3.5 : 2.5, z = -3.5 + i;
-      if (i === 0 || i === 6) caja(v, x0, -.3, z, x0 + 1, ALTO, z + 1, uvT(i ? 6 : 0, 0), uvT(0, 4), [.86, .6, .5]);
-    }
+    for (const s of [-1, 1]) for (const i of [0, 6]) { const x0 = s < 0 ? -3.5 : 2.5, z = -3.5 + i; caja(V[i ? 1 : 0], x0, -.3, z, x0 + 1, ALTO, z + 1, uvT(i ? 6 : 0, 0), uvT(0, 4), [.86, .6, .5]); }
     // canto de la losa: ladrillo que se pierde en lo oscuro
-    for (let i = 0; i < 8; i++) { const u = uvT(11, 1); Q(v, [-4 + i, -1.15, 3.5], [-3 + i, -1.15, 3.5], [-3 + i, -.0, 3.5], [-4 + i, -.0, 3.5], u[0], u[3], u[2], u[1], .95); }
-    for (let i = 0; i < 6; i++) { const u = uvT(0, 4, 0, 0, 16, 5); caja(v, -3 + i, -.05, 3.5, -2 + i, .2, 3.62, uvT(0, 4, 0, 0, 16, 2), u, [1.05, .85, .6]); }
-    if (estatico) estatico.n = 0; estatico = Motor.malla(v);
-    const w = []; for (const s of [-3.5, 2.5]) Q(w, [s, -.2, 2.5], [s + 1, -.2, 2.5], [s + 1, -.2, -2.5], [s, -.2, -2.5], 0, 2.5, .5, 0, .95);
-    agua = Motor.malla(w);
+    for (let i = 0; i < 8; i++) { const u = uvT(11, 1); Q(V[1], [-4 + i, -1.15, 3.5], [-3 + i, -1.15, 3.5], [-3 + i, -.0, 3.5], [-4 + i, -.0, 3.5], u[0], u[3], u[2], u[1], .95); }
+    for (let i = 0; i < 6; i++) { const u = uvT(0, 4, 0, 0, 16, 5); caja(V[1], -3 + i, -.05, 3.5, -2 + i, .2, 3.62, uvT(0, 4, 0, 0, 16, 2), u, [1.05, .85, .6]); }
+    if (arriba !== bioma) {
+      grieta(V, ALTO + .003, -2.5, 2.5, (l, x) => { const c = Math.floor(x + 2.5 + 1e-6), d = Math.abs(x + 1 / 32 - X(c)); return d > .465 ? null : [baldosa(az(3, c)), X(c) - .5, 8, zonaDe(3, c)]; });
+      // en el agua, un puente de piedra que separa las dos aguas; la grieta lo cruza y sigue por los muretes
+      for (const s of [-1, 1]) { const x0 = s < 0 ? -3.5 : 2.5; parte(-.22, .22, (v, a, b) => caja(v, x0, -.3, a, x0 + 1, .03, b, uvT(0, 4, 0, 0, 16, 4), uvT(0, 4, 0, 0, 16, 5), [1, .75, .6])); grieta(V, .033, x0, x0 + 1, () => null); grieta(V, .343, s < 0 ? -4 : 3.5, s < 0 ? -3.5 : 4, () => null); }
+    }
+    const W = [[], []]; for (const x of [-3.5, 2.5]) { Q(W[0], [x, -.2, 0], [x + 1, -.2, 0], [x + 1, -.2, -2.5], [x, -.2, -2.5], 0, 1.25, .5, 0, .95); Q(W[1], [x, -.2, 2.5], [x + 1, -.2, 2.5], [x + 1, -.2, 0], [x, -.2, 0], 0, 2.5, .5, 1.25, .95); }
+    return { V, W };
   }
   // Alrededores: dos salas de la misma mazmorra a los lados de la losa, con la misma cámara. Cada letra es una baldosa;
   // la primera columna es la más cercana al tablero y las filas van del fondo al frente.
   // # muro  F muro con fuego  L libros  e estatua  j jaula  o caldero  m madera  h hierba alta  g hierba baja  r rejilla  s manchas  d escombro  ~ agua
-  const HONDO = -1.15, Z0 = -9; let afuera = null, aguaF = null, fuegos = [], cosas = [];
-  const LADOS = [[   // izquierda
-    '#########', '##L##L###', 'LLFLLFLL#', '.d....h.#', '.e.rr.e.#', '#LFLL#F##', 'h.e..eh.#', '.~~~~.gL#', 'g~~~~..F#', '.~~~~h.L#', 'e.g..se.#', '.drro..L#', 'hgrr.hgF#', '#FLL#h.##', '.....g..#', '........#', '#########'], [   // derecha
-    '#########', '##LL#####', '#FLLFLL##', '.h....d.#', '.e.rr.e.#', '#F#LLF#L#', 'h.ehje.h#', '..rrrr.L#', 's.rorr.F#', '.drrrr.L#', 'e.s..he.#', '.g~~~..L#', 'h.~~~hgF#', '#LLF#g.##', '....d...#', '........#', '#########']];
-  const letra = (x, z) => { const l = LADOS[x < 0 ? 0 : 1], k = x < 0 ? -5 - x : x - 4, f = l[z - Z0]; return k < 0 ? (z === -6 ? '#LFLLFL#'[x + 4] : z < -6 ? '#' : '') : f && f[k] || '#'; };
+  const HONDO = -1.15, Z0 = -9; let fuegos = [], cosas = [];
+  // cada bioma tiene sus dos salas; de cada una se ve la mitad que le toca (las 9 primeras filas arriba, las 8 últimas abajo)
+  const LADOS = {
+    prison: [[   // celdas con rejas, fuegos y suelo de rejilla
+      '#########', '##F##F###', '#L#F#L#F#', '.j.j.j.##', '.rrrrr.F#', '#F##.r..#', 'j.s#.rr.#', '.d.F.rr.#', '.rrrrrr.#', '.rrrrrr.#', 'e.s.d.eF#', 'rr.jj.rr#', '..s....F#', '#F#LL#F##', '.....g..#', '........#', '#########'], [
+      '#########', '###F##F##', '#F#L#F#L#', '.j.j.j.##', '.rrrrr.F#', '#LF#.r.##', 'e..#.rr.#', '.s.F.or.#', '.rrrrrr.#', '.rrrrrr.#', 'j.d.s.jF#', 'rr.ee.rr#', '.d.....F#', '#F#LL#F##', '....d...#', '........#', '#########']],
+    sewers: [[   // depósitos de agua, tuberías, barriles y pasarelas de madera
+      '#########', '#########', '#F##F##F#', 'h.g.h.gh#', '~~~~~~.F#', '~~~~~~h##', 'rrrrrr.F#', '~~~~~~g##', 'g~~~~.jj#', 'h~~~~~j.#', '.~~~~~~F#', 'rrrrrrr.#', 'h~~~~~hF#', '#F##F#h##', '.h...g..#', '........#', '#########'], [
+      '#########', '#########', '##F##F###', '.h.jj.h.#', 'rr~~~~~F#', 'rr~~~~~##', 'j.~~~~hF#', '.h.rrr.##', 'e.g~~~~.#', '.jg~~~~h#', 'h.rr~~~F#', 'j.rr~~~.#', '.h.~~~hF#', '##F##F.##', '..g..h..#', '........#', '#########']],
+    caves: [[   // gruta sin pulir: vetas de oro, lago, hongos y vigas
+      '#########', '#F###F###', '##F###F##', 'h##..h.##', '.h.d..h#F', 'd..h.~~##', '.g..~~~h#', 'h..~~~~.F', '.s.~~~g##', '.d~~~~.h#', 'h.~~~h.##', '.g.~~.d.F', 'd.h...h##', '##F#.h###', '.d..g...#', '........#', '#########'], [
+      '#########', '###F###F#', '#F###F###', '.h.d.##h#', 'g..rrr.h#', '.hrrrr.##', 'd.rror.dF', '.srrr..h#', 'h..d..h##', '.d..h..h#', 'h.~~~.d##', '.~~~~~h.F', 'g.~~~.h##', '#F##h.###', '...d..h.#', '........#', '#########']],
+    city: [[   // salón de los enanos: estatuas, alfombra, biblioteca y jardineras
+      '#########', '##LL#LL##', 'LLFLLFLL#', '.e.jj.e.#', '..rrrr..#', 'e.rrrr.L#', '..rrrr.F#', 'e.rrrr.L#', '..rrrr..#', '..rrrr..#', 'e.rrrr.L#', '..rrrr.F#', 'h.e..e.L#', '#LFLLF.##', '...h....#', '........#', '#########'], [
+      '#########', '##LL#LL##', '#LLFLLFL#', '.e.hh.e.#', 'h.~~~~.h#', '..~~~~.L#', 'e.~~~~.F#', '..h..h.L#', '..rrrr..#', '.rrrrrr.#', 'e.rjjr.L#', '.rrrrrr.#', 'h.rrrr.F#', '#LFLLF.##', '....h...#', '........#', '#########']],
+    halls: [[   // lagos de lava, tumbas y tótems de calaveras
+      '#########', '##F##F###', '#F##F##F#', '.e.h.e.##', 'd.~~~~.F#', '.~~~~~~##', 'h~~~~~.F#', '.s~~~s.##', 'e.j.j.e.#', '..j.j.d.#', 'e.s..s.F#', '.h~~~~.##', 'd~~~~~hF#', '#F##F#.##', '...s..h.#', '........#', '#########'], [
+      '#########', '###F##F##', '#F##F##F#', '.e.j.e.##', '.rrrrr.F#', 'jrr~rrj##', '.r~~~r.F#', 'jrr~rrj##', 'h..s..h.#', '.d.h..s.#', 'e.~~~.eF#', '.~~~~~.##', 'h.~~~.dF#', '#F##F#h##', '..s...d.#', '........#', '#########']]
+  };
+  const letra = (x, z) => { const l = LADOS[biomaDe(z)][x < 0 ? 0 : 1], k = x < 0 ? -5 - x : x - 4, f = l[z - Z0]; return k < 0 ? (z === -6 ? '#LFLLFL#'[x + 4] : z < -6 ? '#' : '') : f && f[k] || '#'; };
   function alrededores() {
-    const v = [], w = [], Q = Motor.quad, calor = LUZ[bioma][1]; fuegos = []; cosas = [];
-    for (let z = Z0; z < Z0 + 17; z++) for (let x = -13; x < 13; x++) if (letra(x, z) === 'F') fuegos.push({ x: x + .5, y: HONDO + .72, z: z + 1.06 });
+    const V = [[], []], W = [[], []], Q = Motor.quad; fuegos = []; cosas = [];
+    for (let z = Z0; z < Z0 + 17; z++) for (let x = -13; x < 13; x++) if (letra(x, z) === 'F') fuegos.push({ x: x + .5, y: HONDO + .72, z: z + 1.06, b: biomaDe(z), c: LUZ[biomaDe(z)][1] });
     // luz horneada en cada baldosa: penumbra general más el calor de los fuegos cercanos
-    const luz = (x, z) => { let c = 0; fuegos.forEach(f => c += .8 / (1 + ((x - f.x) ** 2 + (z - f.z - .3) ** 2) * 1.1)); c = Math.min(.85, c); const b = Math.max(.1, .44 - Math.max(0, Math.abs(x) - 7) * .06 - Math.max(0, -z - 5) * .07 - Math.max(0, z - 4) * .05); return calor.map(q => b + c * (.18 + q * .4)); }, por = (c, k) => c.map(q => q * k);
+    const luz = (x, z) => { let c = 0; const calor = [0, 0, 0]; fuegos.forEach(f => { const k = .8 / (1 + ((x - f.x) ** 2 + (z - f.z - .3) ** 2) * 1.1); c += k; for (let i = 0; i < 3; i++) calor[i] += f.c[i] * k; }); if (c) for (let i = 0; i < 3; i++) calor[i] /= c; c = Math.min(.85, c); const b = Math.max(.1, .44 - Math.max(0, Math.abs(x) - 7) * .06 - Math.max(0, -z - 5) * .07 - Math.max(0, z - 4) * .05); return calor.map(q => b + c * (.18 + q * .4)); }, por = (c, k) => c.map(q => q * k);
     for (let z = -16; z < 13; z++) for (let x = -18; x < 18; x++) {
-      if (x >= -4 && x < 4 && z >= -3 && z < 3) continue;
+      if (x >= -4 && x < 4 && z >= -3 && z < 3) continue; const v = V[z < 0 ? 0 : 1], w = W[z < 0 ? 0 : 1];
       const t = letra(x, z), r = az(z + 31, x + 17), cx = x + .5, cz = z + .5, c = por(luz(cx, cz), .9 + .2 * az(x, z)), borde = x >= -4 && x < 4 ? (z < 4 && z > -5 ? .5 : 1.15) : x === -5 || x === 4 ? .8 : 1;
       if (t && '#FL'.includes(t)) {
         const h = HONDO + 1.3, frente = luz(cx, z + 1.3), col = t === 'F' ? 4 : t === 'L' ? 12 + Math.floor(r * 4) : r < .6 ? 0 : 8, tapa = t === 'L' ? uvT(12, 3, 0, 8, 16, 11.5) : uvT(0, 4, 0, 0, 16, 10);
         caja(v, x, HONDO, z, x + 1, h, z + 1, tapa, uvT(col, 4), [por(c, 1.15), por(frente, 1.2), por(c, .5)]); continue;
       }
-      if (t === '~') { Q(w, [x, HONDO - .1, z + 1], [x + 1, HONDO - .1, z + 1], [x + 1, HONDO - .1, z], [x, HONDO - .1, z], (x & 1) * .5, (z & 1) * .5 + .5, (x & 1) * .5 + .5, (z & 1) * .5, por(c, 1.35)); if (letra(x, z - 1) !== '~') Q(v, [x, HONDO - .1, z], [x + 1, HONDO - .1, z], [x + 1, HONDO, z], [x, HONDO, z], ...uvT(0, 4, 0, 0, 16, 3), por(c, 1.2)); continue; }
+      if (t === '~') { Q(w, [x, HONDO - .1, z + 1], [x + 1, HONDO - .1, z + 1], [x + 1, HONDO - .1, z], [x, HONDO - .1, z], (x & 1) * .5, (z & 1) * .5 + .5, (x & 1) * .5 + .5, (z & 1) * .5, por(c, 1.35)); if (letra(x, z - 1) !== '~' || (z === 0 && arriba !== bioma)) Q(v, [x, HONDO - .1, z], [x + 1, HONDO - .1, z], [x + 1, HONDO, z], [x, HONDO, z], ...uvT(0, 4, 0, 0, 16, 3), por(c, 1.2)); continue; }
       const col = t === 'r' || t === 'o' ? 4 : t === 's' ? 1 : t === 'd' ? 3 : t === 'g' || t === 'h' ? 2 : r < .7 ? 0 : r < .88 ? 6 : 12, u = uvT(col, 0);
       Q(v, [x, HONDO, z + 1], [x + 1, HONDO, z + 1], [x + 1, HONDO, z], [x, HONDO, z], u[0], u[3], u[2], u[1], por(c, borde));
       // orilla de ladrillo alrededor del agua
       if (letra(x, z + 1) === '~') caja(v, x, HONDO, z + .8, x + 1, HONDO + .1, z + 1, uvT(0, 4, 0, 0, 16, 3), uvT(0, 4, 0, 0, 16, 2), [por(c, 1.25), por(c, .9), por(c, .7)]);
-      const p = { e: 0, j: 2, o: 4, m: 5, h: 6, g: 8 }[t]; if (p !== undefined) cosas.push({ p, x: cx, z: cz, os: Math.max(0, .5 - luz(cx, cz)[0] * .5) });
+      const p = { e: 0, j: 2, o: 4, m: 5, h: 6, g: 8 }[t]; if (p !== undefined) cosas.push({ p, b: biomaDe(z), x: cx, z: cz, os: Math.max(0, .5 - luz(cx, cz)[0] * .5) });
     }
-    if (afuera) afuera.n = 0; afuera = Motor.malla(v); aguaF = w.length ? Motor.malla(w) : null;
+    // la grieta sigue por las salas de los lados: por el suelo, por encima de los muros y, en el agua, sobre un puente
+    if (arriba !== bioma) for (let x = -13; x < 13; x++) {
+      if (x >= -4 && x < 4) continue; const t = [letra(x, -1), letra(x, 0)], muro = t.map(q => '#FL'.includes(q)), so = [por(luz(x + .5, -.5), .95), por(luz(x + .5, .5), .95)];
+      if (muro[0] && muro[1]) grieta(V, HONDO + 1.303, x, x + 1, () => null); else if (muro[0] || muro[1]) continue;
+      else if (t.includes('~')) { for (const [l, a, b] of [[0, -.2, 0], [1, 0, .2]]) caja(V[l], x, HONDO - .1, a, x + 1, HONDO + .06, b, uvT(0, 4, 0, 0, 16, 3), uvT(0, 4, 0, 0, 16, 2), [por(so[l], 1.25), por(so[l], .9), por(so[l], .7)]); grieta(V, HONDO + .063, x, x + 1, () => null); }
+      else grieta(V, HONDO + .003, x, x + 1, l => [0, x, l ? 16 : 0, so[l]]);
+    }
+    return { V, W };
   }
   // pieza de 16x32 de pie, quitándole el suelo dibujado (se compara con la baldosa de piso)
-  async function pieza(col, fila = 9) {
-    const c = document.createElement('canvas'); c.width = 16; c.height = 32; const g = c.getContext('2d', { willReadFrequently: true }), h = await Motor.hoja(RUTA.a + 'mapa/tiles_' + bioma + '.png');
+  const piezas = {}, aguas = {}; function pieza(b, col, fila = 9) { const k = b + col + ',' + fila; return piezas[k] = piezas[k] || hazPieza(b, col, fila, k).catch(e => { delete piezas[k]; throw e; }); }
+  async function hazPieza(b, col, fila, url) {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 32; const g = c.getContext('2d', { willReadFrequently: true }), h = await Motor.hoja(RUTA.a + 'mapa/tiles_' + b + '.png');
     g.drawImage(h.img, col * 16, fila * 16, 16, 32, 0, 0, 16, 32);
     const d = g.getImageData(0, 0, 16, 32), p = d.data;
     for (let y = 16; y < 32; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; for (const pc of [0, 4]) { const j = ((y - 16) * h.w + pc * 16 + x) * 4; if (Math.abs(p[i] - h.px[j]) + Math.abs(p[i + 1] - h.px[j + 1]) + Math.abs(p[i + 2] - h.px[j + 2]) < 10) p[i + 3] = 0; } }
     g.putImageData(d, 0, 0);
-    return { url: bioma + col + ',' + fila, w: 16, h: 32, px: p, tx: Motor.textura(c) };
+    return { url, w: 16, h: 32, px: p, tx: Motor.textura(c) };
   }
-  async function ambientar(b) {
-    bioma = b; const h = await Motor.hoja(RUTA.a + 'mapa/tiles_' + b + '.png'); texT = h.tx;
-    texA = Motor.textura(await Motor.cargarImg(RUTA.a + 'mapa/water' + AGUA[b] + '.png'), true);
-    construir(); alrededores(); const [amb, col] = LUZ[b]; Motor.ambiente(amb);
+  // mio: el bioma de mi mitad (abajo). suyo: el de la mitad del rival. Todo se carga antes de cambiar nada: si mientras tanto se pide otra sala, esta se abandona
+  let vezA = 0; async function ambientar(mio, suyo = mio) {
+    const v = ++vezA; if (mitad.length && mio === bioma && suyo === arriba) return; if (!LUZ[mio]) mio = 'prison'; if (!LUZ[suyo]) suyo = mio; const bs = [suyo, mio], hojas = await Promise.all(bs.map(b => Motor.hoja(RUTA.a + 'mapa/tiles_' + b + '.png')));
+    for (const b of bs) aguas[b] = aguas[b] || Motor.textura(await Motor.cargarImg(RUTA.a + 'mapa/water' + AGUA[b] + '.png'), true);
+    const pz = {}; for (const b of new Set(bs)) for (const p of [0, 2, 4, 5, 6, 8]) pz[b + p] = await pieza(b, p); if (v !== vezA) return;
+    bioma = mio; arriba = suyo; const losa = construir(), lados = alrededores(), [aA, aB] = bs.map(b => LUZ[b][0]); ambM = aA.map((q, i) => (q + aB[i]) / 2);
+    // la luz general es la media de las dos; cada mitad lleva en sus colores lo que le falta para tener la suya
+    const tono = (l, m) => { const k = LUZ[bs[l]][0].map((q, i) => q / ambM[i]); for (let i = 0; i < m.length; i += 8) for (let n = 0; n < 3; n++) m[i + 5 + n] *= k[n]; return m.length ? Motor.malla(m) : null; };
+    mitad.forEach(m => [m.losa, m.agua, m.lados, m.aguaL].forEach(x => x && Motor.libera(x)));
+    mitad = [0, 1].map(l => ({ b: bs[l], tx: hojas[l].tx, ta: aguas[bs[l]], losa: tono(l, losa.V[l]), agua: tono(l, losa.W[l]), lados: tono(l, lados.V[l]), aguaL: tono(l, lados.W[l]) }));
     teas = [-2.5, 2.5].map(x => ({ x, y: .62, z: -3.42 })); // nichos (columna 4 de la hoja)
-    luces = [...teas.map(t => ({ x: t.x, y: 1, z: -2.9, f: .9, c: col })), { x: -3.6, y: .9, z: 2.4, f: .55, c: col }, { x: 3.6, y: .9, z: 2.4, f: .55, c: col }];
-    Motor.luces(luces);
-    const est = await pieza(0), hie = await pieza(6), hie2 = await pieza(8);
-    adornos = [[hie2, -3, 2.05, 1], [hie, 3, 2.05, 1]].map(([p, x, z, g], i) => ({ m: Motor.extruir(p, 0, 0, 16, 32, g), tx: p.tx, x, z, viento: g === 1 ? 1 : 0, f: i }));
-    const pz = {}; for (const q of cosas) { const p = pz[q.p] = pz[q.p] || await pieza(q.p), hierba = q.p >= 6; adornos.push({ m: Motor.extruir(p, 0, 0, 16, 32, hierba ? 1 : 3), tx: p.tx, x: q.x, z: q.z, os: q.os, viento: hierba ? 1 : 0, lejos: true, f: q.x * 2 + q.z }); }
+    luces = [...teas.map(t => ({ x: t.x, y: 1, z: -2.9, f: .9, c: LUZ[suyo][1] })), { x: -3.6, y: .9, z: 2.4, f: .55, c: LUZ[mio][1] }, { x: 3.6, y: .9, z: 2.4, f: .55, c: LUZ[mio][1] }];
+    if (hog) hoguera(hog.o); else { Motor.ambiente(ambM); Motor.luces(luces); }
+    adornos = [[8, -3], [6, 3]].map(([k, x], i) => { const p = pz[mio + k]; return { m: Motor.extruir(p, 0, 0, 16, 32, 1), tx: p.tx, x, z: 2.05, viento: 1, f: i }; });
+    for (const q of cosas) { const p = pz[q.b + q.p], hierba = q.p >= 6; adornos.push({ m: Motor.extruir(p, 0, 0, 16, 32, hierba ? 1 : 3), tx: p.tx, x: q.x, z: q.z, os: q.os, viento: hierba ? 1 : 0, lejos: true, f: q.x * 2 + q.z }); }
   }
+  // algo vivo en el aire de cada mitad: burbujas, polvo, destellos o brasas. Pocas y pequeñas: no deben distraer de las fichas
+  const AIRE = {
+    prison: () => ({ y: .5, vy: -.05, c: ['#c9b79a', '#8d7f6c'], vida: 2.6, lado: 1.3, alfa: .4 }), sewers: () => ({ agua: 1, y: -.18, vy: .28, c: ['#a8e0c0', '#5fa88a'], vida: .9, lado: 1.8, alfa: .6 }), caves: () => ({ y: .3, vy: .1, c: ['#ffe27a', '#c8f07a'], vida: 2.2, lado: 1.5, alfa: .65, modo: 1 }),
+    city: () => ({ y: .3, vy: .16, c: ['#b8a0ff', '#8fb4ff'], vida: 2.2, lado: 1.6, alfa: .55, modo: 1 }), halls: () => ({ agua: 1, y: -.15, vy: .55, c: ['#ff7a2a', '#ffc04a'], vida: 1.5, lado: 1.7, alfa: .8, modo: 1 })
+  };
+  function aire(dt) { mitad.forEach((m, l) => { if (Math.random() > dt * 5) return; const { agua, y, c, ...o } = AIRE[m.b](), al = Motor.al, s = Math.random() < .5 ? -1 : 1, x = s * (agua || Math.random() < .5 ? al(2.6, 3.4) : al(4.2, 7)); Motor.particula({ ...o, x, y: Math.abs(x) > 4 ? HONDO + .3 : y, z: l ? al(.3, 2.4) : al(-2.4, -.3), vx: al(-.08, .08), c: Motor.uno(c) }); }); }
 
   /* ---------- texturas auxiliares ---------- */
   const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
@@ -222,8 +265,8 @@ const Sala = (() => {
 
   // hoguera del campamento (menú): brasas en el suelo, llamas del juego y la sala a oscuras. Sin argumentos vuelve la luz normal
   let hog = null; function hoguera(o) {
-    if (!o) hog = null; if (!estatico) return; const [amb, col] = LUZ[bioma]; if (!o) { hog = null; Motor.ambiente(amb); Motor.luces(luces); return; }
-    hog = { x: X(o.c), y: .75, z: Z(o.f), f: 1.5, c: [1, .56, .2] }; Motor.ambiente(amb.map(q => q * .52)); Motor.luces([hog, ...luces]);
+    if (!o) hog = null; if (!mitad.length) return; const amb = ambM; if (!o) { hog = null; Motor.ambiente(amb); Motor.luces(luces); return; }
+    hog = { o, x: X(o.c), y: .75, z: Z(o.f), f: 1.5, c: [1, .56, .2] }; Motor.ambiente(amb.map(q => q * .52)); Motor.luces([hog, ...luces]);
   }
   function llamas(dt, t) {
     hog.f = 1.45 + .16 * Math.sin(t * 9) + .1 * Math.sin(t * 23); const { x, z } = hog, P = Motor.particula, al = Motor.al;
@@ -233,9 +276,9 @@ const Sala = (() => {
 
   /* ---------- escena para el motor ---------- */
   function solido(dt, t) {
-    if (!estatico) return;
+    if (!mitad.length) return;
     luces.forEach((l, i) => l.f = (i < 2 ? .9 : .55) * (1 + .1 * Math.sin(t * 9 + i * 2) + .06 * Math.sin(t * 23 + i)));
-    const ligero = Motor.calidad === 'baja', ta = ligero ? 0 : t; Motor.pinta(afuera, texT); if (aguaF) Motor.pinta(aguaF, texA, undefined, { dv: -ta * .04 }); Motor.pinta(estatico, texT); Motor.pinta(agua, texA, undefined, { dv: -ta * .07 });
+    const ligero = Motor.calidad === 'baja', ta = ligero ? 0 : t; for (const m of mitad) { Motor.pinta(m.lados, m.tx); if (m.aguaL) Motor.pinta(m.aguaL, m.ta, undefined, { dv: -ta * .04 }); Motor.pinta(m.losa, m.tx); Motor.pinta(m.agua, m.ta, undefined, { dv: -ta * .07 }); }
     adornos.forEach(a => {
       if (a.lejos && (Sala.sinLados || ligero)) return; const y = a.lejos ? HONDO : a.viento ? .02 : ALTO + .06;
       Motor.pinta(a.m, a.tx, M4.modelo(a.x, y, a.z + .28, a.viento ? 0 : .12 * -Math.sign(a.x), -.3, .84, .92, .84, a.viento ? Math.sin(t * 1.3 + a.f) * .05 : 0), a.os ? { brillo: [.05, .04, .08, a.os] } : undefined);
@@ -250,12 +293,12 @@ const Sala = (() => {
       Motor.pinta(m, f.h.tx, M4.modelo(f.x + f.dx + ax, f.y + f.dy + f.vr + ALTO + (f.peana ? .1 : 0), f.z + f.dz + .1, f.giro + f.dir * (f.esc ? .06 : .2), -INCL + f.incl, ESC * f.sx * f.dir * (f.esc || 1) * as, ESC * f.sy * ESTIRA * (f.esc || 1) * as, ESC * (f.esc ? 2 : 1), asp ? asp.incl : 0),
         { dis: Math.max(f.dis, asp ? asp.dis : 0), brillo: f.brillo > .01 ? [...f.bc, f.brillo] : asp ? asp.c : f.tinte ? f.tinte : f.cansada ? [.1, .1, .13, .24] : undefined });
     });
-    if (!Sala.sinLados && Motor.calidad !== 'baja' && (bioma === 'prison' || bioma === 'halls')) fuegos.forEach(l => { if (l.z > -5 && Math.random() < dt * 9) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .2, z: l.z, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .6), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 }); });
-    chispasSuelo(dt); if (Sala.aspecto) figuras.forEach(f => Sala.aspecto.chispas(f, dt, t)); if (hog) llamas(dt, t); if (ligero) return;
+    if (!Sala.sinLados && Motor.calidad !== 'baja') fuegos.forEach(l => { if ((l.b === 'prison' || l.b === 'halls') && l.z > -5 && Math.random() < dt * 9) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .2, z: l.z, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .6), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 }); });
+    chispasSuelo(dt); if (Sala.aspecto) figuras.forEach(f => Sala.aspecto.chispas(f, dt, t)); if (hog) llamas(dt, t); if (ligero) return; aire(dt);
     // llamas de los nichos (solo prisión e infierno) y goteo en alcantarillas
     teas.forEach((l, i) => {
-      if ((bioma === 'prison' || bioma === 'halls') && Math.random() < dt * 26) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .22, z: l.z + .06, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .7), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 });
-      if (bioma === 'sewers' && Math.random() < dt * 22) Motor.particula({ x: l.x + Motor.al(-.12, .12), y: l.y - .2, z: l.z + .08, vy: -.2, g: -4, c: Motor.uno(['#9fc6c9', '#6f9aa0', '#d8ecec']), vida: .6, lado: Motor.al(2, 3.5), alfa: .7 });
+      if ((arriba === 'prison' || arriba === 'halls') && Math.random() < dt * 26) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .22, z: l.z + .06, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .7), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 });
+      if (arriba === 'sewers' && Math.random() < dt * 22) Motor.particula({ x: l.x + Motor.al(-.12, .12), y: l.y - .2, z: l.z + .08, vy: -.2, g: -4, c: Motor.uno(['#9fc6c9', '#6f9aa0', '#d8ecec']), vida: .6, lado: Motor.al(2, 3.5), alfa: .7 });
     });
   }
   const pilasM = {}; let marcoCarta = null;

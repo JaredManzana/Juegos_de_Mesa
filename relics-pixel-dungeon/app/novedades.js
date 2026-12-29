@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-dos-biomas', titulo: 'Tu mitad del mapa', fecha: '29 de diciembre de 2026', l: [
+      ['nuevo', 'Elige el bioma de tu mitad del tablero: alcantarillas, prisión, cuevas, ciudad enana o infierno. El rival pone la suya y una grieta las separa.'], ['nuevo', 'Botón Personalizar en el inicio: tu mapa, tu héroe y las mascotas que van en lugar de tus reliquias.'],
+      ['nuevo', 'La música junta los dos biomas: suena una canción de cada uno. Con poca vida suena la tensa de quien va peor.'], ['nuevo', 'Cada bioma tiene ahora sus propias salas a los lados: celdas, depósitos de agua, grutas, salones y lagos de lava.']] },
     { id: '2026-12-29-invisibles-y-contra', titulo: 'Invisibles, contraataques y DM100', fecha: '29 de diciembre de 2026', l: [
       ['cartas', 'Los arrojadizos ya alcanzan a las criaturas invisibles y les quitan la invisibilidad.'], ['cartas', 'Tu héroe y tus reliquias pueden pegarle a una criatura invisible que tengan justo delante.'],
       ['cartas', 'Ninguna criatura contraataca a quien le pega de lado, desde su misma fila.'], ['cartas', 'DM100: el +1 de daño ahora es cuando pega de lejos, no de cerca.']] },

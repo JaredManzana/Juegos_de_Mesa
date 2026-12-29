@@ -113,6 +113,7 @@ const Motor = (() => {
     [[0, 3, 0], [1, 2, 12], [2, 3, 20]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, o); });
     gl.bindVertexArray(null); return { vao, n: v.length / 8, b };
   }
+  function libera(m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.b); }
   // cuadrilátero a,b,c,d (antihorario) con uv u0,v0 (en a) a u1,v1 (en c) y sombra s (número o [r,g,b])
   function quad(v, a, b, c, d, u0, v0, u1, v1, s = 1) {
     const [r, g, z] = Array.isArray(s) ? s : [s, s, s];
@@ -293,7 +294,7 @@ const Motor = (() => {
     escena = esc; medir(); vp = matrizVista(base.d, 0, base.z); Reloj.cuadro(cuadro);
   }
   return {
-    pausa: false, calmo: false, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, cargarImg, textura, subir, malla, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
+    pausa: false, calmo: false, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, cargarImg, textura, subir, malla, libera, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
     encuadre(m, z) { marco = m; zona = z; if (cv) medir(); },
     pan: (x, z) => { pan[0] = x; pan[1] = z; }, luces: v => luces = v, ambiente: v => ambiente = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
     get calidad() { return calidad; }, set calidad(v) { calidad = v; if (cv) medir(); }, get arriba() { return arriba; }, get particulas() { return parts.length; }, get lienzo() { return cv; }

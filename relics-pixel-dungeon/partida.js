@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s); const TURNO = 60, MAX_ORO = 10, MANO =
 const SUBITA = 30, ORO_2 = 2, CARTA_2 = 1;   // ronda en que empieza la muerte súbita; oro y cartas de más para quien va segundo
 // vibración en celular: aviso de turno y de pulsación larga
 const Vibra = { puede: !!navigator.vibrate && matchMedia('(pointer:coarse)').matches, get si() { return this.puede && localStorage.getItem('relics.vibra') !== 'no'; }, set si(v) { localStorage.setItem('relics.vibra', v ? 'si' : 'no'); }, turno() { if (this.si && !document.hidden) navigator.vibrate([70, 50, 110]); } };
-let CARTAS, POR = {}, ocupado = false, sel = null, mano, bioma = 'prison', turno = '', seg = TURNO, fin = true, partida = 0;
+let CARTAS, POR = {}, ocupado = false, sel = null, mano, turno = '', seg = TURNO, fin = true, partida = 0;
 const nuevo = () => ({ yo: { oro: 0, max: 0, n: 0, mazo: [], basura: [], mano: [] }, rival: { oro: 0, max: 0, n: 0, mazo: [], basura: [], mano: [] } }); let B = nuevo();
 /* La partida en curso. Cada jugada es una acción guardada en P.acciones, escrita desde el lado de quien la hace; con la misma semilla,
    los dos jugadores y los que miran repiten la misma partida. modo: bot, tutorial, red o ver (espectador) */
@@ -20,8 +20,13 @@ const ayuda = t => { $('#ayuda span').textContent = Ayuda.si && t || ''; $('#b-h
 let borra = 0; const dice = (t, ms = 2600) => { ayuda(t); clearTimeout(borra); borra = setTimeout(() => $('#ayuda span').textContent === t && ayuda(), ms); }, niega = t => { Sonido.suena('error'); dice(t, 4500); };   // niega: por qué no se puede
 addEventListener('pointerdown', () => { if (ocupado && !P.aldia && !P.repe && !fin) Reloj.velocidad = robando ? 14 : 2.6; });   // un toque acelera lo que se está contando; robar una carta se salta entero
 // la sala: la que eligió el jugador, o la del jefe
-let enSala = 'prison'; const salaDe = () => (P.jefe && jefeDe(bandoDe(1)) || { sala: bioma }).sala; async function ponSala() { const q = salaDe(); document.body.dataset.bioma = q; if (q !== enSala) { enSala = q; await Sala.ambientar(q); } }
-function tension() { if (Motor.pausa) return; if (P.jefe) return Sonido.musica(salaDe() + '_tense'); const h = heroe('yo'); Sonido.musica(h && h.vida <= VIDA / 3 ? bioma + '_tense' : bioma); }
+// cada mitad del tablero lleva el bioma que eligió su jugador (Estilo). El jefe trae el suyo
+const salaJefe = b => (P.jefe && jefeDe(b) || {}).sala, salaDe = b => salaJefe(b) || Estilo.de(!P.adornos && b === 'yo' && conMano(b) ? Estilo.mio() : adornoDe(b).z, P.semilla, sillaDe(b));
+async function ponSala() { document.body.dataset.bioma = salaDe('yo'); await Sala.ambientar(salaDe('yo'), salaDe('rival')); }
+// música tensa: la del bioma de quien tenga menos vida. Si empatan, sigue la que sonaba
+let apura = ''; function tension() { if (Motor.pausa) return; if (P.jefe) return Sonido.musica(salaDe('rival') + '_tense');
+  const l = [heroe('yo'), heroe('rival')].filter(h => h && h.vida <= VIDA / 3).sort((a, b) => a.vida - b.vida); if (!l.length) { apura = ''; return Sonido.musica(...new Set([salaDe('yo'), salaDe('rival')])); }
+  if (l.length < 2 || l[0].vida !== l[1].vida || !apura) apura = l[0].bando; Sonido.musica(salaDe(apura) + '_tense'); }
 let enCurso = null; async function solo(fn) { if (ocupado) return; ocupado = true; const p = partida; limpiar(); ayuda(); estados(); Reloj.velocidad = ritmo(); try { await (enCurso = fn()); } catch (e) { console.warn('Jugada rota', e && e.stack); } finally { if (p === partida) { Reloj.velocidad = ritmo(); ocupado = false; Sala.senalar(); tension(); estados(); if (caida) final(); } } }
 
 /* ---------- marcador: oro, cartas, tiempo y quién puede actuar ---------- */
@@ -300,7 +305,7 @@ document.addEventListener('click', e => e.target.closest('button') && !e.target.
 function abreAjustes() { const j = !document.body.classList.contains('en-menu'); $('#b-vuelve').hidden = $('#b-equis').hidden = !j; $('#b-menu').hidden = !j; $('#b-menu').textContent = P.modo === 'ver' ? 'Dejar de mirar' : 'Salir de la partida'; ponPregunta(); $('#copia-p').hidden = !j || P.modo === 'tutorial' || !!P.jefe; $('#b-copia-p').textContent = 'Copiar esta partida'; $('#b-vuelve').textContent = j ? 'Volver al juego' : 'Listo'; $('#ajustes').classList.add('ve'); }
 $('#b-ajustes').onclick = abreAjustes; // en el menú los ajustes son una pantalla más: tocar fuera no la vacía
 $('#ajustes').onclick = e => !document.body.classList.contains('en-menu') && (e.target === $('#ajustes') || e.target.closest('.cierra')) && $('#ajustes').classList.remove('ve');
-const ponBioma = () => document.querySelectorAll('#bioma button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === bioma)); ponBioma(); document.querySelectorAll('#bioma button').forEach(b => b.onclick = async () => { bioma = b.dataset.v; ponBioma(); await ponSala(); tension(); }); const CALIDADES = ['baja', 'media', 'alta']; $('#calidad').oninput = e => { const v = CALIDADES[e.target.value]; localStorage.setItem('relics.calidad', v); ponCalidad(v); };
+const CALIDADES = ['baja', 'media', 'alta']; $('#calidad').oninput = e => { const v = CALIDADES[e.target.value]; localStorage.setItem('relics.calidad', v); ponCalidad(v); };
 // Bonito, Equilibrado o Ligero. Sin elegir nada, los celulares con poca memoria empiezan en Equilibrado
 const NOTA = { alta: 'Todos los efectos.', media: 'Menos chispas y dibujo más ligero.', baja: 'Sin adornos ni animaciones de más. Para celulares que se traban.' };
 function ponCalidad(v) { if (!NOTA[v]) v = matchMedia('(pointer:coarse)').matches && (navigator.deviceMemory || 8) <= 4 ? 'media' : 'alta'; Motor.calidad = v; document.body.dataset.calidad = v; $('#calidad').value = CALIDADES.indexOf(v); $('#t-calidad').textContent = { alta: 'bonitos', media: 'equilibrados', baja: 'ligeros' }[v]; $('#n-calidad').textContent = NOTA[v]; const m = document.body.classList.contains('en-menu'); FondoMenu.prende(m); Campamento.prende(m && $('#menu').dataset.p === 'inicio'); }

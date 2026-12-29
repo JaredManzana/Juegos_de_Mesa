@@ -4,7 +4,7 @@
    todavía no existe o no hay internet, se quedan en el aparato y no se pierde nada.
    En la versión local no se pide cuenta, salvo con ?cuenta en la dirección. */
 const Acceso = (() => {
-  const L = localStorage, activo = EN_WEB || new URLSearchParams(location.search).has('cuenta'), URL_S = `https://${Red.REF}.supabase.co`, SES = 'cpd-supa', YO = 'relics.cuenta', SINC = 'relics.sinc', COSAS = ['mazos', 'heroe', 'logros', 'diario', 'refugio'];
+  const L = localStorage, activo = EN_WEB || new URLSearchParams(location.search).has('cuenta'), URL_S = `https://${Red.REF}.supabase.co`, SES = 'cpd-supa', YO = 'relics.cuenta', SINC = 'relics.sinc', COSAS = ['mazos', 'heroe', 'logros', 'diario', 'refugio', 'bioma'], SUELTAS = ['heroe', 'bioma'];
   const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } }, pon = (k, v) => v == null ? L.removeItem(k) : L.setItem(k, JSON.stringify(v));
   let yo = null, alAplicar = () => {}, sinTabla = false, ocupado = false, abierta = null;
 
@@ -24,7 +24,7 @@ const Acceso = (() => {
   async function perfil(id) { const r = await api('/rest/v1/perfiles?select=id,nombre&id=eq.' + encodeURIComponent(id)); if (!r || !r[0]) throw falla(404, 'sin perfil'); return { id: r[0].id, nombre: String(r[0].nombre || 'Jugador').slice(0, 20) }; }
 
   /* ----- lo que se guarda en la cuenta ----- */
-  const junta = () => Object.fromEntries(COSAS.map(k => [k, k === 'heroe' ? L.getItem('relics.heroe') : lee('relics.' + k)])), reparte = d => COSAS.forEach(k => { const v = d && d[k]; if (k === 'refugio' && d && !v) return;   /* una versión vieja del juego no lo conoce: no se borra */ if (k === 'heroe') v ? L.setItem('relics.heroe', heroeValido(v)) : L.removeItem('relics.heroe'); else pon('relics.' + k, v && typeof v === 'object' ? v : null); });
+  const junta = () => Object.fromEntries(COSAS.map(k => [k, SUELTAS.includes(k) ? L.getItem('relics.' + k) : lee('relics.' + k)])), reparte = d => COSAS.forEach(k => { const v = d && d[k]; if ((k === 'refugio' || k === 'bioma') && d && !v) return;   /* una versión vieja del juego no los conoce: no se borran */ if (k === 'bioma') v ? L.setItem('relics.bioma', Estilo.vale(v) || 'azar') : L.removeItem('relics.bioma'); else if (k === 'heroe') v ? L.setItem('relics.heroe', heroeValido(v)) : L.removeItem('relics.heroe'); else pon('relics.' + k, v && typeof v === 'object' ? v : null); });
   const huella = d => { let h = 2166136261; for (const c of JSON.stringify(COSAS.map(k => d[k] ?? null))) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
   const igual = c => JSON.stringify(Object.entries(c || {}).sort());
   // lo del aparato se suma a lo de la cuenta: mazos que falten, logros hechos y el contador más alto
@@ -35,13 +35,13 @@ const Acceso = (() => {
       for (const m of b.lista) { const i = l.findIndex(x => x.id === m.id); if (i >= 0) { if (manda) l[i] = m; } else if (!ya.has(igual(m.cartas)) && l.length < 60) { l.push(m); ya.add(igual(m.cartas)); } }
       r.mazos = { ...a, lista: l, activo: manda && l.some(x => x.id === b.activo) ? b.activo : a.activo };
     }
-    r.heroe = manda ? aqui.heroe || nube.heroe : nube.heroe || aqui.heroe;
+    r.bioma = manda ? aqui.bioma || nube.bioma : nube.bioma || aqui.bioma; r.heroe = manda ? aqui.heroe || nube.heroe : nube.heroe || aqui.heroe;
     const p = nube.logros, q = aqui.logros; r.logros = p && q ? { ...p, hechos: { ...q.hechos, ...p.hechos }, ...Object.fromEntries(['victorias', 'linea', 'vencidas', 'jugadas'].map(k => [k, Math.max(+p[k] || 0, +q[k] || 0)])), ...Object.fromEntries(['heroes', 'niveles'].map(k => [k, [...new Set([...(p[k] || []), ...(q[k] || [])])]])) } : p || q;
     r.refugio = !nube.refugio || (aqui.refugio && (+aqui.refugio.ts || 0) >= (+nube.refugio.ts || 0)) ? aqui.refugio : nube.refugio;   // del refugio vale el más reciente
     r.diario = nube.diario || aqui.diario ? { g: { ...(aqui.diario || {}).g, ...(nube.diario || {}).g } } : null; return r;
   }
   const marca = (ver, d) => pon(SINC, { u: yo.id, ver, h: huella(d) });
-  async function sube(sigue) { const d = junta(), ver = Red.azarId(10), manda = x => api('/rest/v1/relics_cuentas?on_conflict=id', { conSesion: true, sigue, cuerpo: { id: yo.id, datos: { ...x, ver } }, cabeceras: { Prefer: 'resolution=merge-duplicates,return=minimal' } }); try { await manda(d); } catch (e) { if (e.estado !== 400 || !d.refugio) throw e; await manda({ ...d, refugio: undefined }); }   // si la tabla no aceptara el refugio, lo demás se guarda igual
+  async function sube(sigue) { const d = junta(), ver = Red.azarId(10), manda = x => api('/rest/v1/relics_cuentas?on_conflict=id', { conSesion: true, sigue, cuerpo: { id: yo.id, datos: { ...x, ver } }, cabeceras: { Prefer: 'resolution=merge-duplicates,return=minimal' } }); for (const q of [{}, { bioma: undefined }, { bioma: undefined, refugio: undefined }]) try { await manda({ ...d, ...q }); break; } catch (e) { if (e.estado !== 400 || 'refugio' in q) throw e; }   // si la tabla no aceptara el bioma o el refugio, lo demás se guarda igual
     marca(ver, d); }
   // compara con la cuenta y deja los dos lados iguales. Lo que cambió en otro aparato no se pisa: se suma
   async function sincroniza() {

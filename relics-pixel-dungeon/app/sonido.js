@@ -69,15 +69,16 @@ const Sonido = (() => {
     if (n === 'dolor') return suena(f + '-duele', .7); if (n === 'muerte') return suena(f + '-muere');
     if (n === 'disparo') return suena('disparo-' + extra); suena(n);
   }
-  /* música: dos pistas que se funden. Cada sala tiene tres temas: suena uno al azar y, al acabar, sigue otro distinto */
-  let pista = null, cual = '', tema = '', antes = '', tocado = false; const SALAS = ['sewers', 'prison', 'caves', 'city', 'halls'];
+  /* música: dos pistas que se funden. Cada sala tiene tres temas: suena uno al azar y, al acabar, sigue otro distinto.
+     Si los dos jugadores eligieron salas distintas, se turnan: una canción de una, la siguiente de la otra */
+  let pista = null, cual = '', tema = '', antes = {}, salas = [], vuelta = 0, tocado = false; const SALAS = ['sewers', 'prison', 'caves', 'city', 'halls'];
   // volumen medio medido de cada pista (dB): todas se llevan a la misma fuerza
   const DB = { city_1: -23.7, city_2: -20.3, city_3: -19.5, sewers_1: -25.2, sewers_2: -23.2, sewers_3: -24.7, caves_1: -24.8, caves_2: -27, caves_3: -27.4, prison_1: -26.8, prison_2: -23.4, prison_3: -22, halls_1: -23.4, halls_2: -23, halls_3: -23.3, theme_1: -20.6, halls_tense: -23.5, caves_tense: -22.3, sewers_tense: -23.7, city_tense: -22.3, prison_tense: -19.2 }, nivel = () => Math.min(1, mMu * .85 * 10 ** ((-26.8 - (DB[tema] || -24)) / 20));
-  function musica(n) { if (n === cual) return; cual = n; if (tocado) pon(); }
+  function musica(...l) { const n = l.join('+'); if (n === cual) return; cual = n; salas = l.filter(x => SALAS.includes(x)); vuelta = 0; if (tocado) pon(); }
   // dormida: el refugio abierto encima pone su propia música
   let sueno = false; const duerme = si => { sueno = si; if (pista) si ? pista.pause() : !silMu && !document.hidden && pista.play().catch(() => {}); };
   function pon() {
-    const sala = SALAS.includes(cual), l = [1, 2, 3].map(i => cual + '_' + i).filter(x => x !== antes), vieja = pista; tema = sala ? l[Math.floor(Math.random() * l.length)] : cual; if (sala) antes = tema;
+    const sala = salas.length && salas[vuelta++ % salas.length], l = [1, 2, 3].map(i => sala + '_' + i).filter(x => x !== antes[sala]), vieja = pista; tema = sala ? l[Math.floor(Math.random() * l.length)] : cual; if (sala) antes[sala] = tema;
     const a = pista = new Audio(R + 'musica/' + tema + '.ogg'); let veces = 0; a.loop = !sala; a.volume = 0; a.onended = () => { if (a !== pista) return; if (a.duration < 45 && !veces++) a.play().catch(() => {}); else pon(); };   // los temas cortos suenan dos veces
     if (!silMu && !document.hidden && !sueno) a.play().catch(() => {});
     let k = 0; const t = setInterval(() => { k = Math.min(1, k + .05); if (a === pista) a.volume = k * nivel(); if (vieja) vieja.volume = Math.max(0, vieja.volume - .04); if (k >= 1) { clearInterval(t); if (vieja) vieja.pause(); } }, 60);

@@ -12,7 +12,7 @@ const Campamento = (() => {
   }
   async function monta() {
     const n = ++vez, mios = ElRefugio.enInicio(), ids = mios.length ? mios.map(b => b.id) : deMazo();   // tus criaturas del refugio; si aún no tienes, las de tu mazo
-    gente = []; Sala.figuras.clear(); limpiaSuelo(); limpiar(); Sala.pilas.forEach((p, i) => { p.n = 0; Sala.ponerCara(i); }); Sala.hoguera(FUEGO); encuadra();
+    gente = []; Sala.figuras.clear(); limpiaSuelo(); limpiar(); Sala.pilas.forEach((p, i) => { p.n = 0; Sala.ponerCara(i); }); Sala.hoguera(FUEGO); Sala.ambientar(Estilo.mio() || 'prison').catch(() => {}); encuadra();
     const crea = async (d, [f, c, dir]) => { const x = await Sala.crearFigura({ ...d, f, c, bando: 'yo', vida: 1, dano: 0, arm: 0, mas: { nums: false } }); x.dir = dir; if (n !== vez) Sala.quitar(x); else gente.push(x); return x; };
     const h = await crea({ heroe: Identidad.heroe() }, HEROE); h.heroe = null; h.fila = 6; h.soyYo = true;   // la fila 6 de la hoja es la armadura propia de cada clase
     for (let i = 0; i < ids.length; i++) { if (n !== vez) return; const h = mios[i] && await Tintes.hoja(mios[i].id, mios[i].v, 'assets/'); if (n !== vez) return; const x = await crea({ id: ids[i] }, SITIOS[i]); if (h) x.h = h; }
