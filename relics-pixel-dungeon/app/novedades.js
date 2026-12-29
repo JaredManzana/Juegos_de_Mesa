@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-contraataque', titulo: 'Error corregido: el contraataque', fecha: '29 de diciembre de 2026', l: [
+      ['arreglo', 'Fue un error nuestro: las criaturas contraatacaban en diagonal. Ya no pasa. Ahora solo se contraataca en vertical y en horizontal, nunca en diagonal.']] },
     { id: '2026-12-29-cofres', titulo: 'Cofres… o quizás no', fecha: '29 de diciembre de 2026', l: [
       ['cartas', 'Llegan 4 cofres: normal, de oro, de cristal y de ébano. A los 4 turnos (2 tuyos y 2 del rival) se abren solos y te dan su premio. Si alguien los golpea de cerca antes, se lleva uno más chico.'],
       ['cartas', 'Los mimics ahora son estructuras iguales a un cofre: muerden a quien los golpea y despiertan. Cuestan menos y tienen menos vida o daño. Mimic: de 4 a 3 de costo; de oro: de 7 a 5; de cristal: de 8 a 6; de ébano: de 10 a 8.'],

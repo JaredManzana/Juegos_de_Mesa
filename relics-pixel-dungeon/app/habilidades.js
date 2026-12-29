@@ -282,13 +282,14 @@ async function avanza(a, b, j) {
   if (!viva(a) || caida || !esCriatura(a) || !esCriatura(b) || a.id === 'ruedacuevas' || E(a).raices || quieta(a) || en(b.f, b.c) || vedada(a, b.f)) return;
   await anda(a, [{ f: b.f, c: b.c }], j);
 }
-/* un golpe completo = una sola ficha. Nadie contraataca a quien le pega de lado, desde su misma fila (a.f === b.f) */
+/* un golpe completo = una sola ficha. Solo se contraataca en recto, de frente o de lado: nunca en diagonal. El héroe ocupa toda su fila: lo que tiene pegado siempre le queda de frente */
+const enRecto = (a, b) => a.heroe || b.heroe || a.f === b.f || a.c === b.c;
 async function ataca(a, b) {
   const j = { tipo: 'golpe', a: Registro.foto(a), b: Registro.foto(b), de: { f: a.f, c: colDe(a) }, a2: { f: b.f, c: colDe(b) } }; if (E(a).invisible) quitaEstado(a, 'invisible'); if (a.oculta) { await destapa(a, j); j.a = Registro.foto(a); }
   if (dist(a, b) > alcanceDe(a) && !cerca(a, b) && a.id === 'guardia-de-prision') { a.cadena = true; const l = alLado(a.f, a.c).filter(([f, c]) => dentro(f, c) && !en(f, c)).sort((x, y) => dist({ f: x[0], c: x[1] }, b) - dist({ f: y[0], c: y[1] }, b))[0]; await aviso(a, 'Lanza la cadena', j); Sonido.suena('cadena'); await Sala.arrastrar(b, ...l); await pisar(b, j); if (!viva(b) || !cerca(a, b)) { await Registro.guardar(j); return; } j.a2 = { f: b.f, c: b.c }; }
   const lejos = !cerca(a, b); j.tipo = lejos ? 'disparo' : 'golpe'; Sala.senalar(j.de, j.a2, Registro.COLOR[a.bando]); Registro.contar(j); await Reloj.espera(420); Sala.senalar();
   if (b.cofre && !lejos) { await tocaCofre(a, b, j); await Reloj.espera(250); await Registro.guardar(j); const h = heroe('yo'); if (h && h.vida > 0 && h.vida <= VIDA / 3) Sonido.suena('poca-vida'); return; }
-  if (b.oculta) { await destapa(b, j); j.b = Registro.foto(b); } const contra = !lejos && a.f !== b.f && b.dano > 0 && !b.edificio && !quieta(b) && !E(b).ciego && !(E(b).hechizo && a.id === 'sucubo'), linea = a.id === 'ojo-demoniaco' ? rayo_(a, b) : [];
+  if (b.oculta) { await destapa(b, j); j.b = Registro.foto(b); } const contra = !lejos && enRecto(a, b) && b.dano > 0 && !b.edificio && !quieta(b) && !E(b).ciego && !(E(b).hechizo && a.id === 'sucubo'), linea = a.id === 'ojo-demoniaco' ? rayo_(a, b) : [];
   j.rb = await pega(a, b, lejos, j); Registro.contar(j);
   if (linea.length) await area(linea, a.dano, j, x => x.bando !== a.bando && x !== b); if (a.id === 'ojo-demoniaco') a.recarga = 2;
   if (j.rb.muere) { await muere(b, a, j); if (!lejos) await avanza(a, b, j); }
