@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-vuelo-y-estructuras', titulo: 'Volar de verdad', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', 'Las criaturas que vuelan pasan por encima de las demás al moverse. Acaban siempre en una casilla libre.'], ['cartas', 'Las estructuras ya no se envenenan ni sufren corrosión.'], ['arreglo', 'El Centinela y el Látigo podrido se ven bien en su carta y en el tablero.']] },
     { id: '2026-12-29-dos-biomas', titulo: 'Tu mitad del mapa', fecha: '29 de diciembre de 2026', l: [
       ['nuevo', 'Elige el bioma de tu mitad del tablero: alcantarillas, prisión, cuevas, ciudad enana o infierno. El rival pone la suya y una grieta las separa.'], ['nuevo', 'Botón Personalizar en el inicio: tu mapa, tu héroe y las mascotas que van en lugar de tus reliquias.'],
       ['nuevo', 'La música junta los dos biomas: suena una canción de cada uno. Con poca vida suena la tensa de quien va peor.'], ['nuevo', 'Cada bioma tiene ahora sus propias salas a los lados: celdas, depósitos de agua, grutas, salones y lagos de lava.']] },

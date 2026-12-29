@@ -419,15 +419,15 @@ const Sala = (() => {
   const suena = (n, fig, extra) => Sala.sonido && Sala.sonido(n, fig, extra);
   // Caminar: velocidad constante de punta a punta del camino (sin pararse en cada casilla), saltito y polvo por paso
   async function caminar(a, camino) {
-    const pts = [[a.x, a.z], ...camino.map(p => [X(p.c), Z(p.f)])], n = camino.length; let ult = 0;
+    const pts = [[a.x, a.z], ...camino.map(p => [X(p.c), Z(p.f)])], n = camino.length, sube = [{ f: a.f, c: a.c }, ...camino].map(q => a.vuela && [...figuras].some(x => x !== a && !x.muerta && !x.heroe && x.f === q.f && x.c === q.c) ? .62 : 0); let ult = 0;   // quien vuela se eleva al pasar sobre otro
     a.an = a.anim.caminar ? 'caminar' : 'reposo'; a.t0 = Reloj.t; a.nums = false;
     await Reloj.anim(420 * n, k => {
       const q = k * n, i = Math.min(n - 1, Math.floor(q)), r = q - i, [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
       mira(a, x1); a.x = x0 + (x1 - x0) * r; a.z = z0 + (z1 - z0) * r;
-      const paso = q * 2; if (!a.vuela) a.dy = Math.abs(Math.sin(paso * Math.PI)) * .055; a.incl = Math.sin(paso * Math.PI) * .03;
+      const paso = q * 2; if (a.vuela) a.dy = sube[i] + (sube[i + 1] - sube[i]) * (r * r * (3 - 2 * r)); else a.dy = Math.abs(Math.sin(paso * Math.PI)) * .055; a.incl = Math.sin(paso * Math.PI) * .03;
       if (Math.floor(paso) > ult) { ult = Math.floor(paso); if (!a.vuela) Motor.polvo([a.x - a.dir * .12, ALTO, a.z + .15]); suena('paso', a); }
     }, k => k < .12 ? k * k / .24 / .88 : k > .88 ? 1 - (1 - k) ** 2 / .24 / .88 : (k - .06) / .88);
-    const p = camino[n - 1]; a.f = p.f; a.c = p.c; a.x = X(p.c); a.z = Z(p.f); a.dy = a.incl = 0; a.nums = true; a.an = 'reposo'; a.t0 = Reloj.t;
+    const p = camino[n - 1]; a.f = p.f; a.c = p.c; a.x = X(p.c); a.z = Z(p.f); a.dy = sube[n]; a.incl = 0; a.nums = true; a.an = 'reposo'; a.t0 = Reloj.t;
   }
   // Recibir golpe: destello, retroceso, sangre propia, armadura antes que vida. Devuelve si murió
   async function recibir(b, n, dir = 0, ign = 0) {

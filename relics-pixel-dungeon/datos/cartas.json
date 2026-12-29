@@ -1384,10 +1384,10 @@
    "rasgos": [],
    "texto": "Fin de turno: 1 de daño a un enemigo a 2 casillas. Sube a 2 al tercer turno",
    "sprite": {
-    "archivo": "enemigos/wards.png",
-    "cuadro": 4,
-    "cw": 13,
-    "ch": 16
+    "archivo": "enemigos/centinela.png",
+    "cuadro": 0,
+    "cw": 8,
+    "ch": 13
    },
    "fondo": "varios-4",
    "zona": 4,
@@ -1482,7 +1482,7 @@
    "sprite": {
     "archivo": "enemigos/rot_lasher.png",
     "cuadro": 0,
-    "cw": 16,
+    "cw": 12,
     "ch": 16
    },
    "fondo": "prision",
