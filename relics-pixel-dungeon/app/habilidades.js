@@ -470,7 +470,7 @@ const sinApuntar = c => (objeto(c) || {}).meta === 'heroe';
 // ¿es un arrojadizo (criatura o edificio), una poción o un pergamino de los que van al enemigo (solo criatura), sobre uno propio? También se puede, pero va aparte de vale() por lo mismo que propios()
 const aPropia = (c, f, k, b = 'yo') => { const e = objeto(c), u = en(f, k); return !!(e && u && u.bando === b && !u.heroe && viva(u) && (c.tipo === 'arrojadizo' ? sinHumo(u) : apuntable(u)) && (e.meta === 'blanco' || (e.meta === 'enemiga' && esCriatura(u)))); };
 // ¿se puede jugar esa carta en esa casilla?
-function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (o && o.si && !o.si(b)) return false; if (!o && P.modo === 'creativo' && !P.auto) return dentro(f, k) && !u; if (c.tipo === 'criatura' || cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
+function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (o && o.si && !o.si(b)) return false; if (!o && P.modo === 'creativo' && !P.auto) return dentro(f, k) && !u; if (c.tipo === 'criatura' && !cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
 // lo que pasa cuando la carta llega a su casilla
 async function resuelve(c, f, k, b, j, u, h) {
   if (c.tipo === 'criatura' || c.tipo === 'edificio') {
@@ -489,7 +489,7 @@ async function maquina(p, yo = 'rival') {   // yo: a quién maneja (el simulador
   await libreYa(); await Reloj.espera(700);
   for (let i = 0; i < 7 && sigue(); i++) {
     if (nivel === 'facil' && i && Math.random() < .55) break; if (P.modo === 'tutorial' && i) break; const ops = [], h = heroe(yo);
-    q.mano.forEach(c => { if (c.costo > q.oro) return; const e = objeto(c); for (let f = 0; f < 7; f++) for (let k = 0; k < 5; k++) if (vale(c, f, k, yo)) { const u = en(f, k); let v; if (c.tipo === 'criatura') v = 3 + c.costo - Math.abs(k - 2) * .1; else if (c.tipo === 'edificio') v = 1.6 + c.costo * .7 - Math.abs(L(f) - 2) * .5 - Math.abs(k - 2) * .2; else if (c.tipo === 'trampa') v = f < 2 || f > 4 ? 0 : 1.7 + c.costo * .35 - Math.abs(k - 2) * .1; else v = e.ia({ u, f, k, b: yo, h }) - c.costo * (e.vuelve ? .5 : .12); ops.push([v + Math.random() * (nivel === 'facil' ? 5 : .6), c, f, k]); } });
+    q.mano.forEach(c => { if (c.costo > q.oro) return; const e = objeto(c); for (let f = 0; f < 7; f++) for (let k = 0; k < 5; k++) if ((!cierra(c) || f === filaDe(yo)) && vale(c, f, k, yo)) { const u = en(f, k); let v; if (c.tipo === 'criatura') v = 3 + c.costo - Math.abs(k - 2) * .1; else if (c.tipo === 'edificio') v = 1.6 + c.costo * .7 - Math.abs(L(f) - 2) * .5 - Math.abs(k - 2) * .2; else if (c.tipo === 'trampa') v = f < 2 || f > 4 ? 0 : 1.7 + c.costo * .35 - Math.abs(k - 2) * .1; else v = e.ia({ u, f, k, b: yo, h }) - c.costo * (e.vuelve ? .5 : .12); ops.push([v + Math.random() * (nivel === 'facil' ? 5 : .6), c, f, k]); } });
     ops.sort((a, b) => b[0] - a[0]); if (!ops.length || ops[0][0] < 1.5) break; const [, c, f, k] = ops[0]; if (!await hace({ t: 'jugar', c: idDe(c), f: G(f), k })) break; await Reloj.espera(250);
   }
   const meta = heroe(otro(yo));

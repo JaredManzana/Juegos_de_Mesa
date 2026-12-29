@@ -69,7 +69,7 @@ const Cerebro = (() => {
     for (const c of paga) {
       if (vistas.has(idDe(c))) continue; vistas.add(idDe(c)); const e = objeto(c), resto = cuerpos.slice(); if (!e && c.tipo !== 'trampa') resto.splice(resto.indexOf(c.costo), 1); const lleno = e ? 0 : relleno(resto, q.oro - c.costo), r = ruido(), h = T.mio;
       const fig = c.tipo === 'criatura' ? { id: c.id.slice(9), carta: c.id, bando: yo, vida: c.vida, arm: c.armadura, dano: c.dano, alcance: c.alcance, ef: {} } : null;
-      for (let f = fig ? filaDe(yo) : e ? 0 : 1, f1 = fig ? f : e ? 6 : 5; f <= f1; f++) for (let k = 0; k < 5; k++) if (vale(c, f, k, yo)) {
+      for (let f = fig ? filaDe(yo) : e ? 0 : 1, f1 = fig ? f : e ? 6 : 5; f <= f1; f++) for (let k = 0; k < 5; k++) if ((!cierra(c) || f === filaDe(yo)) && vale(c, f, k, yo)) {
         const u = en(f, k), L = yo === 'yo' ? 6 - f : f; let v;
         if (fig) v = llenas ? 0 : 2.4 + c.costo + lleno * .6 + .6 * (sitio(fig, f, k, T) + (Math.abs(T.meta.f - f) + 1) * (W.avance + W.avanceDano * c.dano) * T.prisa);
         else if (c.tipo === 'edificio') v = 1.4 + c.costo * .7 + lleno * .5 - Math.abs(L - 2) * .5 - Math.abs(k - 2) * .2 + Math.min(2, T.ellos.filter(x => esCriatura(x) && Math.abs(x.f - f) + Math.abs(x.c - k) <= 2).length * .6);

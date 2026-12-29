@@ -115,13 +115,13 @@ let bajo = []; function apunta(p) {
 }
 // Siempre se dice por qué no se puede. sinSitio: no hay ninguna casilla buena; noVa: la que tocó no lo es
 function sinSitio(c) {
-  const e = objeto(c), m = e && e.meta; if (e && e.si && !e.si(lado())) return c.nombre + ': ' + e.falta; if (c.tipo === 'criatura' || cierra(c) || m === 'fila') { const l = [0, 1, 2, 3, 4].map(k => en(filaDe(lado()), k)); return 'Tu fila azul está llena' + (l.some(u => u && u.bando === otro(lado())) ? ' y tiene enemigos dentro: derrótalos o mueve a los tuyos.' : ': mueve a alguno de los tuyos para hacer sitio.'); }
+  const e = objeto(c), m = e && e.meta; if (e && e.si && !e.si(lado())) return c.nombre + ': ' + e.falta; if ((c.tipo === 'criatura' && !cierra(c)) || m === 'fila') { const l = [0, 1, 2, 3, 4].map(k => en(filaDe(lado()), k)); return 'Tu fila azul está llena' + (l.some(u => u && u.bando === otro(lado())) ? ' y tiene enemigos dentro: derrótalos o mueve a los tuyos.' : ': mueve a alguno de los tuyos para hacer sitio.'); }
   return c.nombre + ': ' + (/^(blanco|enemig|menor)/.test(m) ? 'ahora no hay ningún enemigo que valga. ' : /^(mi|lista)/.test(m) ? 'ahora no tienes ninguna criatura que valga. ' : 'ahora no hay dónde usarla. ') + (m ? PIDE[m][0].toUpperCase() + PIDE[m].slice(1) : '');
 }
 function noVa(c, f, k) {
   if (P.modo === 'ver' || fin) return ''; if (turno !== lado()) return 'Es el turno del rival: espera al tuyo.'; if (ocupado) return 'Espera a que acabe la jugada.'; if (c.costo > B[lado()].oro) return `${c.nombre} cuesta ${c.costo} de oro y tienes ${B[lado()].oro}.`; if (f < 0 || f > 6 || k < 0 || k > 4) return '';
   let hay = false; for (let a = 0; a < 7; a++) for (let b = 0; b < 5; b++) hay = hay || vale(c, a, b, lado()); if (!hay) return sinSitio(c); const u = en(f, k), e = objeto(c);
-  if (c.tipo === 'criatura' || cierra(c)) return f !== filaDe(lado()) ? (cierra(c) ? 'Los cofres' : 'Las criaturas') + ' solo se ponen en tu fila azul, la que está delante de tu héroe.' : 'Esa casilla está ocupada.'; if (!e) return u && !u.heroe ? 'Esa casilla está ocupada.' : f === filaDe(otro(lado())) ? 'En la fila roja del rival no se ponen edificios ni trampas.' : 'Ahí no se puede poner.';
+  if (c.tipo === 'criatura' && !cierra(c)) return f !== filaDe(lado()) ? 'Las criaturas solo se ponen en tu fila azul, la que está delante de tu héroe.' : 'Esa casilla está ocupada.'; if (!e) return u && !u.heroe ? 'Esa casilla está ocupada.' : f === filaDe(otro(lado())) ? 'En la fila roja del rival no se ponen edificios ni trampas.' : 'Ahí no se puede poner.';
   return u && u.heroe && e.lanza ? 'Los arrojadizos no dañan a ningún héroe: para eso usa criaturas.' : c.nombre + ': ' + PIDE[e.meta];
 }
 // pegar a una criatura o edificio propio: se pregunta siempre. La pregunta es solo de esta pantalla; la jugada es una normal
