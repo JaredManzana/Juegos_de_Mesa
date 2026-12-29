@@ -25,7 +25,7 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
   // probar otra forma de jugar de la máquina: BOT='rival' (solo un lado, para ver si gana más) o BOT='todos'
   if (env.BOT) h = cambia(h, "|| (a.edificio ? 1 : 0) - (b.edificio ? 1 : 0) ||", "|| (" + (env.BOT === 'todos' ? 'true' : "yo === 'rival'") + " ? (b.heroe ? 1 : 0) - (a.heroe ? 1 : 0) : 0) || (a.edificio ? 1 : 0) - (b.edificio ? 1 : 0) ||");
   if (env.REGLAS) p = cambia(p, p.match(/const SUBITA = .*?;/)[0], 'const ' + env.REGLAS + ';');   // probar otros números: REGLAS='SUBITA = 10, ORO_2 = 1, CARTA_2 = 0' y VIDA_H=10 para la vida del héroe
-  if (env.VIDA_H) p = cambia(p, /VIDA = \d+;/.exec(p)[0], 'VIDA = ' + env.VIDA_H + ';');
+  if (env.VIDA_H) p = cambia(p, /VIDA = REGLA\.vida;/.exec(p)[0], 'VIDA = ' + env.VIDA_H + ';');
   p = cambia(p, "en = (f, c) => [...Sala.figuras].find(x => x.f === f && (x.c === c || (x.heroe && c >= 0 && c < 5)) && !x.muerta)", "en = (f, c) => { for (const x of Sala.figuras) if (x.f === f && (x.c === c || (x.heroe && c >= 0 && c < 5)) && !x.muerta) return x; }");
   ctx.lista = JSON.parse(JSON.stringify(cartas));
   const sim = `if (${JSON.stringify(env.PRUEBA || '')}) NIVELES.prueba = { ...NIVELES.experto, W: JSON.parse(${JSON.stringify(env.PRUEBA || '{}')}) };   // PRUEBA='{"heroe":2}' crea el nivel «prueba» con otros pesos
@@ -66,7 +66,7 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
     function nota(yo) {   // de 0 a 1: qué tan ganada está
       if (caida) return caida === yo ? 0 : 1; const l = todas(), a = heroe(yo), b = heroe(otro(yo)); let s = 0;
       const vh = h => K.vida * h.vida - K.apuro * Math.max(0, 6 - h.vida); s += vh(a) - vh(b);
-      for (const u of l) { if (u.heroe) continue; if (u.cofre) { s += (u.bando === yo ? 1 : -1) * (cartaU(u).costo * .7 + .8 + (4 - u.cofre) * .5) * K.mesa; continue; } const c = cartaU(u), en_ = u.bando === yo ? a : b, e = u.bando === yo ? b : a, t = Math.max(1, tope(u) + (c.armadura || 0)), q = Math.min(1, (u.vida + (u.arm || 0)) / t), base = (u.token ? 1 + u.dano : (c.costo || 0) + 1) * (u.edificio ? .6 : 1);
+      for (const u of l) { if (u.heroe) continue; if (u.cofre) { s += (u.bando === yo ? 1 : -1) * (cartaU(u).costo * .7 + .8 + (TURNOS_COFRE - u.cofre) * .5) * K.mesa; continue; } const c = cartaU(u), en_ = u.bando === yo ? a : b, e = u.bando === yo ? b : a, t = Math.max(1, tope(u) + (c.armadura || 0)), q = Math.min(1, (u.vida + (u.arm || 0)) / t), base = (u.token ? 1 + u.dano : (c.costo || 0) + 1) * (u.edificio ? .6 : 1);
         let v = base * (.45 + .55 * q); if (!u.edificio && u.dano > 0) { const d = Math.abs(e.f - u.f); v += u.dano * (d <= alcanceDe(u) ? K.amenaza : K.cerca * (1 - d / 6)); if (E(u).paralisis || E(u).congelado || E(u).sueno || E(u).ciego) v *= .8; } s += (u.bando === yo ? 1 : -1) * v * K.mesa; }
       s += K.mano * (B[yo].mano.length - B[otro(yo)].mano.length); for (const b of ['yo', 'rival']) s += (b === yo ? 1 : -1) * B[b].mano.reduce((n, c) => n + (c.gratis ? 2.5 : 0), 0); return 1 / (1 + Math.exp(-s / K.escala));
     }
@@ -94,7 +94,7 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
     // para medir: con ese turno, cuántas veces acaba ganando si después los dos siguen con el cerebro rápido
     async function juzga(e, yo, l, veces) { let g = 0; for (let i = 0; i < veces; i++) { await prueba(e, yo, 77000 + i * 13, l && l.map(x => x[0]), RAPIDO, 60, () => false); g += caida ? caida !== yo : nota(yo); } return g / veces; }
     return { simula, piensa, juzga, ajusta: k => Object.assign(K, k), NIVELES, choques, completa: () => Mazos.completa(), iniciales: () => Mazos.iniciales(), temibles: () => Mazos.temibles(), EF, tipo: id => POR[id] };`;
-  const S = new Function(...Object.keys(ctx), [lee('app/animaciones.js'), h, lee('app/jefes.js'), lee('app/cerebro.js'), p, lee('app/mazos.js'), sim].join('\n;'))(...Object.values(ctx));
+  const S = new Function(...Object.keys(ctx), [lee('app/numeros.js'), lee('app/animaciones.js'), h, lee('app/jefes.js'), lee('app/cerebro.js'), p, lee('app/mazos.js'), sim].join('\n;'))(...Object.values(ctx));
   return { piensa: S.piensa, juzga: S.juzga, ajusta: S.ajusta, siembra: s => { semilla = s; }, juega: (s, mazos, primero, niveles = env.NIVEL && [env.NIVEL, env.NIVEL], ventaja, jefe) => { semilla = s; return S.simula(s, mazos, primero, niveles, ventaja, 40, jefe); }, mazo: s => { semilla = s; return S.completa(); },
     // mazo de medir: 20 cartas, 1 o 2 copias de cada una, de cualquier costo; al menos 5 criaturas de 3 o menos y 11 en total
     libre: s => { semilla = s; const az = l => l[Math.floor(M.random() * l.length)], m = {}, n = () => Object.values(m).reduce((a, b) => a + b, 0), mete = (l, hasta) => { while (n() < hasta) { const c = az(l); if (!m[c.id]) m[c.id] = Math.min(hasta - n(), 1 + Math.floor(M.random() * 2)); } }; const cr = ctx.lista.filter(c => c.tipo === 'criatura'); mete(cr.filter(c => c.costo <= 3), 5); mete(cr, 11); mete(ctx.lista, 20); return Object.entries(m).flatMap(([id, k]) => Array(k).fill(id)); }, avisos: ctx.avisos, S };
@@ -102,7 +102,7 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
 
 /* En el juego: la mente vive en un Worker, así pensar no congela la pantalla. Si algo falla devuelve null y el bot juega con el cerebro rápido. */
 const Mente = (() => {
-  const ARCHIVOS = ['app/animaciones.js', 'app/habilidades.js', 'app/jefes.js', 'app/cerebro.js', 'partida.js', 'app/mazos.js']; let w = null, abriendo = null, n = 0, rota = 0; const faltan = new Map();
+  const ARCHIVOS = ['app/numeros.js', 'app/animaciones.js', 'app/habilidades.js', 'app/jefes.js', 'app/cerebro.js', 'partida.js', 'app/mazos.js']; let w = null, abriendo = null, n = 0, rota = 0; const faltan = new Map();
   function cierra() { if (w) w.terminate(); w = abriendo = null; faltan.forEach(f => f(null)); faltan.clear(); }
   async function monta() {
     const t = {}; await Promise.all(ARCHIVOS.map(async a => { const s = [...document.scripts].find(x => (x.getAttribute('src') || '').startsWith(a)), r = await fetch(s ? s.src : a); if (!r.ok) throw Error(a); t[a] = await r.text(); })); t['app/sala.js'] = 'const VUELAN = ' + JSON.stringify(Sala.VUELAN) + ';';

@@ -1,6 +1,6 @@
 /* El refugio, datos y reglas: qué hay, cuánto tarda, qué cuesta y qué se guarda. No dibuja nada (eso es refugio.js).
    Todo se guarda en este aparato (localStorage «relics.refugio»); al conectarlo al juego bastará con mandar S a la cuenta.
-   Para probar en local: ?dias=5 (como si faltaras 5 días), ?rapido (600 veces más rápido), ?nuevo (empezar de cero), ?rico. */
+   Para probar en local: ?dias=5 (como si faltaras 5 días), ?rapido (600 veces más rápido), ?nuevo (empezar de cero), ?rico (de cero, pero ya arreglado y con dinero). */
 const HORA = 36e5, DIA = 24 * HORA, EN_WEB = /\/Juegos_de_Mesa\//.test(location.pathname), PRUEBA = new URLSearchParams(EN_WEB ? '' : location.search), VEL = PRUEBA.has('rapido') ? 600 : 1;
 const azar = (a, b) => a + Math.random() * (b - a), uno = l => l[Math.floor(Math.random() * l.length)], entero = (a, b) => Math.floor(azar(a, b + 1));
 
@@ -28,22 +28,34 @@ const ADORNOS = {
   cofre: { n: 'Baúl', precio: 45 }, telescopio: { n: 'Telescopio', precio: 55 }, maceton: { n: 'Maceta', precio: 15, viento: 1 }, arbol: { n: 'Arbolito', precio: 20, viento: 1 }, barril: { n: 'Barril', precio: 15 }, saco: { n: 'Sacos', precio: 10 }
 };
 // suelos: t = hoja propia del refugio, b = baldosa de una sala del juego
-const SUELOS = { madera: { n: 'Tablas', t: 'casa', x: 0, y: 80, tira: 3, precio: 0 }, clara: { n: 'Madera clara', t: 'casa', x: 0, y: 48, precio: 40 }, musgo: { n: 'Piedra con musgo', t: 'jardin', x: 0, y: 0, precio: 40 }, piedra: { n: 'Piedra', b: 'prison', x: 0, y: 0, precio: 30 }, azul: { n: 'Baldosa azul', b: 'city', x: 0, y: 0, precio: 60 }, roja: { n: 'Baldosa roja', b: 'city', x: 64, y: 0, precio: 80 } };
-const TAPETES = { rosa: { n: 'Alfombra real', p: 'alfombra', precio: 0 }, roja: { n: 'Alfombra redonda', p: 'alfombraR', precio: 40 }, nada: { n: 'Sin alfombra', precio: 0 } };
+// tierra y rota son con lo que se empieza: feas a propósito, para que den ganas de cambiarlas. No salen en la tienda
+const SUELOS = { tierra: { n: 'Tierra', b: 'caves', x: 0, y: 0, fea: 1, precio: 0 }, madera: { n: 'Tablas', t: 'casa', x: 0, y: 80, tira: 3, precio: 25 }, clara: { n: 'Madera clara', t: 'casa', x: 0, y: 48, precio: 40 }, musgo: { n: 'Piedra con musgo', t: 'jardin', x: 0, y: 0, precio: 40 }, piedra: { n: 'Piedra', b: 'prison', x: 0, y: 0, precio: 30 }, azul: { n: 'Baldosa azul', b: 'city', x: 0, y: 0, precio: 60 }, roja: { n: 'Baldosa roja', b: 'city', x: 64, y: 0, precio: 80 } };
+// paredes: b = hoja de una sala del juego. libros: con librería, cuadros y ventanas; las demás van lisas. veta: con oro
+const PAREDES = { rota: { n: 'Roca pelada', b: 'caves', fea: 1, precio: 0 }, calabozo: { n: 'Piedra de calabozo', b: 'prison', precio: 30 }, gris: { n: 'Ladrillo gris', b: 'sewers', precio: 45 }, rosada: { n: 'Ladrillo rosado', b: 'city', precio: 60 }, jardin: { n: 'Muro con libros', t: 'jardin', libros: 1, precio: 90 }, oro: { n: 'Veta de oro', b: 'caves', veta: 1, precio: 150 } };
+const TAPETES = { rosa: { n: 'Alfombra real', p: 'alfombra', precio: 30 }, roja: { n: 'Alfombra redonda', p: 'alfombraR', precio: 40 }, nada: { n: 'Sin alfombra', precio: 0 } };
 const HUEVO = 100, CALOR_DIA = 180, LADO = 7, MAX_BICHOS = 10, MAX_GOTAS = 8, CADA_GOTA = 20 * 6e4;
 
 const Refugio = (() => {
   const CL = 'relics.refugio'; let S = null, t = 0;
   const vacio = () => ({
     v: 1, ts: Date.now(), rocio: 20, bayas: 3, semillas: { sol: 2, fuego: 1 }, macetas: MUNDO.MACETAS.map(([x, z]) => ({ c: x + 3, f: z + 3, p: null })), nido: { c: MUNDO.NIDO[0] + 3, f: MUNDO.NIDO[1] + 3, h: { id: uno(Object.keys(ESPECIES)), v: 0, ini: Date.now(), dur: 25e3, primero: true } },
-    bichos: [], objetos: [{ k: 'cama', c: 0, f: 0 }, { k: 'libros', c: 3, f: 0 }, { k: 'maceton', c: 6, f: 0 }], tengo: { cama: 1, libros: 1, maceton: 1 }, suelo: 'madera', suelos: ['madera'], tapete: 'rosa', tapetes: ['rosa', 'nada'], album: {}, sucio: [], limpiar: 0, gotas: [], tg: Date.now(), inicio: [], reliquias: [null, null, null, null], n: 1
+    bichos: [], objetos: [], tengo: {}, suelo: 'tierra', suelos: ['tierra'], pared: 'rota', paredes: ['rota'], tapete: 'nada', tapetes: ['nada'], seco: 1, album: {}, sucio: [], limpiar: 0, gotas: [], tg: Date.now(), inicio: [], reliquias: [null, null, null, null], n: 1
   });
+  // lo que traía la casa antes del 29-12-2026: quien ya la tenía lo conserva
+  const DE_ANTES = () => ({ objetos: [{ k: 'cama', c: 0, f: 0 }, { k: 'libros', c: 3, f: 0 }, { k: 'maceton', c: 6, f: 0 }], tengo: { cama: 1, libros: 1, maceton: 1 }, suelo: 'madera', suelos: ['madera'], tapete: 'rosa', tapetes: ['rosa', 'nada'] });
+  /* el refugio recién encontrado: abandonado y hecho un asco. seco: el jardín está muerto hasta que se limpia todo por primera vez.
+     f: cuántas veces más rápido se limpia (la primera limpieza cansa menos que la de volver tras una semana) */
+  function abandona() {
+    const baraja = l => { for (let i = l.length - 1; i > 0; i--) { const j = entero(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; }, pon = (l, ks) => ks.forEach((k, i) => l[i] && S.sucio.push({ k, x: l[i][0] + azar(-.3, .3), z: l[i][1] + azar(-.28, .28), p: 0, f: 2, d: entero(0, 9) }));
+    const n = (k, v) => Array(v).fill(k); pon(baraja(casillas().map(([c, f]) => [c - 3, f - 3])), [...n('tela', 9), ...n('escombro', 9), ...n('maleza', 6), ...n('charco', 4)]);
+    pon(baraja(MUNDO.campo.filter(([x, z]) => Math.abs(x) <= 7 && Math.abs(z) <= 7 && MUNDO.letra(x, z) !== 'H')), [...n('maleza', 5), ...n('escombro', 3)]); S.limpiar = S.sucio.length;
+  }
   const ahora = () => Math.max(Date.now(), S ? S.ts : 0);   // si alguien atrasa el reloj, el tiempo se queda quieto
   const guarda = () => { clearTimeout(t); t = 0; S.ts = ahora(); try { localStorage.setItem(CL, JSON.stringify(S)); } catch { /* lleno o privado: se juega igual */ } }, luego = () => { if (!t) t = setTimeout(guarda, 400); };
   function abre() {
-    try { S = PRUEBA.has('nuevo') ? null : JSON.parse(localStorage.getItem(CL)); } catch { S = null; } const nuevo = !S || S.v !== 1; if (nuevo) S = vacio(); if (!S.tapetes) { const v = vacio(); for (const k of ['objetos', 'tengo', 'suelo', 'suelos', 'tapete', 'tapetes']) S[k] = v[k]; S.rocio += 60; } /* la primera muestra tenía otros adornos */ if (PRUEBA.has('rico')) { S.rocio = 999; S.bayas = 30; S.guia = 1; for (const k in PLANTAS) S.semillas[k] = 5; }
+    try { S = PRUEBA.has('nuevo') ? null : JSON.parse(localStorage.getItem(CL)); } catch { S = null; } const nuevo = !S || S.v !== 1; if (nuevo) S = vacio(); if (!S.tapetes) { Object.assign(S, DE_ANTES()); S.rocio += 60; } /* la primera muestra tenía otros adornos */ if (!S.paredes) { S.pared = 'jardin'; S.paredes = ['jardin']; } if (PRUEBA.has('rico')) { S.rocio = 999; S.bayas = 30; S.guia = 1; for (const k in PLANTAS) S.semillas[k] = 5; }
     MUNDO.MACETAS.forEach(([x, z], i) => { const m = S.macetas[i] = S.macetas[i] || { p: null }; m.c = x + 3; m.f = z + 3; }); S.nido.c = MUNDO.NIDO[0] + 3; S.nido.f = MUNDO.NIDO[1] + 3;   // huerto e incubadora tienen su sitio
-    S.objetos = S.objetos.filter((o, i) => !PASO.has(o.c + ',' + o.f));
+    S.objetos = S.objetos.filter((o, i) => !PASO.has(o.c + ',' + o.f)); if (nuevo && !PRUEBA.has('rico')) abandona(); else if (nuevo) { Object.assign(S, DE_ANTES(), { pared: 'jardin', paredes: ['jardin'], seco: 0 }); }
     if (!S.nom) { S.nom = 1; const viejos = 'Migas,Queso,Copito,Pinzas,Tenaza,Coral,Noche,Aleteo,Eco,Gelatina,Blup,Gota,Colmillo,Rastro,Trufa'.split(','); S.bichos.forEach(b => { if (viejos.includes(b.n)) b.n = ESPECIES[b.id].n; }); } S.bichos.forEach(b => b.lazo = b.lazo || 0);   // antes el nombre salía al azar
     const d = +PRUEBA.get('dias') || 0; if (d) { const r = d * DIA; S.ts -= r; S.tg -= r; S.macetas.forEach(m => { if (m.p) { m.p.ini -= r; } }); S.bichos.forEach(b => { b.comio -= r; b.ta -= r; }); if (S.nido.h) S.nido.h.ini -= r; }
     if (d || PRUEBA.has('nuevo') || PRUEBA.has('rico')) { ['dias', 'nuevo', 'rico'].forEach(k => PRUEBA.delete(k)); history.replaceState(null, '', location.pathname + (PRUEBA.size ? '?' + PRUEBA : '')); }

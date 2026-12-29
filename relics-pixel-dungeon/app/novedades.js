@@ -2,6 +2,11 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-refugio-feo', titulo: 'Un refugio por arreglar', fecha: '29 de diciembre de 2026', l: [
+      ['nuevo', 'Los refugios nuevos empiezan abandonados: suelo de tierra, paredes de roca, telarañas, maleza y escombros. Límpialo todo y el jardín revive.'],
+      ['nuevo', 'La tienda del refugio ahora vende paredes: de calabozo, de ladrillo, con libros y hasta con oro.'],
+      ['nuevo', 'Si ya tenías tu refugio, sigue como lo dejaste.'],
+      ['arreglo', 'Tu héroe ya no estorba al limpiar cuando está parado encima de la suciedad.']] },
     { id: 'cartas-20261229131644', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
       ['cartas', "Rata albina: vida de 3 a 2."], ['cartas', "Rata fétida: vida de 5 a 4."], ['cartas', "Mimic de ébano: vida de 5 a 4."]] },
     { id: '2026-12-29-golpes-diagonal', titulo: 'Gnoll fiero y mimics: nunca en diagonal', fecha: '29 de diciembre de 2026', l: [
