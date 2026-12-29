@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'cartas-20261229162145', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', "Mimic: vida de 3 a 2."], ['cartas', "Mimic de oro: vida de 4 a 3, daño de 3 a 2."], ['cartas', "Mimic de cristal: vida de 4 a 3, velocidad de 2 a 1."], ['cartas', "Mimic de ébano: daño de 4 a 3."]] },
     { id: '2026-12-29-mimics-en-la-arena', titulo: 'Cofres en cualquier parte', fecha: '29 de diciembre de 2026', l: [
       ['cartas', 'Los cofres y los mimics ya se pueden poner como un edificio: en toda la arena menos en la fila roja del rival.']] },
     { id: '2026-12-29-contra-trampas', titulo: 'Contra las trampas', fecha: '29 de diciembre de 2026', l: [
