@@ -283,8 +283,8 @@ async function avanza(a, b, j) {
   if (!viva(a) || caida || !esCriatura(a) || !esCriatura(b) || a.id === 'ruedacuevas' || E(a).raices || quieta(a) || en(b.f, b.c) || vedada(a, b.f)) return;
   await anda(a, [{ f: b.f, c: b.c }], j);
 }
-/* un golpe completo = una sola ficha. Solo se contraataca en recto, de frente o de lado: nunca en diagonal. El héroe ocupa toda su fila: lo que tiene pegado siempre le queda de frente */
-const enRecto = (a, b) => a.heroe || b.heroe || a.f === b.f || a.c === b.c;
+/* un golpe completo = una sola ficha. Solo se contraataca en recto, de frente o de lado: JAMÁS en diagonal, tenga el alcance que tenga. Con el héroe cuenta la casilla de su fila donde le pegaron */
+const enRecto = (a, b) => a.f === b.f || colDe(a) === colDe(b);
 async function ataca(a, b) {
   const j = { tipo: 'golpe', a: Registro.foto(a), b: Registro.foto(b), de: { f: a.f, c: colDe(a) }, a2: { f: b.f, c: colDe(b) } }; if (E(a).invisible) quitaEstado(a, 'invisible'); if (a.oculta) { await destapa(a, j); j.a = Registro.foto(a); }
   if (dist(a, b) > alcanceDe(a) && !cerca(a, b) && a.id === 'guardia-de-prision') { a.cadena = true; const l = alLado(a.f, a.c).filter(([f, c]) => dentro(f, c) && !en(f, c)).sort((x, y) => dist({ f: x[0], c: x[1] }, b) - dist({ f: y[0], c: y[1] }, b))[0]; await aviso(a, 'Lanza la cadena', j); Sonido.suena('cadena'); await Sala.arrastrar(b, ...l); await pisar(b, j); if (!viva(b) || !cerca(a, b)) { await Registro.guardar(j); return; } j.a2 = { f: b.f, c: b.c }; }
@@ -295,7 +295,7 @@ async function ataca(a, b) {
   if (linea.length) await area(linea, a.dano, j, x => x.bando !== a.bando && x !== b); if (a.id === 'ojo-demoniaco') a.recarga = 2;
   if (j.rb.muere) { await muere(b, a, j); if (!lejos) await avanza(a, b, j); }
   else {
-    if (contra && viva(a) && viva(b) && cerca(a, b) && !caida) { await Reloj.espera(180); Sonido.suena('contra'); await Sala.habilidad(b, 'Contraataca'); b.responde = true; j.ra = await pega(b, a, false, j); b.responde = false; Registro.contar(j); if (j.ra.muere) await muere(a, b, j); }
+    if (contra && viva(a) && viva(b) && cerca(a, b) && enRecto(a, b) && !caida) { await Reloj.espera(180); Sonido.suena('contra'); await Sala.habilidad(b, 'Contraataca'); b.responde = true; j.ra = await pega(b, a, false, j); b.responde = false; Registro.contar(j); if (j.ra.muere) await muere(a, b, j); }
     if (viva(b) && b.id === 'rata-fetida' && !lejos && viva(a)) pon(a, 'lisiado', 1, j); if (!b.esquiva) await sobrevive(b, j);
     if (viva(b) && b.id === 'escorpion-corrosivo' && !lejos && !quieta(b) && viva(a)) { await aviso(b, 'Retrocede', j); await huir(b, 1, a, j); }
   }
