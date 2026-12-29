@@ -1,6 +1,6 @@
 /* El refugio: capas sobre el cuarto 3D. Madera y piedra, como el menú del juego */
 body{--ventana:url(../assets/ui/n/ventana.png);--boton:url(../assets/ui/n/madera.png);--principal:url(../assets/ui/n/rojo.png);--corte:4 3 5 3;--grueso:12px 9px 15px 9px;--corte-v:6;--grueso-v:18px;--t-boton:#ffedc8;--t-principal:#fff6e0;--t-panel:#f7e6c4;--fuerte:#ffe44a;--oro:#ffe08a;--sombra:1px 2px #0009;display:block;background:#05080a}
-button{padding:2px 8px 6px;touch-action:manipulation}button:disabled{filter:grayscale(.8) brightness(.65);cursor:default}input{font:inherit}[hidden]{display:none!important}
+button{padding:2px 8px 6px;touch-action:pan-x pan-y}button:disabled{filter:grayscale(.8) brightness(.65);cursor:default}input{font:inherit}[hidden]{display:none!important}
 .v0{color:#e8d2a4}.v1{color:#7fc4ff}.v2{color:#ffd23a}.ic,.ret,.vit{image-rendering:pixelated;display:block;width:auto}.vit{box-shadow:0 0 0 2px #1a0f0a,0 0 0 4px #7a5a34}
 #lienzo{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}#etq{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(110% 80% at 50% 50%,#0000 58%,#04060ab0)}
