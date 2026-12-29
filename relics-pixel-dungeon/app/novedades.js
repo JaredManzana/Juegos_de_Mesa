@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'cartas-20261229085139', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', "Invocador demoníaco: costo de 4 a 6, vida de 8 a 7."], ['cartas', "Piedra de salto: costo de 1 a 4, ahora es rara."]] },
     { id: '2026-12-28-mascotas-y-aliados', titulo: 'Tus criaturas del refugio, a la vista de todos', fecha: '28 de diciembre de 2026', l: [
       ['nuevo', 'El rival ya ve las criaturas que pones en lugar de tus reliquias, y tú las suyas, con su nombre debajo.'], ['nuevo', 'Para pegarle a uno de los tuyos ya no hay botón: elige quién ataca, toca al de color naranja y confirma.'], ['nuevo', 'Tu héroe y tus reliquias también pueden pegarle a una criatura o edificio tuyo que tengan justo delante.']] },
     { id: 'cartas-20261228204725', titulo: 'Cartas ajustadas', fecha: '28 de diciembre de 2026', l: [
