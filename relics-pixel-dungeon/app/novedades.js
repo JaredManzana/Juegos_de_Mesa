@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-28-celulares-viejos', titulo: 'Arreglo para celulares con Android sin actualizar', fecha: '28 de diciembre de 2026', l: [
+      ['arreglo', 'En algunos celulares la partida se quedaba en 0 de oro y sin cartas, y el menú salía corrido. Ya se puede jugar.']] },
     { id: '2026-12-28-balance-objetos', titulo: 'Balance de arrojadizos y consumibles', fecha: '28 de diciembre de 2026', l: [
       ['cartas', '56 cartas cambian de costo. Suben muchas de daño y de defensa que salían muy baratas, como kunai, jabalina, bomba, poción de fuego y poción de escudo.'], ['cartas', 'Bajan 24 que casi nadie aprovechaba, como reloj de arena, toque helado, sangre de dragón e imagen prismática.'],
       ['cartas', 'Tridente: 6 de daño (antes 8). Martillo de hierro: 4 (antes 5). Bomba de metralla: 2 (antes 3).'], ['cartas', 'Canto de sirena: solo criaturas de costo 4 o menos.'], ['cartas', 'Canción de cuna: ahora duerme solo a las criaturas rivales.']] },
