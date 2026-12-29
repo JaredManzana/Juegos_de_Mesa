@@ -3,8 +3,10 @@
 const ElRefugio = (() => {
   const $ = s => document.querySelector(s), CL = 'relics.refugio', SEMILLAS = ['sol', 'sol', 'fuego', 'fuego', 'hielo', 'tormenta', 'real', 'estrella'], TOPE = 6; let marco = null;
   const lee = () => { try { const s = JSON.parse(localStorage.getItem(CL)); return s && s.v === 1 && Array.isArray(s.bichos) ? s : null; } catch { return null; } }, tiene = () => Logros.tiene('tutorial');
-  const buenos = l => l.map(b => b && Tintes.conoce(b.id) ? { id: b.id, v: b.v === 1 || b.v === 2 ? b.v : 0 } : null), busca = (s, u) => s.bichos.find(b => b.u === u);
+  const buenos = l => l.map(b => b && Tintes.conoce(b.id) ? { id: b.id, v: b.v === 1 || b.v === 2 ? b.v : 0, n: String(b.n || '').slice(0, 14) } : null), busca = (s, u) => s.bichos.find(b => b.u === u);
   const enInicio = () => { const s = tiene() && lee(); return s ? buenos((s.inicio || []).map(u => busca(s, u))).filter(Boolean).slice(0, 3) : []; }, enReliquias = () => { const s = tiene() && lee(); return s ? buenos([0, 1, 2, 3].map(i => busca(s, (s.reliquias || [])[i]))) : []; };
+  // las que manda otro jugador: siempre cuatro sitios y solo criaturas que existen
+  const limpias = l => Array.isArray(l) ? buenos([0, 1, 2, 3].map(i => l[i] && typeof l[i] === 'object' ? l[i] : null)) : [];
   // el botón del inicio: Tutorial hasta que lo terminas; desde entonces, Refugio
   function pinta() {
     const b = $('#b-tutorial'), ya = tiene(), s = ya && lee(), hoy = Date.now(), hecho = x => x && !x.mustia && x.ini + x.dur <= hoy; b.classList.toggle('refugio', ya); b.querySelector('span').textContent = ya ? 'Refugio' : 'Tutorial'; $('#b-repite').hidden = !ya;
@@ -25,5 +27,5 @@ const ElRefugio = (() => {
     if (s.partidas.n < TOPE) { s.partidas.n++; if (gana) { const k = SEMILLAS[Math.floor(Math.random() * SEMILLAS.length)]; s.semillas[k] = (s.semillas[k] || 0) + 1; g.sem++; t.push('una semilla'); } else { s.rocio += 3; g.rocio += 3; t.push('3 de rocío'); } }
     if (!t.length) return ''; try { localStorage.setItem(CL, JSON.stringify(s)); } catch { return ''; } return ` Para tu refugio: ${t.join(' y ')}.`;
   }
-  return { pinta, abre, cierra, premio, enInicio, enReliquias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
+  return { pinta, abre, cierra, premio, enInicio, enReliquias, limpias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
 })();

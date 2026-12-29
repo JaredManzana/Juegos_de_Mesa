@@ -210,6 +210,8 @@ function tapado(u, F, C, quita) {
 const tocables = (u, h) => [0, 1, 2, 3, 4].filter(c => Math.abs(u.f - h.f) + Math.abs(u.c - c) <= alcanceDe(u) && !tapado(u, h.f, c)).sort((a, b) => Math.abs(a - u.c) - Math.abs(b - u.c) || Math.abs(a - 2) - Math.abs(b - 2) || a - b);
 // El héroe y cada una de sus reliquias también golpean: una vez por turno cada parte, solo a quien tenga justo delante. h.usadas: columnas que ya golpearon
 const delante = (h, c) => { if (!viva(h) || (h.usadas || []).includes(c)) return null; const x = en(h.f + adelante(h.bando), c); return x && viva(x) && x.bando !== h.bando && apuntable(x) ? x : null; }, PARTES = [0, 1, 2, 3, 4];
+// lo mismo contra uno propio. Va aparte para que ni los bots ni el brillo de «puede golpear» lo cuenten
+const delanteMia = (h, c) => { if (!viva(h) || (h.usadas || []).includes(c)) return null; const x = en(h.f + adelante(h.bando), c); return x && viva(x) && x.bando === h.bando && !x.heroe && apuntable(x) ? x : null; };
 const devuelve = b => b.dano > 0 && !b.edificio && !quieta(b) && !E(b).ciego;
 function blancos(u) {
   if (!atacaYa(u)) return []; const ve = e => e.bando !== u.bando && apuntable(e) && !(E(u).hechizo && e.id === 'sucubo'), s = todas().filter(e => e.id === 'senuelo' && ve(e) && cerca(u, e)); if (s.length) return s;

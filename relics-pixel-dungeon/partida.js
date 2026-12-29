@@ -16,7 +16,7 @@ const donde = f => f.f + ',' + f.c, en = (f, c) => [...Sala.figuras].find(x => x
   // el héroe ocupa toda su fila: él en el centro y sus cuatro reliquias. Es un solo cuerpo con una sola vida
   cerca = (a, b) => a.heroe || b.heroe ? Math.abs(a.f - b.f) === 1 : Math.max(Math.abs(a.f - b.f), Math.abs(a.c - b.c)) === 1, dist = (a, b) => Math.abs(a.f - b.f) + (a.heroe || b.heroe ? 0 : Math.abs(a.c - b.c)), heroe = b => [...Sala.figuras].find(f => f.heroe && f.bando === b), libre = () => !ocupado && !fin && turno === 'yo' && P.modo !== 'ver' && !P.aldia;
 const Ayuda = { get si() { return localStorage.getItem('relics.ayuda') !== 'no'; }, set si(v) { localStorage.setItem('relics.ayuda', v ? 'si' : 'no'); if (!v) $('#ayuda span').textContent = ''; } };   // los textos de ayuda durante la partida se pueden quitar en Ajustes
-const ayuda = t => { $('#ayuda span').textContent = Ayuda.si && t || ''; $('#b-hab').hidden = $('#b-mia').hidden = true; }, limpiar = () => { $('main').classList.remove('con-carta'); Sala.marcas.clear(); Sala.senalar(); sel = null; };
+const ayuda = t => { $('#ayuda span').textContent = Ayuda.si && t || ''; $('#b-hab').hidden = true; }, limpiar = () => { $('main').classList.remove('con-carta'); Sala.marcas.clear(); Sala.senalar(); sel = null; };
 let borra = 0; const dice = (t, ms = 2600) => { ayuda(t); clearTimeout(borra); borra = setTimeout(() => $('#ayuda span').textContent === t && ayuda(), ms); }, niega = t => { Sonido.suena('error'); dice(t, 4500); };   // niega: por qué no se puede
 addEventListener('pointerdown', () => { if (ocupado && !P.aldia && !P.repe && !fin) Reloj.velocidad = robando ? 14 : 2.6; });   // un toque acelera lo que se está contando; robar una carta se salta entero
 // la sala: la que eligió el jugador, o la del jefe
@@ -105,11 +105,11 @@ function noVa(c, f, k) {
 }
 // pegar a una criatura o edificio propio: se pregunta siempre. La pregunta es solo de esta pantalla; la jugada es una normal
 async function pegaMia(u, a, o, nota = '') {
-  mano.elegida = null; limpiar(); ayuda(); const p = partida; if (!await Pregunta.abre({ titulo: `¿Seguro que quieres ${o ? 'usarla contra' : 'pegarle a'} tu ${u.edificio ? 'propio edificio' : 'propia criatura'}?`, texto: (o ? `<b>${o.carta.nombre}</b> contra <b>${cartaU(u).nombre}</b>: ${o.carta.texto}.` : `<b>${cartaU(u).nombre}</b> es de tu lado.`) + nota, si: o ? 'Sí, usarla' : 'Sí, pegarle', no: 'No' }) || p !== partida || fin) return;
+  mano.elegida = null; limpiar(); ayuda(); const p = partida; if (!await Pregunta.abre({ titulo: `¿Seguro que quieres ${o ? 'usarla contra' : 'pegarle a'} tu ${u.edificio ? 'propio edificio' : 'propia criatura'}?`, texto: (o ? `<b>${o.carta.nombre}</b> contra <b>${cartaU(u).nombre}</b>: ${o.carta.texto}.` : `<b>${cartaU(u).nombre}</b> es de tu lado.`) + nota, si: o ? 'Sí, usarla' : 'Sí, pegarle', no: 'No' })) { if (!o && libre() && p === partida && viva(u) && !u.edificio) elige(u); return; } if (p !== partida || fin) return;   // si dice que no, queda elegida la que tocó
   if (!libre()) return niega('Ya no es tu turno.'); if ((o && !mano.cartas.includes(o)) || !viva(u) || !legal('yo', a)) return niega('Ya no se puede.'); haz('yo', a, o);
 }
 // cuánto quita ese golpe y cuánto vuelve, contando las habilidades de los dos
-function golpeaA(a, u) { const n = Cerebro.golpe(a, u, dist(a, u) === 1), r = cerca(a, u) && devuelve(u) && u.vida + (u.arm || 0) > n ? Cerebro.golpe(u, a, dist(a, u) === 1) : 0; return ` Le quitarás ${n}` + (r ? ` y te devolverá ${r}.` : '.'); }
+function golpeaA(a, u) { if (a.parte) { const h = heroe('yo'), n = Cerebro.golpe(h, u, true), r = devuelve(u) && u.vida + (u.arm || 0) > n ? Cerebro.golpe(u, h, true) : 0; return ` Le quitarás ${n}` + (r ? ` y tu héroe perderá ${r}.` : '.'); } const n = Cerebro.golpe(a, u, dist(a, u) === 1), r = cerca(a, u) && devuelve(u) && u.vida + (u.arm || 0) > n ? Cerebro.golpe(u, a, dist(a, u) === 1) : 0; return ` Le quitarás ${n}` + (r ? ` y te devolverá ${r}.` : '.'); }
 function usar(o, f, k) {
   if (P.modo === 'tutorial') { const q = Tutorial.sitio(f, k); if (!q) return false; [f, k] = q; }
   if (sinApuntar(o.carta) && f >= 0 && f < 7 && k >= 0 && k < 5) { const h = heroe('yo'); [f, k] = [h.f, h.c]; }
@@ -156,7 +156,7 @@ function legal(b, a) {
   if (a.t === 'jugar') return !!c && en_(a.c) && c.costo <= q.oro && a.k >= 0 && a.k < 5 && (vale(c, F(a.f), a.k, b) || aPropia(c, F(a.f), a.k, b));
   if (a.t === 'mover') return !!mio && Array.isArray(a.cam) && caminoVale(u, a.cam.map(w => ({ f: F(w.f), c: w.c })));
   if (a.t === 'hab') return !!mio && u.id === 'dm200' && !E(u).ciego;
-  if (a.t === 'atacar') { const v = en(F(a.a), a.b); if (u && u.heroe) return u.bando === b && PARTES.includes(a.c) && a.b === a.c && !!v && delante(u, a.c) === v; return !!mio && !!v && (blancos(u).includes(v) || propios(u).includes(v)) && (!v.heroe || tocables(u, v).includes(a.b)); } return false;
+  if (a.t === 'atacar') { const v = en(F(a.a), a.b); if (u && u.heroe) return u.bando === b && PARTES.includes(a.c) && a.b === a.c && !!v && (delante(u, a.c) === v || delanteMia(u, a.c) === v); return !!mio && !!v && (blancos(u).includes(v) || propios(u).includes(v)) && (!v.heroe || tocables(u, v).includes(a.b)); } return false;
 }
 
 /* ---------- carta completa: en la mano o en el tablero ---------- */
@@ -194,7 +194,8 @@ let toque = {}; $('#lienzo').onclick = ev => {
   const doble = P.modo !== 'tutorial' && u && !u.heroe && toque.u === u && ev.timeStamp - toque.t < 380; toque = doble ? {} : { u, t: ev.timeStamp }; if (doble) { limpiar(); ayuda(); return mirar(u); }
   if (ocupado) return;
   if (sel && m === 'mover') { const a = sel; return haz('yo', { t: 'mover', f: a.f, c: a.c, cam: a.pasos.get(f + ',' + c) }); } if (sel && m === 'atacar') { const a = sel; return haz('yo', { t: 'atacar', f: a.f, c: a.c, a: f, b: c }); }
-  if (sel && m === 'propia') { const a = sel; return pegaMia(u, { t: 'atacar', f: a.f, c: a.c, a: f, b: c }, null, golpeaA(a, u)); }
+  // a uno de los míos: espera un momento por si son dos toques, que es ver su carta
+  if (sel && m === 'propia') { const a = sel, t = toque; return setTimeout(() => { if (toque === t && sel === a && libre() && viva(u)) pegaMia(u, { t: 'atacar', f: a.f, c: a.c, a: u.f, b: u.c }, null, golpeaA(a, u)); }, 390); }
   if (sel && u && u.bando === 'rival') return niega(porqueNo(sel, u));   // sigue elegida: se puede tocar otra casilla
   limpiar(); ayuda(); const tr = !u && P.modo !== 'ver' && alli(f, c, 'trampa').find(s => s.visto.yo); if (tr) return verCarta(POR[tr.carta]);
   if (u && u.heroe && u.bando === 'yo' && turno === 'yo' && P.modo !== 'ver' && !fin) return eligeParte(u, c);
@@ -203,8 +204,8 @@ let toque = {}; $('#lienzo').onclick = ev => {
 };
 // el héroe o una de sus reliquias: solo golpean a quien tengan justo delante
 function eligeParte(h, c) {
-  const x = delante(h, c), q = c === 2 ? 'Tu héroe' : 'Tu reliquia'; if (!x) return dice((h.usadas || []).includes(c) ? q + ' ya golpeó este turno.' : q + ' golpea a quien tenga justo delante. Ahora no hay nadie.');
-  Sonido.suena('boton'); sel = { f: h.f, c, parte: true, pasos: new Map() }; Sala.marcas.set(h.f + ',' + c, 'elegida'); Sala.marcas.set(x.f + ',' + c, 'atacar'); ayuda(`${q}: rojo ataca, ${h.dano} de daño.` + (!x.tapada && devuelve(x) && x.vida + (x.arm || 0) > h.dano ? ` Te devolverá ${x.dano}.` : ''));
+  const mia = P.modo !== 'tutorial' && delanteMia(h, c), x = delante(h, c) || mia, q = c === 2 ? 'Tu héroe' : 'Tu reliquia'; if (!x) return dice((h.usadas || []).includes(c) ? q + ' ya golpeó este turno.' : q + ' golpea a quien tenga justo delante. Ahora no hay nadie.');
+  Sonido.suena('boton'); sel = { f: h.f, c, parte: true, pasos: new Map() }; Sala.marcas.set(h.f + ',' + c, 'elegida'); Sala.marcas.set(x.f + ',' + c, mia ? 'propia' : 'atacar'); if (mia) return ayuda(`${q}: toca a tu ${x.edificio ? 'edificio' : 'criatura'} (naranja) si quieres pegarle.`); ayuda(`${q}: rojo ataca, ${h.dano} de daño.` + (!x.tapada && devuelve(x) && x.vida + (x.arm || 0) > h.dano ? ` Te devolverá ${x.dano}.` : ''));
 }
 // por qué esa criatura (o esa parte de mi héroe) no puede golpear a ese rival
 let cansada = null; function porqueNo(a, u) {
@@ -218,10 +219,8 @@ let cansada = null; function porqueNo(a, u) {
 function elige(u) {
   limpiar(); ayuda(); const k = cartaU(u), e = E(u); cansada = null;
   if (turno !== 'yo' || !puede(u)) { cansada = u; ayuda(k.nombre + (turno !== 'yo' ? '' : e.congelado ? ': congelada, este turno no hace nada.' : e.paralisis ? ': paralizada, este turno no hace nada.' : e.sueno ? ': duerme hasta que la golpeen.' : ': ya actuó o acaba de llegar.')); return; }
-  sel = u; Sala.marcas.set(donde(u), 'elegida'); sel.pasos = caminos(u); sel.pasos.forEach((v, w) => v.length && Sala.marcas.set(w, 'mover')); blancos(u).forEach(x => x.heroe ? tocables(u, x).forEach(k => Sala.marcas.set(x.f + ',' + k, 'atacar')) : Sala.marcas.set(donde(x), 'atacar')); ayuda(u.recarga ? k.nombre + ': recarga, este turno no ataca.' : e.ciego ? k.nombre + ': está ciega, no puede atacar.' : ''); $('#b-hab').hidden = !(u.id === 'dm200' && !e.ciego); $('#b-mia').hidden = !propios(u).length;
+  sel = u; Sala.marcas.set(donde(u), 'elegida'); sel.pasos = caminos(u); sel.pasos.forEach((v, w) => v.length && Sala.marcas.set(w, 'mover')); blancos(u).forEach(x => x.heroe ? tocables(u, x).forEach(k => Sala.marcas.set(x.f + ',' + k, 'atacar')) : Sala.marcas.set(donde(x), 'atacar')); ayuda(u.recarga ? k.nombre + ': recarga, este turno no ataca.' : e.ciego ? k.nombre + ': está ciega, no puede atacar.' : ''); $('#b-hab').hidden = !(u.id === 'dm200' && !e.ciego); if (P.modo !== 'tutorial') propios(u).forEach(x => Sala.marcas.set(donde(x), 'propia'));   // en naranja, los tuyos a los que alcanza: al tocarlos pregunta
 }
-// a las propias solo se les pega pasando por este botón: tocar a otra criatura mía sigue siendo elegirla
-$('#b-mia').onclick = () => { if (!libre() || !sel || sel.parte) return; const u = sel, l = propios(u); limpiar(); sel = u; Sala.marcas.set(donde(u), 'elegida'); l.forEach(x => Sala.marcas.set(donde(x), 'propia')); ayuda('Toca a cuál de los tuyos quieres pegar (naranja).'); };
 $('#b-hab').onclick = () => { if (libre() && sel && sel.id === 'dm200') haz('yo', { t: 'hab', f: sel.f, c: sel.c }); };
 
 /* ---------- turnos ---------- */
@@ -257,7 +256,7 @@ let abandonada = 0;   // la última partida que se dejó con algo colgado: lo qu
 async function empezar(op) {
   const p = ++partida; empezo = Date.now() - (op.lleva || 0); robando = false; $('main').classList.remove('con-carta'); $('#crono').textContent = ''; caida = null; fin = false; ocupado = true; turno = ''; B = nuevo(); seg = TURNO; const viejas = op.acciones || [];
   P = { ...op, op, acciones: [], cola: [...viejas], aldia: viejas.length > 0 && (!op.repe || op.repe.hasta > 0), silla: op.silla || 0, primero: op.primero || 0, uid: 0, est: { yo: { bajas: 0, dano: 0, cartas: 0 }, rival: { bajas: 0, dano: 0, cartas: 0 } } }; if (P.semilla == null) P.semilla = Math.floor(Math.random() * 2 ** 32); azar = dado(P.semilla);
-  if (P.jefe && !Object.hasOwn(JEFES, P.jefe)) P.jefe = null; document.body.dataset.jefe = P.jefe || ''; Sala.avisos.clear(); Sala.misReliquias(P.modo === 'ver' || P.modo === 'tutorial' ? [] : ElRefugio.enReliquias()); if ($('#plan')) $('#plan').textContent = ''; Menu.fuera(); document.body.dataset.modo = P.modo; document.body.dataset.reloj = sinReloj() ? 'no' : 'si'; $('#repe').hidden = !P.repe; $('#aldia').hidden = !(Reloj.rapido = P.aldia); Sonido.calla = P.aldia; Juego.conexion(''); Juego.revancha(''); Juego.ojos(0); for (const b of ['yo', 'rival']) { const n = $('#' + b + ' span'), t = Premios.texto(adornoDe(b).t); n.textContent = nombreDe(b); if (t) n.append(' ', Premios.chapa(adornoDe(b).t)); $('#' + b + ' .foto').style.setProperty('--h', heroeN(heroeDe(b))); } reloj(); Social.enPartida(P.modo === 'red' ? nombreDe('rival') : '');
+  if (P.jefe && !Object.hasOwn(JEFES, P.jefe)) P.jefe = null; document.body.dataset.jefe = P.jefe || ''; Sala.avisos.clear(); Sala.misReliquias(P.modo === 'tutorial' ? {} : { yo: ElRefugio.limpias(adornoDe('yo').m), rival: ElRefugio.limpias(adornoDe('rival').m) }); if ($('#plan')) $('#plan').textContent = ''; Menu.fuera(); document.body.dataset.modo = P.modo; document.body.dataset.reloj = sinReloj() ? 'no' : 'si'; $('#repe').hidden = !P.repe; $('#aldia').hidden = !(Reloj.rapido = P.aldia); Sonido.calla = P.aldia; Juego.conexion(''); Juego.revancha(''); Juego.ojos(0); for (const b of ['yo', 'rival']) { const n = $('#' + b + ' span'), t = Premios.texto(adornoDe(b).t); n.textContent = nombreDe(b); if (t) n.append(' ', Premios.chapa(adornoDe(b).t)); $('#' + b + ' .foto').style.setProperty('--h', heroeN(heroeDe(b))); } reloj(); Social.enPartida(P.modo === 'red' ? nombreDe('rival') : '');
   Epico.quita(); Pregunta.cierra(); Reloj.velocidad = 90; if (enCurso && !await Promise.race([enCurso.then(() => 1, () => 1), new Promise(r => setTimeout(r, 4000))])) abandonada = p - 1; enCurso = null; if (p !== partida) return; caida = P.rendido ? caida : null; B = nuevo();   // deja acabar lo que quedara a medias de la partida anterior
   $('#final').classList.remove('ve'); Reloj.velocidad = ritmo(); Sala.figuras.clear(); limpiaSuelo(); salteador = cansada = null; culpa = ''; limpiar(); ayuda(); Registro.limpiar(); mano.cartas.splice(0).forEach(o => o.el.remove()); mano.encima = -1; mano.elegida = null; $('#jugada').replaceChildren();
   for (const b of ['yo', 'rival']) { const s = sillaDe(b), l = P.mazos[s].map(i => POR[i]); if (P.modo !== 'tutorial' && l.length) { baraja(l, dado(P.semilla + s + 1)); const i = l.findIndex(c => c.tipo === 'criatura' && c.costo <= 2); if (i >= 0) l.push(l.splice(i, 1)[0]); } B[b].mazo = l; } [1, 3].forEach(i => { Sala.pilas[i].n = 0; Sala.ponerCara(i); });
