@@ -43,13 +43,13 @@ const Cerebro = (() => {
   }
   /* Un cofre cerrado del rival: puede ser un mimic. El bot no mira cuál es (aunque el juego lo sepa): cuenta mitad y mitad, y se atreve según lo que arriesga */
   const GANA = { '': [1.6, 4.5], 'de-oro': [2.2, 5], 'de-cristal': [2, 5.5], 'de-ebano': [3, 8] };
-  function tantea(u, e, T) { const k = claseCofre(e.id), [chico, lleno] = GANA[k], p = e.oculta ? .5 : 0, m = POR['criatura-mimic' + (k && '-' + k)].dano, d = dureza(u); return (1 - p) * (chico + lleno * (e.cofre > 2 ? .3 : .5)) - p * (u.heroe ? cobro(m, u, T.ph) : m >= d ? valor(u) : m / d * valor(u) * W.herir); }
+  function tantea(u, e, T) { const k = claseCofre(e.id), [chico, lleno] = GANA[k], p = e.oculta ? .5 : 0, m = POR['criatura-mimic' + (k && '-' + k)].dano, d = dureza(u); return (1 - p) * (chico + lleno * (e.cofre > 2 ? .3 : .5)) - p * (u.heroe ? cobro(m, u, T.ph) : !enRecto(u, e) ? 0 : m >= d ? valor(u) : m / d * valor(u) * W.herir); }
   function pelea(u, e, T, letal) {
     if (e.cofre && cerca(u, e)) return tantea(u, e, T);
     const pegado = cerca(u, e), n = golpe(u, e, cerca(u, e)); let v = e.heroe ? (letal ? 500 : cobro(n, e, T.ph)) : cobro(n, e, T.ph); const mata = !e.heroe && n >= dureza(e);
     if (!e.heroe && e.dano > 0) { let am = llega(e, T.mio.f, T.mio.c, T.mio) ? e.dano * T.ph : 0; for (const x of T.nuestros) if (!x.heroe && llega(e, x.f, x.c, x)) am = Math.max(am, Math.min(8, cobro(golpe(e, x, cerca(e, x)), x))); v += am * W.quita * (mata ? duda(e) : .15); }
     if (pegado && (e.heroe || enRecto(u, e)) && !mata && e.dano > 0 && !e.edificio && !quieta(e) && !E(e).ciego && !(E(e).hechizo && u.id === 'sucubo') && !(u.id === 'anciano-monje' && esCriatura(e))) { const c = golpe(e, u, 1, true); v -= (e.heroe ? 1 : duda(u)) * (c >= dureza(u) ? valor(u) : c / dureza(u) * valor(u) * W.herir); }
-    if (e.id === 'esqueleto' && mata && cerca(u, e)) v -= dureza(u) <= 2 ? valor(u) : .8; if (e.id === 'gnoll-fiero' && mata && pegado) v -= e.dano >= dureza(u) ? valor(u) : .8; if (E(e).sueno && !mata) v -= 1.5; return v;
+    if (e.id === 'esqueleto' && mata && cerca(u, e)) v -= dureza(u) <= 2 ? valor(u) : .8; if (e.id === 'gnoll-fiero' && mata && pegado && enRecto(u, e)) v -= e.dano >= dureza(u) ? valor(u) : .8; if (E(e).sueno && !mata) v -= 1.5; return v;
   }
   const relleno = (l, oro) => { const m = Array(oro + 1).fill(0); for (const c of l) for (let o = oro; o >= c; o--) m[o] = Math.max(m[o], m[o - c] + c); return m[oro]; };
   function opciones(yo, N) {

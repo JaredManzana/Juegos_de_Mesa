@@ -134,7 +134,7 @@ async function muere(b, quien, j) {
   if (b.muerta) return; b.muerta = true; const q = B[b.bando], due = b.duenio || b.bando, c = b.heroe ? null : cartaU(b);
   if (b.heroe && P.modo === 'creativo') return Creativo.renace(b); if (b.heroe) { if (!caida) { caida = b.bando; P.causa = P.causa || { que: quien ? Registro.foto(quien).nombre : j && j.a ? j.a.nombre : culpa }; } return Epico.caida(b); }
   if (!b.edificio && !(quien ? quien.bando === b.bando : j && j.a && j.a.bando === b.bando)) P.est[otro(b.bando)].bajas++;   // las que mata uno mismo no cuentan para nadie
-  if (b.id === 'gnoll-fiero' && viva(quien) && cerca(b, quien)) { await aviso(b, 'Último ataque', j); const v = quien.vida, m = await Sala.golpe(b, quien, filtro(quien, b.dano)); if (quien.heroe) apunta_dano(quien, v - quien.vida); if (m) { await Sala.morir(b); fin_(); return muere(quien, null, j); } }
+  if (b.id === 'gnoll-fiero' && viva(quien) && cerca(b, quien) && enRecto(b, quien)) { await aviso(b, 'Último ataque', j); const v = quien.vida, m = await Sala.golpe(b, quien, filtro(quien, b.dano)); if (quien.heroe) apunta_dano(quien, v - quien.vida); if (m) { await Sala.morir(b); fin_(); return muere(quien, null, j); } }
   if (!b.edificio) for (const v of todas().filter(x => x.id === 'vela-de-ritual' && x.bando === b.bando)) { const t = turno + B[turno].n; if (v.dio === t) continue; v.dio = t; q.bono = (q.bono || 0) + 1; await aviso(v, '+1 de oro en tu próximo turno', j); }
   const n = REVIENTA[b.id];
   if (n) { await aviso(b, `Al morir: ${n} de daño a su lado`, j); await Sala.morir(b); Motor.sacudir(.6); await area(alLado(b.f, b.c), n, j); } else await Sala.morir(b);
@@ -283,7 +283,7 @@ async function avanza(a, b, j) {
   if (!viva(a) || caida || !esCriatura(a) || !esCriatura(b) || a.id === 'ruedacuevas' || E(a).raices || quieta(a) || en(b.f, b.c) || vedada(a, b.f)) return;
   await anda(a, [{ f: b.f, c: b.c }], j);
 }
-/* un golpe completo = una sola ficha. Solo se contraataca en recto, de frente o de lado: JAMÁS en diagonal, tenga el alcance que tenga. Con el héroe cuenta la casilla de su fila donde le pegaron */
+/* un golpe completo = una sola ficha. Solo se contraataca en recto, de frente o de lado: JAMÁS en diagonal, tenga el alcance que tenga; tampoco el último ataque del gnoll fiero ni el mordisco del mimic. Con el héroe cuenta la casilla de su fila donde le pegaron */
 const enRecto = (a, b) => a.f === b.f || colDe(a) === colDe(b);
 async function ataca(a, b) {
   const j = { tipo: 'golpe', a: Registro.foto(a), b: Registro.foto(b), de: { f: a.f, c: colDe(a) }, a2: { f: b.f, c: colDe(b) } }; if (E(a).invisible) quitaEstado(a, 'invisible'); if (a.oculta) { await destapa(a, j); j.a = Registro.foto(a); }
@@ -307,7 +307,7 @@ async function ataca(a, b) {
 async function tocaCofre(a, b, j) {   // cuerpo a cuerpo: el golpe solo sirve para abrirlo
   await Sala.golpe(a, b, 0, 0);
   if (!esMimic(b)) { b.oculta = b.tapada = false; j.b = Registro.foto(b); return abreCofre(b, a.bando, false, j); }
-  await destapa(b, j); j.b = Registro.foto(b); if (!viva(a) || caida) return; Sonido.suena('contra'); await Sala.habilidad(b, '¡Muerde!'); (j.hab = j.hab || []).push('Muerde a quien lo despertó');
+  await destapa(b, j); j.b = Registro.foto(b); if (!viva(a) || caida || !enRecto(a, b)) return; Sonido.suena('contra'); await Sala.habilidad(b, '¡Muerde!'); (j.hab = j.hab || []).push('Muerde a quien lo despertó');
   b.muerde = true; j.ra = await pega(b, a, false, j); b.muerde = false; if (j.ra.muere) await muere(a, b, j); else if (viva(a)) await sobrevive(a, j);
 }
 const POZO = { azar: () => CARTAS.filter(c => !cierra(c)), buena: () => CARTAS.filter(c => !cierra(c) && c.rareza === 'rara'), epica: () => CARTAS.filter(c => c.rareza === 'legendaria') };
