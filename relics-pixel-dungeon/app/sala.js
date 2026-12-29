@@ -24,8 +24,8 @@ const Sala = (() => {
   }
   // El tablero se parte en dos por el centro (z = 0): arriba, el bioma del rival; abajo, el mío. V[0] y V[1] son las mallas de cada mitad
   const biomaDe = z => z < 0 ? arriba : bioma, FIN = 16 * 18;
-  // la grieta: por cada píxel de ancho, cuánto se desvía del centro (J) y cuánto se abre (A). Siempre la misma
-  const J = [], A = []; { let j = 0, a = 1, meta = 3, abre = 2; for (let p = 0; p < FIN * 2; p++) { if (p % 7 === 0) { meta = Math.round(az(p, 3) * 9 - 4.5); abre = az(p, 9) < .3 ? 1 : az(p, 9) < .8 ? 2 : 3; } if (p % 2 === 0) { j += Math.sign(meta - j); a += Math.sign(abre - a); } J.push(j); A.push(a); } }
+  // la grieta: por cada píxel de ancho, cuánto se desvía del centro (J) y cuántos píxeles se abre (A: 1 o 2; Jared la quiere delgada). Siempre la misma
+  const J = [], A = []; { let j = 0, a = 1, meta = 2, abre = 1; for (let p = 0; p < FIN * 2; p++) { if (p % 7 === 0) { meta = Math.round(az(p, 3) * 6 - 3); abre = az(p, 9) < .7 ? 1 : 2; } if (p % 2 === 0) { j += Math.sign(meta - j); a += Math.sign(abre - a); } J.push(j); A.push(a); } }
   // de x0 a x1 a la altura y. tapa(lado, x) da la baldosa de ese lado [columna, x donde empieza, fila de píxeles, sombra]: con ella el borde sale mellado, no recto
   function grieta(V, y, x0, x1, tapa) {
     const Q = Motor.quad, U = 1 / 16, tira = (v, a, za, zb, yy, uv, s) => Q(v, [a, yy, zb], [a + U, yy, zb], [a + U, yy, za], [a, yy, za], uv[0], uv[3], uv[2], uv[1], s), liso = uvT(0, 4, 1, 1, 2, 2);
@@ -33,10 +33,10 @@ const Sala = (() => {
       const x = p * U, j = J[p + FIN], a = A[p + FIN], l = j > 0 ? 0 : 1, n = Math.abs(j), t = [tapa(0, x), tapa(1, x)];
       if (n && t[l]) { const [c, xi, fi, so] = t[l], u = Math.min(15, Math.floor((x - xi) * 16 + .01)), f = l ? fi - n : fi; tira(V[l], x, l ? -n * U : 0, l ? 0 : n * U, y, uvT(c, 0, u, f, u + 1, f + n), so); }
       const s0 = (t[0] || t[1] || [0, 0, 0, [.6, .6, .6]])[3], s1 = (t[1] || [0, 0, 0, s0])[3];
-      tira(V[1], x, (j - a) * U, (j + a) * U, y + .002, liso, [.05, .035, .05]);                    // el hueco
-      tira(V[0], x, (j - a) * U, (j - a + 1) * U, y + .003, liso, s0.map(q => q * .34));            // la pared de atrás, que se ve por dentro
+      tira(V[1], x, j * U, (j + a) * U, y + .002, liso, [.05, .035, .05]);                    // el hueco
+      if (a > 1) tira(V[0], x, j * U, (j + 1) * U, y + .003, liso, s0.map(q => q * .34));            // la pared de atrás, que se ve por dentro
       tira(V[1], x, (j + a) * U, (j + a + 1) * U, y + .003, liso, s1.map(q => q * 1.15));           // el labio de delante, con luz
-      if (az(p, 21) < .07) { const d = az(p, 5) < .5 ? -1 : 1, k = 3 + Math.floor(az(p, 8) * 4), g = az(p, 6) < .5 ? -1 : 1; for (let i = 0; i < k; i++) { const xx = x + g * Math.floor(i / 2) * U, z = (j + d * (a + i)) * U; if (xx < x0 || xx + U > x1) break; tira(V[d < 0 ? 0 : 1], xx, d < 0 ? z - U : z, d < 0 ? z : z + U, y + .004, liso, [.09, .07, .08]); } }
+      if (az(p, 21) < .04) { const d = az(p, 5) < .5 ? -1 : 1, k = 2 + Math.floor(az(p, 8) * 3), g = az(p, 6) < .5 ? -1 : 1; for (let i = 0; i < k; i++) { const xx = x + g * Math.floor(i / 2) * U, z = (d < 0 ? j - i : j + a + i) * U; if (xx < x0 || xx + U > x1) break; tira(V[d < 0 ? 0 : 1], xx, d < 0 ? z - U : z, d < 0 ? z : z + U, y + .004, liso, [.09, .07, .08]); } }
     }
   }
   function construir() {
@@ -69,7 +69,7 @@ const Sala = (() => {
     if (arriba !== bioma) {
       grieta(V, ALTO + .003, -2.5, 2.5, (l, x) => { const c = Math.floor(x + 2.5 + 1e-6), d = Math.abs(x + 1 / 32 - X(c)); return d > .465 ? null : [baldosa(az(3, c)), X(c) - .5, 8, zonaDe(3, c)]; });
       // en el agua, un puente de piedra que separa las dos aguas; la grieta lo cruza y sigue por los muretes
-      for (const s of [-1, 1]) { const x0 = s < 0 ? -3.5 : 2.5; parte(-.22, .22, (v, a, b) => caja(v, x0, -.3, a, x0 + 1, .03, b, uvT(0, 4, 0, 0, 16, 4), uvT(0, 4, 0, 0, 16, 5), [1, .75, .6])); grieta(V, .033, x0, x0 + 1, () => null); grieta(V, .343, s < 0 ? -4 : 3.5, s < 0 ? -3.5 : 4, () => null); }
+      for (const s of [-1, 1]) { const x0 = s < 0 ? -3.5 : 2.5; parte(-.16, .16, (v, a, b) => caja(v, x0, -.3, a, x0 + 1, .03, b, uvT(0, 4, 0, 0, 16, 4), uvT(0, 4, 0, 0, 16, 5), [1, .75, .6])); grieta(V, .033, x0, x0 + 1, () => null); grieta(V, .343, s < 0 ? -4 : 3.5, s < 0 ? -3.5 : 4, () => null); }
     }
     const W = [[], []]; for (const x of [-3.5, 2.5]) { Q(W[0], [x, -.2, 0], [x + 1, -.2, 0], [x + 1, -.2, -2.5], [x, -.2, -2.5], 0, 1.25, .5, 0, .95); Q(W[1], [x, -.2, 2.5], [x + 1, -.2, 2.5], [x + 1, -.2, 0], [x, -.2, 0], 0, 2.5, .5, 1.25, .95); }
     return { V, W };
@@ -120,7 +120,7 @@ const Sala = (() => {
     if (arriba !== bioma) for (let x = -13; x < 13; x++) {
       if (x >= -4 && x < 4) continue; const t = [letra(x, -1), letra(x, 0)], muro = t.map(q => '#FL'.includes(q)), so = [por(luz(x + .5, -.5), .95), por(luz(x + .5, .5), .95)];
       if (muro[0] && muro[1]) grieta(V, HONDO + 1.303, x, x + 1, () => null); else if (muro[0] || muro[1]) continue;
-      else if (t.includes('~')) { for (const [l, a, b] of [[0, -.2, 0], [1, 0, .2]]) caja(V[l], x, HONDO - .1, a, x + 1, HONDO + .06, b, uvT(0, 4, 0, 0, 16, 3), uvT(0, 4, 0, 0, 16, 2), [por(so[l], 1.25), por(so[l], .9), por(so[l], .7)]); grieta(V, HONDO + .063, x, x + 1, () => null); }
+      else if (t.includes('~')) { for (const [l, a, b] of [[0, -.15, 0], [1, 0, .15]]) caja(V[l], x, HONDO - .1, a, x + 1, HONDO + .06, b, uvT(0, 4, 0, 0, 16, 3), uvT(0, 4, 0, 0, 16, 2), [por(so[l], 1.25), por(so[l], .9), por(so[l], .7)]); grieta(V, HONDO + .063, x, x + 1, () => null); }
       else grieta(V, HONDO + .003, x, x + 1, l => [0, x, l ? 16 : 0, so[l]]);
     }
     return { V, W };
