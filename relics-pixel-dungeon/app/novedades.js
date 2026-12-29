@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-tablero-blanco', titulo: 'Arreglos para celular', fecha: '29 de diciembre de 2026', l: [
+      ['arreglo', 'En algunos celulares el tablero se quedaba en blanco. Ahora vuelve solo y la partida sigue donde iba.'],
+      ['arreglo', 'Si tienes activado «Sitio para computadoras» y todo se ve chiquito, el juego te dice cómo quitarlo.']] },
     { id: '2026-12-29-refugio-feo', titulo: 'Un refugio por arreglar', fecha: '29 de diciembre de 2026', l: [
       ['nuevo', 'Los refugios nuevos empiezan abandonados: suelo de tierra, paredes de roca, telarañas, maleza y escombros. Límpialo todo y el jardín revive.'],
       ['nuevo', 'La tienda del refugio ahora vende paredes: de calabozo, de ladrillo, con libros y hasta con oro.'],

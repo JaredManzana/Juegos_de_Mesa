@@ -82,16 +82,18 @@ const Motor = (() => {
   }
 
   /* ---------- texturas ---------- */
-  const texs = new Map();
-  function textura(fuente, repite, suave) {
+  // Todo lo subido a la tarjeta gráfica recuerda de dónde salió: si el celular se queda sin memoria y la vacía, se vuelve a subir (ver «pierde»)
+  let subidos = [], limpiar = 400; const recuerda = o => { subidos.push(new WeakRef(o)); if (subidos.length > limpiar) { subidos = subidos.filter(r => r.deref()); limpiar = subidos.length * 2 + 400; } return o; };
+  function textura(fuente, repite, suave) { const tx = { t: null, w: fuente.width, h: fuente.height, sube() { this.t = creaTextura(this.f, repite, suave); }, f: fuente }; tx.sube(); return recuerda(tx); }
+  function creaTextura(fuente, repite, suave) {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente);
     [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST));
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, repite ? gl.REPEAT : gl.CLAMP_TO_EDGE));
     if (suave) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
-    return { t, w: fuente.width, h: fuente.height };
+    return t;
   }
-  function subir(tx, fuente) { gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente); }
+  function subir(tx, fuente) { tx.f = fuente; gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente); }
   // una imagen que tarda o falla se vuelve a pedir (3 veces): una sola que no llegue no puede dejar la partida parada
   const unaImg = (url, ms) => new Promise((r, x) => { const i = new Image(), t = setTimeout(() => { i.onload = i.onerror = null; x(Error('Tarda demasiado ' + url)); }, ms); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); x(Error('No carga ' + url)); }; i.src = url; });
   const cargarImg = async url => { for (let n = 0; ; n++) try { return await unaImg(url, 7000 + n * 4000); } catch (e) { if (n > 1) throw e; await new Promise(r => setTimeout(r, 400 * (n + 1))); } };
@@ -107,13 +109,14 @@ const Motor = (() => {
   }
 
   /* ---------- mallas ---------- */
-  function malla(v) {
+  function malla(v) { const m = { vao: null, b: null, n: v.length / 8, v: new Float32Array(v), sube() { if (this.v) creaMalla(this); } }; m.sube(); return recuerda(m); }
+  function creaMalla(m) {
     const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW);
     [[0, 3, 0], [1, 2, 12], [2, 3, 20]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, o); });
-    gl.bindVertexArray(null); return { vao, n: v.length / 8, b };
+    gl.bindVertexArray(null); m.vao = vao; m.b = b;
   }
-  function libera(m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.b); }
+  function libera(m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.b); m.v = m.vao = m.b = null; }
   // cuadrilátero a,b,c,d (antihorario) con uv u0,v0 (en a) a u1,v1 (en c) y sombra s (número o [r,g,b])
   function quad(v, a, b, c, d, u0, v0, u1, v1, s = 1) {
     const [r, g, z] = Array.isArray(s) ? s : [s, s, s];
@@ -166,7 +169,7 @@ const Motor = (() => {
     base = { d: hi, z: cz };
   }
   function medir() {
-    dpr = Math.min(Math.max(1, devicePixelRatio || 1), CALIDAD[calidad].dpr);
+    dpr = Math.min(Math.max(1, devicePixelRatio || 1), cansado ? 1.25 : CALIDAD[calidad].dpr);
     const w = cv.clientWidth, h = cv.clientHeight; W = cv.width = Math.max(2, Math.round(w * dpr)); H = cv.height = Math.max(2, Math.round(h * dpr));
     encuadrar();
   }
@@ -271,7 +274,7 @@ const Motor = (() => {
   let resto = 0, ultimo = 0;
   function cuadro(dt, t) {
     resto += dt; if (calidad === 'baja' || Motor.calmo) { const a = performance.now(); if (a - ultimo < 28) return; ultimo = a; } dt = Math.min(.1, resto); resto = 0;
-    if (!escena || Motor.pausa || Reloj.rapido || !cv.clientWidth) return;
+    if (!perdido && gl.isContextLost()) pierde(); if (perdido || !escena || Motor.pausa || Reloj.rapido || !cv.clientWidth) return;
     if (cv.clientWidth * dpr - W > 2 || W - cv.clientWidth * dpr > 2 || Math.abs(cv.clientHeight * dpr - H) > 2) medir();
     sacude = Math.max(0, sacude - dt * 5); const s = sacude * sacude * .09;
     vp = matrizVista(base.d, (marco.x0 + marco.x1) / 2 + pan[0] + Math.sin(t * 71) * s, base.z + pan[1] + Math.cos(t * 83) * s);
@@ -286,15 +289,25 @@ const Motor = (() => {
     escena.letreros(dt, t);
     gl.bindVertexArray(null);
   }
+  /* ---------- el celular se queda sin memoria gráfica ----------
+     El navegador borra todo lo dibujado y el tablero quedaba en blanco para siempre. Ahora se espera a que la devuelva, se sube todo otra vez (con menos detalle)
+     y la partida sigue donde iba. Si no la devuelve en 6 s, se ofrece recargar */
+  let perdido = false, cansado = false, espera = 0, cartel = null;
+  function pierde(e) { if (e) e.preventDefault(); if (perdido) return; perdido = true; cv.style.visibility = 'hidden'; clearTimeout(espera); const mira = () => { if (!perdido) return; if (document.hidden) { espera = setTimeout(mira, 2000); return; } avisa(); }; espera = setTimeout(mira, 6000); }
+  function vuelve() { cansado = true; prepara(); subidos.forEach(r => { const o = r.deref(); if (o) o.sube(); }); perdido = false; clearTimeout(espera); if (cartel) { cartel.remove(); cartel = null; } cv.style.visibility = ''; medir(); }
+  function avisa() { if (cartel) return; cartel = document.createElement('div'); cartel.id = 'sin-tablero'; const p = document.createElement('p'), b = document.createElement('button'); p.textContent = 'Tu celular se quedó sin memoria para dibujar el tablero. Cierra otras pestañas y recarga.'; b.textContent = 'Recargar'; b.className = 'principal'; b.onclick = () => location.reload(); cartel.append(p, b); document.body.append(cartel); }
   function iniciar(canvas, esc) {
     cv = canvas; gl = cv.getContext('webgl2', { alpha: true, antialias: calidad !== 'baja', premultipliedAlpha: false, powerPreference: 'high-performance' });
     if (!gl) throw Error('Este navegador no tiene WebGL2');
+    cv.addEventListener('webglcontextlost', pierde); cv.addEventListener('webglcontextrestored', vuelve); prepara();
+    escena = esc; medir(); vp = matrizVista(base.d, 0, base.z); Reloj.cuadro(cuadro);
+  }
+  function prepara() {
     prog = programa(VS, FS); pp = programa(VP_, FP_);
     ['VP', 'M', 'L', 'LC', 'amb', 'brillo', 'dis', 'alfa', 'tam', 'du'].forEach(n => U[n] = gl.getUniformLocation(prog, n)); UP.VP = gl.getUniformLocation(pp, 'VP');
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     pvao = gl.createVertexArray(); pb = gl.createBuffer(); gl.bindVertexArray(pvao); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, datos.byteLength, gl.DYNAMIC_DRAW);
     [[0, 3, 0], [1, 4, 12]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); }); gl.bindVertexArray(null);
-    escena = esc; medir(); vp = matrizVista(base.d, 0, base.z); Reloj.cuadro(cuadro);
   }
   return {
     pausa: false, calmo: false, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, cargarImg, textura, subir, malla, libera, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,

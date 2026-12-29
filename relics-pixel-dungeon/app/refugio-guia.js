@@ -28,7 +28,7 @@ const GuiaRefugio = (() => {
   const dentro = (r, e, m = 10) => r && e.clientX > r.x - m && e.clientX < r.x + r.w + m && e.clientY > r.y - m && e.clientY < r.y + r.h + m, lista = () => performance.now() > listoEn;
   // solo responde lo señalado
   function filtra(e) {
-    if (!vivo || pregunta || !e.target.closest || e.target.closest('#b-salta,#nace,#panel .equis')) return; const p = PASOS[i]; if (!p) return; const r = p.a && lista() ? p.a() : null, bien = !p.va && dentro(r, e); if (bien && !p.info) return;
+    if (!vivo || pregunta || !e.target.closest || e.target.closest('#sin-tablero,#b-salta,#nace,#panel .equis')) return; const p = PASOS[i]; if (!p) return; const r = p.a && lista() ? p.a() : null, bien = !p.va && dentro(r, e); if (bien && !p.info) return;
     e.stopImmediatePropagation(); e.preventDefault(); if (e.type !== 'click') return; if (bien) return sigue(); if (lista()) { tiembla = performance.now(); Sonido.suena('error', .5); }
   }
   for (const t of ['pointerdown', 'click', 'contextmenu']) addEventListener(t, filtra, true);

@@ -35,7 +35,7 @@ const Tutorial = (() => {
 
   /* ---------- solo responde lo señalado ---------- */
   function filtra(e) {
-    if (!activo() || abierta() || (e.target.closest && e.target.closest('#b-dejar,#intro'))) return;
+    if (!activo() || abierta() || (e.target.closest && e.target.closest('#b-dejar,#intro,#sin-tablero,#sitio-pc'))) return;
     const p = paso(), ya = libre() && performance.now() > listoEn, bien = ya && (p.que === 'toca' || dentroDe(blanco(p), e)); if (bien && p.que !== 'toca') return;
     e.stopImmediatePropagation(); e.preventDefault(); if (e.type !== 'click' || !ya) return; if (bien) return sigue(); tiembla = performance.now(); Sonido.suena('error', .5);
   }

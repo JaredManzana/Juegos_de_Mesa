@@ -41,3 +41,7 @@ body[data-bioma=prison]{--velo:#0a0c1280}
 /* cámara metida en la pantalla (muesca.js): el cuerpo entero se aparta. El transform hace que también lo fijo a la pantalla se mida desde el cuerpo */
 html.muesca{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000}html.muesca body{position:relative;transform:translate(0)}
 html.muesca :is(#capa-tuto,#guia,.volando){margin:calc(-1*env(safe-area-inset-top,0px)) 0 0 calc(-1*env(safe-area-inset-left,0px))}html.muesca #capa-tuto{width:100vw;height:100vh}
+/* avisos del celular: sin memoria para el tablero (motor.js) y «Sitio para computadoras» (muesca.js) */
+#sin-tablero,#sitio-pc{position:fixed;z-index:90;left:50%;transform:translate(-50%,0);box-sizing:border-box;display:grid;gap:12px;justify-items:center;text-align:center;background:#f3e2b8;color:#2a160c;box-shadow:0 0 0 3px #2a160c,0 0 0 6px #b27a3e,0 8px 0 6px #0008}#sin-tablero p,#sitio-pc p{margin:0}
+#sin-tablero{top:36%;width:min(340px,88vw);padding:18px;font-size:20px;line-height:1.15}#sin-tablero button{min-height:48px;padding:0 24px 3px;font-size:21px}
+#sitio-pc{bottom:26%;width:84vw;padding:34px;font-size:46px;line-height:1.1;gap:26px}#sitio-pc button{min-height:110px;padding:0 60px 6px;font-size:46px}
