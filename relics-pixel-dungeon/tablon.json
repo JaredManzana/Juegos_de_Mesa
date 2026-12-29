@@ -1,1 +1,17 @@
-{"avisos": []}
+{
+ "avisos": [
+  {
+   "id": "a-20261228-193652",
+   "tipo": "encuesta",
+   "titulo": "La piedra de sueno",
+   "texto": "enserio esta rota? para subirle el precio",
+   "fecha": "2026-12-28",
+   "importante": true,
+   "cerrada": false,
+   "opciones": [
+    "no (se jugar Relics)",
+    "si (soy un manco y no se como counterear)"
+   ]
+  }
+ ]
+}
