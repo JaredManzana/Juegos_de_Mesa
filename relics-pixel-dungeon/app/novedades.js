@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'cartas-20261229144104', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', "Corazón podrido: costo de 3 a 6, vida de 9 a 4, armadura de 0 a 5."], ['cartas', "Dardo envenenado: costo de 2 a 4, veneno (turnos) de 4 a 3."], ['cartas', "Trampa eléctrica: costo de 3 a 4."], ['cartas', "Gas venenoso: costo de 3 a 4."], ['cartas', "Trampa explosiva: costo de 4 a 6."], ['cartas', "Derrumbe: costo de 3 a 5."], ['cartas', "Trampa de rebaño: ovejas de 2 a 3, turnos que dura de 2 a 3."], ['cartas', "Trampa desintegradora: costo de 5 a 8."]] },
     { id: '2026-12-29-celular-ordenado', titulo: 'El celular, ordenado', fecha: '29 de diciembre de 2026', l: [
       ['nuevo', 'Los emotes, el chat, el historial y los avisos ya no se abren encima del tablero.'],
       ['arreglo', 'Botones y textos que se encimaban, se cortaban o se salían de la pantalla: Biblioteca, inicio, bots, álbum y tienda del refugio.'],
