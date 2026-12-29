@@ -192,6 +192,13 @@ const Sala = (() => {
   // Forma y color por dato: rombo ámbar = daño, corazón rojo = vida, escudo azul = armadura (los colores de la carta)
   const RECORTE = { dano: [3, 2, 1, 0, 0, 0, 1, 2, 3], vida: [1, 0, 0, 0, 0, 1, 2, 3, 4], arm: [0, 0, 0, 0, 0, 0, 1, 2, 4] };
   function insignia(tipo, n) {
+    if (tipo === 'espera') {   // el reloj del propio juego y los turnos que faltan
+      const s = String(n), w = s.length * 4 + 13, h = 11, c = lienzo(w, h, g => {
+        g.fillStyle = '#160e14'; g.fillRect(1, 0, w - 2, h); g.fillRect(0, 1, w, h - 2); g.fillStyle = '#e8e2d0'; g.fillRect(1, 1, w - 2, h - 2); g.fillStyle = '#4a4238'; g.fillRect(2, 2, w - 3, h - 3); g.drawImage(buffs, 49, 0, 7, 7, 2, 2, 7, 7);
+        for (const [d, col] of [[1, '#160e14'], [0, '#fff']]) { g.fillStyle = col; [...s].forEach((q, k) => DIG[+q].split('|').forEach((l, y) => [...l].forEach((p, x) => p === '#' && g.fillRect(10 + k * 4 + x + d, 3 + y + d, 1, 1)))); }
+      });
+      return { tx: Motor.textura(c), w, h };
+    }
     if (tipo === 'dano') {   // la misma espadita de la carta, sobre su mismo marrón
       const s = String(n), w = s.length * 4 + 12, h = 11, c = lienzo(w, h, g => {
         g.fillStyle = '#160e14'; g.fillRect(1, 0, w - 2, h); g.fillRect(0, 1, w, h - 2); g.fillStyle = '#d08a4a'; g.fillRect(1, 1, w - 2, h - 2); g.fillStyle = '#7a3f1c'; g.fillRect(2, 2, w - 3, h - 3);
@@ -275,7 +282,7 @@ const Sala = (() => {
   }
 
   /* ---------- escena para el motor ---------- */
-  function solido(dt, t) {
+  const velados = []; function solido(dt, t) {
     if (!mitad.length) return;
     luces.forEach((l, i) => l.f = (i < 2 ? .9 : .55) * (1 + .1 * Math.sin(t * 9 + i * 2) + .06 * Math.sin(t * 23 + i)));
     const ligero = Motor.calidad === 'baja', ta = ligero ? 0 : t; for (const m of mitad) { Motor.pinta(m.lados, m.tx); if (m.aguaL) Motor.pinta(m.aguaL, m.ta, undefined, { dv: -ta * .04 }); Motor.pinta(m.losa, m.tx); Motor.pinta(m.agua, m.ta, undefined, { dv: -ta * .07 }); }
@@ -284,14 +291,15 @@ const Sala = (() => {
       Motor.pinta(a.m, a.tx, M4.modelo(a.x, y, a.z + .28, a.viento ? 0 : .12 * -Math.sign(a.x), -.3, .84, .92, .84, a.viento ? Math.sin(t * 1.3 + a.f) * .05 : 0), a.os ? { brillo: [.05, .04, .08, a.os] } : undefined);
     });
     if (!Sala.sinPilas) pilas.forEach(p => { const n = p.n; if (n > 0) Motor.pinta(pilaM(Math.min(40, n)), p.cara || cartaDorso, M4.modelo(p.x, ALTO + .06, p.z, p.g, 0, 1, 1, 1)); });
-    pintaReliquias(t);
+    pintaReliquias(t); velados.length = 0;
     figuras.forEach(f => {
       f.vr = f.vuela ? f.vuela + Math.sin(t * 3 + f.x * 2) * .035 : 0;
       if (f.peana) Motor.pinta(peanas[f.bando].m, peanas[f.bando].tx, M4.modelo(f.x, f.y + ALTO, f.z, 0, 0, 1, 1, 1), { dis: f.disP || 0, brillo: f.cansada ? [.1, .1, .13, .45] : f.activa ? [.8, .92, 1, .06 + .26 * (.5 + .5 * Math.sin(t * 3 + f.x))] : undefined });
       const col = f.ficha.w, por = Math.floor(f.h.w / col), asp = Sala.aspecto && Sala.aspecto.cuerpo(f, t), k = f.cuadro(asp && asp.fijo && f.an === 'reposo' ? f.t0 : t), ax = asp ? asp.x : 0, as = asp ? asp.s : 1, sx = (k % por) * col, sy = (Math.floor(k / por) + f.fila) * f.ficha.h;
       const m = Motor.extruir(f.h, sx, sy, f.ficha.w, f.ficha.h);
-      Motor.pinta(m, f.h.tx, M4.modelo(f.x + f.dx + ax, f.y + f.dy + f.vr + ALTO + (f.peana ? .1 : 0), f.z + f.dz + .1, f.giro + f.dir * (f.esc ? .06 : .2), -INCL + f.incl, ESC * f.sx * f.dir * (f.esc || 1) * as, ESC * f.sy * ESTIRA * (f.esc || 1) * as, ESC * (f.esc ? 2 : 1), asp ? asp.incl : 0),
-        { dis: Math.max(f.dis, asp ? asp.dis : 0), brillo: f.brillo > .01 ? [...f.bc, f.brillo] : asp ? asp.c : f.tinte ? f.tinte : f.cansada ? [.1, .1, .13, .24] : undefined });
+      const q = [m, f.h.tx, M4.modelo(f.x + f.dx + ax, f.y + f.dy + f.vr + ALTO + (f.peana ? .1 : 0), f.z + f.dz + .1, f.giro + f.dir * (f.esc ? .06 : .2), -INCL + f.incl, ESC * f.sx * f.dir * (f.esc || 1) * as, ESC * f.sy * ESTIRA * (f.esc || 1) * as, ESC * (f.esc ? 2 : 1), asp ? asp.incl : 0),
+        { dis: f.dis, brillo: f.brillo > .01 ? [...f.bc, f.brillo] : asp ? asp.c : f.tinte ? f.tinte : f.cansada ? [.1, .1, .13, .24] : undefined }];
+      if (asp && asp.alfa) { q[3].vidrio = asp.alfa; velados.push(q); } else Motor.pinta(...q);   // los invisibles van después, transparentes
     });
     if (!Sala.sinLados && Motor.calidad !== 'baja') fuegos.forEach(l => { if ((l.b === 'prison' || l.b === 'halls') && l.z > -5 && Math.random() < dt * 9) Motor.particula({ x: l.x + Motor.al(-.08, .08), y: l.y - .2, z: l.z, vx: Motor.al(-.05, .05), vy: Motor.al(.3, .6), c: Motor.uno(['#ee7722', '#ffb030', '#ffdf6a']), vida: Motor.al(.35, .7), lado: Motor.al(3, 5), alfa: .8, modo: 1 }); });
     chispasSuelo(dt); if (Sala.aspecto) figuras.forEach(f => Sala.aspecto.chispas(f, dt, t)); if (hog) llamas(dt, t); if (ligero) return; aire(dt);
@@ -323,15 +331,16 @@ const Sala = (() => {
       if (f.peana && !f.disP) Motor.pinta(sombraM, blanda, M4.modelo(f.x + .05, ALTO + .008, f.z + .06, 0, 0, 1.05, 1, 1.0), { alfa: .7 });
       Motor.pinta(sombraM, blanda, M4.modelo(f.x + f.dx, ALTO + .108 + f.y, f.z + f.dz + .06, 0, 0, f.ficha.w * PX * ESC * 1.1 * (f.esc || 1), 1, f.esc ? 1 : .3), { alfa: a * .95 });
     });
-    pintaHilos(t); cosasSuelo(t); if (Sala.aspecto) figuras.forEach(f => Sala.aspecto.encima(f, t)); rayos.forEach(r => r(t));
+    velados.forEach(q => Motor.pinta(...q)); pintaHilos(t); cosasSuelo(t); if (Sala.aspecto) figuras.forEach(f => Sala.aspecto.encima(f, t)); rayos.forEach(r => r(t));
     if (flecha) { const { a, b, tx } = flecha, n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3.2)), P = k => [a[0] + (b[0] - a[0]) * k, ALTO + .25 + Math.sin(k * Math.PI) * .75, a[1] + (b[1] - a[1]) * k];
       for (let i = 0; i < n; i++) { const k = ((i + t * 2.2) % n) / n, p = P(k), q = P(Math.min(1, k + .03)), u = Motor.arriba, an = Math.atan2((q[1] - p[1]) * u[1] + (q[2] - p[2]) * u[2], q[0] - p[0]); Motor.pinta(unidadQ, tx, M4.modelo(p[0], p[1], p[2], 0, -PITCH, .26, .26, 1, an), { alfa: Math.min(.99, Math.sin(k * Math.PI) * 3) }); } }
   }
   // Las insignias se dibujan al final y sin profundidad: nunca las tapa nada
   function letreros(dt, t) {
     figuras.forEach(f => {
-      if (!f.nums || f.tapada || f.dis > .3) return; const y = ALTO + .06 + f.y, z = f.z + .44, e = 1 / 32 * (Sala.escalaNum || .8), P = -PITCH;
+      if (!f.nums || f.dis > .3) return; const y = ALTO + .06 + f.y, z = f.z + .44, e = 1 / 32 * (Sala.escalaNum || .8), P = -PITCH;
       const pon = (tipo, n, x, yy, lado) => { const i = ins(tipo, n), w = i.w * e, k = 1 + (f['pulso' + tipo] || 0) * .6; Motor.pinta(unidadQ, i.tx, M4.modelo(f.x + x - lado * w / 2, yy, z, 0, P, w * k, i.h * e * k, 1), { alfa: .99 }); };
+      if (f.cofre && buffs) pon('espera', f.cofre, 0, y + (f.tapada ? 0 : .38), 0); if (f.tapada) return;   // los turnos que faltan los ven los dos; lo demás delataría al mimic
       if (f.dano) pon('dano', f.dano, -.52, y, -1);
       if (!f.heroe) pon('vida', Math.max(0, f.vida), .52, y, 1); if (f.arm > 0) pon('arm', f.arm, .52, f.heroe ? y : y + .38, 1);
       // estados: iconos del propio juego, en columna a la izquierda

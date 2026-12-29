@@ -61,7 +61,7 @@ const Biblioteca = (() => {
   function abre() { if (!filtro) return; const m = $('#mesa-l'); if (medido !== m.clientWidth + 'x' + m.clientHeight) { medir(); reparte(); } pinta(); const l = $('#libro'); if (!quieto) { l.classList.add('abre'); setTimeout(() => l.classList.remove('abre'), 750); } Sonido.suena('pagina'); setTimeout(() => Mazos.calienta(orden, () => !hoja && !dedo), 800); }
 
   /* ----- carta en grande y comparación ----- */
-  const vivo = c => c.tipo === 'criatura' || c.tipo === 'edificio', datos = c => [['i-oro', 'Costo', c.costo, -1], ...(vivo(c) ? [['i-vida', 'Vida', c.vida, 1], ['i-arm', 'Armadura', c.armadura || 0, 1]] : []), ...(c.tipo === 'criatura' ? [['i-dano', 'Daño', c.dano, 1], ['i-vel', 'Velocidad', c.velocidad || 0, 1], ['i-alc', 'Alcance', c.alcance || 0, 1]] : [])];
+  const vivo = c => c.tipo === 'criatura' || c.tipo === 'edificio', datos = c => [['i-oro', 'Costo', c.costo, -1], ...(vivo(c) ? [['i-vida', 'Vida', c.vida, 1], ['i-arm', 'Armadura', c.armadura || 0, 1]] : []), ...(c.tipo === 'criatura' || c.dano > 0 ? [['i-dano', 'Daño', c.dano, 1], ['i-vel', 'Velocidad', c.velocidad || 0, 1], ['i-alc', 'Alcance', c.alcance || 0, 1]] : [])];
   let late = 0; function cierra() { clearInterval(late); $('#ficha').classList.remove('ve'); $('#ficha').replaceChildren(); }
   async function columna(c, otra, ancho) {
     const d = el('div', 'panel dato-c'), g = await Carta3D.crear(c, ancho), dl = el('dl'), suyo = otra ? new Map(datos(otra).map(x => [x[1], x[2]])) : null;

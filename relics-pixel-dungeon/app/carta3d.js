@@ -36,16 +36,33 @@ const Carta3D = (() => {
   }
 
   // ---- marco: el del propio juego (chrome.png) teñido por rareza, sobre la losa del bioma
-  // borde de premio del Goo: baba que gotea por el marco. Deja libres las esquinas y las gemas, que dicen la rareza
+  // borde de premio del Goo: la baba corre por el surco del marco, desborda por el canto de dentro y se encharca en las esquinas.
+  // El canto de fuera queda siempre de metal: así es el marco el que está empapado, y no una pegatina encima. Gemas y esquinas siguen diciendo la rareza
   function gotea(g) {
-    const M = ['#1a2410', '#4f7a26', '#8fc84a', '#dcff9a'], r = (c, x, y, w, h) => { g.fillStyle = M[c]; g.fillRect(x, y, w, h); }, cae = (x, w, y, h) => { r(0, x - 1, y, w + 2, h); r(0, x, y + h, w, 1); r(1, x, y, w, h); r(2, x, y, Math.max(1, w - 1), h - 1); r(3, x, y + h - 2, 1, 1); };
-    r(0, 6, 0, 36, 4); r(1, 7, 1, 34, 2); r(2, 7, 1, 34, 1); [10, 19, 27, 36].forEach(x => r(3, x, 1, 2, 1));
-    [[8, 2, 5], [13, 3, 2], [21, 2, 3], [29, 3, 2], [34, 2, 3], [38, 3, 6]].forEach(([x, w, h]) => cae(x, w, 2, h));
-    for (const [x, l] of [[1, [[9, 9], [26, 6], [47, 12]]], [AN - 3, [[14, 11], [40, 7], [58, 10]]]]) l.forEach(([y, h]) => cae(x, 2, y, h));
-    r(0, 8, AL - 5, 13, 4); r(1, 9, AL - 4, 11, 2); r(2, 9, AL - 4, 8, 1); r(3, 11, AL - 4, 2, 1); r(0, 28, AL - 4, 10, 3); r(1, 29, AL - 3, 8, 1); r(2, 30, AL - 3, 4, 1);
+    const baba = new Set(), n = (x, y) => y * AN + x, mas = (x, y, w = 1, h = 1) => { for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) baba.add(n(x + a, y + b)); }, p = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    // surco: arriba entero, a los lados a tramos, abajo entero; y el hueco de cada esquina, lleno
+    mas(6, 2, 36); mas(6, AL - 3, 36); [[2, 2], [AN - 4, 2], [2, AL - 4], [AN - 4, AL - 4]].forEach(([x, y]) => mas(x, y, 2, 2));
+    [[6, 34], [43, 13], [60, 14]].forEach(([y, h]) => mas(2, y, 1, h)); [[6, 21], [30, 19], [54, 20]].forEach(([y, h]) => mas(AN - 3, y, 1, h));
+    // lo que asoma bajo el marco de arriba, columna a columna, y por dónde salta el canto
+    [11, 14, 14, 12, 7, 4, 2, 2, 3, 7, 8, 7, 3, 1, 1, 0, 0, 0, 0, 1, 2, 5, 5, 4, 1, 1, 1, 2, 5, 6, 5, 3, 3, 4, 6, 10, 16, 18, 18, 15].forEach((h, k) => h && mas(4 + k, 4, 1, h));
+    [[4, 5], [13, 3], [25, 2], [32, 3], [39, 5]].forEach(([x, w]) => mas(x, 3, w));
+    // a los lados salta el canto en tres sitios y baja en gota
+    [[3, 10, 9], [3, 46, 8], [3, 63, 11], [AN - 4, 8, 16], [AN - 4, 33, 7], [AN - 4, 57, 17]].forEach(([x, y, h]) => mas(x, y, 1, h));
+    [[4, 48, 5], [4, 66, 8], [AN - 5, 60, 5], [AN - 5, 68, 6]].forEach(([x, y, h]) => mas(x, y, 1, h));
+    // encharcada abajo: más honda en los rincones
+    [4, 3, 3, 2, 2, 1, 1, 1].forEach((h, k) => mas(4 + k, AL - 4 - h, 1, h + 1)); [5, 4, 3, 3, 2, 2, 1, 1, 1, 1].forEach((h, k) => mas(AN - 5 - k, AL - 4 - h, 1, h + 1)); mas(20, AL - 4, 7);
+    // sombra blanda que la baba echa en lo que tiene debajo, en vez de un filo
+    const sombra = new Set(); baba.forEach(q => { const x = q % AN, y = (q - x) / AN; for (const [a, b] of [[1, 0], [0, 1], [-1, 0]]) { const z = n(x + a, y + b); if (x + a > 3 && x + a < AN - 4 && y + b < AL - 4 && !baba.has(z)) sombra.add(z); } }); sombra.forEach(q => p('rgba(6,5,12,.42)', q % AN, Math.floor(q / AN)));
+    baba.forEach(q => p('#08080b', q % AN, Math.floor(q / AN)));
+    // mojada: reflejo por dentro del lado izquierdo y en la panza de cada gota; destellos solo donde engorda
+    const L1 = '#3d3d4c', L2 = '#77778f', L3 = '#f0f0fa', hay = (x, y) => baba.has(n(x, y));
+    baba.forEach(q => { const x = q % AN, y = (q - x) / AN; if (y < 4 || y > AL - 5 || x < 4 || x > AN - 5) return; if (hay(x - 1, y) && !hay(x - 2, y) && hay(x + 1, y) && y > 5) p(L1, x, y); if (hay(x, y + 1) && !hay(x, y + 2) && hay(x - 1, y) && hay(x + 1, y)) p(L2, x, y); });
+    [[2, 11, 8], [2, 45, 7], [2, 62, 9], [AN - 3, 10, 9], [AN - 3, 34, 6], [AN - 3, 58, 9]].forEach(([x, y, h]) => { p(L1, x, y, 1, h); p(L2, x, y + h - 2, 1, 2); });
+    [[8, 5], [19, 3], [28, 7], [9, 5, 1], [29, 7, 1]].forEach(([x, w, bajo]) => { const y = bajo ? AL - 3 : 2; p(L1, x, y, w); p(L2, x, y, 2); });
+    [[6, 9, 2], [14, 7, 1], [33, 6, 1], [41, 13, 3], [3, 71, 1], [AN - 4, 20, 2], [8, 2, 1], [28, 2, 1]].forEach(([x, y, h]) => p(L3, x, y, 1, h));
   }
   async function marco(c, borde) {
-    const [cv, g] = lz(), n = NIVEL[c.rareza], M = METAL[n], v = ventana(c), t = await hojaBioma(c), ch = await img(R + 'ui/chrome.png'), cri = v.y1 === 37;
+    const [cv, g] = lz(), n = NIVEL[c.rareza], M = METAL[n], v = ventana(c), t = await hojaBioma(c), ch = await img(R + 'ui/chrome.png'), cri = v.y1 === 37, pelea = c.tipo === 'criatura' || (cri && c.dano > 0);
     // losa inferior: el muro del bioma, oscurecido y teñido
     for (let y = v.y1; y < AL; y += 12) for (let x = 0; x < AN; x += 16) tile(g, t, c.zona ? 0 : 12, c.zona ? 4 : 3, x, y, 0, c.zona ? 4 : 8, 16, c.zona ? 12 : 5);
     if (!c.zona) { for (let y = v.y1; y < AL; y += 16) for (let x = 0; x < AN; x += 16) tile(g, t, 4, 0, x, y); }
@@ -81,8 +98,8 @@ const Carta3D = (() => {
       const s = String(c[k] | 0), x0 = x + 12 - Math.floor((s.length * 5 - 1) / 2);
       for (const [d, col] of [[1, 'rgba(0,0,0,.75)'], [0, k !== 'costo' && !(c[k] | 0) ? '#8f8a96' : '#fff']]) { g.fillStyle = col; [...s].forEach((n, i) => D[+n].split('|').forEach((f, yy) => [...f].forEach((q, xx) => q === '#' && g.fillRect(x0 + i * 5 + xx + d, y + 1 + yy + d, 1, 1)))); }
     };
-    if (c.tipo === 'criatura') [['costo', 5, 41], ['dano', 5, 49], ['velocidad', 5, 57], ['vida', 25, 41], ['armadura', 25, 49], ['alcance', 25, 57]].forEach(a => hueco(...a));
-    if (c.tipo === 'edificio') [['costo', 5, 41], ['vida', 25, 41], ['armadura', 25, 49]].forEach(a => hueco(...a));
+    if (pelea) [['costo', 5, 41], ['dano', 5, 49], ['velocidad', 5, 57], ['vida', 25, 41], ['armadura', 25, 49], ['alcance', 25, 57]].forEach(a => hueco(...a));
+    else if (c.tipo === 'edificio') [['costo', 5, 41], ['vida', 25, 41], ['armadura', 25, 49]].forEach(a => hueco(...a));
     if (!cri) hueco('costo', 5, 5);
     return cv;
   }
@@ -107,13 +124,14 @@ const Carta3D = (() => {
         g.drawImage(sw, 4 * 16, 16, 16, 16, 16, pie - 15, 16, 16); g.drawImage(o, x, pie - 9 - y1 - 1 - Math.round(1 + Math.sin(t * 2.4)));
       } else { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(16, pie - 2, 16, 3); g.drawImage(o, x, pie - y1 - 1); }
     }
+    if (c.espejo) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(176,96,255,.42)'; g.fillRect(0, 0, AN, AL); g.globalCompositeOperation = 'source-over'; }   // reflejo de la imagen prismática
     return cv;
   }
 
   // ---- texto en alta resolución con la fuente del juego
   function texto(c, cv, S) {
     const v = ventana(c); if (!c.texto) return true;
-    const M = METAL[NIVEL[c.rareza]], o = cv.getContext('2d'), cri = c.tipo === 'criatura', y0 = cri ? 66.5 : c.tipo === 'edificio' ? 59 : v.y1 + 4, y1 = AL - 4, an = (AN - 9) * S;
+    const M = METAL[NIVEL[c.rareza]], o = cv.getContext('2d'), cri = c.tipo === 'criatura' || (c.tipo === 'edificio' && c.dano > 0), y0 = cri ? 66.5 : c.tipo === 'edificio' ? 59 : v.y1 + 4, y1 = AL - 4, an = (AN - 9) * S;
     for (let tam = Math.round(S * 5); tam >= S * 1.8; tam -= .5) {
       o.font = tam + 'px PixCarta'; const li = []; let l = '';
       c.texto.split(/\s+/).forEach(w => { const p = l ? l + ' ' + w : w; if (o.measureText(p).width <= an || !l) l = p; else { li.push(l); l = w; } }); li.push(l);
@@ -125,13 +143,14 @@ const Carta3D = (() => {
   }
 
   // trampa: el mismo dorso, pero con una trampa dibujada en lugar del amuleto
-  const dorsos = {}; async function dorso(trampa) {
-    const cual = trampa ? 't' : 'n'; if (dorsos[cual]) return dorsos[cual]; const [cv, g] = lz(), ch = await img(R + 'ui/chrome.png'), t = await img(R + 'mapa/tiles_halls.png'), it = await img(R + 'sprites/objetos/items.png');
+  const dorsos = {}; async function dorso(trampa) {   // un número: el cuadro de mimic.png de ese cofre
+    const cofre = typeof trampa === 'number', cual = cofre ? 'c' + trampa : trampa ? 't' : 'n'; if (dorsos[cual]) return dorsos[cual]; const [cv, g] = lz(), ch = await img(R + 'ui/chrome.png'), t = await img(R + 'mapa/tiles_halls.png'), it = await img(R + 'sprites/objetos/items.png');
     for (let y = 0; y < AL; y += 16) for (let x = 0; x < AN; x += 16) tile(g, t, 0, 0, x, y); g.fillStyle = 'rgba(60,24,96,.62)'; g.fillRect(0, 0, AN, AL);
-    g.fillStyle = trampa ? 'rgba(255,40,30,.26)' : 'rgba(255,190,80,.13)'; for (const r of trampa ? [19, 17, 14] : [19, 15, 11]) for (let y = -r; y <= r; y++) { const w = r - Math.abs(y); g.fillRect(24 - w, 36 + y, w * 2, 1); }
+    g.fillStyle = trampa && !cofre ? 'rgba(255,40,30,.26)' : 'rgba(255,190,80,.13)'; for (const r of trampa ? [19, 17, 14] : [19, 15, 11]) for (let y = -r; y <= r; y++) { const w = r - Math.abs(y); g.fillRect(24 - w, 36 + y, w * 2, 1); }
     const b = 6, q = (sx, sy, sw, sh, x, y, w, h) => g.drawImage(ch, sx, sy, sw, sh, x, y, w, h);
     for (let x = b; x < AN - b; x += 8) { const w = Math.min(8, AN - b - x); q(b, 0, w, 4, x, 0, w, 4); q(b, 16, w, 4, x, AL - 4, w, 4); } for (let y = b; y < AL - b; y += 8) { const h = Math.min(8, AL - b - y); q(0, b, 4, h, 0, y, 4, h); q(16, b, 4, h, AN - 4, y, 4, h); }
     q(0, 0, b, b, 0, 0, b, b); q(14, 0, b, b, AN - b, 0, b, b); q(0, 14, b, b, 0, AL - b, b, b); q(14, 14, b, b, AN - b, AL - b, b, b);
+    if (cofre) { const h = await img(R + 'sprites/enemigos/mimic.png'); g.drawImage(h, trampa % 16 * 16, Math.floor(trampa / 16) * 16, 16, 16, 16, 28, 16, 16); return dorsos[cual] = cv; }
     if (trampa) { const h = await img(R + 'sprites/objetos/terrain_features.png'), pinta = (color, x, y) => { const m = document.createElement('canvas'); m.width = m.height = 16; const n = m.getContext('2d'); n.drawImage(h, 128, 0, 16, 16, 0, 0, 16, 16); n.globalCompositeOperation = 'source-in'; n.fillStyle = color; n.fillRect(0, 0, 16, 16); g.drawImage(m, x, y); }; pinta('#1a0508', 17, 30); pinta('#1a0508', 16, 30); pinta('#ffe9c4', 16, 28); return dorsos[cual] = cv; }
     const [sx, sy] = Carta3D.amuleto; g.drawImage(it, sx, sy, 16, 16, 16, 28, 16, 16); return dorsos[cual] = cv;
   }

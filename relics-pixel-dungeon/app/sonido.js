@@ -24,7 +24,7 @@ const Sonido = (() => {
     pez: { ataca: [['amb_splash_1', .6, 1.25, 0, 0, .4], ['hit_stab', .4, 1.2, .05]], duele: [['amb_splash_1', .5, 1.4, 0, 0, .3]], muere: [['amb_splash_1', .8, .75]] },
     persona: { ataca: [], duele: [['hit', .4, .8]], muere: [['death', .5, 1.15, 0, 0, 1.4]] }
   };
-  const FAM = [[/^rata/, 'roedor'], [/cangrejo|escorpion/, 'pinza'], [/gnoll|geomante/, 'gnoll'], [/goo|slime|larva|podrido/, 'baba'], [/esqueleto|sirviente|^enano$/, 'hueso'], [/abeja|moscas/, 'insecto'], [/arana|rueda|serpiente/, 'arana'], [/murcielago|halcon/, 'ave'], [/dm\d|electrico/, 'maquina'], [/golem|estatua|^roca|senuelo/, 'piedra'], [/cristal|hielo|centinela/, 'cristal'], [/espectro|nigromante/, 'espectro'], [/ojo|destripador|sucubo|demoniaco/, 'demonio'], [/mimic/, 'mimic'], [/pirana/, 'pez']];
+  const FAM = [[/mimic|cofre/, 'mimic'], [/^rata/, 'roedor'], [/cangrejo|escorpion/, 'pinza'], [/gnoll|geomante/, 'gnoll'], [/goo|slime|larva|podrido/, 'baba'], [/esqueleto|sirviente|^enano$/, 'hueso'], [/abeja|moscas/, 'insecto'], [/arana|rueda|serpiente/, 'arana'], [/murcielago|halcon/, 'ave'], [/dm\d|electrico/, 'maquina'], [/golem|estatua|^roca|senuelo/, 'piedra'], [/cristal|hielo|centinela/, 'cristal'], [/espectro|nigromante/, 'espectro'], [/ojo|destripador|sucubo|demoniaco/, 'demonio'], [/pirana/, 'pez']];
   const familia = id => (FAM.find(([r]) => r.test(id || '')) || [0, 'persona'])[1];
   const ARMA = { hueso: 'hit_slash', gnoll: 'hit_slash', piedra: 'hit_crush', maquina: 'hit_crush', persona: 'hit_slash', roedor: 'hit_stab', pinza: 'hit_stab', arana: 'hit_stab', mimic: 'hit_crush' };
   const S = {   // sonidos de la partida

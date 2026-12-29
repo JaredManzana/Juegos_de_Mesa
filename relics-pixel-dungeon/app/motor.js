@@ -255,7 +255,10 @@ const Motor = (() => {
     gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.uniformMatrix4fv(U.M, false, modelo);
     gl.uniform4fv(U.brillo, o.brillo || [0, 0, 0, 0]); gl.uniform1f(U.dis, o.dis || 0); gl.uniform1f(U.alfa, o.alfa == null ? 1 : o.alfa);
     gl.uniform2f(U.tam, tx.w, tx.h); gl.uniform2f(U.du, o.du || 0, o.dv || 0);
-    gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n);
+    gl.bindVertexArray(m.vao);
+    // vidrio: se ve a través, pero sin que asomen sus propias caras de atrás. Primero solo su profundidad y luego el color (va en la fase «encima»)
+    if (o.vidrio) { gl.colorMask(false, false, false, false); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, m.n); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); gl.uniform1f(U.alfa, o.vidrio); }
+    gl.drawArrays(gl.TRIANGLES, 0, m.n); if (o.vidrio) gl.depthFunc(gl.LESS);
   }
   let escena = null, luces = [], ambiente = [.78, .76, .84];
   const VACIO = new Float32Array(24);

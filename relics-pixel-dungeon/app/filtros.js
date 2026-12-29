@@ -2,7 +2,7 @@
    Arriba, lo que más se usa (tipo, costo y rareza) con iconos; el resto, en una hoja que en celular sube desde abajo. */
 const Filtros = (() => {
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), icono = n => { const i = el('i', 'in'); i.style.setProperty('--i', n); return i; };
-  const HACE = { cura: /\bcura\b|curados|\+2 de vida/i, dano: /(^|[^+])\b\d+ de daño|\d+ en cruz|\d cortes|veneno|sangrado|fuego|corrosión|cieno|arde|Golpea \d/i, invoca: /invoca|aparece|deja una cría|saca|sale una|copia de|se parte en dos|revive|una roca tuya/i, protege: /(^|\+\d de |\d de )armadura|esquiva|no se le puede apuntar|nadie apunta|da inmunidad|bloquea|disfrazado/i, frena: /paraliza|congela|duerme|lisia|no se mueve|enraíza|ciega|ceguera|jala|empuja|huye|pierde su siguiente|frena|hechiza/i, roba: /roba|ganas \d de oro|a tu mano|a la mano/i };
+  const HACE = { cura: /\bcura\b|curados|\+2 de vida/i, dano: /(^|[^+])\b\d+ de daño|\d+ en cruz|\d cortes|veneno|sangrado|fuego|corrosión|cieno|arde|Golpea \d/i, invoca: /invoca|aparece|deja una cría|saca|sale una|copia de|se parte en dos|revive|una roca tuya/i, protege: /(^|\+\d de |\d de )armadura|esquiva|no se le puede apuntar|nadie apunta|da inmunidad|bloquea|parece un cofre/i, frena: /paraliza|congela|duerme|lisia|no se mueve|enraíza|ciega|ceguera|jala|empuja|huye|pierde su siguiente|frena|hechiza/i, roba: /roba|te da |eliges gratis|ganas \d de oro|a tu mano|a la mano/i };
   const hace = (c, h) => HACE[h].test(c.texto || '') && !(h === 'dano' && c.tipo === 'criatura') && !(h === 'frena' && c.tipo === 'edificio') && c.id !== { frena: 'consumible-armadura-de-tierra', protege: 'consumible-pincho' }[h];
   const GRUPOS = [
     ['tipo', 'Tipo', [['criatura', 'Criaturas', 1], ['arrojadizo', 'Arrojadizos', 36], ['consumible', 'Consumibles', 2], ['edificio', 'Edificios', 3], ['trampa', 'Trampas', 4]]],
@@ -13,7 +13,7 @@ const Filtros = (() => {
   ];
   // ordenar: por qué dato y en qué sentido. A igualdad, por costo y nombre; lo que no tiene ese dato va siempre al final
   const TIPO = ['criatura', 'arrojadizo', 'consumible', 'edificio', 'trampa'], CALIDAD = ['comun', 'poco-comun', 'rara', 'legendaria'], num = v => v == null ? null : +v;
-  const ORDEN = { tipo: ['Por tipo', c => TIPO.indexOf(c.tipo)], costo: ['Por oro', c => c.costo], rareza: ['Por calidad', c => CALIDAD.indexOf(c.rareza)], nombre: ['Por nombre'], vida: ['Por vida', c => c.tipo === 'criatura' || c.tipo === 'edificio' ? num(c.vida) : null], dano: ['Por daño', c => c.tipo === 'criatura' ? num(c.dano) : null] };
+  const ORDEN = { tipo: ['Por tipo', c => TIPO.indexOf(c.tipo)], costo: ['Por oro', c => c.costo], rareza: ['Por calidad', c => CALIDAD.indexOf(c.rareza)], nombre: ['Por nombre'], vida: ['Por vida', c => c.tipo === 'criatura' || c.tipo === 'edificio' ? num(c.vida) : null], dano: ['Por daño', c => c.tipo === 'criatura' || c.dano > 0 ? num(c.dano) : null] };
   const hoja = document.querySelector('#hoja-f'); let actual = null;
   hoja.onclick = e => (e.target === hoja || e.target.closest('.cierra')) && hoja.classList.remove('ve'); addEventListener('keydown', e => e.key === 'Escape' && hoja.classList.remove('ve'));
   function crear(caja, cambia, sitio, campo = 'costo') {

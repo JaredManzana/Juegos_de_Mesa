@@ -41,7 +41,11 @@ const Cerebro = (() => {
     const prisa = ronda >= SUBITA - 6 ? (mio.vida < meta.vida ? 1.5 : mio.vida > meta.vida ? .8 : 1.15) : 1;
     return { yo, l, mio, meta, ellos, nuestros, prisa, ph: W.heroe * prisa, riesgo: ellos.filter(e => esCriatura(e) && dist(e, mio) <= alcanceDe(e) + 2) };
   }
+  /* Un cofre cerrado del rival: puede ser un mimic. El bot no mira cuál es (aunque el juego lo sepa): cuenta mitad y mitad, y se atreve según lo que arriesga */
+  const GANA = { '': [1.6, 4.5], 'de-oro': [2.2, 5], 'de-cristal': [2, 5.5], 'de-ebano': [3, 8] };
+  function tantea(u, e, T) { const k = claseCofre(e.id), [chico, lleno] = GANA[k], p = e.oculta ? .5 : 0, m = POR['criatura-mimic' + (k && '-' + k)].dano, d = dureza(u); return (1 - p) * (chico + lleno * (e.cofre > 2 ? .3 : .5)) - p * (u.heroe ? cobro(m, u, T.ph) : m >= d ? valor(u) : m / d * valor(u) * W.herir); }
   function pelea(u, e, T, letal) {
+    if (e.cofre && cerca(u, e)) return tantea(u, e, T);
     const pegado = cerca(u, e), n = golpe(u, e, cerca(u, e)); let v = e.heroe ? (letal ? 500 : cobro(n, e, T.ph)) : cobro(n, e, T.ph); const mata = !e.heroe && n >= dureza(e);
     if (!e.heroe && e.dano > 0) { let am = llega(e, T.mio.f, T.mio.c, T.mio) ? e.dano * T.ph : 0; for (const x of T.nuestros) if (!x.heroe && llega(e, x.f, x.c, x)) am = Math.max(am, Math.min(8, cobro(golpe(e, x, cerca(e, x)), x))); v += am * W.quita * (mata ? duda(e) : .15); }
     if (pegado && u.f !== e.f && !mata && e.dano > 0 && !e.edificio && !quieta(e) && !E(e).ciego && !(E(e).hechizo && u.id === 'sucubo') && !(u.id === 'anciano-monje' && esCriatura(e))) { const c = golpe(e, u, 1); v -= (e.heroe ? 1 : duda(u)) * (c >= dureza(u) ? valor(u) : c / dureza(u) * valor(u) * W.herir); }
@@ -49,20 +53,21 @@ const Cerebro = (() => {
   }
   const relleno = (l, oro) => { const m = Array(oro + 1).fill(0); for (const c of l) for (let o = oro; o >= c; o--) m[o] = Math.max(m[o], m[o - c] + c); return m[oro]; };
   function opciones(yo, N) {
+    if (B[yo].elige && nMano(yo) < MANO) return [[99, { t: 'elige', n: B[yo].elige.reduce((m, id, i, l) => POR[id].costo > POR[l[m]].costo ? i : m, 0) }]];
     const T = mira(yo), q = B[yo], G = f => yo === 'yo' ? f : 6 - f, ops = [], ruido = () => Math.random() * N.ruido, listos = T.nuestros.filter(puede);
     const alHeroe = listos.filter(u => blancos(u).includes(T.meta)).reduce((s, u) => s + u.dano, 0), letal = alHeroe >= T.meta.vida, caeSolo = new Set();
     for (const u of listos) {
-      for (const e of blancos(u)) { const v = pelea(u, e, T, letal); if (v > 1 && golpe(u, e, cerca(u, e)) >= dureza(e) && duda(e) === 1) caeSolo.add(e); ops.push([v + ruido(), { t: 'atacar', f: G(u.f), c: u.c, a: G(e.f), b: e.heroe ? tocables(u, e)[0] : e.c }]); }
+      for (const e of blancos(u)) { const v = pelea(u, e, T, letal); if (v > 1 && !(e.cofre && cerca(u, e)) && golpe(u, e, cerca(u, e)) >= dureza(e) && duda(e) === 1) caeSolo.add(e); ops.push([v + ruido(), { t: 'atacar', f: G(u.f), c: u.c, a: G(e.f), b: e.heroe ? tocables(u, e)[0] : e.c }]); }
       if (u.id === 'dm200' && !E(u).ciego) { const v = pegadas(u).filter(x => !E(x).veneno).reduce((s, x) => s + (x.bando === yo ? -1.2 : 1) * cobro(2, x, T.ph), 0); if (v > 1) ops.push([v, { t: 'hab', f: G(u.f), c: u.c }]); }
       const aqui = sitio(u, u.f, u.c, T); for (const cam of caminos(u).values()) { if (!cam.length || cam.some(w => alli(w.f, w.c).some(z => z.tipo === 'fuego' || z.tipo === 'telarana' || (z.tipo === 'baba' && z.bando !== yo) || (z.tipo === 'trampa' && z.bando === yo)))) continue; const w = cam[cam.length - 1], cr = T.ellos.some(x => x.id === 'cristal-centinela' && cam.some(z => cerca(x, z))), v = sitio(u, w.f, w.c, T) - aqui - (cr ? (dureza(u) <= 2 ? valor(u) : 1.2) : 0) - cam.length * .02; if (v > .1) ops.push([v + ruido() * .3, { t: 'mover', f: G(u.f), c: u.c, cam: cam.map(z => ({ f: G(z.f), c: z.c })) }]); }
     }
     for (const c of PARTES) {   // el héroe y sus reliquias, contra quien tengan delante
-      const e = delante(T.mio, c); if (!e) continue; const n = golpe(T.mio, e, true), mata = n >= dureza(e), r = (!mata && devuelve(e)) || (mata && e.id === 'gnoll-fiero') ? golpe(e, T.mio, true) : mata && e.id === 'esqueleto' ? 2 : 0;
+      const e = delante(T.mio, c); if (!e) continue; if (e.cofre) { const v = tantea(T.mio, e, T); if (v > .1) ops.push([v + ruido() * .3, { t: 'atacar', f: G(T.mio.f), c, a: G(e.f), b: c }]); continue; } const n = golpe(T.mio, e, true), mata = n >= dureza(e), r = (!mata && devuelve(e)) || (mata && e.id === 'gnoll-fiero') ? golpe(e, T.mio, true) : mata && e.id === 'esqueleto' ? 2 : 0;
       const v = cobro(n, e, T.ph) + (mata ? e.dano * T.ph * W.quita : 0) - cobro(r, T.mio, T.ph) - (E(e).sueno && !mata ? 1.5 : 0); if (v > .1) ops.push([v + ruido() * .3, { t: 'atacar', f: G(T.mio.f), c, a: G(e.f), b: c }]);
     }
     const paga = q.mano.filter(c => c.costo <= q.oro), cuerpos = q.mano.filter(c => c.tipo === 'criatura' || c.tipo === 'edificio').map(c => c.costo), vistas = new Set(), llenas = T.nuestros.length > 9;
     for (const c of paga) {
-      if (vistas.has(c.id)) continue; vistas.add(c.id); const e = objeto(c), resto = cuerpos.slice(); if (!e && c.tipo !== 'trampa') resto.splice(resto.indexOf(c.costo), 1); const lleno = e ? 0 : relleno(resto, q.oro - c.costo), r = ruido(), h = T.mio;
+      if (vistas.has(idDe(c))) continue; vistas.add(idDe(c)); const e = objeto(c), resto = cuerpos.slice(); if (!e && c.tipo !== 'trampa') resto.splice(resto.indexOf(c.costo), 1); const lleno = e ? 0 : relleno(resto, q.oro - c.costo), r = ruido(), h = T.mio;
       const fig = c.tipo === 'criatura' ? { id: c.id.slice(9), carta: c.id, bando: yo, vida: c.vida, arm: c.armadura, dano: c.dano, alcance: c.alcance, ef: {} } : null;
       for (let f = fig ? filaDe(yo) : e ? 0 : 1, f1 = fig ? f : e ? 6 : 5; f <= f1; f++) for (let k = 0; k < 5; k++) if (vale(c, f, k, yo)) {
         const u = en(f, k), L = yo === 'yo' ? 6 - f : f; let v;
@@ -70,7 +75,7 @@ const Cerebro = (() => {
         else if (c.tipo === 'edificio') v = 1.4 + c.costo * .7 + lleno * .5 - Math.abs(L - 2) * .5 - Math.abs(k - 2) * .2 + Math.min(2, T.ellos.filter(x => esCriatura(x) && Math.abs(x.f - f) + Math.abs(x.c - k) <= 2).length * .6);
         else if (c.tipo === 'trampa') v = f < 2 || f > 4 ? 0 : 1.2 + c.costo * .35 + T.ellos.filter(x => esCriatura(x) && !vuela(x) && Math.abs(x.f - f) + Math.abs(x.c - k) <= 2 && dist(x, h) > Math.abs(h.f - f)).length * .7;
         else { v = e.ia({ u, f, k, b: yo, h }) - c.costo * (e.vuelve ? .5 : W.carta); if (u && u.bando !== yo && caeSolo.has(u)) v *= .3; if (u && !u.heroe && u.bando !== yo && T.riesgo.includes(u)) v += u.dano * .5; if (v < 1.6) v = 0; }
-        if (v > 1.2) ops.push([v + r, { t: 'jugar', c: c.id, f: G(f), k }]);
+        if (v > 1.2) ops.push([v + r, { t: 'jugar', c: idDe(c), f: G(f), k }]);
       }
     }
     return ops.sort((a, b) => b[0] - a[0]);
@@ -78,11 +83,11 @@ const Cerebro = (() => {
   // lo que este bot puede ver, listo para mandárselo a la mente. De la mano y el mazo del otro solo va el número de cartas; las trampas sin descubrir no van
   const plana = o => { const r = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function' && typeof v !== 'symbol') r[k] = v; } return r; };
   function foto(yo) {
-    const id = l => l.map(c => c.id), b = otro(yo), q = B[b], numeros = ({ oro, max, n, bono, ankh }) => ({ oro, max, n, bono: bono || 0, ankh: ankh || 0 });
-    return { P: { silla: P.silla, primero: P.primero, ventaja: P.ventaja || 0, uid: P.uid }, figuras: todas().map(u => ({ ...plana(u), ef: { ...u.ef }, usadas: (u.usadas || []).slice() })), suelo: suelo.filter(s => s.tipo !== 'trampa' || s.bando === yo || (s.visto && s.visto[yo])).map(s => ({ ...plana(s), visto: { ...s.visto } })),
-      B: { [yo]: { ...numeros(B[yo]), mano: id(B[yo].mano), mazo: id(B[yo].mazo).sort(), basura: id(B[yo].basura) }, [b]: { ...numeros(q), mano: nMano(b), mazo: q.mazo.length, basura: id(q.basura) } } };
+    const id = l => l.map(c => c.gratis ? c.id + '*' : idDe(c)), b = otro(yo), q = B[b], numeros = ({ oro, max, n, bono, ankh }) => ({ oro, max, n, bono: bono || 0, ankh: ankh || 0 });
+    return { P: { silla: P.silla, primero: P.primero, ventaja: P.ventaja || 0, uid: P.uid }, figuras: todas().map(u => ({ ...plana(u), ...(u.oculta && u.bando !== yo ? { velo: true, id: 'cofre' + (claseCofre(u.id) && '-' + claseCofre(u.id)), carta: 'edificio-cofre' + (claseCofre(u.id) && '-' + claseCofre(u.id)), dano: 0, danoBase: 0 } : {}), ef: { ...u.ef }, usadas: (u.usadas || []).slice() })), suelo: suelo.filter(s => s.tipo !== 'trampa' || s.bando === yo || (s.visto && s.visto[yo])).map(s => ({ ...plana(s), visto: { ...s.visto } })),
+      B: { [yo]: { ...numeros(B[yo]), ultima: B[yo].ultima, elige: B[yo].elige, mano: id(B[yo].mano), mazo: id(B[yo].mazo).sort(), basura: id(B[yo].basura) }, [b]: { ...numeros(q), ultima: q.ultima && (cierra(POR[q.ultima]) || POR[q.ultima].tipo === 'trampa') ? null : q.ultima, mano: nMano(b), mazo: q.mazo.length, basura: id(q.basura) } } };
   }
-  const huella = () => todas().map(u => [u.id || 'h', u.bando[0], u.f, u.c, u.vida, u.arm || 0].join()).join(';');
+  const huella = () => todas().map(u => [u.oculta ? 'cofre' : u.id || 'h', u.bando[0], u.f, u.c, u.vida, u.arm || 0].join()).join(';');
   // como en ajedrez: pide un plan para todo el turno y lo va jugando; si algo sale distinto (una esquiva, una carta robada), vuelve a pensar
   async function calcula(p, yo, N, { sigue, hace, libreYa }) {
     let plan = [], veces = 0, gasto = 0; await libreYa();

@@ -2,6 +2,17 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-cofres', titulo: 'Cofres… o quizás no', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', 'Llegan 4 cofres: normal, de oro, de cristal y de ébano. A los 4 turnos (2 tuyos y 2 del rival) se abren solos y te dan su premio. Si alguien los golpea de cerca antes, se lleva uno más chico.'],
+      ['cartas', 'Los mimics ahora son estructuras iguales a un cofre: muerden a quien los golpea y despiertan. Cuestan menos y tienen menos vida o daño. Mimic: de 4 a 3 de costo; de oro: de 7 a 5; de cristal: de 8 a 6; de ébano: de 10 a 8.'],
+      ['cartas', 'Imagen prismática: se convierte en la última carta que jugaste y cuesta 1 más.'],
+      ['cartas', 'Golem: acerca a un enemigo al empezar tu turno, 2 casillas como mucho, y nunca lo deja pegado a un héroe. Vida de 7 a 6 y daño de 4 a 3.'],
+      ['cartas', 'Infusión infernal: costo de 8 a 9. Pergamino de furia: costo de 1 a 2.']] },
+    { id: '2026-12-29-rocio-a-la-vista', titulo: 'Balance y tus premios, a la vista', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', 'La invisibilidad dura 3 turnos del rival; antes no se acababa hasta atacar.'], ['cartas', 'Piedra de sueño: duerme 10 turnos como mucho; antes, hasta que la golpearan.'], ['cartas', 'Pergamino de furia: además despierta a tus criaturas dormidas.'],
+      ['arreglo', 'Las criaturas invisibles ya se ven transparentes, sin agujeros.'],
+      ['nuevo', 'Al terminar una partida ves en grande las gotas de rocío y las semillas que ganas, y cuántos premios te quedan hoy.'], ['nuevo', 'Tus gotas de rocío salen arriba a la izquierda en el inicio. Tócalas para ir a tu refugio.'],
+      ['nuevo', 'El refugio es más tranquilo: se fueron los minijuegos. A tus criaturas las acaricias y les das de comer, y así te quieren más.'], ['nuevo', 'El marco de Goo ahora es negro, con la baba corriendo por el metal.']] },
     { id: '2026-12-29-trampas-a-la-vista', titulo: 'Trampas más claras', fecha: '29 de diciembre de 2026', l: [
       ['nuevo', 'Al dejar una trampa sale un letrero, y junto a cada jugador se ve cuántas tiene en el tablero. No dice cuál es ni dónde está.'], ['nuevo', 'Las novedades se abren solas tras cada actualización, con los cambios de balance primero.']] },
     { id: 'cartas-20261229100213', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [

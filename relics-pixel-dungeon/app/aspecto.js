@@ -25,14 +25,14 @@ Sala.aspecto = (() => {
     alerta: { c: [1, .85, .3, .16], letra: '!', col: '#ffe14a' },
     inmune: { c: [.4, .95, .8, .26], p: [10, 'gira', ['#7dffe0', '#ffffff']] },
     levita: { c: [.9, .95, 1, .14], p: [12, 'aire', ['#ffffff', '#cfdcff']] },
-    invisible: { c: [.6, .8, 1, .45], velo: .55 }
+    invisible: { c: [.62, .84, 1, .42], velo: .7 }
   }, ORDEN = Object.keys(ESTILO);
   const lista = f => { if (!f.ef) return []; const l = []; for (const k of ORDEN) if (f.ef[k]) l.push(k); return l; };
   // color, transparencia y temblor del cuerpo
   function cuerpo(f, t) {
-    const l = lista(f); if (!l.length) return null; const fijo = l[0] === 'congelado' ? 0 : Math.floor(t / 1.1) % l.length, e = ESTILO[l[fijo]], r = { c: e.c, dis: 0, x: 0, incl: 0, s: 1, fijo: !!(f.ef.congelado || f.ef.paralisis) };
+    const l = lista(f); if (!l.length) return null; const fijo = l[0] === 'congelado' ? 0 : Math.floor(t / 1.1) % l.length, e = ESTILO[l[fijo]], r = { c: e.c, x: 0, incl: 0, s: 1, fijo: !!(f.ef.congelado || f.ef.paralisis) };
     if (e.pulso) r.c = [e.c[0], e.c[1], e.c[2], e.c[3] * (.6 + .5 * Math.sin(t * 7))]; if (e.tic) r.c = [e.c[0], e.c[1], e.c[2], Math.floor(t * 14 + f.x) % 4 ? e.c[3] : .85];
-    for (const k of l) { const q = ESTILO[k]; if (q.velo) r.dis = q.velo; if (q.tic && !f.ef.congelado) r.x = Math.sin(t * 60) * .018; if (q.ladea) r.incl = .16; if (q.chico) r.s = .88; } return r;
+    for (const k of l) { const q = ESTILO[k]; if (q.velo) r.alfa = q.velo + .06 * Math.sin(t * 2.2 + f.x); if (q.tic && !f.ef.congelado) r.x = Math.sin(t * 60) * .018; if (q.ladea) r.incl = .16; if (q.chico) r.s = .88; } return r;
   }
   const NACE = {
     gotea: (p, w, h) => ({ x: p[0] + al(-w, w), y: p[1] + al(-h * .3, h * .7), z: p[2] + .16, vy: al(-.3, 0), g: -3, vida: al(.4, .7), lado: al(2, 3.6), alfa: 1 }),

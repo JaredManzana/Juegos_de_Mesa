@@ -43,16 +43,18 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
       return { dano: jefe ? Jefe.hecho() : 0, gana: !fin ? -1 : caida === 'rival' ? 0 : 1, primero, subita: n_sub, turnos: Math.max(B.yo.n, B.rival.n), rob: [robadas.yo, robadas.rival], jug: [jug.yo, jug.rival], vida: [heroe('yo') ? heroe('yo').vida : 0, heroe('rival') ? heroe('rival').vida : 0] };
     }
     /* ---------- pensar un turno ---------- */
-    const deck = [], ids = l => l.map(i => POR[i]);
+    const deck = [], ids = l => l.map(i => i.endsWith('*') ? gratis(POR[i.slice(0, -1)]) : POR[i]);
+    // un cofre cerrado del rival: en la mitad de los futuros resulta ser un mimic
+    const mimicDe = u => { const c = POR[u.carta.replace('edificio-cofre', 'criatura-mimic')]; return { id: c.id.slice(9), carta: c.id, dano: c.dano, danoBase: c.dano }; };
     // pone el tablero tal como lo ve «yo». Lo que no puede saber (mano y mazo del otro, el orden del suyo) se inventa distinto en cada semilla
     function carga(e, yo, s) {
       robadas = { yo: [], rival: [] };
       const r = dado(s ^ 0x5bd1e995), ot = otro(yo); partida++; fin = ocupado = false; caida = null; culpa = ''; salteador = null; turno = yo; azar = dado(s);
       P = { ...e.P, modo: 'ver', semilla: s >>> 0, acciones: [], cola: [], nombres: ['A', 'B'], est: { yo: { bajas: 0, dano: 0, cartas: 0 }, rival: { bajas: 0, dano: 0, cartas: 0 } }, revive: [] };
-      Sala.figuras.clear(); for (const u of e.figuras) Sala.figuras.add({ ...u, ef: { ...u.ef }, usadas: (u.usadas || []).slice(), centro: [0, 0, 0], anim: {}, poner: () => {} });
+      Sala.figuras.clear(); for (const u of e.figuras) Sala.figuras.add({ ...u, ...(u.velo && r() < .5 ? mimicDe(u) : {}), ef: { ...u.ef }, usadas: (u.usadas || []).slice(), centro: [0, 0, 0], anim: {}, poner: () => {} });
       suelo = e.suelo.map(x => ({ ...x, visto: { ...x.visto } })); Sala.suelo = suelo; B = nuevo();
       const a = e.B[yo], b = e.B[ot]; B[yo] = { ...a, mano: ids(a.mano), basura: ids(a.basura), mazo: baraja(ids(a.mazo), r) };
-      if (deck.length < 12) deck.push(Mazos.completa()); const d = baraja(ids(deck[Math.floor(r() * deck.length)]), r); while (d.length < b.mano + b.mazo) d.push(...d.slice(0, 20)); B[ot] = { ...b, basura: ids(b.basura), mano: d.splice(0, b.mano), mazo: d.splice(0, b.mazo) };
+      if (deck.length < 12) deck.push(Mazos.completa()); const d = baraja(ids(deck[Math.floor(r() * deck.length)]), r); while (d.length < b.mano + b.mazo) d.push(...d.slice(0, 20)); B[ot] = { ...b, basura: ids(b.basura), mano: d.splice(0, b.mano), mazo: d.splice(0, b.mazo) }; refleja(yo); refleja(ot);
     }
     const huella = () => Cerebro.huella();
     // juega lo pedido y, donde se acabe o ya no se pueda, sigue con el cerebro rápido hasta terminar el turno
@@ -64,9 +66,9 @@ const fabricaMente = function (lee, cartas, env = {}, dentro) {
     function nota(yo) {   // de 0 a 1: qué tan ganada está
       if (caida) return caida === yo ? 0 : 1; const l = todas(), a = heroe(yo), b = heroe(otro(yo)); let s = 0;
       const vh = h => K.vida * h.vida - K.apuro * Math.max(0, 6 - h.vida); s += vh(a) - vh(b);
-      for (const u of l) { if (u.heroe) continue; const c = cartaU(u), en_ = u.bando === yo ? a : b, e = u.bando === yo ? b : a, t = Math.max(1, tope(u) + (c.armadura || 0)), q = Math.min(1, (u.vida + (u.arm || 0)) / t), base = (u.token ? 1 + u.dano : (c.costo || 0) + 1) * (u.edificio ? .6 : 1);
+      for (const u of l) { if (u.heroe) continue; if (u.cofre) { s += (u.bando === yo ? 1 : -1) * (cartaU(u).costo * .7 + .8 + (4 - u.cofre) * .5) * K.mesa; continue; } const c = cartaU(u), en_ = u.bando === yo ? a : b, e = u.bando === yo ? b : a, t = Math.max(1, tope(u) + (c.armadura || 0)), q = Math.min(1, (u.vida + (u.arm || 0)) / t), base = (u.token ? 1 + u.dano : (c.costo || 0) + 1) * (u.edificio ? .6 : 1);
         let v = base * (.45 + .55 * q); if (!u.edificio && u.dano > 0) { const d = Math.abs(e.f - u.f); v += u.dano * (d <= alcanceDe(u) ? K.amenaza : K.cerca * (1 - d / 6)); if (E(u).paralisis || E(u).congelado || E(u).sueno || E(u).ciego) v *= .8; } s += (u.bando === yo ? 1 : -1) * v * K.mesa; }
-      s += K.mano * (B[yo].mano.length - B[otro(yo)].mano.length); return 1 / (1 + Math.exp(-s / K.escala));
+      s += K.mano * (B[yo].mano.length - B[otro(yo)].mano.length); for (const b of ['yo', 'rival']) s += (b === yo ? 1 : -1) * B[b].mano.reduce((n, c) => n + (c.gratis ? 2.5 : 0), 0); return 1 / (1 + Math.exp(-s / K.escala));
     }
     const K = { vida: 1.6, apuro: 1.2, mesa: 1, amenaza: 1.3, cerca: .5, mano: 1.1, escala: 9, ...JSON.parse(${JSON.stringify(env.NOTA || '{}')}) };
     // estilos con que busca ideas: del más tranquilo al que va a la yugular
