@@ -2,6 +2,10 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-celular-ordenado', titulo: 'El celular, ordenado', fecha: '29 de diciembre de 2026', l: [
+      ['nuevo', 'Los emotes, el chat, el historial y los avisos ya no se abren encima del tablero.'],
+      ['arreglo', 'Botones y textos que se encimaban, se cortaban o se salían de la pantalla: Biblioteca, inicio, bots, álbum y tienda del refugio.'],
+      ['arreglo', 'Al abrir el teclado, los menús ya no se corren.']] },
     { id: '2026-12-29-sin-zoom', titulo: 'Sin zoom en el celular', fecha: '29 de diciembre de 2026', l: [
       ['arreglo', 'La pantalla ya no se agranda al pellizcarla ni con doble toque.']] },
     { id: '2026-12-29-tablero-blanco', titulo: 'Arreglos para celular', fecha: '29 de diciembre de 2026', l: [

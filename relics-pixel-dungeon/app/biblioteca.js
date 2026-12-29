@@ -7,7 +7,7 @@ const Biblioteca = (() => {
   const paso = () => doble ? 2 : 1, tope = () => Math.max(0, doble ? (pags.length - 1) >> 1 << 1 : pags.length - 1);
   // cuántas cartas caben por página según el sitio que hay
   function medir() {
-    const m = $('#mesa-l'), w = m.clientWidth, h = m.clientHeight; if (!w) return; doble = w > 640; const lib = $('#libro'), al = lib.clientHeight, an = Math.min(w - (doble ? (h < 330 ? 206 : 120) : 34), doble ? h * (h < 330 ? 2.75 : 2.05) : h * .8), pw = an / paso(), util = pw - 40, alto = al - (doble && h < 330 ? 48 : 70);
+    const m = $('#mesa-l'), w = m.clientWidth, h = m.clientHeight; if (!w) return; doble = w > 640 || (w > 480 && w > h * 1.5); const lib = $('#libro'), al = lib.clientHeight, an = Math.min(w - (doble ? (h < 330 ? 206 : 120) : 34), doble ? h * (h < 330 ? 2.75 : 2.05) : h * .8), pw = an / paso(), util = pw - 40, alto = al - (doble && h < 330 ? 48 : 70);
     let mejor = [0, 1, 1]; for (let c = 1; c <= 5; c++) for (let f = 1; f <= 4; f++) { const l = Math.min((util - (c - 1) * 10) / c, (alto / f - 37) * .6), v = Math.min(l, 112) * Math.sqrt(c * f) * (l < 70 ? .8 : 1); if (v > mejor[0]) mejor = [v, c, f, l]; }
     [, col, fil] = mejor; lib.style.width = Math.round(an) + 'px'; lib.style.setProperty('--col', col); lib.style.setProperty('--carta', Math.floor(Math.min(150, mejor[3])) + 'px'); medido = w + 'x' + h;
   }

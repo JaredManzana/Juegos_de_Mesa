@@ -18,7 +18,7 @@
 #chat form{display:flex;gap:5px}#chat input{flex:1;width:0}#chat form button{padding:0 6px}
 .burbuja.dicho{width:max-content;max-width:230px;color:#3b2412;font-size:17px;line-height:1.12;padding:2px 6px;overflow-wrap:anywhere}
 @media(max-width:900px){#chat{width:270px}}
-@media(max-height:480px){#chat,body:not(.en-menu) #chat{top:6px;height:calc(100% - 12px)}#der .b-chat{top:8px;right:60px;width:46px;height:46px;min-height:46px}.heroe i{height:112px}#d-nombre h1{font-size:24px}#d-nombre .panel{gap:3px}.cuantos b{font-size:30px}.cuantos span{padding:3px}}
+@media(max-height:480px) and (min-width:481px){#chat,body:not(.en-menu) #chat{top:6px;height:calc(100% - 12px)}#der .b-chat{top:8px;right:60px;width:46px;height:46px;min-height:46px}.heroe i{height:112px}#d-nombre h1{font-size:24px}#d-nombre .panel{gap:3px}.cuantos b{font-size:30px}.cuantos span{padding:3px}}
 @media(max-width:600px){.izq-h{gap:6px}#b-nombre span{font-size:17px}#b-nombre small{font-size:13px}#heroes{grid-template-columns:repeat(3,1fr)}.heroe i{height:min(130px,17vh)}#chat,body:not(.en-menu) #chat{left:6px;right:6px;width:auto;top:68px;height:min(330px,44%)}#der .b-chat{top:64px;right:0!important;width:48px;height:54px}#aviso-busca{top:66px}#aviso-busca p{font-size:16px}.cuantos b{font-size:40px}.burbuja.dicho{max-width:200px}}
 @media(prefers-reduced-motion:reduce){#aviso-busca{animation:none}}
 /* en el menú, perfil y chat llevan la ropa de piedra y madera */

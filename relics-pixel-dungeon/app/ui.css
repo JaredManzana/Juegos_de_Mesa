@@ -27,7 +27,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 #ver .que{background-size:108px auto;width:20px;height:18px}#ver .que.i-vida{background-position:-84px -69px}#ver .que.i-arm{background-position:-84px -90px}#ver .que.i-dano{background-position:-6px -90px}#ver .que.i-alc{background-position:-84px -111px}#ver .que.i-vel{background-position:-6px -111px}#ver .que.i-oro{background-position:-6px -69px}
 #ver h3{margin:0;font-weight:400;font-size:17px;color:var(--fuerte)}#ver .texto{margin:0 0 8px;font-size:20px;line-height:1.15}
 @media(max-width:600px){#ver{flex-direction:column;gap:12px}#ver .panel{width:min(360px,94vw)}}
-@media(max-height:450px){#ver h2{font-size:22px}#ver .texto{font-size:17px}#ver .sub{margin-bottom:4px}}
+@media(max-height:450px) and (min-width:481px){#ver h2{font-size:22px}#ver .texto{font-size:17px}#ver .sub{margin-bottom:4px}}
 /* mano */
 #mano{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}#mano .c3{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;transform-origin:50% 60%}#mano .c3::after{display:none}
 #mano .c3.tomada{cursor:grabbing;filter:drop-shadow(0 0 5px var(--oro))}

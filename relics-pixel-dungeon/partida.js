@@ -337,6 +337,8 @@ function zona() {
   if (Campamento.activo) return Campamento.encuadra();
   const m = $('main').getBoundingClientRect(), v = m.width <= 600, bajito = m.height < 450; mano.ancho = v ? 72 : bajito ? 68 : Math.round(Math.max(84, Math.min(130, m.height * .163))); mano.alto = mano.ancho * 80 / 48; mano.op.asoma = mano.alto + 9; Sala.sinLados = Sala.sinPilas = v; mano.op.grande = Math.min(v || bajito ? 2.2 : 1.75, (m.height - 20) / mano.alto, v ? 2.1 : 9); Sala.escalaNum = v ? .95 : bajito ? .92 : .86; mano.op.max = v ? 999 : m.width - (bajito ? 310 : 500);
   const lados = m.width <= 900 ? [150, 130] : [196, 180], y0 = v ? 74 : bajito ? 18 : 22, pie = v && m.height > 740 ? 48 : 0; Motor.encuadre(v ? { x0: -2.68, x1: 2.68, z0: -3.8, z1: 3.5, y1: 1, y0: 0 } : { x0: -4.05, x1: 4.05, z0: -4, z1: 3.62, y1: 1.05, y0: -.1 }, v ? { x: 4, y: y0, w: m.width - 8, h: m.height - y0 - mano.alto - 112 - pie } : { x: lados[0], y: y0, w: m.width - lados[0] - lados[1], h: m.height - y0 - mano.alto - 14 });
+  // sitio libre fuera del tablero: ahí se abren emotes, historial, chat y avisos en el celular (celular.css)
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (Campamento.activo) return; const s = document.documentElement.style, ab = Motor.aPantalla(Sala.X(2), .06, Sala.Z(6) + .5).y, iz = Math.min(...[0, 6].map(f => Motor.aPantalla(Sala.X(0) - .5, .06, Sala.Z(f) + .5).x)); s.setProperty('--pie-libre', Math.round(m.height - ab) + 'px'); s.setProperty('--lado-libre', Math.round(iz) + 'px'); }));
   requestAnimationFrame(() => requestAnimationFrame(() => { for (const [i, x] of [['#t-basura', LADO_PILA]]) { const p = Motor.aPantalla(x + .02, .2, 3.36); $(i).style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; } }));
 }
 (async () => {

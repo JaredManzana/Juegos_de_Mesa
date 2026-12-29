@@ -1,0 +1,69 @@
+/* Arreglos solo para celular. Va la última de todas: aquí se corrige lo que se encimaba, se tapaba o se salía en pantallas chicas */
+
+/* ---- con el teclado abierto (zoom.js pone «teclado»): lo de atrás se queda quieto, no se encoge ni se recoloca ---- */
+.teclado main{flex:none;height:var(--alto)}.teclado #menu{height:var(--alto);bottom:auto}
+.teclado #chat,.teclado body:not(.en-menu) #chat{top:6px;height:min(330px,calc(100% - 12px))}
+
+.sin-barra #barra{display:none}.sin-barra .pant{bottom:0}
+
+/* ---- de pie ---- */
+@media(max-width:600px){
+#menu .equis{right:-6px}#ajustes .equis{right:-3px}
+/* biblioteca: el orden no pisa «Modo creativo» y las flechas de la carta no pisan sus botones */
+#p-biblio .barra-m h2{display:none}#p-biblio .barra-m .b-creativo{max-width:calc(54vw - 20px);white-space:nowrap;padding-inline:4px}#p-biblio .ordena{width:46vw}
+#ficha>.hojea{top:min(17vh,150px);bottom:auto}#ficha>.hojea.ant{left:14px}#ficha>.hojea.sig{right:14px}
+#pie-l{display:none}.comparando #pie-l{display:grid;place-items:center;left:8px;right:8px;bottom:4px;min-height:44px;padding:4px 8px;z-index:5;text-align:center;background:#120b0a;box-shadow:0 0 0 2px #a8752e;pointer-events:none}
+#e-pestas button{font-size:15px!important;padding-inline:0!important}
+#historial .vacio{color:#5a4326}
+/* las páginas se desplazan por debajo de la fila de arriba sin meterse detrás de sus botones */
+.pant:not(#p-inicio,#p-biblio,#p-mazos){top:52px;padding-top:16px;overflow-x:hidden}
+#rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}.claro{overflow-x:hidden}
+}
+@media(max-width:600px) and (max-height:760px){#cartel .panel{gap:5px;padding:4px 10px 8px}#cartel .monton{height:104px;margin-top:0}#cartel .monton i{width:56px;margin-left:-28px}#cartel h1{font-size:32px}#cartel .cifra b{font-size:62px}#cartel li{font-size:16px;padding:5px 9px}#cartel ul{gap:5px}#cartel .dos-op button{min-height:50px;font-size:19px}}
+@media(max-width:345px){
+.lados button span{font-size:12px!important}.lados button{padding-inline:0!important}#e-pestas button{font-size:13px!important}.mapa,.mapa *{font-size:13px!important}#e-vitrina small{font-size:12px}
+#ficha>.hojea{width:44px}#ficha>.hojea.ant{left:4px}#ficha>.hojea.sig{right:4px}
+#menu header button:not(#b-nombre){min-width:44px;padding-inline:0}#b-nombre small{display:none!important}
+#p-biblio .barra-m .b-creativo{font-size:15px;max-width:none}#p-biblio .ordena{width:148px}#menu #p-biblio .ordena select{width:0;min-width:0;font-size:15px;padding-right:18px}#p-biblio .sentido{width:40px}
+.semana{gap:5px}#menu .semana i{width:30px;height:30px}#rejilla{gap:16px 9px;padding-inline:7px}
+#b-turno{width:100px;font-size:14px}#der{width:104px}#b-robar{right:108px;font-size:15px}#b-robar small{font-size:12px!important;letter-spacing:-.4px}#crono{left:178px;max-width:58px;white-space:normal;font-size:12px}
+.marcas{gap:4px}.marca{min-width:42px;padding-inline:3px}.sitio{width:21vw}.fuego .sitio{width:20vw}
+}
+
+/* ---- acostado ---- */
+@media(max-height:480px) and (min-width:481px){
+#historial .vacio{color:#5a4326}
+#pie-l{display:none}.comparando #pie-l{display:block}
+#cartel{overflow:auto}#cartel .panel{align-content:safe center}
+}
+@media(max-height:480px) and (min-width:481px) and (max-width:760px){
+#titulo{--k:.85;top:56px}.jugar,#b-tablon{width:min(290px,calc(100vw - 424px))}.jugar b{font-size:23px}
+#p-biblio .rapidos{display:none}
+.cp{font-size:11.5px}
+#niveles{grid-template-columns:repeat(4,minmax(0,1fr))}
+#e-pestas button{font-size:15px!important;padding-inline:0!important}
+}
+
+/* ---- refugio ---- */
+@media(max-width:700px) and (orientation:portrait){.tabs button{font-size:min(17px,4vw);padding-inline:0;border-width:9px 5px 11px;border-image-width:9px 5px 11px}.pag{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px) and (max-height:760px) and (orientation:portrait){.libro{margin-top:40px}.pag{gap:6px;padding:12px 8px}.pag.de{padding:4px 8px 66px}#escena .pag h2{font-size:26px}.nota_{font-size:18px;line-height:1.1}.tres{gap:7px}.pasa{bottom:18px;min-height:44px}}
+@media(max-height:480px) and (min-width:481px){.pag{grid-template-columns:minmax(0,1fr)}.tres{gap:7px}.cromo{padding:4px 3px}.venta .tabs{margin-right:0}.venta .tabs button{font-size:14px;padding-inline:0;border-width:7px 4px 9px;border-image-width:7px 4px 9px}#escena>.equis{min-height:36px}}
+/* dentro de la partida, las notas del chat se leían casi blancas sobre crema */
+body:not(.en-menu) #chat .sis{color:#5a4326}
+
+/* ---- en la partida, el tablero manda: nada se abre encima de él. partida.js dice cuánto sitio libre queda abajo (de pie) y a la izquierda (acostado) ---- */
+@media(max-width:600px){
+#historial{height:calc(var(--pie-libre,230px) - 4px)}
+body:not(.en-menu) #chat{top:auto;bottom:2px;left:3px;right:3px;height:calc(var(--pie-libre,230px) - 6px);z-index:31}
+.teclado body:not(.en-menu) #chat{top:auto;height:min(176px,calc(100% - 8px))}
+#caja{left:3px;right:3px;bottom:2px;width:auto;max-width:none;max-height:calc(var(--pie-libre,230px) - 6px)}#caja .lista{min-height:0;max-height:none}#caja .lista button{min-height:58px}#caja canvas{max-height:44px;width:auto}
+#ayuda,.con-carta #ayuda,.mi-trampa #ayuda,.mi-trampa.con-carta #ayuda{left:4px;right:4px;bottom:auto;top:calc(100% - var(--pie-libre,230px) + 104px);z-index:7;justify-content:center;text-align:center}
+#anuncio.mio{font-size:36px;padding:6px 0 9px}#anuncio.fuerte{font-size:30px;padding:6px 8px 8px}
+}
+@media(max-height:480px) and (min-width:481px){
+#historial,#chat,body:not(.en-menu) #chat{width:max(204px,calc(var(--lado-libre,220px) - 14px))}
+.en-menu #chat{width:270px}
+#caja{left:4px;right:auto;top:4px;bottom:auto;width:max(204px,calc(var(--lado-libre,220px) - 14px))}#caja .lista{min-height:0;max-height:calc(100dvh - 90px)}
+#ayuda,.con-carta #ayuda{right:auto;left:8px;top:96px;bottom:auto;width:max(160px,calc(var(--lado-libre,220px) - 18px));max-width:212px;text-align:left}
+#anuncio.mio{font-size:36px;padding:6px 0 9px}#anuncio.fuerte{font-size:30px;padding:6px 8px 8px}
+}
