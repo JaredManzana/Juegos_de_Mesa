@@ -21,6 +21,10 @@ const Stickers = (() => {
     casi: ['../sprites/enemigos/goo.png', 20, 14, 6, [[0, 0], [1, 0], [5, 0], [6, 0], [7, 0], [7, 0], [7, 0], [6, 0], [5, 0], [1, 0]], '', 'gota', 'gas', 'Goo derretido', '¡Casi!']
   };
   const PREMIO = { goo: ['gesto', 'goo'], casi: ['consuelo', 'goo'] }, libre = id => !PREMIO[id] || Premios.tiene(...PREMIO[id]);   // gestos que hay que ganarse: con qué premio y de qué jefe
+  // en la partida se llevan 6, elegidos en Personalizar. Mientras no se elijan: primero los premios ganados y luego los de siempre. Nunca queda un hueco
+  const LLEVA = 6, BASE = ['hola', 'bien', 'uy', 'rata', 'enojo', 'baile'], CL = 'relics.gestos';
+  function elegidos() { let l = null; try { l = JSON.parse(localStorage.getItem(CL)); } catch { /* se usan los de siempre */ } return [...new Set([...(Array.isArray(l) ? l : []), ...Object.keys(PREMIO), ...BASE])].filter(id => typeof id === 'string' && Object.keys(L).includes(id) && libre(id)).slice(0, LLEVA); }
+  function elige(i, id) { const l = elegidos(), j = l.indexOf(id); if (!libre(id) || i < 0 || i >= LLEVA) return; if (j >= 0) l[j] = l[i]; l[i] = id; localStorage.setItem(CL, JSON.stringify(l)); }   // si ya lo llevaba en otro sitio, se intercambian
   const imgs = {}, carga = u => imgs[u] = imgs[u] || new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => x(Error('sticker ' + u)); i.src = u; });
   const ICONO = { zz: [8, 88], alto: [16, 80], duda: [24, 80], calavera: [0, 80] };
   async function dibujo(id, lado) {
@@ -47,5 +51,5 @@ const Stickers = (() => {
     if (!caja || (mudo && caja.dataset.bando === 'rival')) return; const c = await dibujo(id, 92), b = document.createElement('div'); b.className = 'burbuja'; b.append(c); if (L[id][9]) b.append(Object.assign(document.createElement('b'), { textContent: L[id][9] })); caja.querySelectorAll('.burbuja').forEach(x => x.remove()); caja.append(b); Sonido.suena(L[id][7]);
     setTimeout(() => { b.classList.add('sale'); setTimeout(() => { c.parar(); b.remove(); }, 200); }, 3000);
   }
-  return { L, libre, dibujo, mostrar, get mudo() { return mudo; }, set mudo(v) { mudo = v; } };
+  return { L, PREMIO, libre, elegidos, elige, dibujo, mostrar, get mudo() { return mudo; }, set mudo(v) { mudo = v; } };
 })();
