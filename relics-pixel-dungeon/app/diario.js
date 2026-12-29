@@ -27,7 +27,7 @@ const Diario = (() => {
   const lee = () => { try { const d = JSON.parse(localStorage.getItem('relics.diario')); return d && d.g ? d : { g: {} }; } catch { return { g: {} }; } };
   // días seguidos ganados; el de hoy todavía puede faltar
   function racha() { const g = lee().g; let n = 0, i = g[fecha()] ? 0 : 1; while (g[fecha(i)]) { n++; i++; } return n; }
-  function gana(f) { const d = lee(); if (d.g[f]) return; d.g[f] = 1; const l = Object.keys(d.g).sort(); l.slice(0, -120).forEach(k => delete d.g[k]); localStorage.setItem('relics.diario', JSON.stringify(d)); punto(); if (racha() >= 7) Logros.da('racha'); Logros.da('diario'); }
+  function gana(f) { const d = lee(); if (d.g[f]) return; d.g[f] = 1; const l = Object.keys(d.g).sort(); l.slice(0, -120).forEach(k => delete d.g[k]); localStorage.setItem('relics.diario', JSON.stringify(d)); punto(); if (racha() >= 7) Logros.da('racha'); Logros.da('diario'); Logros.racha(racha()); }
   const frase = () => { const n = racha(); return n > 1 ? `Llevas ${n} días seguidos.` : n === 1 ? 'Vuelve mañana para empezar una racha.' : ''; };
   function punto() { const e = $('#p-inicio [data-ir=diario] em'), ya = lee().g[fecha()]; e.textContent = ya ? 'Superado' : 'Nuevo'; e.classList.toggle('ya', !!ya); }
   let reloj = 0;

@@ -2,6 +2,16 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-creativo', titulo: 'Modo creativo y muchos logros', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', 'Mimic de ébano: el golpe doble ahora solo sale cuando ya despertó y le pegan. Antes era en su primer ataque.'],
+      ['cartas', 'Corazón podrido: al ser dañado suelta veneno 1. Antes, veneno 2.'],
+      ['cartas', 'A las estructuras ya no les afecta ningún efecto negativo. Antes todavía podían recibir sangrado y cieno.'],
+      ['nuevo', 'Modo creativo: saca cualquier carta, sin gastar oro, y maneja los dos lados del tablero. Está en Bots y en la Biblioteca.'],
+      ['nuevo', 'Más de 150 logros. Quien los consiga todos gana el título y el marco de cartas Platino.'],
+      ['nuevo', 'Tus últimas 10 partidas se guardan en Ver partidas. Puedes verlas otra vez, saltar a cualquier turno, cambiar la velocidad y enviárselas a un amigo con un enlace.'],
+      ['nuevo', 'Luce hasta 3 de tus logros: elígelos en Personalizar y el rival los verá al empezar la partida.'],
+      ['nuevo', 'El rival ve tu marco: en tus cartas, en tu retrato y al empezar la partida.'],
+      ['arreglo', 'En celulares con la cámara dentro de la pantalla, el juego ya no queda tapado.'], ['arreglo', 'En celular, el anuncio importante ya no tapa los botones.']] },
     { id: '2026-12-29-contraataque', titulo: 'Error corregido: el contraataque', fecha: '29 de diciembre de 2026', l: [
       ['arreglo', 'Fue un error nuestro: las criaturas contraatacaban en diagonal. Ya no pasa. Ahora solo se contraataca en vertical y en horizontal, nunca en diagonal.']] },
     { id: '2026-12-29-cofres', titulo: 'Cofres… o quizás no', fecha: '29 de diciembre de 2026', l: [

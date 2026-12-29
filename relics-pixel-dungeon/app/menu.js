@@ -9,7 +9,7 @@ const Menu = (() => {
     if (p === 'jefe' && Semana.cerrado) return Semana.llama(); if (p !== 'inicio') ElRefugio.cierra(true); else ElRefugio.pinta();
     const m = $('#menu'), a = ORDEN.indexOf(PADRE[m.dataset.p] || m.dataset.p), b = ORDEN.indexOf(PADRE[p] || p); m.style.setProperty('--dx', a < 0 || b < 0 || a === b ? 0 : b > a ? 1 : -1); vista = p; if (p === 'jugar') viendo = false; m.dataset.p = p; $$('#barra button').forEach(x => x.setAttribute('aria-current', x.dataset.ir === p || (b < 0 && x.dataset.ir === 'inicio') || PADRE[p] === x.dataset.ir));
     if (document.body.classList.contains('en-menu')) { $('#ajustes').classList.toggle('ve', p === 'ajustes'); Campamento.prende(p === 'inicio'); if (p === 'ajustes') abreAjustes(); FondoMenu.prende(true); } $('#d-nombre').dataset.primera || $('#d-nombre').classList.remove('ve'); $('#ficha').classList.remove('ve'); if (innerWidth <= 600) $('#chat').classList.remove('ve');
-    if (p === 'biblio') Biblioteca.abre(); if (p === 'logros') Logros.pinta(); if (p === 'estilo') Estilo.abre(); if (p === 'diario') { Diario.pinta(); mazos(); } if (p === 'jefe') { Semana.pinta(); mazos(); } if (p === 'novedades') Novedades.pinta(); if (p === 'tablon') Tablon.pinta(); if (p === 'ranking') ranking(); if (p === 'mazos') Mazos.estante(); if (p === 'mirar') gente(); if (p === 'jugar' || p === 'bots') mazos(); $$('.error').forEach(e => e.textContent = ''); $('#menu').scrollTop = 0; }
+    if (p === 'biblio') Biblioteca.abre(); if (p === 'logros') Logros.pinta(); if (p === 'estilo') Estilo.abre(); if (p === 'diario') { Diario.pinta(); mazos(); } if (p === 'jefe') { Semana.pinta(); mazos(); } if (p === 'novedades') Novedades.pinta(); if (p === 'tablon') Tablon.pinta(); if (p === 'ranking') ranking(); if (p === 'mazos') Mazos.estante(); if (p === 'mirar') { gente(); Repeticion.lista(); } if (p === 'jugar' || p === 'bots') mazos(); $$('.error').forEach(e => e.textContent = ''); $('#menu').scrollTop = 0; }
   async function ranking() {
     const l = $('#ranking'), t = $('#sin-ranking'); l.replaceChildren(); t.textContent = 'Buscando a los mejores…'; const r = await Nube.ranking(); if (vista !== 'ranking') return; const yo = Acceso.usuario();
     t.textContent = !r ? (EN_WEB ? 'No se pudo leer el ranking. Prueba dentro de un rato.' : 'El ranking solo se ve en la página publicada.') : r.length ? '' : 'Todavía nadie ha ganado una partida en línea con su cuenta. ¡El primer puesto está libre!';
@@ -18,6 +18,8 @@ const Menu = (() => {
   function mazos() { $$('.s-mazo').forEach(s => { s.replaceChildren(...Mazos.lista.map(m => { const o = el('option', '', m.nombre); o.value = m.id; return o; })); if (!Mazos.lista.length) s.append(el('option', '', 'Mazo al azar')); else s.value = Mazos.activo.id; s.onchange = () => { Mazos.usar(s.value); mazos(); }; }); }
   async function espera() { $('#cargando').classList.add('ve'); await cargado; const s = navigator.userActivation && !navigator.userActivation.hasBeenActive ? [] : await Promise.race([sonido(), new Promise(r => setTimeout(r, 12000))]); window.SIN_CARGAR = s; $('#cargando').classList.remove('ve'); }
   async function bot(nivel, duelo, reto, pelea) { await espera(); if (duelo) nivel = 'infernal'; const N = NIVELES[nivel] || NIVELES.normal, buenos = N.mazo === 2 ? Mazos.temibles() : Mazos.iniciales(); if (N.busca) Mente.lista(); const op = Mesa.bot(pelea ? { rival: JEFES[pelea.id].nombre, jefe: pelea.id, mazos: [Mazos.paraJugar(), []] } : reto ? { rival: reto.nombre, heroe: reto.heroe, ventaja: reto.ventaja, semilla: reto.semilla, mazos: [Mazos.paraJugar(), reto.mazo] } : { rival: duelo ? 'Mazo de ' + duelo.nombre : 'Bot ' + N.n.toLowerCase(), heroe: duelo && duelo.heroe, ventaja: duelo ? 0 : N.ventaja || 0, mazos: [Mazos.paraJugar(), duelo ? duelo.mazo : N.mazo ? buenos[Math.floor(Math.random() * buenos.length)][1] : Mazos.completa()] }); Nube.guarda(); Nube.cuenta('bot'); empezar({ modo: 'bot', nivel, duelo, reto, pelea, ...op }); }
+
+  async function creativo(id) { await espera(); await Creativo.empieza(id); }
 
   /* ----- mazos de otros jugadores: los lleva la máquina ----- */
   async function duelos() {
@@ -43,14 +45,14 @@ const Menu = (() => {
   const red = f => async (...a) => { await espera(); if (!Red.vivo) { ir('jugar'); return $('#p-jugar .error').textContent = 'No hay conexión con el servidor. Revisa tu internet. Mientras, puedes jugar contra bots.'; } f(...a); };
 
   /* ----- quién está conectado ----- */
-  const TXT = { menu: 'En el menú', buscando: 'Buscando rival', sala: 'Esperando en una sala', bot: 'Contra un bot', viendo: 'Mirando una partida', jugando: 'Jugando', tutorial: 'En el tutorial' };
+  const TXT = { menu: 'En el menú', buscando: 'Buscando rival', sala: 'Esperando en una sala', bot: 'Contra un bot', viendo: 'Mirando una partida', jugando: 'Jugando', tutorial: 'En el tutorial', creativo: 'En el modo creativo' };
   // las partidas que se pueden mirar: entre jugadores y contra bots
   function partidas(g) {
     const m = new Map(), T = (x, d) => String(x || d).slice(0, 20), num = x => Number.isFinite(x) ? Math.max(0, Math.round(x)) : 0;
     g.filter(x => (x.estado === 'jugando' || x.estado === 'bot') && x.sala).forEach(x => { const s = x.silla === 1 ? 1 : 0, p = m.get(x.sala) || { sala: String(x.sala), n: [], bot: x.estado === 'bot', turno: 0 }; p.n[s] = T(x.nombre, 'Invitado'); p.n[1 - s] = p.n[1 - s] || T(x.rival, 'Rival'); p.h = p.h || []; p.h[s] = x.heroe; p.h[1 - s] = p.h[1 - s] || x.heroeR; if (num(x.turno) >= p.turno && Array.isArray(x.vida)) { p.turno = num(x.turno); p.vida = [num(x.vida[0]), num(x.vida[1])]; } m.set(x.sala, p); });
     return [...m.values()].map(p => ({ ...p, a: p.n[0], b: p.n[1] })).sort((a, b) => a.bot - b.bot || b.turno - a.turno);
   }
-  const mirarla = sala => { viendo = true; $('#gente').classList.remove('ve'); Mesa.cancelar(); red(() => { pantalla('Entrando a mirar', 'Buscando la partida…'); Mesa.espectar(sala, suceso); Logros.da('mira'); })(); };
+  const mirarla = sala => { viendo = true; $('#gente').classList.remove('ve'); Mesa.cancelar(); red(() => { pantalla('Entrando a mirar', 'Buscando la partida…'); Mesa.espectar(sala, suceso); Logros.da('mira'); Logros.suma('mira'); })(); };
   function gente() {
     Social.avisos();
     const g = Mesa.gente(), l = $('#gente .lista-g'), n = g.length, mesas = partidas(g), enMenu = document.body.classList.contains('en-menu');
@@ -60,7 +62,7 @@ const Menu = (() => {
     const otras = mesas.filter(m => m.sala !== Mesa.yo.sala), nm = $('#n-mirar'); nm.textContent = otras.length; nm.hidden = !otras.length;
     if (vista === 'mirar' && enMenu) {
       const c = $('#mesas'); c.replaceChildren(...otras.map(m => { const b = el('button', 'partida'), q = el('span', 'quienes'), v = (x, i) => { const s = el('span', 'bando b' + i); const ft = el('i', 'foto'); ft.style.setProperty('--h', heroeN(m.h[i])); s.append(ft, el('b', '', x), el('small', '', m.vida ? m.vida[i] + ' de vida' : 'Empezando')); return s; }; q.append(v(m.a, 0), el('em', '', 'VS'), v(m.b, 1)); b.append(q, el('span', 'pie-p', (m.bot ? 'Contra la máquina' : 'Entre jugadores') + (m.turno ? ', turno ' + m.turno : ''))); b.onclick = () => mirarla(m.sala); b.setAttribute('aria-label', 'Mirar a ' + m.a + ' contra ' + m.b); return b; }));
-      $('#sin-mesas').textContent = !Red.vivo ? 'Sin conexión. Reintentando…' : otras.length ? '' : 'Ahora mismo nadie más está jugando. En cuanto alguien empiece, contra un amigo o contra un bot, saldrá aquí.';
+      $('#sin-mesas').textContent = !Red.vivo ? 'Sin conexión. Reintentando…' : otras.length ? '' : 'Ahora mismo nadie más está jugando.';
     }
     l.append(el('h3', '', 'En el juego')); g.filter(x => !((x.estado === 'jugando' || x.estado === 'bot') && x.sala)).sort((a, b) => (b.id === Red.id) - (a.id === Red.id) || String(a.nombre).localeCompare(String(b.nombre))).slice(0, 60).forEach(x => { const f = el('div', 'uno e-' + (TXT[x.estado] ? x.estado : 'menu')); f.append(el('b', '', String(x.nombre || 'Invitado').slice(0, 20) + (x.id === Red.id ? ' (tú)' : '')), ...(Premios.vale(x.titulo) ? [Premios.chapa(x.titulo)] : []), el('small', '', TXT[x.estado] || TXT.menu)); l.append(f); });
     if (n < 2 && Red.vivo) l.append(el('p', 'solo', 'Ahora mismo solo estás tú. Pásale el enlace a un amigo.'));
@@ -89,7 +91,7 @@ const Menu = (() => {
     $('#niveles').replaceChildren(...Object.entries(NIVELES).map(([k, n]) => { const b = el('button', 'op' + (k === 'normal' ? ' principal' : '')); b.dataset.nivel = k; const q = el('span', 'cueva'), c = el('canvas'); q.append(c); bicho(c, BICHOS[k]); const v = el('span', 'calaveras'); v.append(...Array.from({ length: Object.keys(NIVELES).indexOf(k) + 1 }, () => Filtros.icono(27))); b.append(q, el('b', '', n.n), v, el('small', '', n.d)); return b; })); $$('[data-nivel]').forEach(b => b.onclick = () => bot(b.dataset.nivel)); $('#b-tutorial').onclick = async () => { if (ElRefugio.tiene()) { await cargado; return ElRefugio.abre(); } aprende(); }; $('#b-repite').onclick = () => { $('#ajustes').classList.remove('ve'); aprende(); }; const aprende = async () => { await espera(); Mesa.estado({ estado: 'tutorial' }); Tutorial.jugar(); };
     $('#b-emparejar').onclick = red(() => Mesa.buscar(suceso)); $('#b-crear').onclick = red(() => Mesa.crear(suceso)); const deja = () => { clearInterval(reloj); suceso.t0 = 0; Mesa.cancelar(); Identidad.sala(''); Pestana.pon(''); }; $('#b-cancelar').onclick = () => { deja(); ir('jugar'); };
     // mientras juega contra un mazo, si alguien busca partida le sale el aviso de siempre
-    $('#b-mientras').onclick = () => { const l = Nube.lista, d = l[Math.floor(Math.random() * l.length)]; deja(); bot('infernal', d); }; $('#b-duelos').onclick = duelos;
+    $('#b-mientras').onclick = () => { const l = Nube.lista, d = l[Math.floor(Math.random() * l.length)]; deja(); bot('infernal', d); }; $('#b-duelos').onclick = duelos; $$('.b-creativo').forEach(b => b.onclick = () => creativo()); Creativo.iniciar();
     $('#codigo').oninput = e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('#f-sala').onsubmit = e => { e.preventDefault(); const c = $('#codigo').value; if (c.length !== 4) return $('#p-jugar .error').textContent = 'El código tiene 4 letras o números.'; red(() => Mesa.entrar(c, suceso))(); };
     $('#b-copiar').onclick = async () => { try { await navigator.clipboard.writeText($('#p-espera .cod').textContent); $('#b-copiar').textContent = 'Copiado'; } catch { $('#b-copiar').textContent = 'Cópialo a mano'; } };
     $$('.b-gente').forEach(b => b.onclick = () => { gente(); $('#gente').classList.toggle('ve'); }); $('.cierra-g').onclick = () => $('#gente').classList.remove('ve'); addEventListener('pointerdown', e => !e.target.closest('#gente,.b-gente') && $('#gente').classList.remove('ve'));
@@ -98,15 +100,16 @@ const Menu = (() => {
     $('.jugar-d').onclick = () => bot('dificil', null, Diario.hoy()); Diario.punto(); $('#b-jefe').onclick = () => Semana.pelear(); Semana.insignia(); Aplicacion.iniciar();
     // primero la cuenta; después, lo demás. La burbuja de la comunidad (comun/cuenta.js) se carga con la sesión ya puesta
     Acceso.iniciar({ alAplicar() { const u = Acceso.usuario(); Identidad.cuenta = u ? u.nombre : ''; Logros.recarga(); if (Mazos.lista) { Mazos.recarga(); if (vista === 'mazos') Mazos.estante(); } ElRefugio.pinta(); Campamento.refresca(); ponNombre(); Diario.punto(); Mesa.estado(Mesa.yo); if (window.LISTO) Anuncio.mira(); } });
-    const inv = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), vuelve = sessionStorage.getItem('relics.vuelve');
+    const inv = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), vuelve = sessionStorage.getItem('relics.vuelve'), rep = !inv && !vuelve && Repeticion.hayEnlace();
     const dentro = (async () => {
       if (!vuelve) await Aplicacion.mira(); const u = await Acceso.entra(); await cargado; Mesa.vestibulo(gente); gente(); Semana.premia(); Nube.regla();
       if (u) { if (u.recien) await Promise.race([Acceso.sincroniza(), new Promise(r => setTimeout(r, 7000))]); else Acceso.sincroniza(); if (EN_WEB) { const s = document.createElement('script'); s.src = '../comun/cuenta.js?v=65'; s.onload = () => Cuenta.listo.then(c => { viste(); if (c) Identidad.envia(); $$('.b-comunidad').forEach(b => { if (!b.closest('#p-espera')) b.hidden = !!b.closest('#p-ranking'); }); }); document.head.append(s); } }
-      const nuevo = Identidad.nueva && !vuelve; if (nuevo) { Novedades.alDia(); await Social.perfil(true); } if (nuevo && !inv && !Logros.tiene('tutorial') && await Pregunta.abre({ titulo: '¿Es tu primera vez?', texto: 'Una partida corta te enseña a jugar en unos minutos.', si: 'Aprender a jugar', no: 'Ya sé jugar' })) return $('#b-tutorial').click(); if (!inv && !vuelve) Anuncio.mira() || Novedades.mira(); miMazo();
+      const nuevo = Identidad.nueva && !vuelve; if (nuevo) { Novedades.alDia(); await Social.perfil(true); } if (nuevo && !inv && !rep && !Logros.tiene('tutorial') && await Pregunta.abre({ titulo: '¿Es tu primera vez?', texto: 'Una partida corta te enseña a jugar en unos minutos.', si: 'Aprender a jugar', no: 'Ya sé jugar' })) return $('#b-tutorial').click(); if (!inv && !vuelve && !rep) Anuncio.mira() || Novedades.mira(); miMazo();
     })();
+    if (rep) dentro.then(() => Repeticion.deEnlace());
     // invitación de la comunidad: ?sala=CODIGO entra solo
     if (inv) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); dentro.then(async () => { for (let i = 0; i < 40 && !Red.vivo; i++) await new Promise(r => setTimeout(r, 200)); red(() => Mesa.entrar(inv, suceso))(); }); }
     dentro.then(() => { if (!inv && sessionStorage.getItem('relics.vuelve')) red(() => { if (Mesa.volver(suceso)) pantalla('Volviendo a tu partida', 'Un momento…'); })(); });
   }
-  return { iniciar, bot, listo: () => { listo(); window.LISTO = true; Aplicacion.listo(); }, abre, fuera, ir };
+  return { iniciar, bot, creativo, listo: () => { listo(); window.LISTO = true; Aplicacion.listo(); }, abre, fuera, ir };
 })();

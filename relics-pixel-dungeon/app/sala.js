@@ -356,7 +356,7 @@ const Sala = (() => {
   let txTela; const tela = () => txTela = txTela || Motor.textura(lienzo(16, 16, g => { g.strokeStyle = '#e8e8f0'; g.globalAlpha = .85; g.lineWidth = 1; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(8, 8); g.lineTo(8 + Math.cos(a) * 8, 8 + Math.sin(a) * 8); g.stroke(); } for (const r of [3, 5.5, 7.5]) { g.beginPath(); for (let i = 0; i <= 8; i++) g.lineTo(8 + Math.cos(i * Math.PI / 4) * r, 8 + Math.sin(i * Math.PI / 4) * r); g.stroke(); } }));
   function cosasSuelo(t) {
     for (const o of Sala.suelo) {
-      if (o.tipo === 'trampa' ? !(o.visto && o.visto.yo && (P.modo !== 'ver' || o.visto.rival)) : false) continue; const x = X(o.c), z = Z(o.f);
+      if (o.tipo === 'trampa' ? !(P.modo === 'creativo' || o.visto && o.visto.yo && (P.modo !== 'ver' || o.visto.rival)) : false) continue; const x = X(o.c), z = Z(o.f);
       if (o.tipo === 'baba') { Motor.pinta(sombraM, baba(), M4.modelo(x, ALTO + .016, z, 0, 0, .92 + .04 * Math.sin(t * 2 + o.c), 1, .92), { alfa: .92 }); continue; }
       if (o.tipo === 'telarana') Motor.pinta(sombraM, tela(), M4.modelo(x, ALTO + .016, z, 0, 0, .95, 1, .95), { alfa: .9 }); else if (!o.tx) continue;
       else if (o.tipo === 'trampa') Motor.pinta(sombraM, o.tx, M4.modelo(x, ALTO + .016, z, 0, 0, .9, 1, .9), { alfa: .7 + .25 * Math.sin(t * 4) });

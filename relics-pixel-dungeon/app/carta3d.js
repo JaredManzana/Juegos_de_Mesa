@@ -61,6 +61,19 @@ const Carta3D = (() => {
     [[8, 5], [19, 3], [28, 7], [9, 5, 1], [29, 7, 1]].forEach(([x, w, bajo]) => { const y = bajo ? AL - 3 : 2; p(L1, x, y, w); p(L2, x, y, 2); });
     [[6, 9, 2], [14, 7, 1], [33, 6, 1], [41, 13, 3], [3, 71, 1], [AN - 4, 20, 2], [8, 2, 1], [28, 2, 1]].forEach(([x, y, h]) => p(L3, x, y, 1, h));
   }
+  // borde de quien tiene todos los logros: metal blanco azulado, con un rombo del color de la rareza en cada esquina y una gema en cada lado. El destello que lo recorre lo pone crear()
+  function platino(g, v, M) {
+    const d = g.getImageData(0, 0, AN, AL), p = d.data, T = [[40, 52, 84], [128, 152, 198], [214, 230, 250], [255, 255, 255]];
+    for (let y = 0; y < AL; y++) for (let x = 0; x < AN; x++) { const i = (y * AN + x) * 4; if (!p[i + 3] || !(x < 4 || x >= AN - 4 || y < 4 || y >= AL - 4 || (y >= v.y1 - 1 && y < v.y1 + 3) || ((x < 6 || x >= AN - 6) && (y < 6 || y >= AL - 6)))) continue; const l = Math.min(.999, (p[i] + p[i + 1] + p[i + 2]) / 3 / 185) * 3, k = l | 0, f = l - k; for (let q = 0; q < 3; q++) p[i + q] = T[k][q] + (T[k + 1][q] - T[k][q]) * f; }
+    g.putImageData(d, 0, 0); const r = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    // filo claro por dentro del canto y sombra azul hacia la ventana
+    r('#f6fbff', 6, 1, AN - 12); r('#f6fbff', 1, 6, 1, AL - 12); r('#8fa6d2', AN - 2, 6, 1, AL - 12); r('#8fa6d2', 6, AL - 2, AN - 12);
+    const rombo = (x, y, a, b, c_) => { r('#1a2440', x - 2, y - 1, 5, 3); r('#1a2440', x - 1, y - 2, 3, 5); r(a, x - 1, y, 3, 1); r(a, x, y - 1, 1, 3); r(b, x - 1, y, 1, 1); r(b, x, y - 1, 1, 1); r(c_, x + 1, y, 1, 1); r(c_, x, y + 1, 1, 1); };
+    [[3, 3], [AN - 4, 3], [3, AL - 4], [AN - 4, AL - 4]].forEach(([x, y]) => rombo(x, y, M[0], M[1], M[2]));
+    // gemas celestes a media altura y arriba, con sus dos puntas de metal
+    const gema = (x, y, de) => { const [a, b] = de ? [1, 0] : [0, 1]; for (const s of [-1, 1]) { r('#ffffff', x + a * 4 * s, y + b * 4 * s); r('#dcebff', x + a * 5 * s, y + b * 5 * s); } rombo(x, y, '#4fd8ff', '#e6fbff', '#1787c8'); };
+    gema(24, 2, 1); gema(2, 58, 0); gema(AN - 3, 58, 0); gema(2, 20, 0); gema(AN - 3, 20, 0); gema(24, AL - 3, 1);
+  }
   async function marco(c, borde) {
     const [cv, g] = lz(), n = NIVEL[c.rareza], M = METAL[n], v = ventana(c), t = await hojaBioma(c), ch = await img(R + 'ui/chrome.png'), cri = v.y1 === 37, pelea = c.tipo === 'criatura' || (cri && c.dano > 0);
     // losa inferior: el muro del bioma, oscurecido y teñido
@@ -86,7 +99,7 @@ const Carta3D = (() => {
     m.putImageData(d, 0, 0); g.drawImage(mc, 0, 0);
     // arco de la ventana
     g.fillStyle = '#15101c'; for (const [y, w] of [[4, 5], [5, 3], [6, 2], [7, 1], [8, 1]]) { g.fillRect(4, y, w, 1); g.fillRect(AN - 4 - w, y, w, 1); }
-    if (borde) gotea(g);
+    if (borde === 'platino') platino(g, v, M); else if (borde) gotea(g);
     // gemas de rareza en el travesaño (1 a 4), con brillo
     for (let i = 0; i <= n; i++) { const x = 24 - (n + 1) * 2.5 + i * 5 | 0, y = v.y1 - 2; g.fillStyle = '#120d18'; g.fillRect(x - 0, y, 5, 6); g.fillRect(x - 1, y + 1, 7, 4); g.fillStyle = M[0]; g.fillRect(x + 1, y + 1, 3, 4); g.fillRect(x, y + 2, 5, 2); g.fillStyle = M[1]; g.fillRect(x + 1, y + 1, 2, 1); g.fillRect(x + 1, y + 2, 1, 1); g.fillStyle = M[2]; g.fillRect(x + 3, y + 4, 1, 1); }
     // datos grabados: mismo orden que la carta de Jared (izquierda costo/daño/velocidad, derecha vida/armadura/alcance)
@@ -167,7 +180,7 @@ const Carta3D = (() => {
     const cu = document.createElement('div'); cu.className = 'c3-cuerpo'; e.append(cu);
     const capa = (cv, cl) => { cv.classList.add('c3-capa', cl); cu.append(cv); return cv; }, copia = s => { const [a, g] = lz(s.width, s.height); g.drawImage(s, 0, 0); return a; };
     const v = ventana(c), hondo = document.createElement('div'); hondo.className = 'c3-hondo'; hondo.style.cssText = `top:${3 * S}px;height:${(v.y1 - 2) * S}px`; const q = await cuarto(c); q.className = 'c3-cuarto'; hondo.append(q); cu.append(hondo);
-    capa(await marco(c, borde), 'c3-marco'); const f = capa(await figura(c), 'c3-figura');
+    capa(await marco(c, borde), 'c3-marco'); if (borde === 'platino') { e.classList.add('platino'); const l = document.createElement('i'); l.className = 'c3-destello'; cu.append(l); } const f = capa(await figura(c), 'c3-figura');
     const k = Math.max(4, Math.round(S * Math.min(2, devicePixelRatio || 1))), [tx] = lz(AN * k, AL * k); texto(c, tx, k); capa(tx, 'c3-texto');
     const br = document.createElement('div'); br.className = 'c3-brillo'; cu.append(br);
     capa(copia(await dorso()), 'c3-dorso'); ['ar', 'ab', 'iz', 'de'].forEach(l => { const d = document.createElement('i'); d.className = 'c3-canto ' + l; cu.append(d); });

@@ -25,3 +25,8 @@
 .c3:hover .c3-brillo{opacity:.34}
 .c3.gira .c3-cuerpo{transition:transform .55s cubic-bezier(.4,.1,.2,1)}
 .c3.dorso{--vuelta:180deg}
+
+/* marco de platino: de vez en cuando un destello lo recorre. Solo se ve sobre el metal, no sobre el dibujo */
+.c3-destello{position:absolute;inset:0;overflow:hidden;pointer-events:none;backface-visibility:hidden;transform:translateZ(calc(var(--g)*.5 + .5px));clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,8.4% 5%,8.4% 95%,91.6% 95%,91.6% 5%,8.4% 5%)}
+.c3-destello::before{content:"";position:absolute;inset:-20% -70%;background:linear-gradient(115deg,#0000 44%,#bfe6ff99 47%,#fff 50%,#bfe6ff99 53%,#0000 56%);transform:translateX(-60%);animation:c3-destello 5.5s linear infinite}@keyframes c3-destello{0%,64%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.platino .c3-canto{--canto:#7f95c4;--luz:#eef6ff}[data-calidad=baja] .c3-destello{display:none}@media(prefers-reduced-motion:reduce){.c3-destello{display:none}}

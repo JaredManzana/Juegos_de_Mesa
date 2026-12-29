@@ -1,6 +1,6 @@
 /* Número de las reglas. SUBIRLO cada vez que cambie una regla o una carta: separa a quien tenga la versión vieja (va en el nombre de los canales)
    y avisa al abrir una repetición hecha con otras reglas */
-const REGLAS = 30;
+const REGLAS = 31;
 
 /* Conexión en vivo por Supabase Realtime (el mismo proyecto de la comunidad): presencia y mensajes, sin tablas ni SQL.
    Con ?local en la dirección usa BroadcastChannel entre pestañas del mismo navegador: sirve para probar sin internet. */
@@ -144,7 +144,7 @@ const Mesa = (() => {
     if (++falta > 2) Juego.conexion(`${inicio.nombres[1 - silla]} se desconectó. La partida termina en ${Math.max(0, GRACIA - falta)} s`);
     if (falta >= GRACIA) { c.manda('rendir', cortada = { s: 1 - silla, red: true }); Juego.rinde(1 - silla, true); }
   }, 1000);
-  return { alVestibulo: (ev, p) => lobby && lobby.manda(ev, p), alRival: t => c && inicio && c.manda('chat', { id: Red.id, t }), vestibulo, gente, estado, bot, buscar, crear, entrar, unirse, cancelar, espectar, volver, get yo() { return yo; } };
+  return { adorno, alVestibulo: (ev, p) => lobby && lobby.manda(ev, p), alRival: t => c && inicio && c.manda('chat', { id: Red.id, t }), vestibulo, gente, estado, bot, buscar, crear, entrar, unirse, cancelar, espectar, volver, get yo() { return yo; } };
 })();
 
 /* Los seis héroes, en el orden de avatars.png. Solo cambian el aspecto: todos tienen la misma vida y daño */

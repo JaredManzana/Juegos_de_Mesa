@@ -37,3 +37,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 main{background:radial-gradient(ellipse 50% 70% at 50% 45%,#000b 45%,#0000 100%),linear-gradient(var(--velo,#0000),var(--velo,#0000)),var(--tapiz) 0 0/64px;image-rendering:pixelated}
 body[data-bioma=sewers]{--velo:#03100c8c}body[data-bioma=caves]{--velo:#0b0d14c9}body[data-bioma=city]{--velo:#0e0b16c4}body[data-bioma=halls]{--velo:#12040440}
 body[data-bioma=prison]{--velo:#0a0c1280}
+
+/* cámara metida en la pantalla (muesca.js): el cuerpo entero se aparta. El transform hace que también lo fijo a la pantalla se mida desde el cuerpo */
+html.muesca{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000}html.muesca body{position:relative;transform:translate(0)}
+html.muesca :is(#capa-tuto,#guia,.volando){margin:calc(-1*env(safe-area-inset-top,0px)) 0 0 calc(-1*env(safe-area-inset-left,0px))}html.muesca #capa-tuto{width:100vw;height:100vh}

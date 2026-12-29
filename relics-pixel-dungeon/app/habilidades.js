@@ -57,8 +57,8 @@ function darOro(b, n) { const q = B[b]; if (turno === b) q.oro = Math.max(0, q.o
 /* ---------- estados ---------- */
 // icono en buffs.png, nombre y qué significa. malo: si te cae en tu propio turno, cuenta desde el siguiente
 const ESTADO = {
-  sangrado: { i: 26, n: 'Sangrado', d: 'pierde 1 de vida al acabar cada turno suyo. Los que no tienen sangre (esqueletos, espectros, estatuas, máquinas, gólems, cristales y elementales) no sangran', malo: 1 }, veneno: { i: 3, n: 'Veneno', d: 'pierde 1 de vida al acabar cada turno suyo. A las estructuras no les afecta', malo: 1 }, corrosion: { i: 13, n: 'Corrosión', d: 'pierde 1 de vida al acabar su turno y 2 en el siguiente. A las estructuras no les afecta', malo: 1 },
-  cieno: { i: 8, n: 'Cieno', d: 'pierde 1 de vida al acabar su turno y 2 en el siguiente. Se lava al moverse a una casilla junto al agua, a los lados del tablero', malo: 1 }, congelado: { i: 15, n: 'Congelado', d: 'está dentro del hielo: no hace nada ni devuelve golpes', malo: 1 },
+  sangrado: { i: 26, n: 'Sangrado', d: 'pierde 1 de vida al acabar cada turno suyo. Los que no tienen sangre (esqueletos, espectros, estatuas, máquinas, gólems, cristales y elementales) y las estructuras no sangran', malo: 1 }, veneno: { i: 3, n: 'Veneno', d: 'pierde 1 de vida al acabar cada turno suyo. A las estructuras no les afecta', malo: 1 }, corrosion: { i: 13, n: 'Corrosión', d: 'pierde 1 de vida al acabar su turno y 2 en el siguiente. A las estructuras no les afecta', malo: 1 },
+  cieno: { i: 8, n: 'Cieno', d: 'pierde 1 de vida al acabar su turno y 2 en el siguiente. Se lava al moverse a una casilla junto al agua, a los lados del tablero. A las estructuras no les afecta', malo: 1 }, congelado: { i: 15, n: 'Congelado', d: 'está dentro del hielo: no hace nada ni devuelve golpes', malo: 1 },
   lisiado: { i: 23, n: 'Lisiado', d: 'se mueve la mitad; con 1 de velocidad, no se mueve', malo: 1 }, raices: { i: 11, n: 'Sin moverse', d: 'no puede moverse, pero sí atacar', malo: 1 }, paralisis: { i: 4, n: 'Paralizado', d: 'no hace nada ni devuelve golpes', malo: 1 },
   sueno: { i: 30, n: 'Dormido', d: 'no hace nada hasta que lo golpeen o se le acabe el sueño', malo: 1 }, ciego: { i: 16, n: 'Ciego', d: 'no puede atacar', malo: 1 }, hechizo: { i: 21, n: 'Hechizado', d: 'no puede atacar a la súcubo', malo: 1 },
   invisible: { i: 12, n: 'Invisible', d: 'las criaturas no le pueden apuntar. Se acaba con los turnos o si ataca. El héroe sí puede pegarle, y si le da un arrojadizo deja de ser invisible' }, levita: { i: 1, n: 'Vuela', d: 'pasa por encima de los demás al moverse, pero acaba en una casilla libre. No activa trampas ni pisa plantas, pero el fuego y los gases sí lo dañan' }, inmune: { i: 25, n: 'Inmune a gases', d: 'los gases no le hacen nada' }, prisa: { i: 41, n: 'Rápido', d: '+2 de velocidad' }, alerta: { i: 51, n: 'Alerta', d: '+1 de velocidad' },
@@ -67,9 +67,10 @@ const ESTADO = {
 };
 const DURAN = ['lisiado', 'raices', 'paralisis', 'congelado', 'ciego', 'hechizo', 'levita', 'inmune', 'prisa', 'alerta', 'bendito', 'furia', 'debil', 'dragon'];
 // sin sangre: huesos, espíritus, piedra, metal, cristal y elementales. De los edificios solo sangran las plantas
-const SIN_SANGRE = /^(esqueleto|espectro|fantasma|estatua|dm\d|golem|cristal|guardian-de-cristal|elemental|cria-de-elemental)/, sangra = u => u.heroe || (u.edificio ? /-podrido$/.test(u.id) : !SIN_SANGRE.test(u.id));
+const SIN_SANGRE = /^(esqueleto|espectro|fantasma|estatua|dm\d|golem|cristal|guardian-de-cristal|elemental|cria-de-elemental)/, sangra = u => u.heroe || !u.edificio && !SIN_SANGRE.test(u.id);
 function pon(u, k, n = 1, j, gas) {
-  if (!viva(u)) return; if (k === 'sangrado' && !sangra(u)) return Sala.numero(u.centro, 'No sangra', 'bien'); const s = ESTADO[k], dana = ['veneno', 'sangrado', 'corrosion', 'cieno'].includes(k); if ((u.heroe || u.edificio) && !dana) return; if ((u.edificio && (k === 'veneno' || k === 'corrosion')) || (gas && E(u).inmune)) return Sala.numero(u.centro, 'Inmune', 'bien');
+  if (!viva(u)) return; const s = ESTADO[k]; if (u.edificio) { if (s.malo) Sala.numero(u.centro, 'Inmune', 'bien'); return; }   // a las estructuras no les afecta ningún estado, ni a un mimic mientras parece un cofre
+  if (k === 'sangrado' && !sangra(u)) return Sala.numero(u.centro, 'No sangra', 'bien'); const dana = ['veneno', 'sangrado', 'corrosion', 'cieno'].includes(k); if (u.heroe && !dana) return; if (gas && E(u).inmune) return Sala.numero(u.centro, 'Inmune', 'bien');
   if (k === 'corrosion' || k === 'cieno') n = 2; else if (s.malo && !dana && k !== 'sueno' && turno === u.bando) n++;
   E(u)[k] = Math.max(E(u)[k] || 0, n); if (k === 'levita') u.vuela = .16; Sala.numero(u.centro, s.n + (k === 'veneno' || k === 'sangrado' ? ' ' + n : ''), s.malo ? 'mal' : 'bien'); if (s.malo) Sonido.suena('estado', .7); if (j) (j.hab = j.hab || []).push(s.n + ' a ' + Registro.foto(u).nombre);
 }
@@ -122,7 +123,7 @@ async function sobrevive(u, j) {
   if (!viva(u) || caida) return;
   if (u.id === 'gnoll-fiero-acorazado' && !u.furia && (u.arm || 0) <= 0) { u.furia = true; u.dano += 2; u.danoBase += 2; await aviso(u, 'Sin armadura: +2 de daño', j); }
   if (dormida(u)) { u.desperto = true; u.dano++; u.danoBase++; await aviso(u, 'Despierta: +1 de daño', j); }
-  if (u.id === 'corazon-podrido') { await aviso(u, 'Suelta veneno', j); gasea(cuadro(u.f, u.c)); pegadas(u).forEach(x => pon(x, 'veneno', 2, j, true)); await Reloj.espera(350); }
+  if (u.id === 'corazon-podrido') { await aviso(u, 'Suelta veneno', j); gasea(cuadro(u.f, u.c)); pegadas(u).forEach(x => pon(x, 'veneno', 1, j, true)); await Reloj.espera(350); }
   if (u.id === 'enjambre-de-moscas' && u.vida > 1) { const l = hueco(u.f, u.c); if (l) { const m = Math.floor(u.vida / 2); await aviso(u, 'Se parte en dos', j); u.vida -= m; await nueva(cartaU(u), ...l, u.bando, { vida: m, token: true }); } }
   if (u.id === 'pirana-fantasmal') { const l = libres(); if (l.length) { await aviso(u, 'Salta a otro sitio', j); await teleporta(u, ...alAzar(l), j); } }
 }
@@ -131,7 +132,7 @@ const sinHeroe = () => u => !u.heroe;
 const REVIENTA = { esqueleto: 2 }, esEnano = u => /^(enano|anciano-monje)/.test(u.id), INVOCA = { nigromante: ['criatura-esqueleto', 1, 2, 'un esqueleto'], 'nigromante-de-espectros': ['criatura-espectro', 2, 1, 'un espectro'], 'invocador-demoniaco': ['criatura-larva-de-dios', null, null, 'una larva de dios'] };
 async function muere(b, quien, j) {
   if (b.muerta) return; b.muerta = true; const q = B[b.bando], due = b.duenio || b.bando, c = b.heroe ? null : cartaU(b);
-  if (b.heroe) { if (!caida) { caida = b.bando; P.causa = P.causa || { que: quien ? Registro.foto(quien).nombre : j && j.a ? j.a.nombre : culpa }; } return Epico.caida(b); }
+  if (b.heroe && P.modo === 'creativo') return Creativo.renace(b); if (b.heroe) { if (!caida) { caida = b.bando; P.causa = P.causa || { que: quien ? Registro.foto(quien).nombre : j && j.a ? j.a.nombre : culpa }; } return Epico.caida(b); }
   if (!b.edificio && !(quien ? quien.bando === b.bando : j && j.a && j.a.bando === b.bando)) P.est[otro(b.bando)].bajas++;   // las que mata uno mismo no cuentan para nadie
   if (b.id === 'gnoll-fiero' && viva(quien) && cerca(b, quien)) { await aviso(b, 'Último ataque', j); const v = quien.vida, m = await Sala.golpe(b, quien, filtro(quien, b.dano)); if (quien.heroe) apunta_dano(quien, v - quien.vida); if (m) { await Sala.morir(b); fin_(); return muere(quien, null, j); } }
   if (!b.edificio) for (const v of todas().filter(x => x.id === 'vela-de-ritual' && x.bando === b.bando)) { const t = turno + B[turno].n; if (v.dio === t) continue; v.dio = t; q.bono = (q.bono || 0) + 1; await aviso(v, '+1 de oro en tu próximo turno', j); }
@@ -243,7 +244,7 @@ const propios = u => !atacaYa(u) || todas().some(e => e.id === 'senuelo' && e.ba
 // un golpe con sus habilidades; devuelve lo que le pasó al objetivo
 const masDano = (a, b) => (E(a).bendito ? 1 : 0) + (E(a).furia && !b.heroe ? 1 : 0) + (E(b).vulnerable ? 1 : 0) - (E(a).debil ? 2 : 0);
 async function pega(a, b, lejos, j) {
-  let n = Math.max(0, a.dano + masDano(a, b)); if (E(b).vulnerable) quitaEstado(b, 'vulnerable'); if (a.id === 'dm100' && lejos) { n++; await aviso(a, '+1 de daño de lejos', j); } if (a.id === 'mimic-de-ebano' && !a.estreno && !a.muerde) { a.estreno = true; n *= 2; await aviso(a, 'Primer golpe: el doble', j); }
+  let n = Math.max(0, a.dano + masDano(a, b)); if (E(b).vulnerable) quitaEstado(b, 'vulnerable'); if (a.id === 'dm100' && lejos) { n++; await aviso(a, '+1 de daño de lejos', j); } if (a.id === 'mimic-de-ebano' && a.responde && !a.estreno) { a.estreno = true; n *= 2; await aviso(a, 'Le pegaron: devuelve el doble', j); }   // solo despierto y al contraatacar: ni al morder como cofre ni cuando ataca él
   if (a.id === 'cangrejo' && a.f === b.f) { n++; await aviso(a, '+1 de daño de lado', j); }
   if (b.id === 'slime' && n > 2) { n = 2; await aviso(b, 'Ningún golpe le quita más de 2', j); }
   const esq = !a.heroe && ESQUIVA.includes(b.id) && !quieta(b) && azar() < PROB_ESQUIVA; b.esquiva = esq; if (esq) { Sala.habilidad(b, 'Esquiva'); (j.hab = j.hab || []).push(Registro.foto(b).nombre + ', Esquiva'); }
@@ -294,7 +295,7 @@ async function ataca(a, b) {
   if (linea.length) await area(linea, a.dano, j, x => x.bando !== a.bando && x !== b); if (a.id === 'ojo-demoniaco') a.recarga = 2;
   if (j.rb.muere) { await muere(b, a, j); if (!lejos) await avanza(a, b, j); }
   else {
-    if (contra && viva(a) && viva(b) && cerca(a, b) && !caida) { await Reloj.espera(180); Sonido.suena('contra'); await Sala.habilidad(b, 'Contraataca'); j.ra = await pega(b, a, false, j); Registro.contar(j); if (j.ra.muere) await muere(a, b, j); }
+    if (contra && viva(a) && viva(b) && cerca(a, b) && !caida) { await Reloj.espera(180); Sonido.suena('contra'); await Sala.habilidad(b, 'Contraataca'); b.responde = true; j.ra = await pega(b, a, false, j); b.responde = false; Registro.contar(j); if (j.ra.muere) await muere(a, b, j); }
     if (viva(b) && b.id === 'rata-fetida' && !lejos && viva(a)) pon(a, 'lisiado', 1, j); if (!b.esquiva) await sobrevive(b, j);
     if (viva(b) && b.id === 'escorpion-corrosivo' && !lejos && !quieta(b) && viva(a)) { await aviso(b, 'Retrocede', j); await huir(b, 1, a, j); }
   }
@@ -466,7 +467,7 @@ const sinApuntar = c => (objeto(c) || {}).meta === 'heroe';
 // ¿es un arrojadizo (criatura o edificio), una poción o un pergamino de los que van al enemigo (solo criatura), sobre uno propio? También se puede, pero va aparte de vale() por lo mismo que propios()
 const aPropia = (c, f, k, b = 'yo') => { const e = objeto(c), u = en(f, k); return !!(e && u && u.bando === b && !u.heroe && viva(u) && (c.tipo === 'arrojadizo' ? sinHumo(u) : apuntable(u)) && (e.meta === 'blanco' || (e.meta === 'enemiga' && esCriatura(u)))); };
 // ¿se puede jugar esa carta en esa casilla?
-function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (o && o.si && !o.si(b)) return false; if (c.tipo === 'criatura' || cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
+function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (o && o.si && !o.si(b)) return false; if (!o && P.modo === 'creativo' && !P.auto) return dentro(f, k) && !u; if (c.tipo === 'criatura' || cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
 // lo que pasa cuando la carta llega a su casilla
 async function resuelve(c, f, k, b, j, u, h) {
   if (c.tipo === 'criatura' || c.tipo === 'edificio') {

@@ -7,7 +7,7 @@ const Campamento = (() => {
   let vivo = false, puesto = false, vez = 0, reloj = 0, gente = [], clave = '';
   const deMazo = () => { const m = Mazos.activo, ids = m ? Object.keys(m.cartas) : [], l = ids.map(i => POR[i]).filter(c => c && c.tipo === 'criatura' && !/espectro|sombra/.test(c.id) && ANIMACIONES[c.id.replace('criatura-', '')]); return l.sort((a, b) => b.costo - a.costo).slice(0, 3).map(c => c.id.replace('criatura-', '')); };
   function encuadra() {
-    const v = innerWidth <= 600, t = $('#titulo').getBoundingClientRect(), j = $(v ? '.lados.izq' : '.jugar').getBoundingClientRect(), y = Math.max(0, t.bottom - (v ? 0 : 30)), h = Math.max(90, j.top - y - (v ? 10 : 4));
+    const v = innerWidth <= 600, t = $('#titulo').getBoundingClientRect(), tb = $('#b-tablon'), j = (v ? (tb.hidden ? $('.lados.izq') : tb) : $('.jugar')).getBoundingClientRect(), arriba = $('#lienzo').getBoundingClientRect().top, y = Math.max(0, t.bottom - arriba - (v ? 0 : 30)), h = Math.max(90, j.top - arriba - y - (v ? 10 : 4));
     Motor.encuadre(v ? { x0: -1.75, x1: 2.45, z0: -.7, z1: 2.7, y1: 1, y0: 0 } : { x0: -2.1, x1: 2.6, z0: -.9, z1: 2.9, y1: 1, y0: 0 }, { x: v ? 10 : innerWidth * .24, y, w: v ? innerWidth - 20 : innerWidth * .52, h });
   }
   async function monta() {

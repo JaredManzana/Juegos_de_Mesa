@@ -8,6 +8,8 @@ const ElRefugio = (() => {
   // para el menú de personalización: todas las que tienes, quién está en cada reliquia y cambiarlo. Si ya estaba en otro sitio, se intercambian
   const todas = () => { const s = tiene() && lee(); return s ? s.bichos.filter(b => b && Tintes.conoce(b.id)).map(b => ({ u: b.u, ...buenos([b])[0] })) : []; }, puestas = () => { const s = tiene() && lee(); return [0, 1, 2, 3].map(i => { const u = s ? (s.reliquias || [])[i] : null; return u != null && busca(s, u) ? u : null; }); };
   function ponReliquia(i, u) { const s = !marco && tiene() && lee(); if (!s || (u != null && !busca(s, u))) return false; const l = puestas(), j = u == null ? -1 : l.indexOf(u); if (j >= 0) l[j] = l[i]; l[i] = u; s.reliquias = l; s.ts = Date.now(); try { localStorage.setItem(CL, JSON.stringify(s)); } catch { return false; } return true; }
+  // para los logros: cuántas criaturas, cromos del álbum y mascotas puestas
+  const cuantos = () => { const s = tiene() && lee(); return s ? { bichos: s.bichos.length, album: Object.values(s.album || {}).filter(Boolean).length, puestas: puestas().filter(u => u != null).length } : null; };
   // las que manda otro jugador: siempre cuatro sitios y solo criaturas que existen
   const limpias = l => Array.isArray(l) ? buenos([0, 1, 2, 3].map(i => l[i] && typeof l[i] === 'object' ? l[i] : null)) : [];
   // el botón del inicio: Tutorial hasta que lo terminas; desde entonces, Refugio
@@ -34,5 +36,5 @@ const ElRefugio = (() => {
   }
   // las gotas de rocío que tienes; null si aún no hay refugio
   const rocio = () => { const s = tiene() && lee(); return s ? Math.max(0, Math.floor(+s.rocio || 0)) : tiene() ? 0 : null; };
-  return { pinta, abre, cierra, premio, rocio, enInicio, enReliquias, todas, puestas, ponReliquia, limpias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
+  return { cuantos, pinta, abre, cierra, premio, rocio, enInicio, enReliquias, todas, puestas, ponReliquia, limpias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
 })();

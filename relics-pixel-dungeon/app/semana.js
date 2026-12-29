@@ -1,16 +1,22 @@
 /* Premios del jefe: solo adornos. Gesto (pelear), borde de carta (cayó esa semana) y título (los 3 que más daño hicieron). Los reparte la base; aquí se guarda una copia para verlos al momento.
    Lo que llega de otros jugadores pasa por limpio(): solo valen los nombres de esta lista. */
 const Premios = (() => {
-  const L = localStorage, TITULOS = { goo: 'Pegajoso' }, TIENE = 'relics.premios', USA = 'relics.adorno', lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } };
+  const L = localStorage, TITULOS = { goo: 'Pegajoso', platino: 'Platino' }, TIENE = 'relics.premios', USA = 'relics.adorno', lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } };
   const de = () => EN_WEB ? (Acceso.usuario() || {}).id || '' : 'local', mios = () => { const d = lee(TIENE); return d && d.u === de() && Array.isArray(d.l) ? d : { u: de(), l: [], nuevo: false }; };
-  const tiene = (que, jefe) => mios().l.includes(que + ':' + jefe), vale = x => typeof x === 'string' && Object.hasOwn(TITULOS, x) ? x : '', limpio = a => ({ t: vale(a && a.t), b: vale(a && a.b) });
-  const usa = () => { const a = limpio(lee(USA)); return { t: tiene('titulo', a.t) ? a.t : '', b: tiene('borde', a.b) ? a.b : '' }; };
+  const tiene = (que, jefe) => jefe === 'platino' ? (que === 'titulo' || que === 'borde') && Logros.tiene('platino') : mios().l.includes(que + ':' + jefe), vale = x => typeof x === 'string' && Object.hasOwn(TITULOS, x) ? x : '', 
+    // l: hasta 3 logros para lucir al empezar la partida
+    luce = l => Array.isArray(l) ? [...new Set(l.slice(0, 9).filter(k => typeof k === 'string' && Logros.info(k)))].slice(0, 3) : [], limpio = a => ({ t: vale(a && a.t), b: vale(a && a.b), l: luce(a && a.l) });
+  const usa = () => { const a = limpio(lee(USA)); return { t: tiene('titulo', a.t) ? a.t : '', b: tiene('borde', a.b) ? a.b : '', l: a.l.filter(Logros.tiene) }; };
+  // poner o quitar un logro de los que luces; false si ya llevas 3
+  function lucir(k) { const a = usa(), i = a.l.indexOf(k); if (i >= 0) a.l.splice(i, 1); else if (a.l.length >= 3 || !Logros.tiene(k)) return false; else a.l.push(k); L.setItem(USA, JSON.stringify(a)); if (Mesa.yo) Mesa.estado(Mesa.yo); return true; }
   function pon(k, jefe) { const a = usa(); a[k] = a[k] === jefe ? '' : vale(jefe); L.setItem(USA, JSON.stringify(a)); if (Mesa.yo) Mesa.estado(Mesa.yo); }
   // lo recién ganado se pone solo si no llevaba nada
   function recibe(l) { const d = mios(), n = l.filter(x => !d.l.includes(x)); L.setItem(TIENE, JSON.stringify({ u: d.u, l, nuevo: d.nuevo || n.length > 0 })); const a = usa(), solo = d.l.length || !lee(USA); /* aparato nuevo con lo suyo ya bajado de la cuenta: se respeta */ for (const x of n) { const [q, j] = x.split(':'), k = { titulo: 't', borde: 'b' }[q]; if (k && solo && !a[k]) a[k] = j; } if (n.length && solo) { L.setItem(USA, JSON.stringify(a)); if (Mesa.yo) Mesa.estado(Mesa.yo); } }
+  // el premio de tener todos los logros: se pone solo si no llevaba nada
+  function platino() { const a = usa(), d = mios(); for (const k of ['t', 'b']) a[k] = a[k] || 'platino'; L.setItem(USA, JSON.stringify(a)); L.setItem(TIENE, JSON.stringify({ ...d, nuevo: true })); if (Mesa.yo) Mesa.estado(Mesa.yo); Estilo.punto(); }
   const visto = () => { const d = mios(); if (d.nuevo) L.setItem(TIENE, JSON.stringify({ ...d, nuevo: false })); };
-  const texto = t => TITULOS[vale(t)] || '', chapa = t => { const e = document.createElement('em'); e.className = 'titulo'; e.textContent = texto(t); return e; };
-  return { TITULOS, tiene, usa, pon, recibe, visto, limpio, vale, texto, chapa, get nuevo() { return mios().nuevo; }, get borde() { return usa().b; } };
+  const texto = t => TITULOS[vale(t)] || '', chapa = t => { const e = document.createElement('em'); e.className = 'titulo t-' + vale(t); e.textContent = texto(t); return e; };
+  return { TITULOS, platino, tiene, usa, pon, lucir, recibe, visto, limpio, vale, texto, chapa, get nuevo() { return mios().nuevo; }, get borde() { return usa().b; } };
 })();
 
 /* El jefe de la semana: una sola vida entre todos, 3 peleas al día por cuenta y quién le quitó más (datos/supabase-jefe.sql).

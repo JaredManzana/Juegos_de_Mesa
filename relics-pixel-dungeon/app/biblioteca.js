@@ -72,7 +72,7 @@ const Biblioteca = (() => {
   function boton(i, t, f, c = '') { const b = el('button', c); if (i != null) b.append(Filtros.icono(i)); b.append(el('span', '', t)); b.onclick = f; return b; }
   function monta(cs, ...hijos) { cierra(); const f = $('#ficha'); f.append(...hijos); f.classList.add('ve'); late = setInterval(() => cs.forEach(g => g.animar(performance.now() / 1000)), 100); }
   async function ficha(c) {
-    const [g, d] = await columna(c, null, medidas(false)), j = orden.indexOf(c), pie = el('div', 'dos-op'), caja = el('div', 'una-c'); pie.append(boton(20, 'Comparar', () => { primera = c; cierra(); pinta(); }), boton(null, 'Cerrar', cierra, 'principal')); d.append(pie); caja.append(g, d);
+    const [g, d] = await columna(c, null, medidas(false)), j = orden.indexOf(c), pie = el('div', 'dos-op'), caja = el('div', 'una-c'); pie.append(boton(11, 'Probar', () => { cierra(); Menu.creativo(c.id); }), boton(20, 'Comparar', () => { primera = c; cierra(); pinta(); }), boton(null, 'Cerrar', cierra, 'principal')); d.append(pie); caja.append(g, d);
     const f = (k, cl, t) => { const b = el('button', 'hojea ' + cl); b.setAttribute('aria-label', t); b.disabled = !orden[k]; b.onclick = () => ficha(orden[k]); return b; }; monta([g], f(j - 1, 'ant', 'Carta anterior'), caja, f(j + 1, 'sig', 'Carta siguiente')); Sonido.suena('carta-tomar');
   }
   async function compara(a, b) {

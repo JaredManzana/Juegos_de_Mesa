@@ -17,7 +17,7 @@ Object.defineProperties(NIVELES, { reto: { value: { piensa: 1, ruido: 2.6 } }, r
 const Cerebro = (() => {
   const BASE = { heroe: 1.5, herir: .55, avance: .3, avanceDano: .14, peligro: .75, ocasion: .6, guardia: .6, quita: .5, carta: .3 }; let W = BASE;
   const dureza = u => u.vida + (u.arm || 0), valor = u => u.heroe ? 6 : (u.token ? u.vida * .6 + u.dano * 1.3 + .4 : cartaU(u).costo + 1) * (u.edificio ? .7 : 1);
-  function golpe(a, b, cerca_) { let n = Math.max(0, a.dano + masDano(a, b)); if (a.id === 'dm100' && !cerca_) n++; if (a.id === 'mimic-de-ebano' && !a.estreno) n *= 2; if (a.id === 'cangrejo' && a.f === b.f) n++; if (b.id === 'slime') n = Math.min(2, n); if (b.id === 'cangrejo-de-gran-tenaza' && b.bloqueo && !quieta(b)) return 0; return n; }
+  function golpe(a, b, cerca_, vuelve) { let n = Math.max(0, a.dano + masDano(a, b)); if (a.id === 'dm100' && !cerca_) n++; if (a.id === 'mimic-de-ebano' && vuelve && !a.estreno) n *= 2; if (a.id === 'cangrejo' && a.f === b.f) n++; if (b.id === 'slime') n = Math.min(2, n); if (b.id === 'cangrejo-de-gran-tenaza' && b.bloqueo && !quieta(b)) return 0; return n; }
   const duda = b => ESQUIVA.includes(b.id) && !quieta(b) ? 1 - PROB_ESQUIVA : 1;
   // lo que vale quitarle n a alguien
   function cobro(n, e, ph = W.heroe) { if (n <= 0) return 0; if (e.heroe) return n >= e.vida ? 400 : n * (ph + 3 * n / e.vida); const d = dureza(e); return duda(e) * (n >= d ? valor(e) + .6 : n / d * valor(e) * W.herir); }
@@ -48,7 +48,7 @@ const Cerebro = (() => {
     if (e.cofre && cerca(u, e)) return tantea(u, e, T);
     const pegado = cerca(u, e), n = golpe(u, e, cerca(u, e)); let v = e.heroe ? (letal ? 500 : cobro(n, e, T.ph)) : cobro(n, e, T.ph); const mata = !e.heroe && n >= dureza(e);
     if (!e.heroe && e.dano > 0) { let am = llega(e, T.mio.f, T.mio.c, T.mio) ? e.dano * T.ph : 0; for (const x of T.nuestros) if (!x.heroe && llega(e, x.f, x.c, x)) am = Math.max(am, Math.min(8, cobro(golpe(e, x, cerca(e, x)), x))); v += am * W.quita * (mata ? duda(e) : .15); }
-    if (pegado && enRecto(u, e) && !mata && e.dano > 0 && !e.edificio && !quieta(e) && !E(e).ciego && !(E(e).hechizo && u.id === 'sucubo') && !(u.id === 'anciano-monje' && esCriatura(e))) { const c = golpe(e, u, 1); v -= (e.heroe ? 1 : duda(u)) * (c >= dureza(u) ? valor(u) : c / dureza(u) * valor(u) * W.herir); }
+    if (pegado && enRecto(u, e) && !mata && e.dano > 0 && !e.edificio && !quieta(e) && !E(e).ciego && !(E(e).hechizo && u.id === 'sucubo') && !(u.id === 'anciano-monje' && esCriatura(e))) { const c = golpe(e, u, 1, true); v -= (e.heroe ? 1 : duda(u)) * (c >= dureza(u) ? valor(u) : c / dureza(u) * valor(u) * W.herir); }
     if (e.id === 'esqueleto' && mata && cerca(u, e)) v -= dureza(u) <= 2 ? valor(u) : .8; if (e.id === 'gnoll-fiero' && mata && pegado) v -= e.dano >= dureza(u) ? valor(u) : .8; if (E(e).sueno && !mata) v -= 1.5; return v;
   }
   const relleno = (l, oro) => { const m = Array(oro + 1).fill(0); for (const c of l) for (let o = oro; o >= c; o--) m[o] = Math.max(m[o], m[o - c] + c); return m[oro]; };
@@ -62,7 +62,7 @@ const Cerebro = (() => {
       const aqui = sitio(u, u.f, u.c, T); for (const cam of caminos(u).values()) { if (!cam.length || cam.some(w => alli(w.f, w.c).some(z => z.tipo === 'fuego' || z.tipo === 'telarana' || (z.tipo === 'baba' && z.bando !== yo) || (z.tipo === 'trampa' && z.bando === yo)))) continue; const w = cam[cam.length - 1], cr = T.ellos.some(x => x.id === 'cristal-centinela' && cam.some(z => cerca(x, z))), v = sitio(u, w.f, w.c, T) - aqui - (cr ? (dureza(u) <= 2 ? valor(u) : 1.2) : 0) - cam.length * .02; if (v > .1) ops.push([v + ruido() * .3, { t: 'mover', f: G(u.f), c: u.c, cam: cam.map(z => ({ f: G(z.f), c: z.c })) }]); }
     }
     for (const c of PARTES) {   // el héroe y sus reliquias, contra quien tengan delante
-      const e = delante(T.mio, c); if (!e) continue; if (e.cofre) { const v = tantea(T.mio, e, T); if (v > .1) ops.push([v + ruido() * .3, { t: 'atacar', f: G(T.mio.f), c, a: G(e.f), b: c }]); continue; } const n = golpe(T.mio, e, true), mata = n >= dureza(e), r = (!mata && devuelve(e)) || (mata && e.id === 'gnoll-fiero') ? golpe(e, T.mio, true) : mata && e.id === 'esqueleto' ? 2 : 0;
+      const e = delante(T.mio, c); if (!e) continue; if (e.cofre) { const v = tantea(T.mio, e, T); if (v > .1) ops.push([v + ruido() * .3, { t: 'atacar', f: G(T.mio.f), c, a: G(e.f), b: c }]); continue; } const n = golpe(T.mio, e, true), mata = n >= dureza(e), r = (!mata && devuelve(e)) || (mata && e.id === 'gnoll-fiero') ? golpe(e, T.mio, true, true) : mata && e.id === 'esqueleto' ? 2 : 0;
       const v = cobro(n, e, T.ph) + (mata ? e.dano * T.ph * W.quita : 0) - cobro(r, T.mio, T.ph) - (E(e).sueno && !mata ? 1.5 : 0); if (v > .1) ops.push([v + ruido() * .3, { t: 'atacar', f: G(T.mio.f), c, a: G(e.f), b: c }]);
     }
     const paga = q.mano.filter(c => c.costo <= q.oro), cuerpos = q.mano.filter(c => c.tipo === 'criatura' || c.tipo === 'edificio').map(c => c.costo), vistas = new Set(), llenas = T.nuestros.length > 9;
