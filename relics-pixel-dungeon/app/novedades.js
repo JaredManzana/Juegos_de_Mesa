@@ -2,6 +2,10 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-rocio-partidas', titulo: 'Más rocío por jugar', fecha: '29 de diciembre de 2026', l: [
+      ['nuevo', 'Contra personas, las 6 primeras partidas del día dan 40 de rocío al ganar y 10 al perder. Después, ganar da 15, sin límite.'],
+      ['nuevo', 'Contra bots, ganar da 10 de rocío y una semilla en las 6 primeras del día. Perder ya no da.'],
+      ['nuevo', 'Contra personas hace falta que los dos tengan cuenta y llegar a la ronda 8. Repetir rival el mismo día paga la mitad cada vez.']] },
     { id: 'cartas-20261229144104', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
       ['cartas', "Corazón podrido: costo de 3 a 6, vida de 9 a 4, armadura de 0 a 5."], ['cartas', "Dardo envenenado: costo de 2 a 4, veneno (turnos) de 4 a 3."], ['cartas', "Trampa eléctrica: costo de 3 a 4."], ['cartas', "Gas venenoso: costo de 3 a 4."], ['cartas', "Trampa explosiva: costo de 4 a 6."], ['cartas', "Derrumbe: costo de 3 a 5."], ['cartas', "Trampa de rebaño: ovejas de 2 a 3, turnos que dura de 2 a 3."], ['cartas', "Trampa desintegradora: costo de 5 a 8."]] },
     { id: '2026-12-29-celular-ordenado', titulo: 'El celular, ordenado', fecha: '29 de diciembre de 2026', l: [

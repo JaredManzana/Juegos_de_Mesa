@@ -61,6 +61,7 @@ const Mesa = (() => {
   let lobby, yo = { estado: 'menu' }, c = null, modo = '', codigo = '', inicio = null, silla = -1, reintento = 0, plazo = 0, desde = 0, malas = new Set(), avisa = () => {}, falta = 0, sin = 0, oido = 0, cortada = null, meFui = false, nro = 0, quiero = null, quiere = null;
   const GRACIA = 15;   // segundos para volver antes de que termine la partida
   const adorno = () => ({ ...Premios.usa(), m: ElRefugio.enReliquias(), z: Estilo.mio() }), adornoLimpio = a => ({ ...Premios.limpio(a), m: ElRefugio.limpias((a || {}).m), z: Estilo.vale((a || {}).z) });   // lo que el rival ve de mí: título, borde, mis criaturas del refugio en las reliquias y el bioma de mi mitad
+  const claveLimpia = c => typeof c === 'string' && /^[a-z0-9]{1,16}$/.test(c) ? c : '';   // la cuenta del rival, para los premios: vacía si no tiene
   const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
   function estado(e) { yo = { ...e, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t }; if (lobby) lobby.marca(yo); Social.avisos(); }
   function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-' + REGLAS, { ...yo, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
@@ -87,7 +88,7 @@ const Mesa = (() => {
   // unirse a quien está buscando, desde el aviso
   function unirse(cod, f) { avisa = f; modo = 'unirse'; estado({ estado: 'sala' }); sentarse(cod); }
   function sentarse(cod) {
-    abreSala(cod, 'j'); silla = 1; avisa('entrando'); const pide = () => c && c.manda('entrar', { id: Red.id, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: adorno() }); c.alUnir = pide; reintento = setInterval(pide, 1500);
+    abreSala(cod, 'j'); silla = 1; avisa('entrando'); const pide = () => c && c.manda('entrar', { id: Red.id, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: adorno(), cuenta: Identidad.clave() }); c.alUnir = pide; reintento = setInterval(pide, 1500);
     plazo = setTimeout(() => fallo('No encontré esa sala. Revisa el código.'), modo === 'buscar' ? 7000 : 12000);
   }
   function fallo(t) { const m = codigo; if (modo === 'buscar') { malas.add(m); return buscar(); } if (modo === 'unirse') t = 'Esa persona ya encontró rival o dejó de buscar. Prueba con «Emparejamiento».'; cancelar(); avisa('error', t); }
@@ -96,7 +97,7 @@ const Mesa = (() => {
   function mensaje(ev, m) {
     if (ev === 'entrar' && silla === 0 && modo !== 'ver') {
       if (inicio) return inicio.ids[1] === m.id ? c.manda('empieza', inicio) : c.manda('llena', { id: m.id });
-      const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, String(m.id)], nombres: [nombre(), String(m.nombre || 'Rival').slice(0, 20)], heroes: [Identidad.heroe(), heroeValido(m.heroe)], mazos: [Mazos.paraJugar(), Mazos.valido(m.mazo)], primero: s & 1, adornos: [adorno(), adornoLimpio(m.adorno)] }; c.manda('empieza', inicio); return arranca([]);
+      const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, String(m.id)], nombres: [nombre(), String(m.nombre || 'Rival').slice(0, 20)], heroes: [Identidad.heroe(), heroeValido(m.heroe)], mazos: [Mazos.paraJugar(), Mazos.valido(m.mazo)], primero: s & 1, adornos: [adorno(), adornoLimpio(m.adorno)], cuentas: [Identidad.clave(), claveLimpia(m.cuenta)] }; c.manda('empieza', inicio); return arranca([]);
     }
     if (ev === 'rendir' && m.para === Red.id && !inicio) { const jugaba = modo === 'volver'; sessionStorage.removeItem('relics.vuelve'); cancelar(); if (jugaba) setTimeout(() => Identidad.anota('derrota'), 6500); return avisa('error', jugaba ? 'Tu partida terminó porque te desconectaste. Cuenta como derrota.' : 'Esa partida ya terminó.'); }
     if (cortada && inicio && modo !== 'ver' && (ev === 'late' || (ev === 'pide' && m.id !== Red.id))) return c.manda('rendir', { ...cortada, para: m.id });
@@ -120,10 +121,10 @@ const Mesa = (() => {
   /* revancha: los dos la piden en la pantalla final; quien abrió la mesa la reparte y esta vez empieza el otro */
   const enLinea = () => c && inicio && silla >= 0 && modo !== 'ver' && modo !== 'bot', sigue = () => c.gente().some(g => g.id === inicio.ids[1 - silla]);
   function pintaRev() { if (!enLinea() || !Juego.acabo()) return; const n = inicio.nombres[1 - silla]; if (!sigue()) return Juego.revancha(n + ' ya se fue', true); Juego.revancha(quiero ? 'Esperando a ' + n + '…' : quiere ? 'Aceptar la revancha' : 'Pedir revancha', !!quiero, !!quiere && !quiero); }
-  function revancha() { if (!enLinea() || !Juego.acabo() || quiero || !sigue()) return; quiero = { id: Red.id, nro, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: adorno() }; c.manda('revancha', quiero); pintaRev(); otraVez(); }
+  function revancha() { if (!enLinea() || !Juego.acabo() || quiero || !sigue()) return; quiero = { id: Red.id, nro, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: adorno(), cuenta: Identidad.clave() }; c.manda('revancha', quiero); pintaRev(); otraVez(); }
   function otraVez() {
     if (silla !== 0 || !quiero || !quiere || !Juego.acabo()) return;
-    inicio = { semilla: crypto.getRandomValues(new Uint32Array(1))[0], ids: inicio.ids, nombres: [quiero.nombre, String(quiere.nombre || 'Rival').slice(0, 20)], heroes: [quiero.heroe, heroeValido(quiere.heroe)], mazos: [quiero.mazo, Mazos.valido(quiere.mazo)], primero: 1 - inicio.primero, nro: nro + 1, adornos: [quiero.adorno, quiere.adorno ? adornoLimpio(quiere.adorno) : (inicio.adornos || [])[1] || {}] }; c.manda('otra', inicio); arranca([]);
+    inicio = { semilla: crypto.getRandomValues(new Uint32Array(1))[0], ids: inicio.ids, nombres: [quiero.nombre, String(quiere.nombre || 'Rival').slice(0, 20)], heroes: [quiero.heroe, heroeValido(quiere.heroe)], mazos: [quiero.mazo, Mazos.valido(quiere.mazo)], primero: 1 - inicio.primero, nro: nro + 1, adornos: [quiero.adorno, quiere.adorno ? adornoLimpio(quiere.adorno) : (inicio.adornos || [])[1] || {}], cuentas: [quiero.cuenta, claveLimpia(quiere.cuenta)] }; c.manda('otra', inicio); arranca([]);
   }
   setInterval(() => { if (!enLinea() || !Juego.acabo()) return; if (quiero) c.manda('revancha', quiero); pintaRev(); otraVez(); if (meFui && Red.vivo) c.manda('late', { n: Juego.cuantas() }); }, 2000);
   function salir() { sessionStorage.removeItem('relics.vuelve'); cancelar(); }
@@ -154,6 +155,8 @@ const heroeValido = h => HEROES.some(x => x[0] === h) ? h : 'huntress', heroeN =
 /* Nombre del jugador: el de la cuenta de la comunidad si hay sesión; si no, uno de invitado que se puede cambiar */
 const EN_WEB = /\/Juegos_de_Mesa\//.test(location.pathname);
 const Identidad = { cuenta: '', heroe: () => heroeValido(localStorage.getItem('relics.heroe')), ponerHeroe(h) { localStorage.setItem('relics.heroe', heroeValido(h)); }, get nueva() { return !localStorage.getItem('relics.heroe'); }, ID: 'relics-pixel-dungeon',
+  // reconoce la cuenta sin mandar su identificador: un resumen que no se puede deshacer; vacío si no hay cuenta
+  clave() { const u = Acceso.usuario(); if (!u || !u.id) return ''; let a = 0xdeadbeef, b = 0x41c6ce57; for (const l of 'relics:' + u.id) { const n = l.charCodeAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); },
   sala(c) { if (window.Cuenta) Cuenta.sala(this.ID, c); },
   // victorias y derrotas en línea a la cuenta; lo que no se pudo guardar se reintenta más tarde
   anota(r) { const yo = Acceso.usuario(); if (!yo) return; const l = this.cola(); l.push({ u: yo.id, r }); localStorage.setItem('relics.pendientes', JSON.stringify(l.slice(-50))); this.envia(); },

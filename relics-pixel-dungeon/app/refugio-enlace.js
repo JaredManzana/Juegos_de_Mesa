@@ -26,13 +26,27 @@ const ElRefugio = (() => {
     if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; document.body.classList.remove('en-refugio'); Sonido.duerme(false); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
   }
   window.cierraRefugio = () => cierra();
-  // lo que ganas para el refugio al acabar una partida tuya: ganar da una semilla y perder, algo de rocío (6 partidas al día); el desafío del día, un huevo.
-  // Devuelve lo ganado para que la pantalla final lo dibuje: cosas [{ k: rocio|semilla|huevo, n, x: qué es, y: cuál, col }], cuántas partidas con premio llevas hoy y tu rocío
-  function premio(gana, reto) {
+  // lo que ganas para el refugio al acabar una partida tuya. Contra bot: 10 de rocío y una semilla al ganar, las 6 primeras del día. Contra persona: 40 o 10 las 6 primeras y
+  // después 15 al ganar; con el mismo rival, cada partida del día paga la mitad que la anterior y la 5ª ya nada. El desafío del día, un huevo.
+  // persona: null contra un bot, o { yo, rival, ronda } con la clave de cada cuenta. Lo que no paga por corta o por falta de cuenta tampoco gasta partida.
+  // Devuelve lo ganado para que la pantalla final lo dibuje: cosas [{ k: rocio|semilla|huevo, n, x: qué es, y: cuál, col }], la nota (por qué salió menos o nada), cuántas llevas hoy y tu rocío
+  const PAGA = { bot: 10, gana: 40, pierde: 10, luego: 15 }, MINIMO = 8, PARTE = ['', 'Premio a la mitad: ya jugaron hoy', 'Premio a la cuarta parte: ya jugaron 2 veces hoy', 'Premio a la octava parte: ya jugaron 3 veces hoy'];
+  function premio(gana, reto, persona) {
     const s = !marco && tiene() && lee(); if (!s) return null; const d = new Date().toDateString(), cosas = [], g = s.ganado = s.ganado || { sem: 0, rocio: 0, huevo: 0 }; if (!s.partidas || s.partidas.d !== d) s.partidas = { d, n: 0 };
+    const q = s.partidas, r = q.r = q.r || {}; q.p = q.p || 0; let rocio = 0, semilla = false, nota = '';   // n: contra bots; p: contra personas; r: cuántas contra cada rival
     if (reto && gana && s.reto !== reto) { s.reto = reto; s.huevos = (s.huevos || 0) + 1; g.huevo++; cosas.push({ k: 'huevo', n: 1, x: 'Huevo' }); }
-    if (s.partidas.n < TOPE) { s.partidas.n++; if (gana) { const k = SEMILLAS[Math.floor(Math.random() * SEMILLAS.length)]; s.semillas[k] = (s.semillas[k] || 0) + 1; g.sem++; cosas.push({ k: 'semilla', n: 1, x: 'Semilla', y: PLANTA[k][0], col: PLANTA[k][1] }); } else { s.rocio += 3; g.rocio += 3; cosas.push({ k: 'rocio', n: 3, x: 'Gotas de rocío' }); } }
-    if (cosas.length) { try { localStorage.setItem(CL, JSON.stringify(s)); } catch { return null; } } return { cosas, n: s.partidas.n, tope: TOPE, rocio: s.rocio };
+    if (!persona) {
+      if (q.n >= TOPE) nota = 'Ya jugaste las 6 con premio contra bots. Mañana hay más'; else { q.n++; if (gana) { rocio = PAGA.bot; semilla = true; } else nota = 'Contra bots solo hay premio al ganar'; }
+    } else if (!persona.yo) nota = 'Sin cuenta no hay rocío contra personas'; else if (!persona.rival) nota = 'Tu rival no tiene cuenta: sin premio'; else if (persona.yo === persona.rival) nota = 'Los dos usan la misma cuenta: sin premio';
+    else if (persona.ronda < MINIMO) nota = `Partida muy corta (menos de ${MINIMO} rondas): sin premio`;
+    else {
+      const v = Object.hasOwn(r, persona.rival) ? r[persona.rival] : 0, llena = q.p >= TOPE, base = llena ? (gana ? PAGA.luego : 0) : gana ? PAGA.gana : PAGA.pierde; r[persona.rival] = v + 1; q.p++;
+      rocio = v < PARTE.length ? Math.floor(base / 2 ** v) : 0; semilla = gana && !v && !llena; nota = !base ? 'Pasadas las 6 primeras, solo hay rocío al ganar' : v >= PARTE.length ? `Sin premio: ya jugaron ${v} veces hoy` : PARTE[v] || (llena ? 'Premio menor: ya jugaste las 6 primeras de hoy' : '');
+    }
+    if (rocio) { s.rocio += rocio; g.rocio += rocio; cosas.push({ k: 'rocio', n: rocio, x: 'Gotas de rocío' }); }
+    if (semilla) { const k = SEMILLAS[Math.floor(Math.random() * SEMILLAS.length)]; s.semillas[k] = (s.semillas[k] || 0) + 1; g.sem++; cosas.push({ k: 'semilla', n: 1, x: 'Semilla', y: PLANTA[k][0], col: PLANTA[k][1] }); }
+    try { localStorage.setItem(CL, JSON.stringify(s)); } catch { return null; } const n = persona ? q.p : q.n;
+    return { cosas, nota, n, tope: TOPE, lleva: n > TOPE ? `Partida ${n} de hoy contra personas: ahora ganar da ${PAGA.luego}` : `${n} de ${TOPE} partidas de hoy contra ${persona ? 'personas' : 'bots'}`, rocio: s.rocio };
   }
   // las gotas de rocío que tienes; null si aún no hay refugio
   const rocio = () => { const s = tiene() && lee(); return s ? Math.max(0, Math.floor(+s.rocio || 0)) : tiene() ? 0 : null; };

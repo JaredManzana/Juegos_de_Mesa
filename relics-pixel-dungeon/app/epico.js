@@ -65,11 +65,11 @@ const Epico = (() => {
   }
 
   /* ---------- victoria y derrota ---------- */
-  // lo que te llevas al refugio, dibujado: cada premio en grande con su cantidad, y debajo cuántos premios llevas hoy
+  // lo que te llevas al refugio, dibujado: cada premio en grande con su cantidad, debajo por qué salió menos (si pasa) y cuántas partidas llevas hoy
   function pintaPremios(e, p) {
     e.className = 'premios'; e.replaceChildren(); e.hidden = !p; if (!p) return; const fila = el('div', 'fila');
     fila.append(...p.cosas.map(c => { const d = el('div', 'cosa ' + c.k), i = el('i', 'dib'); if (c.col) i.style.setProperty('--c', c.col); const q = el('div'); q.append(el('b', '', '+' + c.n), el('span', '', c.x), ...(c.y ? [el('small', '', c.y)] : [])); d.append(i, q); return d; }));
-    const hoy = el('div', 'hoy'); for (let i = 0; i < p.tope; i++) hoy.append(el('i', i < p.n ? 'si' : '')); const lleno = p.n >= p.tope; hoy.append(el('span', '', p.cosas.length ? `${p.n} de ${p.tope} premios de hoy` : 'Ya ganaste los premios de hoy. Mañana hay más.')); if (lleno) hoy.classList.add('lleno'); e.append(...(p.cosas.length ? [fila] : []), hoy);
+    const hoy = el('div', 'hoy'); for (let i = 0; i < p.tope; i++) hoy.append(el('i', i < p.n ? 'si' : '')); const lleno = p.n >= p.tope; hoy.append(el('span', '', p.lleva)); if (lleno) hoy.classList.add('lleno'); e.append(...(p.cosas.length ? [fila] : []), ...(p.nota ? [el('p', 'nota', p.nota)] : []), hoy);
   }
   let fxFinal = null; async function final({ gana, titulo, texto, heroe: quien, datos, otra, premios }) {
     const mia = ++vez, f = $('#final'), h = f.querySelector('h1'), poco = quieto(), pasa = ms => new Promise(r => setTimeout(r, poco ? 0 : ms)), sigue = () => mia === vez, corta = titulo === 'Partida cortada' || titulo === 'Fin de la repetición'; $('#intro').hidden = true;
