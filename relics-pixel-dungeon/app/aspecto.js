@@ -6,7 +6,7 @@ Sala.aspecto = (() => {
     congelado: { c: [.45, .8, 1, .62], p: [3, 'nieva', ['#ffffff', '#c8f0ff']] },
     paralisis: { c: [1, .92, .25, .42], tic: 1 },
     cieno: { c: [0, 0, 0, .74], p: [16, 'gotea', ['#000000', '#08080a']] },
-    corrosion: { c: [.35, .95, .1, .55], p: [14, 'gotea', ['#7ae01e', '#3f9a10', '#c8ff5a']] },
+    corrosion: { c: [1, .5, .05, .55], p: [14, 'gotea', ['#ff8c1a', '#c85a00', '#ffd27a']] },
     veneno: { c: [.6, .2, .9, .5], p: [9, 'burbuja', ['#a04af0', '#6a1fb0', '#d9a6ff']] },
     sangrado: { c: [.8, .05, .08, .34], p: [14, 'gotea', ['#c21f36', '#8f1020']] },
     sueno: { c: [.2, .24, .55, .45], letra: 'Z', col: '#cfdcff' },

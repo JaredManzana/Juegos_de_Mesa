@@ -19,7 +19,7 @@ const OVEJA = { id: 'edificio-oveja', nombre: 'Oveja', tipo: 'edificio', rareza:
 const BUMERAN2 = { id: 'consumible-bumeran-usado', nombre: 'Bumerán', tipo: 'arrojadizo', rareza: 'comun', costo: 6, vida: 0, armadura: 0, dano: 0, alcance: 0, velocidad: 0, texto: '3 de daño. Ya volvió una vez: no vuelve más' };
 const COFRE = { id: 'trampa-cofre', nombre: 'Cofre cerrado', tipo: 'trampa', rareza: 'comun', costo: 0, texto: '', sprite: { archivo: 'enemigos/mimic.png', cuadro: 1, cw: 16, ch: 16 } };
 const OCULTA = { id: 'trampa-oculta', nombre: 'Trampa oculta', tipo: 'trampa', rareza: 'comun', costo: 0, texto: '', sprite: { archivo: 'objetos/terrain_features.png', cuadro: 8, cw: 16, ch: 16 } };
-const FUEGO = ['#ffd34a', '#ff7a1a', '#ff3b1a'], HIELO = ['#8ee3ff', '#ffffff', '#4a9dff'], VERDE = ['#7ddf4a', '#3f8f2a', '#c8ff9a'], HUMO = ['#8a8a94', '#b8b8c2', '#5a5a64'], LUZ_ = ['#fff6c0', '#ffffff', '#ffd84a'], MORADO = ['#c79bff', '#8a3fd0', '#ffffff'], CIENO = Object.assign(['#000000', '#000000', '#0a0a0c'], { alfa: 1 });
+const FUEGO = ['#ffd34a', '#ff7a1a', '#ff3b1a'], HIELO = ['#8ee3ff', '#ffffff', '#4a9dff'], NARANJA = ['#ff8c1a', '#c85a00', '#ffd27a'], VERDE = ['#7ddf4a', '#3f8f2a', '#c8ff9a'], HUMO = ['#8a8a94', '#b8b8c2', '#5a5a64'], LUZ_ = ['#fff6c0', '#ffffff', '#ffd84a'], MORADO = ['#c79bff', '#8a3fd0', '#ffffff'], CIENO = Object.assign(['#000000', '#000000', '#0a0a0c'], { alfa: 1 });
 
 /* ---------- mirar el tablero ---------- */
 let suelo = [], caida = null, culpa = '';   // culpa: qué está haciendo daño ahora, para poder decir al final de qué cayó el héroe
@@ -188,7 +188,7 @@ const TRAMPA = {
   'trampa-trampa-de-dardo': (u, s, j) => herir(u, 3, j), 'trampa-dardo-envenenado': (u, s, j) => pon(u, 'veneno', 4, j),
   'trampa-trampa-de-fuego': async (u, s, j) => { const { f, c } = u; explota([[f, c]], FUEGO, 'fuego', .6); prende([[f, c]]); if (noArde(u)) return aviso(u, 'No arde', j); await herir(u, 3, j); },
   'trampa-trampa-de-rebano': async (u, s) => { const l = alLado(u.f, u.c).filter(([f, c]) => dentro(f, c) && !en(f, c)).sort((x, y) => (y[0] - x[0]) * -adelante(s.bando)).slice(0, 2); Sonido.suena('oveja'); for (const q of l) await nueva(OVEJA, ...q, s.bando, { token: true, plazo: 2 }); },
-  'trampa-trampa-de-debilidad': (u, s, j) => pon(u, 'debil', 2, j), 'trampa-trampa-de-corrosion': (u, s, j) => { gasea([[u.f, u.c]]); pon(u, 'corrosion', 2, j); },
+  'trampa-trampa-de-debilidad': (u, s, j) => pon(u, 'debil', 2, j), 'trampa-trampa-de-corrosion': (u, s, j) => { gasea([[u.f, u.c]], NARANJA); pon(u, 'corrosion', 2, j); },
   'trampa-trampa-desintegradora': async (u, s, j) => { Sonido.suena('disparo-luz'); explota([[u.f, u.c]], MORADO, 'explosion', .8); await herir(u, 5, j, { ign: 99 }); },
   'trampa-trampa-de-escarcha': (u, s, j) => { explota([[u.f, u.c]], HIELO, 'hielo', .3); pon(u, 'congelado', 1, j); },
   'trampa-trampa-electrica': async (u, s, j) => { const l = alLado(u.f, u.c); Sonido.suena('disparo-electrico'); pegadas(u).forEach(x => Sala.rayo(u.centro, x.centro, 'electrico')); await area([[u.f, u.c], ...l], x => x === u ? 3 : 1, j, sinHeroe()); },
@@ -308,7 +308,7 @@ async function finDeTurno(b) {
     }
   }
   for (const u of propias()) {
-    if (!viva(u) || !sigue()) continue; const e = E(u), duele = async (k, n) => { if (!viva(u) || caida) return; culpa = ESTADO[k].n; Sala.numero([u.centro[0], u.centro[1] + .3, u.centro[2]], ESTADO[k].n, 'mal'); Motor.estallido(u.centro, k === 'sangrado' ? ['#c21f36', '#ff7a86'] : k === 'cieno' ? CIENO : VERDE, 12); await herir(u, n, null, { ign: 99, puro: true }); };
+    if (!viva(u) || !sigue()) continue; const e = E(u), duele = async (k, n) => { if (!viva(u) || caida) return; culpa = ESTADO[k].n; Sala.numero([u.centro[0], u.centro[1] + .3, u.centro[2]], ESTADO[k].n, 'mal'); Motor.estallido(u.centro, k === 'sangrado' ? ['#c21f36', '#ff7a86'] : k === 'cieno' ? CIENO : k === 'corrosion' ? NARANJA : VERDE, 12); await herir(u, n, null, { ign: 99, puro: true }); };
     if (e.sangrado) { e.sangrado--; await duele('sangrado', 1); } if (e.veneno) { e.veneno--; await duele('veneno', 1); } if (e.corrosion) { const n = 3 - e.corrosion--; await duele('corrosion', n); } if (e.cieno) { const n = 3 - e.cieno--; await duele('cieno', n); }
     if (viva(u) && !caida && esCriatura(u) && !noArde(u) && alli(u.f, u.c, 'fuego').length) { Sonido.suena('fuego', .6); await herir(u, 2, null); }
     DURAN.forEach(k => { if (e[k] && --e[k] <= 0) quitaEstado(u, k); }); ['sangrado', 'veneno', 'corrosion', 'cieno'].forEach(k => { if (!e[k]) delete e[k]; });
