@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-invisibles-y-contra', titulo: 'Invisibles, contraataques y DM100', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', 'Los arrojadizos ya alcanzan a las criaturas invisibles y les quitan la invisibilidad.'], ['cartas', 'Tu héroe y tus reliquias pueden pegarle a una criatura invisible que tengan justo delante.'],
+      ['cartas', 'Ninguna criatura contraataca a quien le pega de lado, desde su misma fila.'], ['cartas', 'DM100: el +1 de daño ahora es cuando pega de lejos, no de cerca.']] },
     { id: 'cartas-20261229085139', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
       ['cartas', "Invocador demoníaco: costo de 4 a 6, vida de 8 a 7."], ['cartas', "Piedra de salto: costo de 1 a 4, ahora es rara."]] },
     { id: '2026-12-28-mascotas-y-aliados', titulo: 'Tus criaturas del refugio, a la vista de todos', fecha: '28 de diciembre de 2026', l: [

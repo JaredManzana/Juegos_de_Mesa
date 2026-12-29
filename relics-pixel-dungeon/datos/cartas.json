@@ -398,7 +398,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Si pega de cerca, +1 de daño",
+   "texto": "Si pega de lejos, +1 de daño",
    "sprite": {
     "archivo": "enemigos/dm100.png",
     "cuadro": 0,
@@ -2118,7 +2118,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "No se le puede apuntar hasta que ataque",
+   "texto": "Las criaturas no le apuntan. Se acaba si ataca o le da un arrojadizo",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 359,
