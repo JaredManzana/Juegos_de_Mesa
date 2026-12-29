@@ -63,7 +63,7 @@ function curar(f, n) { if (f.heroe) return 0; const v = f.vida; f.vida = Math.mi
 async function destapa(u, j) { if (!u.oculta) return; u.oculta = u.tapada = false; Sonido.suena('mimic-muere', .8); Motor.estallido(u.centro, ['#c98f2b', '#ffd84a', '#6b4a28'], 20); await aviso(u, '¡Era un mimic!', j); }
 
 /* ---------- lo que hay en el suelo ---------- */
-const deja = o => { o.uid = ++P.uid; if (o.tipo === 'trampa') o.visto = { [o.bando]: 1 }; suelo.push(o); Sala.suelo = suelo; if (o.sprite) Sala.dibujar(o); return o; }, quita = s => { const i = suelo.indexOf(s); if (i >= 0) suelo.splice(i, 1); };
+const deja = o => { o.uid = ++P.uid; if (o.tipo === 'trampa') o.visto = { [o.bando]: 1 }; suelo.push(o); Sala.suelo = suelo; if (o.sprite) Sala.dibujar(o); if (o.tipo === 'trampa') estados(); return o; }, quita = s => { const i = suelo.indexOf(s); if (i >= 0) suelo.splice(i, 1); if (s.tipo === 'trampa') estados(); };
 const sprT = k => ({ archivo: 'objetos/terrain_features.png', cuadro: k, cw: 16, ch: 16 });
 const prende = (cs, turnos = 2) => cs.filter(([f, c]) => dentro(f, c)).forEach(([f, c]) => { const v = alli(f, c, 'fuego')[0]; if (v) v.turnos = turnos; else deja({ tipo: 'fuego', f, c, turnos }); });
 function limpiaSuelo() { suelo = []; Sala.suelo = suelo; }

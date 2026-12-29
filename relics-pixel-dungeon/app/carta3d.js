@@ -124,14 +124,16 @@ const Carta3D = (() => {
     return false;
   }
 
-  let dorsoCv; async function dorso() {
-    if (dorsoCv) return dorsoCv; const [cv, g] = lz(), ch = await img(R + 'ui/chrome.png'), t = await img(R + 'mapa/tiles_halls.png'), it = await img(R + 'sprites/objetos/items.png');
+  // trampa: el mismo dorso, pero con una trampa dibujada en lugar del amuleto
+  const dorsos = {}; async function dorso(trampa) {
+    const cual = trampa ? 't' : 'n'; if (dorsos[cual]) return dorsos[cual]; const [cv, g] = lz(), ch = await img(R + 'ui/chrome.png'), t = await img(R + 'mapa/tiles_halls.png'), it = await img(R + 'sprites/objetos/items.png');
     for (let y = 0; y < AL; y += 16) for (let x = 0; x < AN; x += 16) tile(g, t, 0, 0, x, y); g.fillStyle = 'rgba(60,24,96,.62)'; g.fillRect(0, 0, AN, AL);
-    g.fillStyle = 'rgba(255,190,80,.13)'; for (const r of [19, 15, 11]) for (let y = -r; y <= r; y++) { const w = r - Math.abs(y); g.fillRect(24 - w, 36 + y, w * 2, 1); }
+    g.fillStyle = trampa ? 'rgba(255,40,30,.26)' : 'rgba(255,190,80,.13)'; for (const r of trampa ? [19, 17, 14] : [19, 15, 11]) for (let y = -r; y <= r; y++) { const w = r - Math.abs(y); g.fillRect(24 - w, 36 + y, w * 2, 1); }
     const b = 6, q = (sx, sy, sw, sh, x, y, w, h) => g.drawImage(ch, sx, sy, sw, sh, x, y, w, h);
     for (let x = b; x < AN - b; x += 8) { const w = Math.min(8, AN - b - x); q(b, 0, w, 4, x, 0, w, 4); q(b, 16, w, 4, x, AL - 4, w, 4); } for (let y = b; y < AL - b; y += 8) { const h = Math.min(8, AL - b - y); q(0, b, 4, h, 0, y, 4, h); q(16, b, 4, h, AN - 4, y, 4, h); }
     q(0, 0, b, b, 0, 0, b, b); q(14, 0, b, b, AN - b, 0, b, b); q(0, 14, b, b, 0, AL - b, b, b); q(14, 14, b, b, AN - b, AL - b, b, b);
-    const [sx, sy] = Carta3D.amuleto; g.drawImage(it, sx, sy, 16, 16, 16, 28, 16, 16); return dorsoCv = cv;
+    if (trampa) { const h = await img(R + 'sprites/objetos/terrain_features.png'), pinta = (color, x, y) => { const m = document.createElement('canvas'); m.width = m.height = 16; const n = m.getContext('2d'); n.drawImage(h, 128, 0, 16, 16, 0, 0, 16, 16); n.globalCompositeOperation = 'source-in'; n.fillStyle = color; n.fillRect(0, 0, 16, 16); g.drawImage(m, x, y); }; pinta('#1a0508', 17, 30); pinta('#1a0508', 16, 30); pinta('#ffe9c4', 16, 28); return dorsos[cual] = cv; }
+    const [sx, sy] = Carta3D.amuleto; g.drawImage(it, sx, sy, 16, 16, 16, 28, 16, 16); return dorsos[cual] = cv;
   }
 
   // La carta plana en un solo lienzo de ancho 48*k (más una franja abajo para el canto de la pila)

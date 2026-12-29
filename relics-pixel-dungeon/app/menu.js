@@ -26,7 +26,7 @@ const Menu = (() => {
     l.replaceChildren(...r.map(d => { const b = el('button', 'partida'), f = el('i', 'foto'), q = el('span', 'quienes'); f.style.setProperty('--h', heroeN(d.heroe)); q.append(f, el('b', '', 'Mazo de ' + d.nombre)); b.append(q, el('span', 'pie-p', d.ganadas + d.perdidas ? `Ganó ${d.ganadas} y perdió ${d.perdidas}` : 'Nadie lo ha retado todavía')); b.onclick = () => bot('infernal', d); return b; }));
   }
   async function miMazo() { const r = await Nube.mio(); if (!r) return; const a = $('#aviso-mazo'), n = r.g + r.p; a.querySelector('p').textContent = `Retaron a tu mazo ${n === 1 ? 'una vez' : n + ' veces'} mientras no estabas: ganó ${r.g} y perdió ${r.p}.`; a.hidden = false; a.querySelector('button').onclick = () => { a.hidden = true; r.visto(); }; }
-  function abre() { Motor.pausa = true; document.body.classList.add('en-menu'); delete document.body.dataset.modo; delete document.body.dataset.jefe; Sonido.musica('theme_1'); ir('inicio'); gente(); if (window.LISTO) Anuncio.mira(); }
+  function abre() { Motor.pausa = true; document.body.classList.add('en-menu'); delete document.body.dataset.modo; delete document.body.dataset.jefe; Sonido.musica('theme_1'); ir('inicio'); gente(); if (window.LISTO) Anuncio.mira() || Identidad.nueva || Novedades.mira(); }
   function fuera() { ElRefugio.cierra(true); Campamento.prende(false); Sala.hoguera(null); Motor.pausa = false; document.body.classList.remove('en-menu'); FondoMenu.prende(false); $('#gente').classList.remove('ve'); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
 
   /* ----- jugar en línea ----- */
@@ -102,7 +102,7 @@ const Menu = (() => {
     const dentro = (async () => {
       if (!vuelve) await Aplicacion.mira(); const u = await Acceso.entra(); await cargado; Mesa.vestibulo(gente); gente(); Semana.premia(); Nube.regla();
       if (u) { if (u.recien) await Promise.race([Acceso.sincroniza(), new Promise(r => setTimeout(r, 7000))]); else Acceso.sincroniza(); if (EN_WEB) { const s = document.createElement('script'); s.src = '../comun/cuenta.js?v=65'; s.onload = () => Cuenta.listo.then(c => { viste(); if (c) Identidad.envia(); $$('.b-comunidad').forEach(b => { if (!b.closest('#p-espera')) b.hidden = !!b.closest('#p-ranking'); }); }); document.head.append(s); } }
-      const nuevo = Identidad.nueva && !vuelve; if (nuevo) await Social.perfil(true); if (nuevo && !inv && !Logros.tiene('tutorial') && await Pregunta.abre({ titulo: '¿Es tu primera vez?', texto: 'Una partida corta te enseña a jugar en unos minutos.', si: 'Aprender a jugar', no: 'Ya sé jugar' })) return $('#b-tutorial').click(); if (!inv && !vuelve) Anuncio.mira(); miMazo();
+      const nuevo = Identidad.nueva && !vuelve; if (nuevo) { Novedades.alDia(); await Social.perfil(true); } if (nuevo && !inv && !Logros.tiene('tutorial') && await Pregunta.abre({ titulo: '¿Es tu primera vez?', texto: 'Una partida corta te enseña a jugar en unos minutos.', si: 'Aprender a jugar', no: 'Ya sé jugar' })) return $('#b-tutorial').click(); if (!inv && !vuelve) Anuncio.mira() || Novedades.mira(); miMazo();
     })();
     // invitación de la comunidad: ?sala=CODIGO entra solo
     if (inv) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); dentro.then(async () => { for (let i = 0; i < 40 && !Red.vivo; i++) await new Promise(r => setTimeout(r, 200)); red(() => Mesa.entrar(inv, suceso))(); }); }

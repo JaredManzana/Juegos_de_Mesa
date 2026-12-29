@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-trampas-a-la-vista', titulo: 'Trampas más claras', fecha: '29 de diciembre de 2026', l: [
+      ['nuevo', 'Al dejar una trampa sale un letrero, y junto a cada jugador se ve cuántas tiene en el tablero. No dice cuál es ni dónde está.'], ['nuevo', 'Las novedades se abren solas tras cada actualización, con los cambios de balance primero.']] },
     { id: 'cartas-20261229100213', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
       ['cartas', "Señuelo: costo de 2 a 5, armadura de 0 a 1."], ['cartas', "Bomba de humo: costo de 1 a 2."], ['cartas', "Piedra de salto: costo de 4 a 5."]] },
     { id: '2026-12-29-emotes', titulo: 'Tus emotes, tu título y tu marco', fecha: '29 de diciembre de 2026', l: [
@@ -87,6 +89,11 @@ const Novedades = (() => {
   ];
   const CL = 'relics.novedades', N = { nuevo: 'Nuevo', cartas: 'Cartas', arreglo: 'Arreglos' }, $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const punto = () => { $('#b-novedades .punto').hidden = localStorage.getItem(CL) === LISTA[0].id; };
-  function pinta() { $('#novedades').replaceChildren(...LISTA.map(v => { const d = el('article'); d.append(el('h3', '', v.titulo), el('small', '', v.fecha)); for (const t in N) { const l = v.l.filter(x => x[0] === t); if (!l.length) continue; const u = el('ul', 't-' + t); u.append(el('li', 'sello', N[t]), ...l.map(x => el('li', '', x[1]))); d.append(u); } return d; })); localStorage.setItem(CL, LISTA[0].id); punto(); }
-  return { pinta, punto };
+  // lo que este aparato no ha visto. Si no se sabe qué fue lo último, solo las 3 más nuevas
+  const sinVer = () => { const i = LISTA.findIndex(v => v.id === localStorage.getItem(CL)); return LISTA.slice(0, i < 0 ? 3 : i); }, alDia = () => { localStorage.setItem(CL, LISTA[0].id); punto(); };
+  // tras una actualización se abre sola, una vez, al llegar al inicio; nunca encima de otra ventana
+  function mira() { if (localStorage.getItem(CL) === LISTA[0].id || !document.body.classList.contains('en-menu') || $('#menu').dataset.p !== 'inicio' || ElRefugio.abierto || document.querySelector('.capa.ve,#cartel.ve,#gente.ve,#chat.ve')) return false; Menu.ir('novedades'); return true; }
+  // lo no visto va arriba y junto, con el balance primero; debajo, lo anterior
+  function pinta() { const n = sinVer(), junto = n.length ? [{ titulo: 'Lo nuevo desde tu última visita', fecha: n[0].fecha, l: n.flatMap(v => v.l), ya: 1 }] : []; $('#novedades').replaceChildren(...[...junto, ...LISTA.slice(n.length)].map(v => { const d = el('article', v.ya ? 'reciente' : ''); d.append(el('h3', '', v.titulo), el('small', '', v.fecha)); for (const t of v.ya ? ['cartas', 'nuevo', 'arreglo'] : Object.keys(N)) { const l = v.l.filter(x => x[0] === t); if (!l.length) continue; const u = el('ul', 't-' + t); u.append(el('li', 'sello', v.ya && t === 'cartas' ? 'Cambios de balance' : N[t]), ...l.map(x => el('li', '', x[1]))); d.append(u); } return d; })); $('#novedades').scrollTop = 0; alDia(); }
+  return { pinta, punto, mira, alDia };
 })();
