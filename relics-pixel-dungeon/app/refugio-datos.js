@@ -38,7 +38,7 @@ const HUEVO = 100, CALOR_DIA = 180, LADO = 7, MAX_BICHOS = 10, MAX_GOTAS = 8, CA
 const Refugio = (() => {
   const CL = 'relics.refugio'; let S = null, t = 0;
   const vacio = () => ({
-    v: 1, ts: Date.now(), rocio: 20, bayas: 3, semillas: { sol: 2, fuego: 1 }, macetas: MUNDO.MACETAS.map(([x, z]) => ({ c: x + 3, f: z + 3, p: null })), nido: { c: MUNDO.NIDO[0] + 3, f: MUNDO.NIDO[1] + 3, h: { id: uno(Object.keys(ESPECIES)), v: 0, ini: Date.now(), dur: 25e3, primero: true } },
+    v: 1, ts: Date.now(), rocio: 20, base: 20, bayas: 3, semillas: { sol: 2, fuego: 1 }, macetas: MUNDO.MACETAS.map(([x, z]) => ({ c: x + 3, f: z + 3, p: null })), nido: { c: MUNDO.NIDO[0] + 3, f: MUNDO.NIDO[1] + 3, h: { id: uno(Object.keys(ESPECIES)), v: 0, ini: Date.now(), dur: 25e3, primero: true } },
     bichos: [], objetos: [], tengo: {}, suelo: 'tierra', suelos: ['tierra'], pared: 'rota', paredes: ['rota'], tapete: 'nada', tapetes: ['nada'], seco: 1, album: {}, sucio: [], limpiar: 0, gotas: [], tg: Date.now(), inicio: [], reliquias: [null, null, null, null], n: 1
   });
   // lo que traía la casa antes del 29-12-2026: quien ya la tenía lo conserva

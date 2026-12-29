@@ -15,7 +15,7 @@ const Nube = (() => {
     if (!EN_WEB || !Acceso.usuario()) return; const a = await rpc('relics_lee_ajustes', {}); if (!a || typeof a !== 'object' || (+a.mazo_reglas || 0) >= REGLAS) return;
     try { for (const [k, v] of [['mazo_tamano', Mazos.TOTAL], ['mazo_copias', Mazos.MAX], ['mazo_reglas', REGLAS]]) if (await Acceso.rpc('relics_pon_ajuste', { p_clave: k, p_valor: v }, true) !== true) return; guarda(); } catch { /* otra vez será */ }
   }
-  const resultado = (id, ganoMazo) => rpc('relics_resultado', { p_id: id, p_gano: !!ganoMazo });
+  const resultado = async (id, ganoMazo) => { const d = { p_id: id, p_gano: !!ganoMazo }; if (Acceso.usuario()) try { return await Acceso.rpc('relics_resultado', d, true); } catch { return null; } return rpc('relics_resultado', d); };
   // el ranking sale de las partidas en línea que guarda la comunidad: solo lectura, sin cuenta. null si no se pudo leer
   async function lee(q) { const r = await fetch(`https://${Red.REF}.supabase.co/rest/v1/${q}`, { headers: { apikey: Red.CLAVE } }); if (!r.ok) throw Error(r.status); return r.json(); }
   async function ranking() {

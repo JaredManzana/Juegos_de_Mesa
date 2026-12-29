@@ -1,6 +1,6 @@
 /* Número de las reglas. SUBIRLO cada vez que cambie una regla o una carta: separa a quien tenga la versión vieja (va en el nombre de los canales)
    y avisa al abrir una repetición hecha con otras reglas */
-const REGLAS = 37;
+const REGLAS = 38;
 
 /* Conexión en vivo por Supabase Realtime (el mismo proyecto de la comunidad): presencia y mensajes, sin tablas ni SQL.
    Con ?local en la dirección usa BroadcastChannel entre pestañas del mismo navegador: sirve para probar sin internet. */
@@ -82,7 +82,7 @@ const Mesa = (() => {
     modo = 'bot'; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = op.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], heroes: [Identidad.heroe(), op.heroe || HEROES[s % HEROES.length][0]], mazos: op.mazos, primero: 0, ventaja: op.ventaja || 0, jefe: op.jefe, adornos: [adorno(), {}] }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival, heroeR: inicio.heroes[1] });
     return { ...inicio, silla: 0, red: enlace(() => ojos() > 0) };
   }
-  const enlace = (si = () => true) => ({ accion: (n, x) => c && si() && c.manda('acc', { n, x }), pedir, sticker: (id, s = silla) => c && si() && c.manda('sticker', { s, id }), rendir: () => { if (c) c.manda('rendir', cortada = { s: silla }); }, revancha, acaba, cierra: salir, resumen: r => { if (modo !== 'ver' && yo.sala) estado({ ...yo, ...r }); } });
+  const enlace = (si = () => true) => ({ accion: (n, x) => c && si() && c.manda('acc', { n, x, id: Red.id }), pedir, sticker: (id, s = silla) => c && si() && c.manda('sticker', { s, id }), rendir: () => { if (c) c.manda('rendir', cortada = { s: silla }); }, revancha, acaba, cierra: salir, resumen: r => { if (modo !== 'ver' && yo.sala) estado({ ...yo, ...r }); } });
   function crear(f) { avisa = f; modo = 'crear'; abreSala(Red.azarId(4), 'j'); silla = 0; estado({ estado: 'sala' }); avisa('codigo', codigo); }
   function entrar(cod, f) { avisa = f; modo = 'entrar'; estado({ estado: 'sala' }); sentarse(cod); }
   // unirse a quien está buscando, desde el aviso
@@ -94,6 +94,10 @@ const Mesa = (() => {
   function fallo(t) { const m = codigo; if (modo === 'buscar') { malas.add(m); return buscar(); } if (modo === 'unirse') t = 'Esa persona ya encontró rival o dejó de buscar. Prueba con «Emparejamiento».'; cancelar(); avisa('error', t); }
   function cancelar() { modo = ''; suelta(); estado({ estado: 'menu' }); }
 
+  // lo que manda quien abrió la mesa también se comprueba: mazos legales, y en línea no hay ventajas ni jefe
+  const legales = m => !!m && Array.isArray(m.mazos) && m.mazos.length === 2 && (m.ids[1] === 'bot' || m.mazos.every(l => Mazos.valido(l) === l));
+  const limpio = m => m.ids[1] === 'bot' ? m : { ...m, ventaja: 0, jefe: undefined };
+  function tramposo() { cancelar(); avisa('error', 'El mazo del rival no es válido: no se puede jugar.'); }
   function mensaje(ev, m) {
     if (ev === 'entrar' && silla === 0 && modo !== 'ver') {
       if (inicio) return inicio.ids[1] === m.id ? c.manda('empieza', inicio) : c.manda('llena', { id: m.id });
@@ -102,19 +106,20 @@ const Mesa = (() => {
     if (ev === 'rendir' && m.para === Red.id && !inicio) { const jugaba = modo === 'volver'; sessionStorage.removeItem('relics.vuelve'); cancelar(); if (jugaba) setTimeout(() => Identidad.anota('derrota'), 6500); return avisa('error', jugaba ? 'Tu partida terminó porque te desconectaste. Cuenta como derrota.' : 'Esa partida ya terminó.'); }
     if (cortada && inicio && modo !== 'ver' && (ev === 'late' || (ev === 'pide' && m.id !== Red.id))) return c.manda('rendir', { ...cortada, para: m.id });
     if (ev === 'llena' && m.id === Red.id && !inicio) return fallo('Esa sala ya está llena.');
-    if (ev === 'empieza' && silla === 1 && !inicio && m.ids[1] === Red.id) { inicio = m; return arranca([]); }
-    if (ev === 'pide' && inicio && modo !== 'ver' && m.id !== Red.id) { const otro = c.gente().some(g => g.id === inicio.ids[0]); if (silla === 0 || m.id === inicio.ids[0] || !otro) c.manda('reg', { para: m.id, inicio: m.desde < 0 ? inicio : null, desde: Math.max(0, m.desde), lleva: Juego.lleva(), acciones: Juego.registro().slice(Math.max(0, m.desde)) }); return; }
-    if (ev === 'reg' && m.para === Red.id) { if (!inicio && m.inicio) { inicio = m.inicio; silla = Math.max(0, inicio.ids.indexOf(Red.id)); return arranca(m.acciones, m.lleva); } if (inicio) m.acciones.forEach((x, i) => Juego.recibe(m.desde + i, x)); return; }
+    if (ev === 'empieza' && silla === 1 && !inicio && m.ids[1] === Red.id) { if (!legales(m)) return tramposo(); inicio = limpio(m); return arranca([]); }
+    if (ev === 'pide' && inicio && modo !== 'ver' && m.id !== Red.id) { const otro = c.gente().some(g => g.id === inicio.ids[0]); if (silla === 0 || m.id === inicio.ids[0] || !otro) c.manda('reg', { id: Red.id, para: m.id, inicio: m.desde < 0 ? inicio : null, desde: Math.max(0, m.desde), lleva: Juego.lleva(), acciones: Juego.registro().slice(Math.max(0, m.desde)) }); return; }
+    if (ev === 'reg' && m.para === Red.id) { if (!inicio && m.inicio) { if (!legales(m.inicio)) return tramposo(); inicio = limpio(m.inicio); silla = Math.max(0, inicio.ids.indexOf(Red.id)); return arranca(m.acciones, m.lleva); } if (inicio && (modo === 'ver' || modo === 'volver' || m.id === inicio.ids[1 - silla])) m.acciones.forEach((x, i) => Juego.recibe(m.desde + i, x)); return; }
     if (!inicio) return; if (ev === 'late' || ev === 'acc' || m.id === inicio.ids[1 - silla]) oido = Date.now();
     if (ev === 'revancha') { if (modo === 'ver' || modo === 'bot' || m.id !== inicio.ids[1 - silla]) return; if ((m.nro || 0) < nro) { if (silla === 0) c.manda('otra', inicio); return; } const nueva = !quiere; quiere = m; if (nueva && Juego.acabo()) { Pestana.timbre(); Pestana.llama('¡Quieren la revancha!'); } pintaRev(); return otraVez(); }
-    if (ev === 'otra') { if ((m.nro || 0) > nro && String(m.ids) === String(inicio.ids) && (modo === 'ver' || quiero)) { inicio = m; arranca([]); } return; }
+    if (ev === 'otra') { if ((m.nro || 0) > nro && String(m.ids) === String(inicio.ids) && (modo === 'ver' || quiero) && legales(m)) { inicio = limpio(m); arranca([]); } return; }
     if (ev === 'chat') { if (modo !== 'ver' && modo !== 'bot' && m.id === inicio.ids[1 - silla]) Social.delRival(m.t); return; }
-    if (ev === 'acc') Juego.recibe(m.n, m.x); else if (ev === 'late') { if (m.n > Juego.cuantas()) pedir(); else if (m.n < Juego.cuantas() && Juego.acabo() && modo !== 'ver') c.manda('late', { n: Juego.cuantas() }); } else if (ev === 'sticker') Juego.sticker(m.s, m.id); else if (ev === 'rendir') { if (meFui && m.s === silla) { meFui = false; Identidad.anota('derrota'); } if (modo !== 'ver') cortada = { s: m.s, red: m.red }; Juego.rinde(m.s, m.red); }
+    if (ev === 'acc') { if (m.x && inicio.ids[m.x.s] === m.id) Juego.recibe(m.n, m.x); } else if (ev === 'late') { if (m.n > Juego.cuantas()) pedir(); else if (m.n < Juego.cuantas() && Juego.acabo() && modo !== 'ver') c.manda('late', { n: Juego.cuantas() }); } else if (ev === 'sticker') Juego.sticker(m.s, m.id); else if (ev === 'rendir') { if (meFui && m.s === silla) { meFui = false; Identidad.anota('derrota'); } if (modo !== 'ver') cortada = { s: m.s, red: m.red }; Juego.rinde(m.s, m.red); }
   }
   let ultimo = 0; function pedir() { if (modo === 'bot') return; if (Date.now() - ultimo < 1200) return; ultimo = Date.now(); c.manda('pide', { id: Red.id, desde: Juego.cuantas() }); }
   function arranca(acciones, lleva) {
     clearInterval(reintento); clearTimeout(plazo); falta = sin = 0; oido = Date.now(); cortada = quiero = quiere = null; meFui = false; nro = inicio.nro || 0; const ver = modo === 'ver', s = ver ? 0 : silla;
     if (!ver) { sessionStorage.setItem('relics.vuelve', JSON.stringify({ sala: codigo, t: Date.now() })); estado({ estado: 'jugando', sala: codigo, silla, rival: inicio.nombres[1 - silla], heroeR: heroeValido((inicio.heroes || [])[1 - silla]) }); } else estado({ estado: 'viendo' });
+    if (!ver) Monedero.empieza(inicio.semilla + '-' + inicio.ids[0]);
     if (!ver) { Nube.guarda(); if (!acciones.length) { Pestana.timbre(); Pestana.llama('¡Empieza tu partida!'); if (silla === 0) Nube.cuenta('partida'); } } avisa('empieza'); Juego.empezar({ modo: ver ? 'ver' : 'red', silla: s, ...inicio, acciones, lleva: Number.isFinite(lleva) ? Math.max(0, lleva) : 0, red: enlace() });
   }
   function acaba() { sessionStorage.removeItem('relics.vuelve'); if (modo !== 'ver') estado({ estado: 'menu' }); pintaRev(); }
@@ -159,7 +164,8 @@ const Identidad = { cuenta: '', heroe: () => heroeValido(localStorage.getItem('r
   clave() { const u = Acceso.usuario(); if (!u || !u.id) return ''; let a = 0xdeadbeef, b = 0x41c6ce57; for (const l of 'relics:' + u.id) { const n = l.charCodeAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); },
   sala(c) { if (window.Cuenta) Cuenta.sala(this.ID, c); },
   // victorias y derrotas en línea a la cuenta; lo que no se pudo guardar se reintenta más tarde
-  anota(r) { const yo = Acceso.usuario(); if (!yo) return; const l = this.cola(); l.push({ u: yo.id, r }); localStorage.setItem('relics.pendientes', JSON.stringify(l.slice(-50))); this.envia(); },
+  anota(r, partida) { const yo = Acceso.usuario(); if (!yo) return; if (partida) return Monedero.fin(partida, r === 'victoria', () => this.anota(r)); const l = this.cola(); l.push({ u: yo.id, r }); localStorage.setItem('relics.pendientes', JSON.stringify(l.slice(-50))); this.envia(); },
   cola() { try { return JSON.parse(localStorage.getItem('relics.pendientes')) || []; } catch { return []; } },
-  async envia() { if (this.ocupada || !this.cuenta || !window.Cuenta || !Cuenta.usuario()) return; this.ocupada = true; for (;;) { const yo = Cuenta.usuario().id, x = this.cola().find(q => q.u === yo); if (!x || !await Cuenta.guardar(this.ID, { resultado: x.r, modo: 'en linea' })) break; const l = this.cola(); l.splice(l.findIndex(q => q.u === yo), 1); localStorage.setItem('relics.pendientes', JSON.stringify(l)); await new Promise(k => setTimeout(k, 3500)); } this.ocupada = false; },
+  async envia() { if (this.ocupada || !this.cuenta || !window.Cuenta || !Cuenta.usuario()) return; this.ocupada = true; for (;;) { const yo = Cuenta.usuario().id, x = this.cola().find(q => q.u === yo); if (!x || !await Cuenta.guardar(this.ID, { resultado: x.r, modo: 'en linea' }) && !(x.r === 'victoria' && navigator.onLine)) break;   // una victoria que la base ya no acepta a mano no atasca la cola
+  const l = this.cola(); l.splice(l.findIndex(q => q.u === yo), 1); localStorage.setItem('relics.pendientes', JSON.stringify(l)); await new Promise(k => setTimeout(k, 3500)); } this.ocupada = false; },
   nombre() { let n = this.cuenta || localStorage.getItem('relics.nombre'); if (!n) localStorage.setItem('relics.nombre', n = 'Invitado ' + (100 + Math.floor(Math.random() * 900))); return n; }, poner(n) { n = n.replace(/\s+/g, ' ').trim().slice(0, 16); if (n) localStorage.setItem('relics.nombre', n); return this.nombre(); } };
