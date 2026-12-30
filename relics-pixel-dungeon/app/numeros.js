@@ -42,7 +42,7 @@ const NUMEROS = {
   "consumible-bomba-venenosa": {"dano": 2, "cruz": 1, "veneno": 2},
   "consumible-bomba-electrica": {"dano": 3, "cruz": 1, "salto": 2},
   "consumible-bomba-de-humo": {"cuadro": 1, "turnos": 1},
-  "consumible-bomba-divina": {"dano": 4, "cruz": 1},
+  "consumible-bomba-divina": {"dano": 5, "cruz": 1},
   "consumible-bomba-super-potente": {"dano": 3, "cuadro": 1},
   "consumible-pocion-de-fuego": {"dano": 2, "cuadro": 1},
   "consumible-gas-toxico": {"cuadro": 1, "veneno": 2},
