@@ -3502,7 +3502,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "1 de daño; 4 si es un edificio",
+   "texto": "1 de daño; 4 si es un edificio (menos los mimics)",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 147,
