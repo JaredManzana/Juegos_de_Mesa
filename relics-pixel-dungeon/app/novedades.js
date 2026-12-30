@@ -2,10 +2,12 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'estructuras-20261230', titulo: 'Máximo 2 estructuras', fecha: '30 de diciembre de 2026', l: [
+      ['cartas', 'Máximo 2 estructuras tuyas en el campo. Los mimics en forma de cofre cuentan.'] ] },
     { id: 'mimic-escudo-20261230', titulo: 'Mimics sin escudo al despertar', fecha: '30 de diciembre de 2026', l: [
       ['cartas', 'El mimic solo tiene escudo en forma de cofre: al despertar lo pierde.'] ] },
     { id: 'limites-20261230', titulo: 'Nuevos límites', fecha: '30 de diciembre de 2026', l: [
-      ['cartas', 'Máximo 2 mimics tuyos en forma de cofre a la vez.'], ['cartas', 'Máximo 2 trampas tuyas en el campo.'], ['cartas', 'Cada consumible se puede usar una sola vez sobre la misma tropa.'] ] },
+      ['cartas', 'Máximo 2 trampas tuyas en el campo.'], ['cartas', 'Cada consumible se puede usar una sola vez sobre la misma tropa.'] ] },
     { id: 'cartas-20261230163800', titulo: 'Cartas ajustadas', fecha: '30 de diciembre de 2026', l: [
       ['cartas', "Mimic: armadura de 2 a 1."], ['cartas', "Mimic de oro: armadura de 2 a 1."], ['cartas', "Mimic de cristal: armadura de 2 a 1."], ['cartas', "Mimic de ébano: armadura de 3 a 2."]] },
     { id: 'cartas-20261230160456', titulo: 'Cartas ajustadas', fecha: '30 de diciembre de 2026', l: [
