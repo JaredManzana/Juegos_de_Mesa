@@ -4,7 +4,7 @@ const NUMEROS = {
  "reglas": {
   "vida": 15,
   "danoHeroe": 1,
-  "manoInicial": 5,
+  "manoInicial": 4,
   "carta2": 1,
   "mano": 6,
   "robar": 2,
