@@ -9,20 +9,6 @@
    "importante": true,
    "cerrada": false,
    "opciones": []
-  },
-  {
-   "id": "a-20261229-223205",
-   "tipo": "encuesta",
-   "titulo": "MINIJUEGOS Y EXTRAS",
-   "texto": "Como vieron elimine los minijuegos de las mascotas, eran sencillos y daban pocas gotas de rocio pero vi que muchas personas se pusieron tristes al quitarlos. Por lo que",
-   "fecha": "2026-12-29",
-   "importante": true,
-   "cerrada": false,
-   "opciones": [
-    "Que regresen los mismos minijuegos",
-    "Que regresen pero nuevos y mejores",
-    "Que no regresen los minijuegos"
-   ]
   }
  ]
 }
