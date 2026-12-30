@@ -81,7 +81,7 @@ function quitaEstado(u, k) { delete E(u)[k]; if (k === 'levita') u.vuela = Sala.
 async function aviso(f, txt, j) { if (j) (j.hab = j.hab || []).push(j.a.nombre === Registro.foto(f).nombre ? txt : Registro.foto(f).nombre + ', ' + txt); await Sala.habilidad(f, txt); }
 function curar(f, n) { if (f.heroe) return 0; const v = f.vida; f.vida = Math.min(tope(f), v + n); if (f.vida > v) Sala.numero(f.centro, '+' + (f.vida - v), 'bien'); return f.vida - v; }
 // se sabe qué era: el mimic pasa a ser una criatura; el cofre sigue cerrado y contando, pero ya a la vista. Devuelve si era un mimic
-const abreOjos = u => { if (!u.oculta) return false; u.oculta = u.tapada = false; if (!esMimic(u)) return false; u.edificio = false; u.cofre = 0; u.cansada = turno === u.bando; return true; };
+const abreOjos = u => { if (!u.oculta) return false; u.oculta = u.tapada = false; if (!esMimic(u)) return false; u.edificio = false; u.cofre = 0; u.arm = 0; u.cansada = turno === u.bando; return true; };
 async function destapa(u, j) { if (!u.oculta) return; if (!abreOjos(u)) return Sala.numero(u.centro, 'Era un cofre', 'bien'); Sonido.suena('mimic-muere', .8); Motor.estallido(u.centro, ['#c98f2b', '#ffd84a', '#6b4a28'], 20); await aviso(u, '¡Era un mimic!', j); }
 
 /* ---------- lo que hay en el suelo ---------- */
@@ -167,7 +167,7 @@ async function ankhs(j) { while (P.revive && P.revive.length && !caida) await re
 /* ---------- poner y mover figuras ---------- */
 async function nueva(c, f, k, bando, m = {}) {
   const vida = m.vida || c.vida, dano = m.dano != null ? m.dano : c.dano || 0, arm = m.arm != null ? m.arm : c.armadura || 0, oculta = cierra(c) && !m.revivio && !m.despierto, ed = c.tipo === 'edificio' && (oculta || !esMimic(c.id));
-  const u = await Sala.invocar({ id: c.id.replace(/^\w+?-/, ''), f, c: k, bando, vida, dano, arm, mas: { ef: {}, tope: vida, danoBase: dano, duenio: bando, bloqueo: true, ...m, vida, dano, arm, carta: c.id, uid: ++P.uid, puesta: f, edificio: ed, oculta, cofre: oculta ? TURNOS_COFRE : 0, tapada: oculta && !conMano(bando) } }); if (ed) u.cansada = false; return u;
+  const u = await Sala.invocar({ id: c.id.replace(/^\w+?-/, ''), f, c: k, bando, vida, dano, arm, mas: { ef: {}, tope: vida, danoBase: dano, duenio: bando, bloqueo: true, ...m, vida, dano, arm, carta: c.id, uid: ++P.uid, puesta: f, edificio: ed, oculta, cofre: oculta ? TURNOS_COFRE : 0, ...(!oculta && c.id.startsWith('criatura-mimic') ? { arm: 0 } : {}), tapada: oculta && !conMano(bando) } }); if (ed) u.cansada = false; return u;
   if (c.vuela) u.vuela = .16;
   c.entra?.forEach(k => pon(u, k, 2));
 }
