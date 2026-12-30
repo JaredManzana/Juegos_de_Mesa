@@ -82,5 +82,5 @@ const Epico = (() => {
     for (const d of dl.querySelectorAll('dd')) { if (!sigue()) return; const v = +d.dataset.v, n = poco ? 1 : Math.min(12, Math.max(1, v)); for (let i = 1; i <= n; i++) { d.textContent = Math.round(v * i / n); if (i % 3 === 1) Sonido.suena('cuenta', .5); await pasa(28); } d.textContent = v; await pasa(90); }
   }
   function quita() { vez++; if (suelta) suelta(); suelta = null; $('#intro').hidden = true; $('#intro').classList.remove('abre'); $('#intro').getAnimations({ subtree: true }).forEach(a => a.cancel()); $('#final').className = 'capa'; if (fxFinal) fxFinal.para(); fxFinal = null; document.body.classList.remove('cine'); sueltaCamara(); }
-  return { inicio, caida, final, quita, LETRAS };
+  return { inicio, caida, final, quita, lluvia, LETRAS };
 })();

@@ -42,16 +42,27 @@ const Semana = (() => {
   // en la versión local no hay semanas cerradas: el título se da al entrar en los 3 primeros, y con ?premios salen los tres
   async function premia() {
     if (cerrado) return insignia();
-    if (!real) { const d = falso(), t = new URLSearchParams(location.search).has('premios'), l = []; if (t || d.hoy) l.push('gesto:goo'); if (t) l.push('consuelo:goo'); if (t || (d.mio && d.dano >= d.vida)) l.push('borde:goo'); if (t || d.mio > 27) l.push('titulo:goo'); Premios.recibe(l); }
-    else if (Acceso.usuario()) try { const l = await pide('relics_jefe_premios'); if (Array.isArray(l)) Premios.recibe(l.map(x => x.premio + ':' + x.jefe).filter(x => /^(gesto|borde|titulo|consuelo):\w+$/.test(x))); } catch { /* sin internet se queda la copia */ }
+    if (!real) { const d = falso(), t = new URLSearchParams(location.search).has('premios'), l = []; if (t || d.hoy) l.push('gesto:goo'); if (t) l.push('consuelo:goo'); if (t || (d.mio && d.dano >= d.vida)) l.push('borde:goo'); if (t || d.mio > 27) l.push('titulo:goo'); Premios.recibe(l); Entrega.prueba(); }
+    else if (Acceso.usuario()) try {
+      const r = await pide('relics_jefe_premios'); if (Array.isArray(r)) {
+        const l = r.map(x => x.premio + ':' + x.jefe).filter(x => /^(gesto|borde|titulo|consuelo):\w+$/.test(x)), p = await podio(cual()), t = 'titulo:' + cual(); if (!p.firme && p.some(x => x.yo) && !l.includes(t)) l.push(t);
+        Premios.recibe(l); Entrega.revisa(l, j => j === cual() ? p : podio(j));
+      }
+    } catch { /* sin internet se queda la copia */ }
     insignia();
+  }
+  // los 3 que se llevan el título: los guarda la base cuando cae el jefe (datos/supabase-premios-jefe.sql). Si ese archivo aún no está puesto, valen los 3 primeros de la tabla, solo con el jefe ya vencido
+  async function podio(j) {
+    const limpio = (l, firme) => Object.assign(l.map((x, i) => ({ puesto: +x.puesto || i + 1, nombre: String(x.nombre || 'Jugador').slice(0, 20), dano: +x.dano || 0, yo: !!x.yo })), { firme });
+    try { const l = await pide('relics_jefe_podio', { p_jefe: j }); return limpio(Array.isArray(l) ? l : [], true); } catch (e) { if (e.estado !== 404 || j !== cual()) return limpio([], true); }
+    try { const [e, m] = await Promise.all([pide('relics_jefe_estado'), pide('relics_jefe_mejores')]); return limpio(e && +e.dano >= +e.vida && Array.isArray(m) ? m.slice(0, 3) : [], false); } catch { return limpio([], true); }
   }
   const quedan = () => E ? Math.max(0, AL_DIA - E.hoy) : 0;
   function insignia() { const e = $('#p-inicio [data-ir=jefe] em'); if (e) e.closest('button').classList.toggle('candado', cerrado); if (e) e.textContent = cerrado ? 'Pronto' : Premios.nuevo ? '¡Premio!' : JEFES[cual()].nombre; Estilo.punto(); }
   function dibuja() {
     const id = cual(), J = JEFES[id], p = $('#p-jefe'), q = quedan(), resta = E ? Math.max(0, E.vida - E.dano) : 0; p.dataset.jefe = id; p.querySelector('h2').textContent = J.titulo; p.querySelector('.frase').textContent = J.texto;
     const v = p.querySelector('.vida-t'); v.hidden = !E; if (E) { v.style.setProperty('--v', resta / E.vida); v.querySelector('b').textContent = resta ? `${resta} de ${E.vida}` : '¡Vencido!'; }
-    p.querySelector('.nota').textContent = !E ? (real && Acceso.usuario() ? 'Ahora no se puede leer la vida compartida. Puedes practicar sin que cuente.' : 'Entra con tu cuenta para que tu daño cuente.') : resta ? `Es una sola vida entre todos. ${E.gente === 1 ? 'Ya peleó 1 jugador' : `Ya pelearon ${E.gente} jugadores`}${E.mio ? `, y tú le quitaste ${E.mio}` : ''}.` : 'Cayó entre todos. Tu daño todavía cuenta para la tabla.';
+    p.querySelector('.nota').textContent = !E ? (real && Acceso.usuario() ? 'Ahora no se puede leer la vida compartida. Puedes practicar sin que cuente.' : 'Entra con tu cuenta para que tu daño cuente.') : resta ? `Es una sola vida entre todos. ${E.gente === 1 ? 'Ya peleó 1 jugador' : `Ya pelearon ${E.gente} jugadores`}${E.mio ? `, y tú le quitaste ${E.mio}` : ''}.` : 'Cayó entre todos. El título ya es de los 3 que más daño le hicieron.';
     p.querySelector('.trucos').replaceChildren(...J.trucos.map(([n, t]) => { const l = el('li'); l.append(el('b', '', n), el('span', '', t)); return l; }));
     const t = p.querySelector('.tabla'); t.replaceChildren(...mejores.slice(0, 10).map((x, i) => { const l = el('li', x.yo ? 'yo' : ''); l.append(el('i', '', i + 1), el('b', '', x.nombre), el('span', '', x.dano)); return l; })); p.querySelector('.sin-t').hidden = !!mejores.length;
     const usa = Premios.usa(), N = J.nombre; p.querySelector('.premios').replaceChildren(...[...(Premios.tiene('consuelo', id) ? [['consuelo', 'Emote «¡Casi!»', '']] : []), ['gesto', 'Emote del ' + N, 'Pelea una vez.'], ['borde', 'Marco pegajoso', 'Pelea la semana en que caiga.', 'b'], ['titulo', `Título «${Premios.texto(id)}»`, 'Queda entre los 3 que más daño hicieron.', 't']].map(([q, nom, como, k]) => {
