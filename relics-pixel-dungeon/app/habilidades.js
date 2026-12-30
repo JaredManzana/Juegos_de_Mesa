@@ -474,9 +474,11 @@ const objeto = c => c.tipo === 'consumible' || c.tipo === 'arrojadizo' ? EF[c.id
 // las que no apuntan a nadie: se sueltan en cualquier casilla. La jugada siempre se apunta en el héroe, así los bots, la red y las repeticiones no cambian
 const sinApuntar = c => (objeto(c) || {}).meta === 'heroe';
 // ¿es un arrojadizo (criatura o edificio), una poción o un pergamino de los que van al enemigo (solo criatura), sobre uno propio? También se puede, pero va aparte de vale() por lo mismo que propios()
-const aPropia = (c, f, k, b = 'yo') => { const e = objeto(c), u = en(f, k); return !!(e && u && u.bando === b && !u.heroe && !u.oculta && viva(u) && (c.tipo === 'arrojadizo' ? sinHumo(u) : apuntable(u)) && (e.meta === 'blanco' || (e.meta === 'enemiga' && esCriatura(u)))); };
+const aPropia = (c, f, k, b = 'yo') => { const e = objeto(c), u = en(f, k); return !!(e && !yaUsado(c, u) && u && u.bando === b && !u.heroe && !u.oculta && viva(u) && (c.tipo === 'arrojadizo' ? sinHumo(u) : apuntable(u)) && (e.meta === 'blanco' || (e.meta === 'enemiga' && esCriatura(u)))); };
+// límites: 2 mimics en forma de cofre y 2 trampas por jugador, y cada consumible una sola vez sobre la misma tropa
+const MAX_MIMICS = 2, sinHueco = (c, b) => c.id.startsWith('criatura-mimic') && todas().filter(x => x.bando === b && x.oculta && viva(x) && x.carta?.startsWith('criatura-mimic')).length >= MAX_MIMICS, sinTrampa = (c, b) => c.tipo === 'trampa' && suelo.filter(z => z.tipo === 'trampa' && z.bando === b).length >= 2, yaUsado = (c, u) => !!(c.tipo === 'consumible' && u && !u.heroe && u.usados?.includes(c.id));
 // ¿se puede jugar esa carta en esa casilla?
-function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (o && o.si && !o.si(b)) return false; if (!o && P.modo === 'creativo' && !P.auto) return dentro(f, k) && !u; if (c.tipo === 'criatura' && !cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
+function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (sinHueco(c, b) || sinTrampa(c, b) || yaUsado(c, u) || o && o.si && !o.si(b)) return false; if (!o && P.modo === 'creativo' && !P.auto) return dentro(f, k) && !u; if (c.tipo === 'criatura' && !cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
 // lo que pasa cuando la carta llega a su casilla
 async function resuelve(c, f, k, b, j, u, h) {
   if (c.tipo === 'criatura' || c.tipo === 'edificio') {
@@ -484,6 +486,7 @@ async function resuelve(c, f, k, b, j, u, h) {
     if (esCriatura(n)) await pisar(n, j); return;
   }
   if (c.tipo === 'trampa') { deja({ tipo: 'trampa', f, c: k, bando: b, carta: c.id, sprite: c.sprite, token: !!c.espejo }); if (c.espejo) aBasura(b, c); Sonido.suena('mecha', .5); return; }
+  if (c.tipo === 'consumible' && u && !u.heroe) (u.usados = u.usados || []).push(c.id);
   const e = objeto(c); if (/pergamino|mapeo|transmutacion/.test(c.id)) Sonido.suena('leer'); const uid0 = P.uid; await e.hace({ c, f, k, b, u, h, j }); if (e.queda && !c.espejo) return; if (e.queda) suelo.forEach(s => { if (s.uid > uid0 && s.carta === c.id) s.token = true; }); Sonido.suena('carta-basura'); if (e.vuelve && !c.espejo && !caida) { await aviso(h, 'El bumerán vuelve', j); await darCarta(b, BUMERAN2); } else aBasura(b, c);
 }
 
