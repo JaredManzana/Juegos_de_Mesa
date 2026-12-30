@@ -149,7 +149,7 @@ const NUMEROS = {
   "criatura-gnoll-geomante": {"salto": 1},
   "criatura-ruedacuevas": {"veneno": 2, "huye": 2, "lisiado": 1},
   "criatura-arana-de-hongo": {"veneno": 2, "ciego": 1, "lisiado": 1},
-  "criatura-guardian-de-cristal": {"parte": 50, "turnos": 1},
+  "criatura-guardian-de-cristal": {"parte": 50, "turnos": 3},
   "criatura-dm200": {"veneno": 2},
   "criatura-golem-de-tierra": {"cura": 1},
   "criatura-elemental-de-hielo": {"turnos": 1},

@@ -710,7 +710,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "La primera vez que cae, vuelve con media vida al turno siguiente",
+   "texto": "La primera vez que cae, vuelve con media vida a los 3 turnos",
    "sprite": {
     "archivo": "enemigos/crystal_guardian.png",
     "cuadro": 0,
