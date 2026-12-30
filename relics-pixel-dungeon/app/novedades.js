@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: '2026-12-29-enano-con-enano', titulo: 'El Enano solo revive con otro Enano', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', 'Enano: revive solo si tienes otro Enano igual vivo. Ya no cuentan el enano monje, el enano mago ni el anciano monje.']] },
     { id: 'cartas-20261229213126', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
       ['cartas', "Mimic: armadura de 0 a 2."], ['cartas', "Mimic de oro: daño de 2 a 3, armadura de 1 a 2."], ['cartas', "Mimic de cristal: armadura de 1 a 2."], ['cartas', "Mimic de ébano: armadura de 2 a 3."]] },
     { id: 'cartas-20261229211552', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [

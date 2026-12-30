@@ -830,7 +830,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Si hay otro enano vivo, revive a los 2 turnos",
+   "texto": "Si hay otro Enano igual vivo, revive a los 2 turnos",
    "sprite": {
     "archivo": "enemigos/ghoul.png",
     "cuadro": 0,
