@@ -374,7 +374,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Una vez: jala con la cadena a un enemigo a 3 casillas",
+   "texto": "En diagonal o a 3 casillas no pega: jala con la cadena (una vez)",
    "sprite": {
     "archivo": "enemigos/guard.png",
     "cuadro": 0,
@@ -398,7 +398,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Si pega de lejos, +1 de daño",
+   "texto": "Si pega de lejos o en diagonal, +1 de daño",
    "sprite": {
     "archivo": "enemigos/dm100.png",
     "cuadro": 0,
@@ -3406,7 +3406,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "En 4 turnos te da 3 cartas. Quien lo golpee antes se lleva 1",
+   "texto": "En 4 turnos te da 2 o 3 cartas (más si lo pones adelante). Quien lo golpee antes se lleva 1",
    "sprite": {
     "archivo": "enemigos/mimic.png",
     "cuadro": 1,
@@ -3430,7 +3430,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "En 4 turnos te da 8 de oro. Quien lo golpee antes se lleva 3",
+   "texto": "En 4 turnos te da de 5 a 8 de oro (más si lo pones adelante). Quien lo golpee antes se lleva 3",
    "sprite": {
     "archivo": "enemigos/mimic.png",
     "cuadro": 17,
@@ -3454,7 +3454,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "En 4 turnos eliges gratis 1 de 3 cartas raras. Quien lo golpee antes se lleva 1 al azar",
+   "texto": "En 4 turnos eliges gratis 1 de 2 o 3 cartas raras (más si lo pones adelante). Quien lo golpee antes se lleva 1 al azar",
    "sprite": {
     "archivo": "enemigos/mimic.png",
     "cuadro": 33,
@@ -3478,7 +3478,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "En 4 turnos te da una carta épica gratis. Quien lo golpee antes se lleva una sin rebaja",
+   "texto": "En 4 turnos te da una carta épica rebajada; gratis si lo pones pegado al campo rival. Quien lo golpee antes se lleva una sin rebaja",
    "sprite": {
     "archivo": "enemigos/mimic.png",
     "cuadro": 49,
