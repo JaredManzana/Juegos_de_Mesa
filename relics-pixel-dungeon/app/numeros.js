@@ -91,7 +91,7 @@ const NUMEROS = {
   "consumible-rosa-marchita": {"sdano": 3, "svida": 4, "vuelve": 2},
   "consumible-reloj-de-arena": {"turnos": 1},
   "consumible-cadenas-etereas": {"casillas": 3},
-  "consumible-elixir-de-poderio": {"vida": 2},
+  "consumible-elixir-de-poderio": {"vida": 1},
   "consumible-sangre-de-dragon": {"turnos": 3},
   "consumible-toque-helado": {"turnos": 2},
   "consumible-cancion-de-cuna": {"turnos": 1},

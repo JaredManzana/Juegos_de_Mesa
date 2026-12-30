@@ -4062,7 +4062,7 @@
    "nombre": "Elixir de poderío",
    "tipo": "consumible",
    "rareza": "poco-comun",
-   "costo": 7,
+   "costo": 4,
    "vida": 0,
    "armadura": 0,
    "dano": 0,
@@ -4070,7 +4070,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Una criatura tuya: +2 de vida y de vida máxima",
+   "texto": "Una criatura tuya: +1 de vida y de vida máxima",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 410,
