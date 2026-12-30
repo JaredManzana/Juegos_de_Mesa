@@ -3430,7 +3430,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "En 4 turnos te da 8 de oro. Quien lo golpee antes se lleva 3",
+   "texto": "En 4 turnos te da 5 de oro. Quien lo golpee antes se lleva 2",
    "sprite": {
     "archivo": "enemigos/mimic.png",
     "cuadro": 17,

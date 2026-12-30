@@ -118,7 +118,7 @@ const NUMEROS = {
   "edificio-tumba-embrujada": {"sdano": 2, "svida": 2},
   "edificio-vela-de-ritual": {"oro": 1},
   "edificio-cofre": {"lleno": 3, "chico": 1},
-  "edificio-cofre-de-oro": {"lleno": 8, "chico": 3},
+  "edificio-cofre-de-oro": {"lleno": 5, "chico": 2},
   "edificio-cofre-de-cristal": {"lleno": 3, "chico": 1},
   "edificio-cofre-de-ebano": {"lleno": 1, "chico": 1},
   "criatura-mimic-de-oro": {"oro": 3},
