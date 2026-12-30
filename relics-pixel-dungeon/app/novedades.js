@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'cartas-20261229225613', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
+      ['cartas', "Nigromante de espectros: ahora es rara."], ['cartas', "Gnoll fiero: ahora es poco común."], ['cartas', "Gnoll zapador: ahora es común."], ['cartas', "Enano monje: ahora es poco común."], ['cartas', "Escorpión corrosivo: ahora es rara."], ['cartas', "Pilar eléctrico: ahora es rara."], ['cartas', "Invocador demoníaco: ahora es rara."], ['cartas', "Shuriken: ahora es rara."], ['cartas', "Bomba eléctrica: ahora es épica."], ['cartas', "Bomba de humo: costo de 2 a 4."], ['cartas', "Poción de velocidad: ahora es poco común."], ['cartas', "Poción de invisibilidad: costo de 2 a 3."], ['cartas', "Poción de fuego: ahora es rara."], ['cartas', "Imagen prismática: ahora es poco común."], ['cartas', "Retribución: costo de 7 a 6, ahora es rara."], ['cartas', "DM100 mejorado: ahora es rara."], ['cartas', "Tumba embrujada: costo de 3 a 1, vida de 4 a 2."], ['cartas', "Cofre de ébano: ahora es épica."], ['cartas', "Alquimizar: ahora es épica."], ['cartas', "Reloj de arena: ahora es rara."], ['cartas', "Cadenas etéreas: ahora es poco común."]] },
     { id: 'cartas-20261229223900', titulo: 'Cartas ajustadas', fecha: '29 de diciembre de 2026', l: [
       ['cartas', "Capa de espinas: costo de 2 a 6."]] },
     { id: '2026-12-29-enano-con-enano', titulo: 'El Enano solo revive con otro Enano', fecha: '29 de diciembre de 2026', l: [
