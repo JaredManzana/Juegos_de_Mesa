@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'cartas-20261230155729', titulo: 'Cartas ajustadas', fecha: '30 de diciembre de 2026', l: [
+      ['cartas', "Golem de tierra: daño de 4 a 2, armadura de 3 a 5."]] },
     { id: 'cartas-20261230155034', titulo: 'Cartas ajustadas', fecha: '30 de diciembre de 2026', l: [
       ['cartas', "Reglas de la partida: cartas de más para quien va segundo de 1 a 0, turnos que tardan en abrirse los cofres y mimics de 4 a 6."], ['cartas', "Mimic: daño de 3 a 2."], ['cartas', "Golem de tierra: vida de 5 a 3, daño de 2 a 4."], ['cartas', "Mimic de oro: daño de 3 a 2."], ['cartas', "Golem: vida de 6 a 5, cada cuántos turnos de 2 a 4."], ['cartas', "Mimic de cristal: daño de 3 a 2."], ['cartas', "Mimic de ébano: daño de 3 a 2."], ['cartas', "Sirviente del rey: daño de 3 a 1, daño de más como mucho de 2 a 4."], ['cartas', "Armadura de tierra: costo de 4 a 5, turnos sin moverse de 3 a 4."], ['cartas', "Poción de purificación: turnos inmune a gases de 3 a 4."], ['cartas', "Pastel de carne: costo de 10 a 9, vida máxima de más de 2 a 1, daño de más de 1 a 0."], ['cartas', "Elixir de poderío: vida de más de 3 a 2."], ['cartas', "Toque helado: costo de 3 a 2."]] },
     { id: 'cartas-20261230104804', titulo: 'Cartas ajustadas', fecha: '30 de diciembre de 2026', l: [
