@@ -145,7 +145,7 @@ const NUMEROS = {
   "criatura-nigromante-de-espectros": {"cada": 2, "sdano": 2, "svida": 1},
   "criatura-murcielago": {"cura": 1},
   "criatura-gnoll-lancero": {"detras": 1},
-  "criatura-gnoll-fiero-acorazado": {"mas": 2},
+  "criatura-gnoll-fiero-acorazado": {"mas": 3},
   "criatura-gnoll-geomante": {"salto": 1},
   "criatura-ruedacuevas": {"veneno": 2, "huye": 2, "lisiado": 1},
   "criatura-arana-de-hongo": {"veneno": 2, "ciego": 1, "lisiado": 1},
