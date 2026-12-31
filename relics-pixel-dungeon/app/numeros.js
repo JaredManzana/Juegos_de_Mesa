@@ -115,7 +115,7 @@ const NUMEROS = {
   "edificio-corazon-podrido": {"veneno": 1},
   "edificio-latigo-podrido": {"dano": 2},
   "edificio-invocador-demoniaco": {"cada": 2},
-  "edificio-tumba-embrujada": {"sdano": 2, "svida": 2},
+  "edificio-tumba-embrujada": {"sdano": 1, "svida": 2},
   "edificio-vela-de-ritual": {"oro": 1},
   "edificio-cofre": {"lleno": 3, "chico": 1},
   "edificio-cofre-de-oro": {"lleno": 8, "chico": 3},
