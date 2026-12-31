@@ -2529,7 +2529,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Un enemigo huye 3 casillas",
+   "texto": "Un enemigo huye 3 casillas hacia su base",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 314,
