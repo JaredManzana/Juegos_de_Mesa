@@ -29,3 +29,6 @@
 .logros-e{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;align-content:start}.logros-e .quien-e{height:auto;min-height:92px;justify-content:flex-start;padding:6px 3px!important}.logros-e small{white-space:normal;overflow:visible;font-size:15px;line-height:1;text-align:center}.logros-e>.principal{grid-column:1/-1;justify-self:center;margin-top:40px;min-width:220px}
 @media(max-width:600px){#e-pestas{grid-template-columns:repeat(4,1fr)}#e-pestas button{font-size:15px}.logros-e{grid-template-columns:repeat(3,1fr)}#e-vitrina .con-logro small{font-size:15px}}
 @media(max-height:480px) and (min-width:601px){#e-vitrina .con-logro .medalla{zoom:1}#e-vitrina .con-logro{height:90px;gap:3px}#e-vitrina .con-logro small{min-height:0;font-size:14px}}
+/* títulos regalados desde el taller */
+em.titulo.dado{color:var(--tc)!important;text-shadow:0 0 1px #12090a,1px 1px #12090a,-1px 0 #12090a,0 -1px #12090a!important}
+.dado.c-verde{--tc:#a6e84a}.dado.c-oro{--tc:#ffd34a}.dado.c-rosa{--tc:#ff8fc7}.dado.c-celeste{--tc:#7fe0ff}.dado.c-morado{--tc:#cfa2ff}

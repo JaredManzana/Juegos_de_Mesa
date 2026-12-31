@@ -8,6 +8,7 @@ const Tablon = (() => {
   async function carga() {
     try { const r = await fetch((EN_WEB ? '' : '../datos/') + 'tablon.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (!r.ok) return; const d = await r.json();
       lista = (Array.isArray(d.avisos) ? d.avisos : []).filter(x => x && hay(x) && x.publicado !== false).map(x => ({ id: x.id, encuesta: x.tipo === 'encuesta', titulo: texto(x.titulo, 80), texto: texto(x.texto, 1200), fecha: x.fecha, importante: !!x.importante, cerrada: !!x.cerrada, opciones: (Array.isArray(x.opciones) ? x.opciones : []).slice(0, 6).map(o => texto(o, 60)) }));
+      Premios.dados(d.titulos); Estilo.punto();
     } catch { return; } cinta(); if ($('#menu').dataset.p === 'tablon') pinta();
   }
   // en el inicio: lo importante más nuevo; si no hay, lo último
