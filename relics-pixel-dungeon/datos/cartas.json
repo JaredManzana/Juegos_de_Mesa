@@ -3981,7 +3981,7 @@
    "nombre": "Infusión infernal",
    "tipo": "arrojadizo",
    "rareza": "legendaria",
-   "costo": 9,
+   "costo": 10,
    "vida": 0,
    "armadura": 0,
    "dano": 0,
@@ -3989,7 +3989,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "2 de daño y fuego en cruz; al turno siguiente el fuego crece a 3×3",
+   "texto": "1 de daño y fuego en cruz; al turno siguiente el fuego crece a 5×5",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 400,

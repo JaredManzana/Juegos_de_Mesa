@@ -70,7 +70,7 @@ const NUMEROS = {
   "consumible-gas-corrosivo": {"cuadro": 1},
   "consumible-martillo-de-hierro": {"dano": 4},
   "consumible-bomba-de-metralla": {"dano": 2},
-  "consumible-infusion-infernal": {"dano": 2, "cruz": 1, "cuadro": 1},
+  "consumible-infusion-infernal": {"dano": 1, "cruz": 1, "cuadro": 2},
   "consumible-pocion-de-escudo": {"arm": 4},
   "consumible-armadura-de-tierra": {"arm": 4, "turnos": 4},
   "consumible-pocion-de-velocidad": {"velocidad": 2},
