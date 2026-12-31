@@ -53,7 +53,7 @@ const Social = (() => {
   function mete(cual, m) { const l = L[cual]; l.push(m); if (l.length > 80) l.shift(); if (!abierto() || canal !== cual) { nuevos[cual]++; cuentas(); return; } const c = $('#chat .lista-c'), abajo = c.scrollHeight - c.scrollTop - c.clientHeight < 60; if (l.length === 1) c.replaceChildren(); c.append(linea(m)); while (c.children.length > 80) c.firstChild.remove(); if (abajo || m.yo) c.scrollTop = c.scrollHeight; }
   // freno por persona: como mucho 5 mensajes cada 8 segundos
   function deprisa(id) { const h = Date.now(), r = (ritmo.get(id) || []).filter(t => h - t < 8000); r.push(h); ritmo.set(id, r); return r.length > 5; }
-  const valida = m => { const x = m && { id: String(m.id).slice(0, 20), k: String(m.k).slice(0, 24), n: limpio(m.n, 20) || 'Invitado', t: limpio(m.t, LARGO), a: Premios.vale(m.a) }; return x && x.t && !mudos.has(x.id) && !llegados.has(x.k) ? x : null; };
+  const valida = m => { const x = m && { id: String(m.id).slice(0, 20), k: String(m.k).slice(0, 24), n: limpio(m.n, 20) || 'Invitado', t: limpio(m.t, LARGO), a: Premios.deOtro(m.a, m.n) }; return x && x.t && !mudos.has(x.id) && !llegados.has(x.k) ? x : null; };
   function llega(ev, m) {
     if (ev === 'chat') { const x = valida(m); if (!x || x.id === Red.id || deprisa(x.id)) return; llegados.add(x.k); mete('global', x); }
     // a quien acaba de entrar le contesta uno solo de los que ya estaban

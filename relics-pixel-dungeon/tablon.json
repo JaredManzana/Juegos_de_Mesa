@@ -33,6 +33,15 @@
     "Aler_79"
    ],
    "extra": []
+  },
+  {
+   "id": "t-platino",
+   "texto": "Platino aprobado",
+   "color": "celeste",
+   "para": [
+    "JaredManzana"
+   ],
+   "extra": []
   }
  ]
 }

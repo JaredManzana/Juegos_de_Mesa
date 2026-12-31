@@ -10,12 +10,14 @@ const Premios = (() => {
   function registra(l) {
     for (const d of dado) delete TITULOS[d.id];
     dado = (Array.isArray(l) ? l : []).filter(d => d && /^t-[a-z0-9-]{1,30}$/.test(d.id) && d.texto && Array.isArray(d.para)).slice(0, 100).map(d => ({ id: d.id, texto: String(d.texto).slice(0, 24), color: /^[a-z]{1,10}$/.test(d.color) ? d.color : 'verde', para: d.para.map(n => String(n).trim().toLowerCase()), extra: Array.isArray(d.extra) ? d.extra.filter(x => x === 'borde:goo' || x === 'gesto:goo') : [] }));
-    for (const d of dado) TITULOS[d.id] = d.texto;
+    for (const d of dado) if (d.id !== 't-platino') TITULOS[d.id] = d.texto;
   }
   registra(lee(DADOS));
+  // quién tiene el Platino aprobado, y lo que se le cree a otro jugador
+  const aprobado = n => { const d = dado.find(d => d.id === 't-platino'), x = String(n || '').trim().toLowerCase(); return !!d && (d.para.includes('*') || d.para.includes(x)); }, deOtro = (v, n) => v === 'platino' && EN_WEB && !aprobado(n) ? '' : vale(v);
   // lo recién regalado avisa en «Tu estilo», y el título se pone solo si no llevaba ninguno
   function dados(l) {
-    registra(l); L.setItem(DADOS, JSON.stringify(dado)); const ya = lee(VISTOS) || [], mios_ = dado.filter(mio), n = mios_.filter(d => !ya.includes(de() + '|' + d.id)); if (!n.length) return;
+    registra(l); L.setItem(DADOS, JSON.stringify(dado)); const ya = lee(VISTOS) || [], mios_ = dado.filter(d => d.id !== 't-platino' && mio(d)), n = mios_.filter(d => !ya.includes(de() + '|' + d.id)); if (!n.length) return;
     L.setItem(VISTOS, JSON.stringify([...ya, ...n.map(d => de() + '|' + d.id)])); const a = usa(); if (!a.t) { a.t = n[0].id; L.setItem(USA, JSON.stringify(a)); if (Mesa.yo) Mesa.estado(Mesa.yo); } L.setItem(TIENE, JSON.stringify({ ...mios(), nuevo: true }));
   }
   const tiene = (que, jefe) => regalado(que, jefe) ? true : jefe === 'platino' ? (que === 'titulo' || que === 'borde') && Logros.tiene('platino') : mios().l.includes(que + ':' + jefe), vale = x => typeof x === 'string' && Object.hasOwn(TITULOS, x) ? x : '', 
@@ -31,7 +33,7 @@ const Premios = (() => {
   function platino() { const a = usa(), d = mios(); for (const k of ['t', 'b']) a[k] = a[k] || 'platino'; L.setItem(USA, JSON.stringify(a)); L.setItem(TIENE, JSON.stringify({ ...d, nuevo: true })); if (Mesa.yo) Mesa.estado(Mesa.yo); Estilo.punto(); }
   const visto = () => { const d = mios(); if (d.nuevo) L.setItem(TIENE, JSON.stringify({ ...d, nuevo: false })); };
   const texto = t => TITULOS[vale(t)] || '', chapa = t => { const e = document.createElement('em'); e.className = 'titulo t-' + vale(t); const d = dado.find(d => d.id === t); if (d) e.className += ' dado c-' + d.color; e.textContent = texto(t); return e; };
-  return { TITULOS, FIJOS, esDado, dados, platino, tiene, usa, pon, lucir, recibe, visto, limpio, vale, texto, chapa, get nuevo() { return mios().nuevo; }, get borde() { return usa().b; } };
+  return { aprobado, deOtro, TITULOS, FIJOS, esDado, dados, platino, tiene, usa, pon, lucir, recibe, visto, limpio, vale, texto, chapa, get nuevo() { return mios().nuevo; }, get borde() { return usa().b; } };
 })();
 
 /* El jefe de la semana: una sola vida entre todos, 3 peleas al día por cuenta y quién le quitó más (datos/supabase-jefe.sql).
