@@ -1753,7 +1753,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "4 de daño y 2 al enemigo de detrás",
+   "texto": "4 de daño y 1 al enemigo de detrás",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 151,

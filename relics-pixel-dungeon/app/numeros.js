@@ -28,7 +28,7 @@ const NUMEROS = {
   "consumible-cuchillo": {"dano": 2, "herido": 3},
   "consumible-lanza-corta": {"dano": 3},
   "consumible-shuriken": {"dano": 1, "cortes": 3},
-  "consumible-lanza": {"dano": 4, "detras": 2},
+  "consumible-lanza": {"dano": 4, "detras": 1},
   "consumible-boleadoras": {"dano": 2, "turnos": 2},
   "consumible-kunai": {"dano": 4, "quieto": 6},
   "consumible-jabalina": {"dano": 5, "lejos": 7, "filas": 4},
