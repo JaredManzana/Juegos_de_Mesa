@@ -95,7 +95,10 @@
    },
    "fondo": "alcantarillas",
    "zona": 1,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "cieno"
+   ]
   },
   {
    "id": "criatura-rata-albina",
@@ -269,13 +272,13 @@
    "id": "criatura-esqueleto",
    "nombre": "Esqueleto",
    "tipo": "criatura",
-   "rareza": "comun",
+   "rareza": "poco-comun",
    "costo": 4,
-   "vida": 5,
+   "vida": 3,
    "armadura": 0,
    "dano": 2,
    "alcance": 1,
-   "velocidad": 1,
+   "velocidad": 2,
    "colocacion": "",
    "rasgos": [],
    "texto": "Al morir: 2 de daño a todo lo de al lado",
@@ -287,7 +290,10 @@
    },
    "fondo": "prision",
    "zona": 2,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "sangrado"
+   ]
   },
   {
    "id": "criatura-enjambre-de-moscas",
@@ -647,7 +653,10 @@
    },
    "fondo": "varios-3",
    "zona": 3,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "lisiado"
+   ]
   },
   {
    "id": "criatura-arana-de-hongo",
@@ -671,7 +680,10 @@
    },
    "fondo": "varios-3",
    "zona": 3,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "lisiado"
+   ]
   },
   {
    "id": "criatura-cristal-viviente",
@@ -815,7 +827,11 @@
    },
    "fondo": "varios-4",
    "zona": 4,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "congelado"
+   ],
+   "vuela": true
   },
   {
    "id": "criatura-enano",
@@ -1103,7 +1119,8 @@
    },
    "fondo": "varios-5",
    "zona": 5,
-   "notas": ""
+   "notas": "",
+   "vuela": true
   },
   {
    "id": "criatura-destripador",
@@ -1271,7 +1288,10 @@
    },
    "fondo": "varios-4",
    "zona": 4,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "sangrado"
+   ]
   },
   {
    "id": "criatura-halcon-familiar",
@@ -1343,7 +1363,22 @@
    },
    "fondo": "alcantarillas",
    "zona": 1,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-roca",
@@ -1367,7 +1402,23 @@
    },
    "fondo": "varios-3",
    "zona": 3,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-centinela",
@@ -1391,7 +1442,23 @@
    },
    "fondo": "varios-4",
    "zona": 4,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-cristal-centinela",
@@ -1415,7 +1482,23 @@
    },
    "fondo": "varios-4",
    "zona": 4,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-pilar-electrico",
@@ -1439,7 +1522,23 @@
    },
    "fondo": "varios-3",
    "zona": 3,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-corazon-podrido",
@@ -1463,7 +1562,23 @@
    },
    "fondo": "prision",
    "zona": 2,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-latigo-podrido",
@@ -1511,7 +1626,23 @@
    },
    "fondo": "varios-5",
    "zona": 5,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "consumible-pincho",
@@ -2918,7 +3049,7 @@
    "nombre": "Trampa de dardo",
    "tipo": "trampa",
    "rareza": "comun",
-   "costo": 2,
+   "costo": 3,
    "vida": 0,
    "armadura": 0,
    "dano": 0,
@@ -2942,7 +3073,7 @@
    "nombre": "Dardo envenenado",
    "tipo": "trampa",
    "rareza": "comun",
-   "costo": 4,
+   "costo": 5,
    "vida": 0,
    "armadura": 0,
    "dano": 0,
@@ -3062,7 +3193,7 @@
    "nombre": "Trampa de teletransporte",
    "tipo": "trampa",
    "rareza": "poco-comun",
-   "costo": 1,
+   "costo": 4,
    "vida": 0,
    "armadura": 0,
    "dano": 0,
@@ -3271,7 +3402,11 @@
    },
    "fondo": "varios-4",
    "zona": 4,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "paralisis"
+   ],
+   "vuela": true
   },
   {
    "id": "criatura-elemental-de-fuego",
@@ -3295,7 +3430,11 @@
    },
    "fondo": "varios-4",
    "zona": 4,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "fuego"
+   ],
+   "vuela": true
   },
   {
    "id": "criatura-dm100-mejorado",
@@ -3367,7 +3506,23 @@
    },
    "fondo": "prision",
    "zona": 2,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-vela-de-ritual",
@@ -3391,7 +3546,23 @@
    },
    "fondo": "varios-4",
    "zona": 4,
-   "notas": ""
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   },
   {
    "id": "edificio-cofre",
@@ -4142,7 +4313,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Salen 3 ovejas tuyas que cierran el paso 3 turnos",
+   "texto": "Salen 4 ovejas tuyas que cierran el paso 3 turnos",
    "sprite": {
     "archivo": "objetos/terrain_features.png",
     "cuadro": 34,
