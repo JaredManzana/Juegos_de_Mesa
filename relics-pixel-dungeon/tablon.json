@@ -13,5 +13,16 @@
     "No, ranking actual esta bien"
    ]
   }
+ ],
+ "titulos": [
+  {
+   "id": "t-creador",
+   "texto": "Creador de contenido",
+   "color": "rosa",
+   "para": [
+    "PxMikee"
+   ],
+   "extra": []
+  }
  ]
 }
