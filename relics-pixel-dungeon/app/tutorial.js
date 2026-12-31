@@ -85,7 +85,8 @@ const Tutorial = (() => {
 
   /* ---------- la partida ---------- */
   function jugar() {
-    const mia = [C('cangrejo'), C('rata-albina'), C('halcon-familiar'), C('gnoll-explorador'), C('cangrejo'), 'consumible-pincho'], suya = Array(5).fill(C('pequeno-goo')), llena = (l, r) => [...Array(20 - l.length).fill(r), ...l.slice().reverse()];
+    const mia = [C('cangrejo'), C('rata-albina'), C('halcon-familiar'), C('gnoll-explorador'), C('cangrejo')], suya = Array(5).fill(C('pequeno-goo')), llena = (l, r) => [...Array(20 - l.length).fill(r), ...l.slice().reverse()];
+    mia.splice(REGLA.manoInicial, 0, 'consumible-pincho');   // justo la carta que sale al robar en el paso 7
     empezar({ modo: 'tutorial', nivel: 'facil', nombres: ['Tú', 'Maestro'], heroes: [Identidad.heroe(), Identidad.heroe() === 'mage' ? 'warrior' : 'mage'], semilla: 7, mazos: [llena(mia, C('rata-albina')), llena(suya, C('pequeno-goo'))] });
   }
   // el rival empieza casi sin vida y con un murciélago ya en camino
