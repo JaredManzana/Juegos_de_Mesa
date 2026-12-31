@@ -16,6 +16,15 @@
  ],
  "titulos": [
   {
+   "id": "t-20261231-133633",
+   "texto": "Creador Del Juego",
+   "color": "oro",
+   "para": [
+    "JaredManzana"
+   ],
+   "extra": []
+  },
+  {
    "id": "t-creador",
    "texto": "Creador de contenido",
    "color": "rosa",
