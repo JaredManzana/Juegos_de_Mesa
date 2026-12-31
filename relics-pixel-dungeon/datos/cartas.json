@@ -3989,7 +3989,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "1 de daño y fuego en cruz; al turno siguiente el fuego crece a 5×5",
+   "texto": "1 de daño y fuego en cruz; al turno siguiente el fuego crece a 3×3",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 400,
