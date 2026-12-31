@@ -43,7 +43,7 @@ const Cerebro = (() => {
   }
   /* Un cofre cerrado del rival: puede ser un mimic. El bot no mira cuál es (aunque el juego lo sepa): cuenta mitad y mitad, y se atreve según lo que arriesga */
   const GANA = { '': [1.6, 4.5], 'de-oro': [2.2, 5], 'de-cristal': [2, 5.5], 'de-ebano': [3, 8] };
-  function tantea(u, e, T) { const k = claseCofre(e.id), [chico, lleno] = GANA[k], p = e.oculta ? .5 : 0, m = POR['criatura-mimic' + (k && '-' + k)].dano, d = dureza(u); return (1 - p) * (chico + lleno * (e.cofre > 2 ? .3 : .5)) - p * (u.heroe ? cobro(m, u, T.ph) : !enRecto(u, e) ? 0 : m >= d ? valor(u) : m / d * valor(u) * W.herir); }
+  function tantea(u, e, T) { const k = claseCofre(e.id), [chico, lleno] = GANA[k], p = e.oculta ? .5 : 0, m = POR['criatura-mimic' + (k && '-' + k)].dano, d = dureza(u); return (1 - p) * (chico + lleno * (e.cofre > 2 ? .3 : .5)) - p * (u.heroe ? 0 : !enRecto(u, e) ? 0 : m >= d ? valor(u) : m / d * valor(u) * W.herir); }
   function pelea(u, e, T, letal) {
     if (e.cofre && cerca(u, e)) return tantea(u, e, T);
     const pegado = cerca(u, e), n = golpe(u, e, cerca(u, e)); let v = e.heroe ? (letal ? 500 : cobro(n, e, T.ph)) : cobro(n, e, T.ph); const mata = !e.heroe && n >= dureza(e);
