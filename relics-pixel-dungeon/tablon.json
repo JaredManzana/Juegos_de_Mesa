@@ -1,14 +1,3 @@
 {
- "avisos": [
-  {
-   "id": "a-20261230-163930",
-   "tipo": "anuncio",
-   "titulo": "Cambios Importantes",
-   "texto": "Los minijuegos volveran pero sera bien trabajdos, a la par que el refugio sera renovado a lo Stardew Valley, asi que me demorare en ello.\nRespecto a los mimics, los cofres no dan recompensa al rival, y las estadisticas actuales no se moveran, igual que todas als demas, les dare unos dias para que el meta se estabilize y disculpen los cambios de blaance que hubo tan repentinamente",
-   "fecha": "2026-12-30",
-   "importante": true,
-   "cerrada": false,
-   "opciones": []
-  }
- ]
+ "avisos": []
 }
