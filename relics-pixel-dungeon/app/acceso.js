@@ -21,7 +21,7 @@ const Acceso = (() => {
     return renovando = renovando || api('/auth/v1/token?grant_type=refresh_token', { cuerpo: { refresh_token: s.refresh } }).then(guardaSesion).finally(() => renovando = null);
   }
   const correo = async n => { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cpd:' + n.trim().toLowerCase())); return 'u' + [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32) + '@usuarios.jaredmanzana.github.io'; };
-  async function perfil(id) { const r = await api('/rest/v1/perfiles?select=id,nombre&id=eq.' + encodeURIComponent(id)); if (!r || !r[0]) throw falla(404, 'sin perfil'); return { id: r[0].id, nombre: String(r[0].nombre || 'Jugador').slice(0, 20) }; }
+  async function perfil(id) { const r = await api('/rest/v1/perfiles?select=id,nombre,creado&id=eq.' + encodeURIComponent(id)); if (!r || !r[0]) throw falla(404, 'sin perfil'); return { id: r[0].id, nombre: String(r[0].nombre || 'Jugador').slice(0, 20), creado: r[0].creado }; }
 
   /* ----- lo que se guarda en la cuenta ----- */
   const junta = () => Object.fromEntries(COSAS.map(k => [k, SUELTAS.includes(k) ? L.getItem('relics.' + k) : lee('relics.' + k)])), reparte = d => COSAS.forEach(k => { const v = d && d[k]; if (NUEVAS.includes(k) && d && !v) return;   /* una versión vieja del juego no los conoce: no se borran */ if (k === 'bioma') v ? L.setItem('relics.bioma', Estilo.vale(v) || 'azar') : L.removeItem('relics.bioma'); else if (k === 'heroe') v ? L.setItem('relics.heroe', heroeValido(v)) : L.removeItem('relics.heroe'); else pon('relics.' + k, v && typeof v === 'object' ? v : null); });
@@ -89,7 +89,8 @@ const Acceso = (() => {
   async function entra() {
     if (!activo) return null; const s = lee(SES); let c = lee(YO), aviso = '';
     if (s && s.user) { try { await renueva(); } catch (e) { if (e.estado >= 400 && e.estado < 500 && e.estado !== 429) { L.removeItem(SES); aviso = 'Tu sesión terminó. Entra otra vez.'; c = null; } } if (L.getItem(SES) && (!c || c.id !== s.user)) c = await perfil(s.user).catch(() => null); } else c = null;
-    const nueva = !c; if (!c) c = await pregunta(aviso); adopta({ id: c.id, nombre: c.nombre }); return { ...yo, creada: !!c.nueva, recien: nueva };
+    const nueva = !c; if (!c) c = await pregunta(aviso); adopta({ id: c.id, nombre: c.nombre, creado: c.creado });
+    perfil(c.id).then(p => { if (yo && yo.id === p.id) { yo.creado = p.creado; pon(YO, { id: yo.id, nombre: yo.nombre, creado: p.creado }); } }).catch(() => {});   // la fecha de la cuenta se pide siempre al servidor return { ...yo, creada: !!c.nueva, recien: nueva };
   }
   function iniciar(op) {
     document.body.classList.toggle('sin-cuenta', activo);   // hasta saber quién es, el menú no se puede tocar
@@ -97,5 +98,7 @@ const Acceso = (() => {
     $('#entrada .ver-c').onclick = e => { const v = $('#entrada [name=clave]').type === 'password'; $$('#entrada .cl input').forEach(i => i.type = v ? 'text' : 'password'); e.currentTarget.setAttribute('aria-pressed', v); };
     $('#b-sale').hidden = !activo; $('#b-sale').onclick = async () => { if (await Pregunta.abre({ titulo: '¿Cerrar sesión?', texto: 'Para volver necesitarás tu nombre y tu contraseña. Nadie puede recuperarla si la olvidas.', si: 'Cerrar sesión', no: 'Quedarme' })) salir(); };
   }
-  return { iniciar, entra, sincroniza, activo, usuario: () => yo, rpc: (f, d, conSesion) => api('/rest/v1/rpc/' + f, { cuerpo: d, conSesion }) };
+  // días de la cuenta, con la hora del servidor (la del pase de sesión): adelantar el reloj del aparato no sirve
+  function dias() { try { const t = JSON.parse(atob(lee(SES).access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iat; return (t * 1000 - Date.parse(yo.creado)) / 864e5 || 0; } catch { return 0; } }
+  return { iniciar, entra, sincroniza, activo, usuario: () => yo, dias, rpc: (f, d, conSesion) => api('/rest/v1/rpc/' + f, { cuerpo: d, conSesion }) };
 })();

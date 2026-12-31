@@ -66,8 +66,10 @@ const Logros = (() => {
 
   const hechos = () => L.reduce((s, x) => s + (D.hechos[x[0]] ? 1 : 0), 0), PLATINO = ['platino', 'Platino', 'Consigue todos los logros', 7, 15], meta = x => typeof x[6] === 'function' ? x[6]() : x[6];
   const guarda = () => localStorage.setItem(CL, JSON.stringify(D)), cola = []; let puesto = false;
+  // nadie junta todos los logros antes (solo el desafío diario pide 30 días seguidos): con menos, el Platino no vale aunque esté guardado
+  const antiguo = () => !EN_WEB || Acceso.dias() >= 30, vale = k => k !== 'platino' || antiguo();
   function da(k) { if (D.hechos[k]) return; const x = k === 'platino' ? PLATINO : L.find(x => x[0] === k); if (!x) return; D.hechos[k] = Date.now(); guarda(); cola.push(x); if (!puesto) { puesto = true; setTimeout(enseña, 60); } if (k !== 'platino') cima(); }
-  function cima() { if (!D.hechos.platino && L.every(x => D.hechos[x[0]])) { da('platino'); Premios.platino(); } }
+  function cima() { if (antiguo() && !D.hechos.platino && L.every(x => D.hechos[x[0]])) { da('platino'); Premios.platino(); } }
   // si llegan muchos de golpe, se enseñan dos y el resto se cuenta
   function enseña() { let x = cola.shift(), p = $('#premio'); if (!x) { puesto = false; p.hidden = true; return; } puesto = true; if (cola.length > 2 && x[0] !== 'platino') { const pl = cola.find(q => q[0] === 'platino'), m = cola.length + 1 - (pl ? 1 : 0); cola.length = 0; if (pl) cola.push(pl); x = ['', `${m} logros a la vez`, '', x[3], x[4]]; } p.querySelector('small').textContent = x[0] === 'platino' ? '¡Tienes todos los logros! Título y marco nuevos' : x[0] ? 'Logro conseguido' : 'Míralos en Logros'; p.classList.toggle('platino', x[0] === 'platino'); p.querySelector('b').textContent = x[1]; pon(p.querySelector('.medalla'), x); p.hidden = true; void p.offsetWidth; p.hidden = false; Sonido.suena('logro'); setTimeout(enseña, x[0] === 'platino' ? 7000 : 3600); }
   const pon = (i, x) => { i.style.setProperty('--x', x[3]); i.style.setProperty('--y', x[4]); };
@@ -95,12 +97,12 @@ const Logros = (() => {
   /* ----- la pantalla: el platino arriba, pestañas por tema y cada logro con su avance ----- */
   let cat = '';
   function pinta() {
-    revisa(); const h = hechos(), ya = !!D.hechos.platino, c = $('#p-logros .avance'), sig = cat || 'cerca'; c.style.setProperty('--a', h / L.length); c.querySelector('b').textContent = `${h} de ${L.length}`; $('#lg-platino').classList.toggle('ya', ya); $('#lg-platino small').textContent = ya ? 'Los tienes todos. Tu título y tu marco están en Personalizar.' : 'Consíguelos todos: título y marco de cartas Platino.';
+    revisa(); const h = hechos(), ya = !!D.hechos.platino && antiguo(), c = $('#p-logros .avance'), sig = cat || 'cerca'; c.style.setProperty('--a', h / L.length); c.querySelector('b').textContent = `${h} de ${L.length}`; $('#lg-platino').classList.toggle('ya', ya); $('#lg-platino small').textContent = ya ? 'Los tienes todos. Tu título y tu marco están en Personalizar.' : 'Consíguelos todos con una cuenta de 30 días o más: título y marco de cartas Platino.';
     const pes = [['cerca', 'Casi listos'], ...CATS]; $('#lg-pestas').replaceChildren(...pes.map(([k, t]) => { const l = L.filter(x => x[7] === k), b = el('button', '', t); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === sig); if (l.length) b.append(el('small', '', l.filter(x => D.hechos[x[0]]).length + '/' + l.length)); b.onclick = () => { cat = k; pinta(); $('#logros').scrollTop = 0; $('#lg-pestas [aria-selected=true]').scrollIntoView({ block: 'nearest', inline: 'center' }); }; return b; }));
     const va = x => { if (!x[5]) return 0; try { return Math.min(1, x[5]() / meta(x)); } catch { return 0; } }, l = sig === 'cerca' ? L.filter(x => !D.hechos[x[0]] && x[5]).sort((a, b) => va(b) - va(a)).slice(0, 18) : L.filter(x => x[7] === sig);
     $('#logros').replaceChildren(...l.map(x => { const si = D.hechos[x[0]], d = el('div', 'logro' + (si ? ' ya' : '')), i = el('i', 'medalla'), t = el('div'), m = x[5] && meta(x); pon(i, x); t.append(el('b', '', x[1]), el('small', '', x[2])); if (!si && m > 1 && m < 1e6) { const v = Math.floor(va(x) * m + 1e-6), a = el('div', 'avance chico'); a.style.setProperty('--a', v / m); a.append(el('i'), el('b', '', v.toLocaleString('es') + '/' + m.toLocaleString('es'))); t.append(a); } d.append(i, t); return d; }));
   }
-  return { da, suma, partida, pinta, revisa, recarga, tiene: k => !!D.hechos[k], info: k => k === 'platino' ? PLATINO : L.find(x => x[0] === k), medalla: x => { const i = el('i', 'medalla'); pon(i, x); return i; },
+  return { da, suma, partida, pinta, revisa, recarga, tiene: k => !!D.hechos[k] && vale(k), info: k => k === 'platino' ? PLATINO : L.find(x => x[0] === k), medalla: x => { const i = el('i', 'medalla'); pon(i, x); return i; },
     // los que ya tienes, del más nuevo al más viejo y el platino primero
-    get mios() { return [PLATINO, ...L].filter(x => D.hechos[x[0]]).sort((a, b) => (b === PLATINO) - (a === PLATINO) || D.hechos[b[0]] - D.hechos[a[0]]); }, racha: v => { tope_('rachaDia', v); mas('diarios'); guarda(); revisa(); }, get total() { return L.length; }, get lista() { return L; } };
+    get mios() { return [PLATINO, ...L].filter(x => D.hechos[x[0]] && vale(x[0])).sort((a, b) => (b === PLATINO) - (a === PLATINO) || D.hechos[b[0]] - D.hechos[a[0]]); }, racha: v => { tope_('rachaDia', v); mas('diarios'); guarda(); revisa(); }, get total() { return L.length; }, get lista() { return L; } };
 })();
