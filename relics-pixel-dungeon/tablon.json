@@ -1,19 +1,5 @@
 {
- "avisos": [
-  {
-   "id": "a-20261231-015406",
-   "tipo": "encuesta",
-   "titulo": "Rangos Y Clasificatoria?",
-   "texto": "Ah vista que casi el 80% del juego fue balanceado, pense en implementar le modo clasificatoria con un sistema de rangos y medallas para incentivar la competitividad en el juego, que les parece la idea? pero todo se reinciara el 8 de enero, aun asi le daria un premio cosmetico a los top 3\nEl top 1 actual de una u otra manera se llevara un premio",
-   "fecha": "2026-12-31",
-   "importante": true,
-   "cerrada": false,
-   "opciones": [
-    "Si, clasificatoria y rangos",
-    "No, ranking actual esta bien"
-   ]
-  }
- ],
+ "avisos": [],
  "titulos": [
   {
    "id": "t-20270101-001400",
