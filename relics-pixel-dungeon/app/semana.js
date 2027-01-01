@@ -48,7 +48,7 @@ const Semana = (() => {
   const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, L = localStorage, DEBE = 'relics.jefe-debe', PRUEBA = 'relics.jefe-prueba', AL_DIA = 3;
   // CANDADO: true cierra el jefe en el inicio (se ve, pero no se entra). Para abrirlo a todos: false. En local se prueba igual con ?jefe o ?premios
   const CANDADO = false, cerrado = CANDADO && (EN_WEB || !/[?&](jefe|premios)\b/.test(location.search));
-  const ORDEN = ['tengu', 'goo'], real = EN_WEB, lunes = (d = 0) => { const t = new Date(Date.now() - 5 * 36e5), x = (t.getUTCDay() + 6) % 7; return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - x + 7 * d) + 5 * 36e5; };
+  const ORDEN = ['tengu', 'goo'], real = EN_WEB, lunes = (d = 0) => { const t = new Date(Date.now() - 5 * 36e5), x = (t.getUTCDay() + 6) % 7; return Math.max(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - x), Date.UTC(2027, 0, 4)) + 7 * d * 864e5 + 5 * 36e5; };   // la semana del 4 de enero de 2027 (Tengu) se abrió antes: igual que relics_jefe_lunes en supabase-tengu-ya.sql
   // la semana del 21 de diciembre de 2026 es la 0: Tengu en las pares y Goo en las impares (la del 4 de enero de 2027 es de Tengu). La base usa el mismo orden y, si manda otro jefe, vale el suyo
   const prueba_ = !EN_WEB && new URLSearchParams(location.search).get('jefe'); let manda = '';
   const cual = () => prueba_ && Object.hasOwn(JEFES, prueba_) ? prueba_ : manda || ORDEN[((Math.round((lunes() - Date.UTC(2026, 11, 21, 5)) / 6048e5) % ORDEN.length) + ORDEN.length) % ORDEN.length], lee = k => { try { return JSON.parse(L.getItem(k)); } catch { return null; } };
