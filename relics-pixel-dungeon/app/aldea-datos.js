@@ -173,7 +173,7 @@ const Aldea = (() => {
     const vuelve = Object.entries(v.tengo || {}).reduce((a, [k, n]) => a + (ANTES[k] || 0) * n, 0) + suma(v.suelos, ANTES_S) + suma(v.paredes, ANTES_P) + suma(v.tapetes, ANTES_T); S.rocio += Math.max(0, Math.floor(+v.rocio || 0)) + vuelve; misBichos(); S.devuelto = vuelve; S.trajo = S.bichos.length;
   }
   // R.bichos es la lista de verdad: la que leen la fogata, las reliquias y la cuenta. Aquí son los mismos objetos, sin los de especies que este juego no conozca
-  const misBichos = () => { for (const b of R.bichos) if (b) { b.v = [1, 2].includes(b.v) ? b.v : 0; b.n = String(b.n || '').slice(0, 16); b.lazo = +b.lazo || 0; } S.bichos = R.bichos.filter(b => b && Object.hasOwn(MASCOTAS, b.id)); };
+  const misBichos = () => { for (const b of R.bichos) if (b) { b.v = [1, 2].includes(b.v) ? b.v : 0; b.n = String(b.n || '').slice(0, 16); b.lazo = +b.lazo || 0; if (!(Array.isArray(b.z) && b.z.length === 3 && b.z.every(Number.isInteger))) delete b.z; } S.bichos = R.bichos.filter(b => b && Object.hasOwn(MASCOTAS, b.id)); };
   // lo mínimo que esperan las partidas, los premios y el menú de un refugio guardado
   const cartera = () => ({ v: 1, ts: Date.now(), rocio: 0, base: 0, bayas: 0, semillas: {}, macetas: [], nido: { c: 0, f: 0, h: null }, bichos: [], objetos: [], tengo: {}, suelo: 'tierra', suelos: ['tierra'], pared: 'rota', paredes: ['rota'], tapete: 'nada', tapetes: ['nada'], album: {}, sucio: [], limpiar: 0, gotas: [], tg: Date.now(), inicio: [], reliquias: [null, null, null, null], n: 1 });
   // los muebles de antes ya se pagaron: se guarda la copia y se vacían, para no devolverlos dos veces. devuelve: lo que el servidor todavía tiene que reconocer

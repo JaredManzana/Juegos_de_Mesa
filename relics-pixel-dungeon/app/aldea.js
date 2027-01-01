@@ -87,6 +87,7 @@
   /* ================= toque en el mundo ================= */
   function toca(px, py) {
     if (!listo) return; const [mx, my] = alMapa(px, py), x = Math.floor(mx / 16), y = Math.floor(my / 16), i = id(x, y); centra(); levanta(); camino = []; tarea = null;
+    if (Cria.sitio(x, y)) return;
     if (enCu()) { const p = Aldea.puertas.find(p => Math.abs(mx - p.x * 16 - 8) < 20 && my < (p.y + 1) * 16 && my > (p.y - 2.6) * 16); if (p) return irA(p); if (y >= FONDO) return salirCueva(); }
     if (!enGr() && y < CIELO && Math.abs(x - S.cueva) < 2) return irCueva(); if (!enGr() && y < CIELO && Math.abs(x - S.mina) < 2 && S.derr <= 0) return irMina();
     const b = bichos.filter(b => !b.huye && Math.abs(b.x - mx) < (b.salv ? 15 : 10) && my < b.y + (b.salv ? 9 : 4) && my > b.y - (b.salv ? 30 : 18)).sort((p, q) => !!q.salv - !!p.salv)[0]; if (b) { const [a, c] = casilla(b.x, b.y), r = MASCOTAS[b.id].agua && !pisa(a, c) ? 2 : 1, t = { k: 'mimo', b }; if (!busca(...casilla(), (X, Y) => Math.abs(X - a) <= r && Math.abs(Y - c) <= r) && !b.salv) return di('No hay cómo llegar hasta ahí'); ve((X, Y) => Math.abs(X - a) <= r && Math.abs(Y - c) <= r, t); return; }
