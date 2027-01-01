@@ -16,6 +16,15 @@
  ],
  "titulos": [
   {
+   "id": "t-20270101-001400",
+   "texto": "Feliz 2027 Relics",
+   "color": "morado",
+   "para": [
+    "*"
+   ],
+   "extra": []
+  },
+  {
    "id": "t-20261231-133633",
    "texto": "Creador Del Juego",
    "color": "oro",
