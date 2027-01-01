@@ -34,14 +34,16 @@ function creaDias(x) {
   }
 
   /* ================= botones del lado ================= */
-  const L = $('#lado'); function pintaLado() { if (L.children.length) return; for (const [k, n, i, f] of [['tareas', 'Tareas', 'tablon3', () => { suena('boton'); tablon(); }], ['foto', 'Foto', 'f5_20', () => camara()], ['chat', 'Chat', '', chat], ...(parent !== window && parent.ajustesRefugio ? [['ajustes', 'Ajustes', '', () => { suena('boton'); parent.ajustesRefugio(); }]] : [])]) { const b = el('button'), q = el('i'); if (i) q.append(dib(i, 2)); else q.className = k === 'ajustes' ? 'ico-aj' : 'ico-chat'; b.append(q, el('span', '', n)); b.id = 'b-' + k; if (k !== 'ajustes') b.append(el('kbd', '', { tareas: 'T', foto: 'F', chat: 'Q' }[k])); b.onclick = f; if (k === 'chat') b.append(Object.assign(el('b', 'sin-l'), { hidden: true })); L.append(b); } aviso(); }
+  const L = $('#lado'); function pintaLado() { if (L.children.length) return; for (const [k, n, i, f] of [['tareas', 'Tareas', 'tablon3', () => { suena('boton'); tablon(); }], ['foto', 'Foto', 'f5_20', () => camara()], ['chat', 'Chat', '', chat], ...(GE() ? [['gente', 'Conectados', '', () => { suena('boton'); GE().alterna(); chatMira(); }]] : []), ...(parent !== window && parent.ajustesRefugio ? [['ajustes', 'Ajustes', '', () => { suena('boton'); parent.ajustesRefugio(); }]] : [])]) { const b = el('button'), q = el('i'); if (i) q.append(dib(i, 2)); else q.className = k === 'ajustes' ? 'ico-aj' : k === 'gente' ? 'ico-gente' : 'ic-chat'; b.append(q, el('span', '', n)); b.id = 'b-' + k; if (k !== 'ajustes' && k !== 'gente') b.append(el('kbd', '', { tareas: 'T', foto: 'F', chat: 'Q' }[k])); b.onclick = f; if (k === 'chat') b.append(Object.assign(el('b', 'sin-l'), { hidden: true })); if (k === 'gente') b.append(el('b', 'sin-l nro-g', String(GE().n))); L.append(b); } aviso(); }
   const aviso = () => { const b = $('#b-tareas'); if (b) b.classList.toggle('aviso', Aldea.porCobrar() > 0); };
   Aldea.avisaTarea = q => { aviso(); suena('logro', .6); luego('¡Tarea hecha! Cobra en el tablón'); };
 
   /* ================= chat: es el mismo del menú, que vive en la página de fuera ================= */
   const CH = () => { try { return parent !== window && parent.elChat ? parent.elChat : null; } catch { return null; } };
   function chat() { const c = CH(); if (!c) { suena('error'); return di('Entra al refugio desde el inicio del juego para chatear', 3600); } x.teclas.clear(); suena('boton'); c.alterna(); chatMira(); }
-  function chatMira() { const c = CH(), b = $('#b-chat'); if (!b) return; const n = c ? c.nuevos : 0, m = b.lastChild, t = n > 9 ? '9+' : String(n); if (m.hidden !== !n) m.hidden = !n; if (m.textContent !== t) m.textContent = t; b.setAttribute('aria-pressed', !!(c && c.abierto)); }
+  const GE = () => { try { return parent !== window && parent.elGente ? parent.elGente : null; } catch { return null; } };
+  addEventListener('pointerdown', e => { const g = GE(); if (g && !(e.target.closest && e.target.closest('#b-gente'))) g.cierra(); }, true);
+  function chatMira() { const G = GE(), q = $('#b-gente'); if (G && q) { const n = String(G.n); if (q.lastChild.textContent !== n) q.lastChild.textContent = n; q.setAttribute('aria-pressed', G.abierto); } const c = CH(), b = $('#b-chat'); if (!b) return; const n = c ? c.nuevos : 0, m = b.lastChild, t = n > 9 ? '9+' : String(n); if (m.hidden !== !n) m.hidden = !n; if (m.textContent !== t) m.textContent = t; b.setAttribute('aria-pressed', !!(c && c.abierto)); }
 
   /* ================= tablón ================= */
   function ver(i) { x.cierra(); x.mira(...xy(i)); }

@@ -30,7 +30,7 @@ const Pase = (() => {
     const cartas = () => CARTAS.filter(c => TIPOS[c.tipo]);
     function abre(s, tipo) {
       if (!PARAM.has('abren')) return { porque: 'cerrado' }; if (!cartas().some(c => s.brillos[c.id] !== 2)) return { porque: 'completo' }; if (!s.sobres[tipo]) return { porque: 'sin' }; if (!--s.sobres[tipo]) delete s.sobres[tipo];
-      const sale = []; for (let k = 0; k < 5; k++) { const t = k < 3 && tipo !== 'goo' ? tipo : ''; let l = cartas().filter(c => s.brillos[c.id] !== 2 && !sale.some(x => x.c === c.id)); if (!l.length) break; const mejor = f => { const q = l.filter(f); if (q.length) l = q; }; if (t) mejor(c => c.tipo === t); mejor(c => !s.brillos[c.id]); const c = Motor.uno(l), v = s.brillos[c.id] === 1 || Math.random() < .05 ? 2 : 1; s.brillos[c.id] = v; sale.push({ c: c.id, v }); }
+      const sale = []; for (let k = 0; k < 3; k++) { const t = tipo !== 'goo' ? tipo : ''; let l = cartas().filter(c => s.brillos[c.id] !== 2 && !sale.some(x => x.c === c.id)); if (!l.length) break; const mejor = f => { const q = l.filter(f); if (q.length) l = q; }; if (t) mejor(c => c.tipo === t); mejor(c => !s.brillos[c.id]); const c = Motor.uno(l), v = s.brillos[c.id] === 1 || Math.random() < .05 ? 2 : 1; s.brillos[c.id] = v; sale.push({ c: c.id, v }); }
       return { ...estado(s), cartas: sale };
     }
     // conseguir uno: se guarda. El primero es gratis
@@ -186,13 +186,13 @@ const Pase = (() => {
 
   /* ================= sobres ================= */
   const rocio = () => ElRefugio.rocio(), cuantas = () => Object.keys((mio() || {}).brillos || {}).length;
-  const NOM = { goo: 'Goo', ...TIPOS }, trae = t => t === 'goo' ? '5 de cualquier tipo' : `3 de ${TIPOS[t].toLowerCase()} y 2 de cualquiera`, guardados = () => { const s = (mio() || {}).sobres || {}; return ['goo', ...Object.keys(TIPOS)].filter(t => s[t] > 0).map(t => [t, s[t]]); }, totalS = () => guardados().reduce((a, q) => a + q[1], 0);
+  const NOM = { goo: 'Goo', ...TIPOS }, trae = t => t === 'goo' ? '3 de cualquier tipo' : `3 de ${TIPOS[t].toLowerCase()}`, guardados = () => { const s = (mio() || {}).sobres || {}; return ['goo', ...Object.keys(TIPOS)].filter(t => s[t] > 0).map(t => [t, s[t]]); }, totalS = () => guardados().reduce((a, q) => a + q[1], 0);
   const CERRADO = 'Se guardan hasta que termine la beta: ahora todos tienen todas las cartas.';
   // un sobre en la estantería: dibujo, nombre, cuántos llevas y su botón. Lo usan la tienda y el Inventario
   function enEstante(t, sub, b, n) { const f = el('div', 'sobre-p'), i = boton('', () => b && b.click(), 'foto-s'); i.append(sobre(t)); i.setAttribute('aria-label', NOM[t]); i.tabIndex = -1; if (n) i.append(el('b', 'cuantos-s', 'x' + n)); f.append(i, el('b', '', NOM[t]), el('small', '', sub)); if (b) f.append(b); return f; }
   function tienda() {
     const d = mio(); if (!d) return; const p = ventana('Sobres', 'sob-v'), g = el('div', 'estante-p'), r = rocio(), cab = el('div', 'cab-s'), x = el('span', 'rocio-r'), tot = totalS(), s = d.sobres || {}; x.append(el('i', 'rocio-b'), el('b', '', r || 0));
-    cab.append(el('p', 'nota-p', (d.gratis ? 'El primero es gratis. ' : '') + (d.abren ? 'Cada uno trae 5 cartas brillantes que no tienes. Juegan igual que las normales.' : 'Cada uno traerá 5 cartas brillantes. ' + CERRADO)), x);
+    cab.append(el('p', 'nota-p', (d.gratis ? 'El primero es gratis. ' : '') + (d.abren ? 'Cada uno trae 3 cartas brillantes que no tienes. Juegan igual que las normales.' : 'Cada uno traerá 3 cartas brillantes. ' + CERRADO)), x);
     const bg = boton('Se gana en el Pase', () => {}); bg.disabled = true; g.append(enEstante('goo', trae('goo'), bg, s.goo));
     for (const t in TIPOS) { const b = boton('', () => compra(t), d.gratis ? 'principal' : ''); if (d.gratis) b.append('Gratis'); else { b.append(el('i', 'rocio-b'), String(d.precio)); if ((r || 0) < d.precio) b.classList.add('caro'); } g.append(enEstante(t, trae(t), b, s[t])); }
     cab.append(boton(`Mi inventario${tot ? ` (${tot})` : ''}`, () => { cierraVentana(); Estilo.abreEn('sobres'); }, 'mio-s')); p.append(cab, g);
@@ -213,12 +213,12 @@ const Pase = (() => {
     await uno(async () => { const r = await rpc('relics_sobre_abre', { p_tipo: t }); if (!r || r.porque) { Sonido.suena('error'); Comunidad.aviso(!r ? 'Entra con tu cuenta para abrir sobres.' : r.porque === 'completo' ? 'Ya tienes todas las cartas en dorado.' : r.porque === 'cerrado' ? CERRADO : 'No te quedan de esos.'); await fresco(); return Estilo.repinta(); } toma(r); await abreSobre(t, r.cartas); });
   }
 
-  /* ----- abrir un sobre: se rasga con el dedo, salen las 5 juntas y se voltean de una en una ----- */
+  /* ----- abrir un sobre: se rasga con el dedo, salen las 3 juntas y se voltean de una en una ----- */
   let abriendo = false;
   async function abreSobre(t, cs) {
     abriendo = true; const poco = quieto(), e = el('div'); e.id = 'sobre'; const pista = el('p', 'pista-s', 'Desliza por arriba para abrirlo'), mesa = el('div', 'mesa-s'), fin = el('div', 'bots-s'), cv = el('canvas', 'chispas-s'), luz = el('i', 'luz-so'), s = el('div', 'sobre-g'), tapa = imagen(`assets/pase/sobre-${t}.png`, 'tapa'), cuerpo = imagen(`assets/pase/sobre-${t}.png`, 'cuerpo'), fondo = el('i', 'fondo-so'), filo = el('i', 'filo-so');
     fondo.style.backgroundImage = 'url(assets/ui/sala-inundada.webp)'; s.append(cuerpo, tapa, filo); e.append(fondo, el('i', 'velo-so'), cv, mesa, s, luz, pista, fin); document.body.append(e); const fx = Epico.lluvia(cv), esta = () => e.isConnected, traje = c => { const a = Premios.usa(); return { b: a.b, d: a.d, v: c.v }; };
-    const ancho = () => { const w = innerWidth, h = innerHeight; return w > h ? Math.min(h <= 480 ? 124 : 190, (w - 90) / 5 - 12, (h - (h <= 480 ? 110 : 210)) * .6) : Math.min((w - 48) / 3, (h - 250) / 2 * .6, 170); };
+    const ancho = () => { const w = innerWidth, h = innerHeight; return w > h ? Math.min(h <= 480 ? 124 : 190, (w - 90) / 3 - 12, (h - (h <= 480 ? 110 : 210)) * .6) : Math.min((w - 48) / 3, (h - 250) / 2 * .6, 170); };
     const W = Math.floor(ancho()), cartas = Promise.all(cs.map(async x => { const c = await Carta3D.crear(POR[x.c], W, traje(x)); c.voltear(true); return c; }));
     if (!poco) s.animate([{ translate: '0 60vh', rotate: '-6deg' }, { translate: '0 -14px', rotate: '2deg', offset: .75 }, { translate: '0 0', rotate: '0deg' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' }); Sonido.suena('carta-mostrar');
     // 1. rasgar: el dedo cruza el borde de arriba. Un toque o Enter también vale
@@ -229,10 +229,10 @@ const Pase = (() => {
       e.onpointerup = v => { if (x0 == null) return; const d = Math.abs(v.clientX - x0); x0 = null; if (d < 9 || k > .5) ya(); else { pone(0); sono = 0; } }; e.onpointercancel = () => { x0 = null; if (!hecho) pone(0); };
     });
     if (!esta()) return; pista.textContent = ''; Sonido.suena('choque', .7); Sonido.suena('gloria', .5); if (!poco) { luz.animate([{ opacity: .75 }, { opacity: 0 }], { duration: 420 }); fx.chispas(.5, .4, 90, ['#ffffff', '#ffe08a', '#8ff0ff', '#ff8fd0'], 190); tapa.animate([{ opacity: 1 }, { opacity: 0, translate: '50% -160%', rotate: '40deg' }], { duration: 420, fill: 'forwards', easing: 'ease-out' }); } else tapa.style.opacity = 0;
-    // 2. las cinco salen juntas del sobre y se reparten
+    // 2. las tres salen juntas del sobre y se reparten
     const l = await cartas; if (!esta()) return; mesa.append(...l); const centro = s.getBoundingClientRect(), cx = centro.left + centro.width / 2, cy = centro.top + centro.height / 2; l.forEach((c, i) => { c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', `Carta ${i + 1}, tapada`); });
     if (poco) s.remove(); else {
-      const sitios = l.map(c => { const r = c.getBoundingClientRect(); return [cx - r.left - r.width / 2, cy - r.top - r.height / 2]; }), junta = (i, y) => `translate(${sitios[i][0] + (i - 2) * 3}px,${sitios[i][1] + y}px) rotate(${(i - 2) * 1.2}deg)`, alto = centro.height * .55;
+      const sitios = l.map(c => { const r = c.getBoundingClientRect(); return [cx - r.left - r.width / 2, cy - r.top - r.height / 2]; }), junta = (i, y) => `translate(${sitios[i][0] + (i - 1) * 3}px,${sitios[i][1] + y}px) rotate(${(i - 1) * 1.2}deg)`, alto = centro.height * .55;
       mesa.style.zIndex = 0; await Promise.all(l.map((c, i) => c.animate([{ transform: junta(i, 20) }, { transform: junta(i, -alto) }], { duration: 430, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'forwards' }).finished)); if (!esta()) return; Sonido.suena('carta-tomar'); mesa.style.zIndex = 2;
       s.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 90vh', rotate: '8deg', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
       await Promise.all(l.map((c, i) => espera(i * 70).then(() => { Sonido.suena('carta-soltar', .6); return c.animate([{ transform: junta(i, -alto) }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'forwards' }).finished; }))); if (!esta()) return; l.forEach(c => c.getAnimations().forEach(a => a.cancel())); s.remove();

@@ -174,10 +174,6 @@ button.wa{display:flex;align-items:center;justify-content:center;gap:8px}
 #cita{z-index:45}#cita .panel{width:min(430px,92vw);gap:10px}#cita h1{font-size:30px;line-height:1.05;color:var(--fuerte);text-shadow:2px 2px #0009}#cita p{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;margin:0}#cita p b{font-weight:400;color:var(--fuerte);overflow-wrap:anywhere}#cita .foto{width:36px;height:45px;background:url(../assets/ui/avatars.png) calc(var(--h)*-36px) 0/384px 48px;image-rendering:pixelated;flex:none}
 #c-entra{min-height:64px;font-size:28px}#c-entra:disabled{filter:saturate(.35) brightness(.85)}.barra-c{display:block;height:14px;background:#1b1210;box-shadow:0 0 0 2px #120a07,0 0 0 4px #6b4a28;margin:4px}.barra-c i{display:block;height:100%;background:linear-gradient(#ffe08a 40%,#ffb52e 40%);transform-origin:0 50%;transition:transform .2s linear}#cita .seg{font-size:18px;min-height:22px}#c-deja{align-self:center;min-width:180px}#cita.ya #c-deja{visibility:hidden}
 @media(max-height:480px){#cita .panel{gap:6px}#cita h1{font-size:24px}#c-entra{min-height:52px;font-size:24px}#c-deja{min-height:42px}}
-/* dentro del refugio el aviso va abajo, sobre los botones, para no tapar los letreros de las puertas */
-body:has(#marco-refugio) #aviso-busca{top:auto;bottom:112px}
-@media(max-width:600px){body:has(#marco-refugio) #aviso-busca{bottom:98px}}
-@media(max-height:480px) and (min-width:481px){body:has(#marco-refugio) #aviso-busca{bottom:8px;left:calc(50% - 48px)}}
 /* chat encima del refugio */
 body.en-refugio #chat{z-index:41}body.en-refugio #confirma{z-index:46}
 @media(max-height:480px) and (min-width:481px){body.en-refugio #chat{left:6px}}

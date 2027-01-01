@@ -2,6 +2,10 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'arreglo-20270101-refugio', titulo: 'Mejoras del refugio', fecha: '1 de enero de 2027', l: [
+      ['nuevo', 'Desde el refugio puedes ver quién está conectado, y los demás ven que estás en tu refugio.'],
+      ['arreglo', 'El aviso de quien busca partida sale arriba, como en el inicio, y el botón de chat es el mismo.'],
+      ['cartas', 'Los sobres traen 3 cartas brillantes, y los de cada tipo traen las 3 de su tipo.']] },
     { id: 'mega-20270101', titulo: 'La gran actualización', fecha: '1 de enero de 2027', l: [
       ['nuevo', 'Refugio nuevo: camina por tu propia casa, tala, pica, cultiva, construye y adorna. Lo que pagaste por tus muebles de antes vuelve en rocío.'],
       ['nuevo', 'Mascotas: doma criaturas, incuba huevos y llévalas contigo por el refugio.'],
