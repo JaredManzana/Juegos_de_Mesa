@@ -2605,7 +2605,7 @@
    "nombre": "Imagen prismática",
    "tipo": "consumible",
    "rareza": "poco-comun",
-   "costo": 1,
+   "costo": 2,
    "vida": 0,
    "armadura": 0,
    "dano": 0,
@@ -2613,7 +2613,7 @@
    "velocidad": 0,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Se convierte en la última carta que jugaste y cuesta 1 de oro más que ella",
+   "texto": "Se convierte en la última carta que jugaste y cuesta 2 de oro más que ella",
    "sprite": {
     "archivo": "objetos/items.png",
     "cuadro": 322,

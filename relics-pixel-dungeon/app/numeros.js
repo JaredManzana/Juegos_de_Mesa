@@ -80,7 +80,7 @@ const NUMEROS = {
   "consumible-pocion-de-experiencia": {"oro": 2},
   "consumible-pergamino-de-terror": {"huye": 3},
   "consumible-canto-de-sirena": {"costo": 3},
-  "consumible-imagen-prismatica": {"mas": 1},
+  "consumible-imagen-prismatica": {"mas": 2},
   "consumible-retribucion": {"dano": 2, "mitad": 3},
   "consumible-racion-pequena": {"cura": 1},
   "consumible-racion-de-comida": {"cura": 4},
