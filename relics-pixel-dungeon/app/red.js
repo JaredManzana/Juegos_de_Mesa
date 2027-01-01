@@ -69,7 +69,7 @@ const Mesa = (() => {
   function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala' + REGLAS + '-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
 
   // el primero que busca abre la mesa; el que llega después se sienta en ella
-  const busco = sala => ({ estado: 'buscando', ...(sala && { sala }), desde, ...(cola && { rk: cola }) });
+  const busco = sala => ({ estado: 'buscando', ...(sala && { sala }), desde, ...(cola && { rk: cola }), ra: Ranked.lucir ? Ranked.lucir.r : 0 });
   function buscar(f, rk) { avisa = f || avisa; if (f) { malas = new Map(); cola = rk || null; } modo = 'buscar'; if (f) desde = Date.now(); abreSala(Red.azarId(6), 'j'); silla = 0; estado(busco(codigo)); avisa('buscando'); setTimeout(empareja, 300); }
   function empareja() {
     if (modo !== 'buscar' || inicio || cita || silla !== 0) return;
