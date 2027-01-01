@@ -34,7 +34,7 @@ function creaDias(x) {
   }
 
   /* ================= botones del lado ================= */
-  const L = $('#lado'); function pintaLado() { if (L.children.length) return; for (const [k, n, i, f] of [['tareas', 'Tareas', 'tablon3', () => { suena('boton'); tablon(); }], ['foto', 'Foto', 'f5_20', () => camara()], ['chat', 'Chat', '', chat]]) { const b = el('button'), q = el('i'); if (i) q.append(dib(i, 2)); else q.className = 'ico-chat'; b.append(q, el('span', '', n)); b.id = 'b-' + k; b.append(el('kbd', '', { tareas: 'T', foto: 'F', chat: 'Q' }[k])); b.onclick = f; if (k === 'chat') b.append(Object.assign(el('b', 'sin-l'), { hidden: true })); L.append(b); } aviso(); }
+  const L = $('#lado'); function pintaLado() { if (L.children.length) return; for (const [k, n, i, f] of [['tareas', 'Tareas', 'tablon3', () => { suena('boton'); tablon(); }], ['foto', 'Foto', 'f5_20', () => camara()], ['chat', 'Chat', '', chat], ...(parent !== window && parent.ajustesRefugio ? [['ajustes', 'Ajustes', '', () => { suena('boton'); parent.ajustesRefugio(); }]] : [])]) { const b = el('button'), q = el('i'); if (i) q.append(dib(i, 2)); else q.className = k === 'ajustes' ? 'ico-aj' : 'ico-chat'; b.append(q, el('span', '', n)); b.id = 'b-' + k; if (k !== 'ajustes') b.append(el('kbd', '', { tareas: 'T', foto: 'F', chat: 'Q' }[k])); b.onclick = f; if (k === 'chat') b.append(Object.assign(el('b', 'sin-l'), { hidden: true })); L.append(b); } aviso(); }
   const aviso = () => { const b = $('#b-tareas'); if (b) b.classList.toggle('aviso', Aldea.porCobrar() > 0); };
   Aldea.avisaTarea = q => { aviso(); suena('logro', .6); luego('¡Tarea hecha! Cobra en el tablón'); };
 

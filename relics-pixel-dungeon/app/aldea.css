@@ -147,3 +147,6 @@ body.en-cueva{background:#07060a}#velo.corto{transition-duration:.22s}
   .aldea #cab{padding:6px 6px 0}#lado,.aldea:is(.gruta,.en-mina) #lado{top:54px;bottom:auto;left:calc(6px + env(safe-area-inset-left));right:auto}#lado button{width:56px;min-height:46px}#efectos{top:108px;bottom:auto;left:8px}
   #b-centra{left:50%;bottom:72px}.aldea:is(.gruta,.en-mina) #dice{top:auto;bottom:76px}#piso{left:calc(208px + env(safe-area-inset-left));top:58px}}
 @media(prefers-reduced-motion:reduce){#accion.nace{animation:none}#palanca i{transition:none}}
+
+.ico-aj{width:28px;height:28px!important;background:url(../assets/ui/n/iconos.png?v=4) calc(26*-28px) 0/auto 28px;image-rendering:pixelated}
+@media(max-height:480px) and (min-width:481px){.ico-aj{width:24px;height:24px!important;background-size:auto 24px;background-position-x:calc(26*-24px)}}

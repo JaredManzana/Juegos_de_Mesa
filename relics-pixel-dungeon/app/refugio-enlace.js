@@ -25,6 +25,13 @@ const ElRefugio = (() => {
   function cierra(sigue) {
     if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; $('#chat').classList.remove('ve'); document.body.classList.remove('en-refugio'); Sonido.duerme(false); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
   }
+  // Ajustes desde el refugio: la misma ventana del juego, encima del marco
+  const AJ = $('#ajustes'), comoMueve = () => localStorage.getItem('relics.moverse') || (matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches ? 'joystick' : 'clics'), marca = () => document.querySelectorAll('#moverse button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === comoMueve()));
+  document.querySelectorAll('#moverse button').forEach(b => b.onclick = () => { localStorage.setItem('relics.moverse', b.dataset.m); marca(); }); marca(); $('#cancion-r select').onchange = e => localStorage.setItem('relics.cancion', e.target.value);
+  window.ajustesRefugio = () => { marca(); $('#cancion-r select').value = localStorage.getItem('relics.cancion') || ''; Menu.ajustes(); document.querySelector('#ajustes [role=tab][data-aj=pantalla]').click(); AJ.classList.add('ve'); };
+  new MutationObserver(() => { if (marco && !AJ.classList.contains('ve')) { try { marco.contentWindow.alAjustar(); marco.contentWindow.focus(); } catch { /* aún cargando */ } } }).observe(AJ, { attributes: true, attributeFilter: ['class'] });
+  // lo que abre otra pantalla necesita cerrar antes el refugio
+  AJ.addEventListener('click', e => { if (marco && e.target.closest('#b-perfil,#b-repite,.b-comunidad,#b-sale,#b-app,#b-menu')) { AJ.classList.remove('ve'); cierra(); Menu.puertas.alSalir(); } }, true);
   window.cierraRefugio = () => { cierra(); Menu.puertas.alSalir(); };
   window.lasPuertas = () => Menu.puertas; window.elChat = Social; window.elBuzon = { pendientes: () => Comunidad.pendientes, abre: () => { cierra(); Menu.puertas.alSalir(); Menu.ir('buzon'); } };
   // al cerrar el chat encima del refugio, el teclado vuelve al refugio

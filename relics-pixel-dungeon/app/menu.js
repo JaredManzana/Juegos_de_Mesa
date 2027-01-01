@@ -143,5 +143,5 @@ const Menu = (() => {
     if (inv) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); dentro.then(async () => { for (let i = 0; i < 40 && !Red.vivo; i++) await new Promise(r => setTimeout(r, 200)); red(() => Mesa.entrar(inv, suceso))(); }); }
     dentro.then(() => { if (!inv && sessionStorage.getItem('relics.vuelve')) red(() => { if (Mesa.volver(suceso)) pantalla('Volviendo a tu partida', 'Un momento…'); })(); });
   }
-  return { iniciar, bot, creativo, retar, aceptaReto, retoNo, mira: sala => mirarla(sala), puertas: Puertas, busca: k => Puertas.busca(k), listo: () => { listo(); window.LISTO = true; Aplicacion.listo(); }, abre, fuera, ir };
+  return { iniciar, bot, creativo, retar, aceptaReto, retoNo, mira: sala => mirarla(sala), puertas: Puertas, ajustes: () => abreAjustes(), busca: k => Puertas.busca(k), listo: () => { listo(); window.LISTO = true; Aplicacion.listo(); }, abre, fuera, ir };
 })();

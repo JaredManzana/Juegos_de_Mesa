@@ -4,6 +4,7 @@ const Aplicacion = (() => {
   const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), A = window.RelicsApp, android = /Android/i.test(navigator.userAgent); let hay = null;
   // el botón «atrás» del celular: cierra lo que esté encima; en partida abre los ajustes; en el inicio deja que la app se minimice
   function atras() {
+    if (ElRefugio.abierto && $('#ajustes').classList.contains('ve')) { $('#ajustes').classList.remove('ve'); return 1; }
     if (ElRefugio.abierto) { ElRefugio.cierra(); return 1; }
     if ($('#entrada').classList.contains('ve') || $('#d-nombre').dataset.primera && $('#d-nombre').classList.contains('ve')) return 0;
     if ($('#confirma').classList.contains('ve')) { $('#confirma .no').click(); return 1; } if ($('#ver').classList.contains('ve')) { cerrarVer(); return 1; }

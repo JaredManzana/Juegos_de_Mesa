@@ -197,3 +197,5 @@ body.en-refugio #chat{z-index:41}body.en-refugio #confirma{z-index:46}
 .en-menu #ajustes{background:#000c;bottom:0!important}
 /* al repintar con datos que llegan tarde no se repite la entrada (parpadeaban buzón y amigos) */
 .pant.quieto>*{animation:none!important}
+
+body:has(#marco-refugio) #ajustes.ve{z-index:43}#moverse .tres-op{grid-template-columns:1fr 1fr}body:not(:has(#marco-refugio)) #cancion-r{display:none}
