@@ -48,7 +48,7 @@ async function darCarta(b, c, de, pago) { if (idDe(c) === IMAGEN) c = espejoDe(b
 const gratis = c => ({ ...c, costo: 0, gratis: true }), deSiempre = c => c === BUMERAN2 ? POR['consumible-bumeran'] : c.espejo ? POR[IMAGEN] : c.gratis ? POR[c.id] : c;
 /* La imagen prismática es un espejo: en la mano es la última carta que jugó su dueño y cuesta más, sin tope. En las jugadas va siempre con su propio id.
    Lo que sale de ella, al acabar, devuelve a la basura la imagen y no la carta copiada */
-const IMAGEN = 'consumible-imagen-prismatica', idDe = c => c.espejo ? IMAGEN : c.id, espejoDe = b => { const c = POR[B[b].ultima]; return c ? { ...c, costo: c.costo + nu(IMAGEN, 'mas'), espejo: true } : POR[IMAGEN]; }, suya = u => u.espejo ? POR[IMAGEN] : cartaU(u);
+const IMAGEN = 'consumible-imagen-prismatica', idDe = c => c.fija ? IMAGEN + ':' + c.id : c.espejo ? IMAGEN : c.id, fijada = (c, costo) => ({ ...c, costo, espejo: true, fija: true }), espejoDe = b => { const c = POR[B[b].ultima]; return c ? { ...c, costo: c.costo + nu(IMAGEN, 'mas'), espejo: true } : POR[IMAGEN]; }, suya = u => u.espejo ? POR[IMAGEN] : cartaU(u);
 const refleja = b => { B[b].mano = B[b].mano.map(c => idDe(c) === IMAGEN ? espejoDe(b) : c); };
 async function recuerda(b, c) {   // la última carta jugada; las imágenes que haya en la mano cambian con ella
   if (c.espejo) return; B[b].ultima = deSiempre(c).id; if (!conMano(b)) return refleja(b);
@@ -177,7 +177,7 @@ async function nueva(c, f, k, bando, m = {}) {
 // Ningún teletransporte deja a una carta en la fila donde invoca su rival (llegar ahí de golpe permitía pegarle al héroe)
 const destinosTp = u => libres().filter(([f]) => f !== filaDe(otro(u.bando)));
 async function teleporta(u, f, c, j) { Sonido.suena('teleporte'); await Sala.teleportar(u, f, c); await pisar(u, j); }
-async function aLaMano(u) { u.muerta = true; Sonido.suena('teleporte'); await Sala.desvanecer(u); if (!u.token) await darCarta(u.duenio || u.bando, suya(u)); }
+async function aLaMano(u) { u.muerta = true; Sonido.suena('teleporte'); await Sala.desvanecer(u); if (!u.token) await darCarta(u.duenio || u.bando, u.espejo ? fijada(cartaU(u), cartaU(u).costo + nu(IMAGEN, 'mas')) : suya(u)); }   // la copia vuelve ya fija: ni se transforma ni copia otra; en la basura vuelve a ser la imagen
 function velocidad(u) { const e = E(u); if (u.edificio || u.heroe || e.raices || quieta(u)) return 0; let v = u.salto ? nu('consumible-piedra-de-salto', 'casillas') : u.id === 'destripador' ? nu('criatura-destripador', 'casillas') : cartaU(u).velocidad + (e.prisa ? nu('consumible-pocion-de-velocidad', 'velocidad') : 0) + (e.alerta ? nu('trampa-alarma', 'velocidad') : 0); return e.lisiado ? Math.floor(v / 2) : v; }
 const vedada = (u, f) => u.id === 'pirana' && f === filaDe(otro(u.bando));
 // quien camina va casilla a casilla por sitios libres. Quien vuela pasa por encima de los demás, pero siempre acaba en una casilla libre
@@ -492,7 +492,7 @@ async function resuelve(c, f, k, b, j, u, h) {
   }
   if (c.tipo === 'trampa') { deja({ tipo: 'trampa', f, c: k, bando: b, carta: c.id, sprite: c.sprite, token: !!c.espejo }); if (c.espejo) aBasura(b, c); Sonido.suena('mecha', .5); return; }
   if (c.tipo === 'consumible' && u && !u.heroe) (u.usados = u.usados || []).push(c.id);
-  const e = objeto(c); if (/pergamino|mapeo|transmutacion/.test(c.id)) Sonido.suena('leer'); const uid0 = P.uid; await e.hace({ c, f, k, b, u, h, j }); if (e.queda && !c.espejo) return; if (e.queda) suelo.forEach(s => { if (s.uid > uid0 && s.carta === c.id) s.token = true; }); Sonido.suena('carta-basura'); if (e.vuelve && !c.espejo && !caida) { await aviso(h, 'El bumerán vuelve', j); await darCarta(b, BUMERAN2); } else aBasura(b, c);
+  const e = objeto(c); if (/pergamino|mapeo|transmutacion/.test(c.id)) Sonido.suena('leer'); const uid0 = P.uid; await e.hace({ c, f, k, b, u, h, j }); if (e.queda && !c.espejo) return; if (e.queda) suelo.forEach(s => { if (s.uid > uid0 && s.carta === c.id) s.token = true; }); Sonido.suena('carta-basura'); if (e.vuelve && !caida) { await aviso(h, 'El bumerán vuelve', j); await darCarta(b, c.espejo ? fijada(BUMERAN2, c.costo) : BUMERAN2); } else aBasura(b, c);
 }
 
 /* ================= la máquina: juega con las mismas reglas y sin ver tu mano ni las trampas ================= */

@@ -162,7 +162,7 @@ async function haz(b, a, o, deFuera) {   // ojo: nada de Math.random aquí dentr
   const saca = async () => { const z = $('#jugada').getBoundingClientRect(); if (conMano(b)) { o = mano.cartas.find(m => m.carta === ct); const e = o.el.getBoundingClientRect(); o.el.classList.remove('caro'); mano.sacar(o); return [o.el, e.left + e.width / 2 - z.left, e.top + e.height / 2 - z.top, o.s * mano.ancho / mano.nat]; } q.mano.splice(q.mano.indexOf(ct), 1); const r = $('#' + b).getBoundingClientRect(); return [await Carta3D.crear(ct, 192, bordeDe(b)), r.left + r.width / 2 - z.left, r.top + r.height / 2 - z.top, .2]; };
   const corre = fn => solo(async () => { await fn(); if (!caida && p === partida) await ankhs(); });
   if (a.t === 'jugar') return corre(async () => { q.oro -= ct.costo; const d = await saca(); estados(); await recuerda(b, ct); await jugar(ct, F(a.f), a.k, b, ...d); if (ct.id === 'consumible-piedra-de-salto' && conMano(b)) salteador = en(F(a.f), a.k); }).then(() => { if (salteador && libre()) elige(salteador); salteador = null; });
-  if (a.t === 'tirar') return corre(async () => { await aLaPila(b, ct, ...await saca()); const h = heroe(b), en_ = { f: h.f, c: h.c }; Registro.guardar({ tipo: 'tirar', a: { carta: POR[a.c], bando: b, nombre: POR[a.c].nombre }, de: en_, a2: en_ }); });
+  if (a.t === 'tirar') return corre(async () => { await aLaPila(b, ct, ...await saca()); const h = heroe(b), en_ = { f: h.f, c: h.c }; Registro.guardar({ tipo: 'tirar', a: { carta: ct, bando: b, nombre: ct.nombre }, de: en_, a2: en_ }); });
   if (a.t === 'mover') { const u = en(F(a.f), a.c); return corre(async () => { u.cansada = u.actuo = true; await camina(u, a.cam.map(w => ({ f: F(w.f), c: w.c }))); }); }
   if (a.t === 'atacar') { const u = en(F(a.f), a.c), v = en(F(a.a), a.b); return corre(async () => { if (u.heroe) { u.usadas = (u.usadas || []).concat(a.c); u.tocado = a.c; } else u.cansada = u.actuo = true; if (v.heroe) v.tocado = a.b; await ataca(u, v); }); }
   if (a.t === 'hab') { const u = en(F(a.f), a.c); return corre(async () => { u.cansada = u.actuo = true; await gasDM(u); }); }
@@ -174,7 +174,7 @@ async function haz(b, a, o, deFuera) {   // ojo: nada de Math.random aquí dentr
 let salteador = null;
 // ¿puede hacerse esa acción? Lo que llega de la red se revisa con las mismas reglas
 function legal(b, a) {
-  if (b !== turno || !a) return false; const q = B[b], F = f => b === 'yo' ? f : 6 - f, en_ = id => !!deMano(b, id), c = Object.hasOwn(POR, a.c) && POR[a.c], u = a.f != null && en(F(a.f), a.t === 'jugar' ? a.k : a.c), mio = u && u.bando === b && puede(u);
+  if (b !== turno || !a) return false; const q = B[b], F = f => b === 'yo' ? f : 6 - f, en_ = id => !!deMano(b, id), id = String(a.c).split(':')[0], c = Object.hasOwn(POR, id) && POR[id], u = a.f != null && en(F(a.f), a.t === 'jugar' ? a.k : a.c), mio = u && u.bando === b && puede(u);
   if (a.t === 'pasar') return true; if (a.t === 'robar') return q.oro >= COSTO_ROBAR && (conMano(b) ? mano.cartas.length : q.mano.length) < MANO; if (a.t === 'tirar') return !!c && en_(a.c); if (a.t === 'elige') return !!q.elige && Number.isInteger(a.n) && a.n >= 0 && a.n < q.elige.length && nMano(b) < MANO;
   if (a.t === 'jugar') return !!c && en_(a.c) && deMano(b, a.c).costo <= q.oro && a.f != null && a.k >= 0 && a.k < 5 && (vale(deMano(b, a.c), F(a.f), a.k, b) || aPropia(deMano(b, a.c), F(a.f), a.k, b));
   if (a.t === 'mover') return !!mio && Array.isArray(a.cam) && caminoVale(u, a.cam.map(w => ({ f: F(w.f), c: w.c })));

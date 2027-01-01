@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'arreglo-20270101124014', titulo: 'Arreglo de errores', fecha: '1 de enero de 2027', l: [
+      ['arreglo', "Imagen prismática: si la copia vuelve a tu mano, se queda como esa carta (con su costo aumentado) y ya no copia otra. Al ir a la basura vuelve a ser la imagen."]] },
     { id: 'arreglo-20270101120520', titulo: 'Arreglo de errores', fecha: '1 de enero de 2027', l: [
       ['arreglo', "Imagen prismática: al copiar una carta cara ya no se queda en costo 10 (una de costo 10 ahora sale en 12)."], ['arreglo', "Al héroe ya no le afecta ningún estado, como veneno, sangrado o debilidad."]] },
     { id: 'cartas-20261231213044', titulo: 'Cartas ajustadas', fecha: '31 de diciembre de 2026', l: [
