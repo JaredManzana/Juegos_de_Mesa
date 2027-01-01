@@ -30,3 +30,12 @@
 .c3-destello{position:absolute;inset:0;overflow:hidden;pointer-events:none;backface-visibility:hidden;transform:translateZ(calc(var(--g)*.5 + .5px));clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,8.4% 5%,8.4% 95%,91.6% 95%,91.6% 5%,8.4% 5%)}
 .c3-destello::before{content:"";position:absolute;inset:-20% -70%;background:linear-gradient(115deg,#0000 44%,#bfe6ff99 47%,#fff 50%,#bfe6ff99 53%,#0000 56%);transform:translateX(-60%);animation:c3-destello 5.5s linear infinite}@keyframes c3-destello{0%,64%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
 .platino .c3-canto{--canto:#7f95c4;--luz:#eef6ff}[data-calidad=baja] .c3-destello{display:none}@media(prefers-reduced-motion:reduce){.c3-destello{display:none}}
+
+/* cartas brillantes y doradas: el reflejo corre detrás de la figura, los brillos titilan delante y un destello recorre el marco */
+.c3-reflejo{position:absolute;left:calc(-60*var(--s));top:0;width:calc(168*var(--s));height:calc(48*var(--s));image-rendering:pixelated;pointer-events:none;mix-blend-mode:overlay;opacity:.66;animation:c3-reflejo 7s linear infinite;translate:calc(var(--ry)/1deg*.5px) 0}.c3-reflejo.otra{mix-blend-mode:screen;opacity:.2}
+@keyframes c3-reflejo{to{transform:translateX(50%)}}
+.c3-estrellas{transform:translateZ(calc(var(--g)*.5 + 1.8*var(--s)));animation:c3-titila 2.4s steps(4) infinite alternate}.c3-estrellas.otra{animation-delay:-2.4s;animation-duration:3.1s}@keyframes c3-titila{0%,20%{opacity:0}60%,100%{opacity:1}}
+.brillante .c3-canto{--canto:#7a86b8;--luz:#eaf4ff}.brillante:not(.platino) .c3-destello::before{background:linear-gradient(115deg,#0000 42%,#ff8fd099 45%,#fff 48%,#8ff0ff 51%,#b0ff9a99 54%,#0000 57%)}
+.dorada:not(.platino) .c3-canto{--canto:#a8660e;--luz:#ffe694}.dorada:not(.platino) .c3-destello::before{background:linear-gradient(115deg,#0000 44%,#ffd84a99 47%,#fffbe0 50%,#ffd84a99 53%,#0000 56%)}
+.dorso .c3-reflejo,.dorso .c3-estrellas{animation-play-state:paused}
+[data-calidad=baja] :is(.c3-reflejo,.c3-estrellas){animation:none}[data-calidad=baja] .c3-estrellas.otra{display:none}@media(prefers-reduced-motion:reduce){.c3-reflejo,.c3-estrellas{animation:none}}

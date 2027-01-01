@@ -11,6 +11,7 @@ const Sonido = (() => {
     pinza: { ataca: [['amb_skitter_1', .6, 1.2, 0, 0, .4]], duele: [['hit_parry', .3, 1.5]], muere: [['amb_skitter_1', .7, .7, 0, 0, .7], ['shatter', .25, .7]] },
     gnoll: { ataca: [['dog_growl', .6, 1.05, 0, 0, .6]], duele: [['dog_growl', .6, 1.5, 0, 0, .35]], muere: [['dog_growl', .8, .7]] },
     baba: { ataca: [['amb_gurgle_1', .7, 1.3, 0, 0, .5]], duele: [['amb_splash_1', .5, 1.4, 0, 0, .4]], muere: [['amb_gurgle_1', .8, .8, 0, 0, 1], ['amb_splash_1', .5, .8, .1, 0, .7]] },
+    oveja: { ataca: [['sheep', .5, 1]], duele: [['sheep', .45, 1.3]], muere: [['sheep', .5, .8]] },
     hueso: { ataca: [['bones', .35, 1.5, 0, 0, .3]], duele: [['bones', .5, 1.35, 0, 0, .4]], muere: [['bones', .95, .95]] },
     insecto: { ataca: [['bee', .5, 1.1, 0, 0, .45]], duele: [['bee', .5, 1.6, 0, 0, .3]], muere: [['bee', .6, .65, 0, 0, .9]] },
     arana: { ataca: [['amb_skitter_1', .7, .85, 0, 0, .5]], duele: [['amb_skitter_1', .6, 1.5, 0, 0, .3]], muere: [['amb_skitter_1', .8, .55, 0, 0, 1]] },
@@ -30,10 +31,13 @@ const Sonido = (() => {
   const S = {   // sonidos de la partida
     'carta-tomar': [['click', .55, 1]], 'carta-pasar': [['click', .22, 1.15]], 'carta-soltar': [['click', .45, .85]],
     'carta-robar': [['click', .4, .95], ['miss', .15, 1.5, 0, 0, .2]], 'carta-mostrar': [['amb_gust_1', .3, 1.6, 0, 0, .6], ['badge', .35, 1.1, .12]], 'carta-basura': [['puff', .35, .8]], leer: [['mastery', .55, 1]], /* «ñam ñam»: SOLO al leer un pergamino */ habilidad: [['evoke', .4, 1.2, 0, 0, .6], ['click', .3, 1]], esquiva: [['miss', .7, 1.15]], tic: [['click', .3, 1.6]], oro: [['gold', .4, 1.1]], 'mi-turno': [['badge', .6, 1], ['levelup', .4, 1.15, .1], ['gold', .3, 1.1, .02]], 'sticker-sorpresa': [['mimic', .5, 1.1]], 'sticker-desarmo': [['bones', .6, 1]], 'sticker-veo': [['chargeup', .35, .8, 0, 0, .9]], 'sticker-mio': [['gold', .45, 1.2], ['miss', .4, 1.3, .12]], 'sticker-ya': [['lullaby', .3, 1.3, 0, 0, 1.1]], 'sticker-bomba': [['burning', .4, 1.4, 0, 0, .5], ['blast', .35, 1.2, .45]], 'sticker-hambre': [['eat', .5, 1]], 'sticker-ankh': [['levelup', .4, .9]], 'sticker-hola': [['sheep', .5, 1.1]], 'sticker-bien': [['levelup', .4, 1.2], ['gold', .3, 1.1]], 'sticker-uy': [['water', .5, .8, 0, 0, .6]], 'sticker-rata': [['amb_rat_1', .7, 1.5, 0, 0, .9]], 'sticker-enojo': [['dog_growl', .6, 1.3, 0, 0, .7]], 'sticker-susto': [['ghost', .5, 1.5, 0, 0, .7]], 'sticker-baile': [['amb_skitter_1', .5, 1.2, 0, 0, .7], ['bee', .15, 1.8, 0, 0, .3]], 
-    explosion: [['blast', .8, .9], ['debris', .4, .8, .08]], fuego: [['burning', .6, 1.1, 0, 0, 1]], hielo: [['shatter', .5, 1.2], ['amb_ice_1', .4, 1.2, 0, 0, .6]], trampa: [['trap', .8, 1]], mecha: [['burning', .3, 1.7, 0, 0, .5], ['click', .4, .8]], planta: [['plant', .6, 1]], teleporte: [['teleport', .6, 1]], estado: [['debuff', .4, 1]], cadena: [['chains', .7, 1.1]], oveja: [['sheep', .6, 1]], cuna: [['lullaby', .6, 1]], revive: [['evoke', .6, 1], ['charms', .4, 1]],
+    explosion: [['blast', .8, .9], ['debris', .4, .8, .08]], fuego: [['burning', .6, 1.1, 0, 0, 1]], hielo: [['shatter', .5, 1.2], ['amb_ice_1', .4, 1.2, 0, 0, .6]], trampa: [['trap', .8, 1]], mecha: [['burning', .3, 1.7, 0, 0, .5], ['click', .4, .8]], planta: [['plant', .6, 1]], teleporte: [['teleport', .6, 1]], 'humo-ninja': [['puff', .6, 1], ['miss', .35, 1.3]], estado: [['debuff', .4, 1]], cadena: [['chains', .7, 1.1]], oveja: [['sheep', .6, 1]], cuna: [['lullaby', .6, 1]], revive: [['evoke', .6, 1], ['charms', .4, 1]],
     choque: [['hit_strong', .9, .55, 0, 400], ['amb_thunder_near_1', .7, 1, 0, 0, 2.6], ['hit_parry', .6, .7]], viento: [['amb_gust_1', .6, 1.1, 0, 0, 1], ['miss', .5, .6]], caida: [['hit_strong', .9, .5, 0, 420], ['rocks', .6, .8, 0, 0, 1.2]], letra: [['stone_set', .8, .75], ['hit_strong', .4, .6, 0, 400]], desafio: [['challenge', .7, .9]], remate: [['hit_crush', .9, .6], ['blast', .6, .6], ['amb_thunder_near_1', .5, .8, .1, 0, 2.6]], gloria: [['boss', .8, 1], ['levelup', .5, 1, .5]], ruina: [['tomb', .8, .9], ['death', .7, .75, .15]], cuenta: [['gold', .3, 1.3]],
     invocar: [['hit_strong', .55, .7, 0, 500], ['stone_set', .8, .8], ['puff', .6, .8], ['debris', .3, 1, .06, 0, .7]], impulso: [['miss', .45, .8]], armadura: [['hit_parry', .75, .95], ['amb_anvil', .22, 1.3, 0, 0, .4]], cura: [['drink', .5, 1], ['charms', .35, 1.1, .15]],
     nota0: [['amb_anvil', .3, 1.2, 0, 0, .5]], nota1: [['amb_anvil', .3, 1.8, 0, 0, .5]], nota2: [['amb_anvil', .3, 1.35, 0, 0, .5]], nota3: [['amb_anvil', .3, 1.6, 0, 0, .5]], sedal: [['click', .2, 2]], burbuja: [['amb_gurgle_1', .35, 1.7, 0, 0, .3]], trago: [['drink', .6, 1.1]], puerta: [['door_open', .5, 1, 0, 0, .7]],   // minijuegos del refugio
+    agua: [['amb_splash_1', .55, .9, 0, 0, .9], ['water', .4, .9, 0, 0, 1]],
+    trueno: [['amb_thunder_near_1', .5, .8, 0, 0, 2.8]], llueve: [['water', .28, .62, 0, 0, 1.7], ['amb_splash_1', .14, 1.3, .5, 0, .8]], foto: [['click', .8, 1.5], ['hit_parry', .18, 1.9], ['click', .5, 1.1, .09]],
+    tala: [['hit_slash', .45, .75], ['hit_crush', .5, 1.15, 0, 1400]], 'arbol-cae': [['door_open', .55, .55, 0, 0, .8], ['hit_strong', .8, .5, .42, 450], ['grass', .6, .7, .4]], pica: [['stone_set', .55, 1.25], ['hit_parry', .18, 1.5]], 'roca-rompe': [['rocks_light', .8, 1, 0, 0, .8], ['debris', .3, 1.1]], siega: [['miss', .35, 1.3], ['grass', .6, 1.1]], telarana: [['miss', .25, 1.7], ['puff', .3, 1.4]], cava: [['debris', .4, 1.3, 0, 0, .4], ['grass', .35, .8]], regar: [['water', .55, 1.25, 0, 0, .8]], coloca: [['stone_set', .45, 1.05], ['click', .35, .85]], quita: [['door_open', .3, 1.5, 0, 0, .25], ['puff', .3, 1]],   // refugio nuevo
     pagina: [['click', .8, .85]], logro: [['badge', .8, 1], ['levelup', .4, 1.1, .12]], error: [['hit_parry', .25, .6]], boton: [['click', .8, 1]], turno: [['challenge', .35, 1.1], ['chains', .25, .8]], gas: [['gas', .7, 1]], contra: [['hit_parry', .35, 1.3], ['chargeup', .2, 1.8, 0, 0, .3]], 'poca-vida': [['health_critical', .8, 1]], victoria: [['boss', .8, 1]], derrota: [['death', .8, .9]],
     'disparo-bola': [['zap', .6, 1]], 'disparo-electrico': [['lightning', .8, 1], ['blast', .2, 1.6]], 'disparo-muerte': [['ray', .7, .8], ['chargeup', .3, 1.3, 0, 0, .4]], 'disparo-luz': [['ray', .6, 1.25]], 'disparo-vida': [['ghost', .5, .9, 0, 0, .8], ['ray', .3, .9]], impacto: [['hit_magic', .7, 1], ['hit_strong', .35, .8, 0, 600]], paso: [['step', .4, 1]], 'paso-pesado': [['step', .5, .65], ['stone_set', .2, .7]], aleteo: [['miss', .3, 1.5, 0, 1800, .2]]
   };
@@ -69,20 +73,36 @@ const Sonido = (() => {
     if (n === 'dolor') return suena(f + '-duele', .7); if (n === 'muerte') return suena(f + '-muere');
     if (n === 'disparo') return suena('disparo-' + extra); suena(n);
   }
-  /* música: dos pistas que se funden. Cada sala tiene tres temas: suena uno al azar y, al acabar, sigue otro distinto.
-     Si los dos jugadores eligieron salas distintas, se turnan: una canción de una, la siguiente de la otra */
-  let pista = null, cual = '', tema = '', antes = {}, salas = [], vuelta = 0, tocado = false; const SALAS = ['sewers', 'prison', 'caves', 'city', 'halls'];
+  /* música: dos reproductores fijos que se turnan y se funden. Cada sala tiene varios temas y nunca repite el que acaba de sonar.
+     Son siempre los mismos dos (el celular solo deja sonar a los que ya tocaste) y el siguiente tema se baja antes de hacer falta.
+     Un vigilante mira cada segundo que la canción avance: si una descarga falla o se cuelga, pone otra. Antes ahí se quedaba en silencio */
+  const SALAS = ['sewers', 'prison', 'caves', 'city', 'halls', 'refugio'], CUANTOS = { refugio: 5 }, QUIETA = 4;
+  let dos = null, pista = null, cual = '', tema = '', antes = {}, salas = [], vuelta = 0, tocado = false, lista = '', fijo = '', seguidas = 0, mira = [0, 0], fundido = 0;
   // volumen medio medido de cada pista (dB): todas se llevan a la misma fuerza
-  const DB = { city_1: -23.7, city_2: -20.3, city_3: -19.5, sewers_1: -25.2, sewers_2: -23.2, sewers_3: -24.7, caves_1: -24.8, caves_2: -27, caves_3: -27.4, prison_1: -26.8, prison_2: -23.4, prison_3: -22, halls_1: -23.4, halls_2: -23, halls_3: -23.3, theme_1: -20.6, halls_tense: -23.5, caves_tense: -22.3, sewers_tense: -23.7, city_tense: -22.3, prison_tense: -19.2 }, nivel = () => Math.min(1, mMu * .85 * 10 ** ((-26.8 - (DB[tema] || -24)) / 20));
-  function musica(...l) { const n = l.join('+'); if (n === cual) return; cual = n; salas = l.filter(x => SALAS.includes(x)); vuelta = 0; if (tocado) pon(); }
+  const DB = { city_1: -23.7, city_2: -20.3, city_3: -19.5, sewers_1: -25.2, sewers_2: -23.2, sewers_3: -24.7, caves_1: -24.8, caves_2: -27, caves_3: -27.4, prison_1: -26.8, prison_2: -23.4, prison_3: -22, halls_1: -23.4, halls_2: -23, halls_3: -23.3, theme_1: -20.6, halls_tense: -23.5, caves_tense: -22.3, sewers_tense: -23.7, city_tense: -22.3, prison_tense: -19.2, prison_boss: -21.5, refugio_1: -20.1, refugio_2: -24.5, refugio_3: -20, refugio_4: -16.4, refugio_5: -24.1 }, nivel = () => Math.min(1, mMu * .85 * 10 ** ((-26.8 - (DB[tema] || -24)) / 20));
+  function musica(...l) { l = l.map(x => x.replace('inundada', 'sewers')); const n = l.join('+'); if (n === cual) return; cual = n; salas = l.filter(x => SALAS.includes(x)); vuelta = 0; lista = ''; if (tocado) pon(); }
+  // dejar fijo un tema de la sala (o '' para que se turnen)
+  function fija(t) { fijo = t || ''; lista = ''; if (tocado && salas.length) pon(); }
   // dormida: el refugio abierto encima pone su propia música
   let sueno = false; const duerme = si => { sueno = si; if (pista) si ? pista.pause() : !silMu && !document.hidden && pista.play().catch(() => {}); };
-  function pon() {
-    const sala = salas.length && salas[vuelta++ % salas.length], l = [1, 2, 3].map(i => sala + '_' + i).filter(x => x !== antes[sala]), vieja = pista; tema = sala ? l[Math.floor(Math.random() * l.length)] : cual; if (sala) antes[sala] = tema;
-    const a = pista = new Audio(R + 'musica/' + tema + '.ogg'); let veces = 0; a.loop = !sala; a.volume = 0; a.onended = () => { if (a !== pista) return; if (a.duration < 45 && !veces++) a.play().catch(() => {}); else pon(); };   // los temas cortos suenan dos veces
-    if (!silMu && !document.hidden && !sueno) a.play().catch(() => {});
-    let k = 0; const t = setInterval(() => { k = Math.min(1, k + .05); if (a === pista) a.volume = k * nivel(); if (vieja) vieja.volume = Math.max(0, vieja.volume - .04); if (k >= 1) { clearInterval(t); if (vieja) vieja.pause(); } }, 60);
+  const debe = () => tocado && cual && !silMu && !document.hidden && !sueno, otro = () => dos[pista === dos[0] ? 1 : 0];
+  function elige() {
+    if (!salas.length) return cual; const sala = salas[vuelta++ % salas.length]; if (fijo.startsWith(sala + '_')) return fijo;
+    const l = Array.from({ length: CUANTOS[sala] || 3 }, (_, i) => sala + '_' + (i + 1)).filter(x => x !== antes[sala]); return antes[sala] = l[Math.floor(Math.random() * l.length)];
   }
+  function carga(a, t) { if (a.tema === t && !a.error) return; a.tema = t; a.src = R + 'musica/' + t + '.ogg'; a.load(); }
+  const prepara = () => { if (salas.length && !fijo) { lista = elige(); carga(otro(), lista); } };
+  function pon() {
+    if (!dos) dos = [0, 1].map(() => { const a = new Audio(); a.preload = 'auto'; a.onended = () => { if (a === pista && !a.loop) pon(); }; a.ontimeupdate = () => { if (a === pista && !a.loop && a.duration - a.currentTime < 2.4 && a.currentTime > 5) pon(); }; return a; });
+    const a = pista ? otro() : dos[0], vieja = pista; tema = lista || elige(); lista = ''; if (a.error) a.tema = ''; carga(a, tema); pista = a; a.loop = !salas.length || !!fijo; a.volume = 0; try { a.currentTime = 0; } catch { /* aún sin datos */ } mira = [-1, 0];
+    if (debe()) a.play().catch(() => {}); clearInterval(fundido); let k = 0;
+    fundido = setInterval(() => { k = Math.min(1, k + .04); a.volume = k * nivel(); if (vieja) vieja.volume = Math.max(0, vieja.volume - .03); if (k >= 1) { clearInterval(fundido); fundido = 0; if (vieja) vieja.pause(); prepara(); } }, 60);
+  }
+  setInterval(() => {
+    if (!pista || !debe()) { mira = [-1, 0]; return; } const x = pista.currentTime; if (x !== mira[0] && !pista.paused) { mira = [x, 0]; seguidas = 0; return; }
+    if (pista.paused && !pista.ended && !pista.error) pista.play().catch(() => {}); if (++mira[1] < (pista.error ? 1 : QUIETA)) return;
+    if (seguidas++ > 5 && seguidas % 8) return; lista = ''; pista.tema = ''; otro().tema = ''; pon();   // sin internet no insiste a cada rato
+  }, 1000);
   // El navegador solo deja sonar después de un toque de verdad, y en celular eso es LEVANTAR el dedo, no apoyarlo. Además puede dormir el sonido al cambiar de aplicación: cada toque lo despierta si hace falta
   function despierta() { tocado = true; if (cx && cx.state !== 'running') cx.resume().catch(() => {}); if (!pista) { if (cual) pon(); } else if (pista.paused && !pista.ended && !silMu && !document.hidden && !sueno) pista.play().catch(() => {}); }
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, despierta, true);
@@ -98,6 +118,6 @@ const Sonido = (() => {
     if (malos.length) console.error('Sonidos que no cargan:', malos.join(', ')); cargados = true; return malos;
   }
   document.addEventListener('visibilitychange', () => { if (pista && !silMu) document.hidden || sueno ? pista.pause() : pista.play().catch(() => {}); if (cx && !document.hidden && cx.state !== 'running') cx.resume().catch(() => {}); });
-  return { get calla() { return calla; }, set calla(v) { calla = v; }, abrir, medir, suena, evento, musica, duerme, ruta: r => R = r, lista: () => Object.keys(S), familia, get contexto() { return cx; }, get pista() { return pista; }, get tema() { return tema; }, get cargados() { return cargados; },
+  return { get calla() { return calla; }, set calla(v) { calla = v; }, abrir, medir, suena, evento, musica, fija, duerme, ruta: r => R = r, lista: () => Object.keys(S), familia, get contexto() { return cx; }, get pista() { return pista; }, get tema() { return tema; }, get cargados() { return cargados; },
     get efectos() { return mFx; }, set efectos(v) { mFx = v; aplica(); }, get volMusica() { return mMu; }, set volMusica(v) { mMu = v; aplica(); }, get silEfectos() { return silFx; }, set silEfectos(v) { silFx = v; aplica(); }, get silMusica() { return silMu; }, set silMusica(v) { silMu = v; aplica(); } };
 })();

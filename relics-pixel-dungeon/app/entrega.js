@@ -7,7 +7,7 @@
 const Entrega = (() => {
   const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, L = localStorage, VISTAS = 'relics.entregas';
   const quieto = () => document.body.dataset.calidad === 'baja' || matchMedia('(prefers-reduced-motion:reduce)').matches, espera = ms => new Promise(r => setTimeout(r, ms));
-  const COFRE = 36, COLOR = { goo: ['#a6e84a', '#5f9a2a', '#1b2a16', '#d9ff9a'], '': ['#ffd84a', '#f0a92a', '#7a4a0c', '#fff6c0'] }, ORDEN = ['gesto', 'consuelo', 'borde', 'titulo'], PUESTO = ['', 'Primer lugar', 'Segundo lugar', 'Tercer lugar'];
+  const COFRE = 36, COLOR = { goo: ['#a6e84a', '#5f9a2a', '#1b2a16', '#d9ff9a'], tengu: ['#a06bff', '#5f3fb0', '#170f26', '#e0c8ff'], '': ['#ffd84a', '#f0a92a', '#7a4a0c', '#fff6c0'] }, ORDEN = ['gesto', 'gesto2', 'consuelo', 'borde', 'titulo'], PUESTO = ['', 'Primer lugar', 'Segundo lugar', 'Tercer lugar'];
   let cola = [], abierta = false, vez = 0, toque = null, ronda = 0, limpia = [];
 
   /* ---------- qué se entregó ya: por cuenta y en este aparato ---------- */
@@ -21,7 +21,7 @@ const Entrega = (() => {
   }
   function pide(o) { const k = o.id || (o.jefe ? 'jefe:' + o.jefe : ''); if (k && cola.some(x => x.k === k)) return; cola.push({ ...o, k }); clearInterval(ronda); ronda = setInterval(mira, 700); mira(); }
   // sale en el menú y cuando no hay otra ventana encima; si estás en partida, espera
-  const cabe = () => !abierta && window.LISTO && !document.hidden && document.body.classList.contains('en-menu') && !document.body.classList.contains('sin-cuenta') && ['inicio', 'novedades', 'jefe'].includes($('#menu').dataset.p) && !ElRefugio.abierto && !document.querySelector('.capa.ve,#gente.ve,#chat.ve');
+  const cabe = () => !abierta && window.LISTO && !document.hidden && document.body.classList.contains('en-menu') && !document.body.classList.contains('sin-cuenta') && ['inicio', 'novedades', 'jefe', 'ranked', 'pase', 'buzon'].includes($('#menu').dataset.p) && !ElRefugio.abierto && !document.querySelector('.capa.ve,#gente.ve,#chat.ve,#sobre,#pase-v:not([hidden])');
   function mira() { if (!cola.length) return clearInterval(ronda); if (cabe()) { const o = cola.shift(); corre(o).catch(e => { console.error(e); cierra(); }); } }
   function abre(o) { if (o.id && vistas().includes(o.id)) return false; pide(o); return true; }
 
@@ -37,7 +37,7 @@ const Entrega = (() => {
   const miCarta = () => { const m = Mazos.activo; return m && Object.keys(m.cartas).map(i => POR[i]).find(c => c && c.tipo === 'criatura') || CARTAS.find(c => c.tipo === 'criatura'); };
   // cada premio: cómo se ve en grande y en chico
   async function ficha(x) {
-    if (typeof x === 'object') return { tipo: x.tipo || 'Premio', nombre: x.nombre, como: x.como || '', dib: x.dib || await item(x.item || 0), chico: await item(x.item || 0) };
+    if (typeof x === 'object') return { tipo: x.tipo || 'Premio', nombre: x.nombre, como: x.como || '', dib: x.dib || await item(x.item || 0), corto: x.corto, chico: x.chico || await item(x.item || 0) };
     const [q, j] = x.split(':'), J = (JEFES[j] || {}).nombre || Premios.texto(j);
     if (q === 'titulo') { const placa = () => { const p = el('div', 'placa-t'); p.append(el('b', '', Identidad.nombre()), Premios.chapa(j)); return p; }; return { q, tipo: 'Título', nombre: `«${Premios.texto(j)}»`, como: 'Se ve junto a tu nombre en la partida y en el chat.', dib: placa(), chico: Premios.chapa(j) }; }
     if (q === 'borde') { const c = miCarta(), [a, b, d] = await Promise.all([Carta3D.plana(c, 6), Carta3D.plana(c, 6, j), Carta3D.plana(c, 4, j)]), caja = el('div', 'carta-m'); b.classList.add('nuevo'); caja.append(a, b, el('i', 'filo')); const m = lienzo(d.width, Math.round(d.width * 5 / 3)); m.getContext('2d').drawImage(d, 0, 0); /* sin la franja del canto */ return { q, tipo: 'Marco de carta', corto: 'Marco', nombre: `Marco de ${J}`, como: 'Tu rival también lo ve en tus cartas.', dib: caja, chico: m }; }
@@ -82,6 +82,6 @@ const Entrega = (() => {
   function cierra() { vez++; soltar(); const e = $('#entrega'); e.hidden = true; e.className = ''; e.querySelector('.centro-e').replaceChildren(); e.querySelector('.fila-e').replaceChildren(); abierta = false; }
   addEventListener('keydown', e => { if (!abierta || $('#entrega').hidden) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); $('#entrega .fin-e button') ? cierra() : toque && toque(); } else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && toque) { e.preventDefault(); toque(); } }, true);
   // en local, para verla cuando quieras
-  function prueba() { const q = !EN_WEB && new URLSearchParams(location.search).get('entrega'); if (q == null || q === false) return; if (q === 'cofre') return pide({ titulo: 'Regalo de prueba', sub: 'Solo sale en tu computadora', premios: [{ tipo: 'Regalo', nombre: 'Bolsa de oro', como: 'Esto es un ejemplo.', item: 18 }] }); const l = (q || 'gesto,consuelo,borde,titulo').split(',').map(x => x + ':goo'); pide({ jefe: 'goo', premios: l, cayo: l.includes('borde:goo'), podio: [{ puesto: 1, nombre: 'Marea', dano: 212 }, { puesto: 2, nombre: Identidad.nombre(), dano: 187, yo: l.includes('titulo:goo') }, { puesto: 3, nombre: 'Kobo', dano: 143 }] }); }
+  function prueba() { const q = !EN_WEB && new URLSearchParams(location.search).get('entrega'); if (q == null || q === false) return; if (q === 'cofre') return pide({ titulo: 'Regalo de prueba', sub: 'Solo sale en tu computadora', premios: [{ tipo: 'Regalo', nombre: 'Bolsa de oro', como: 'Esto es un ejemplo.', item: 18 }] }); const jf = Semana.cual(), l = (q || (JEFES[jf].todos ? 'gesto,gesto2,borde,titulo' : 'gesto,consuelo,borde,titulo')).split(',').map(x => x + ':' + jf); pide({ jefe: jf, premios: l, cayo: l.includes('borde:' + jf), podio: [{ puesto: 1, nombre: 'Marea', dano: 212 }, { puesto: 2, nombre: Identidad.nombre(), dano: 187, yo: l.includes('titulo:' + jf) }, { puesto: 3, nombre: 'Kobo', dano: 143 }] }); }
   return { revisa, abre, cierra, prueba, get abierta() { return abierta; } };
 })();

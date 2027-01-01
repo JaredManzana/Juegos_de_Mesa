@@ -3,7 +3,7 @@
    Tus 10 últimas partidas acabadas quedan guardadas en este aparato (relics.partidas) y salen en Ver partidas.
    Código: RPDR1-reglas-semilla-datos-nombre-nombre-mazo-mazo-jugadas-final-control. Solo letras y números, para que ningún chat lo estropee.
    datos: quién empieza, oro extra, los dos héroes, lado de quien copia y modo. Cada carta son las 3 letras de los códigos de mazo.
-   jugadas: p pasar, r robar, t tirar, j jugar, m mover, a atacar, h habilidad, e elegir carta de un cofre, x no válida; en mayúscula, las del segundo jugador. */
+   jugadas: p pasar, r robar, t tirar, j jugar, d jugar señalando dos casillas, m mover, a atacar, h habilidad, e elegir carta de un cofre, x no válida; en mayúscula, las del segundo jugador. */
 const Repeticion = (() => {
   const $ = s => document.querySelector(s), VEL = [1, 2, 4, 8, .5], MIAS = 'relics.partidas', TOPE = 10, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, N = x => /^[0-9]$/.test(x) ? String(x) : null, L3 = id => Mazos.letras(id, 3); let de;
   const cartas = () => de = de || new Map([...CARTAS, BUMERAN2].map(c => [L3(c.id), c.id]));
@@ -13,12 +13,12 @@ const Repeticion = (() => {
   function deMazo(t) { const l = []; for (let i = 0; i < t.length; i += 4) { const id = cartas().get(t.slice(i, i + 3)), n = parseInt(t[i + 3], 36); if (!id || !n) return null; for (let k = 0; k < n; k++) l.push(id); } return l.length >= 10 && l.length <= 80 ? l : null; }
   function jugadaA({ s, a }) {
     let r = null; const c = a && Object.hasOwn(POR, a.c) ? L3(a.c) : null, j = (...l) => l.every(x => N(x) !== null) ? l.join('') : null, con = (k, x) => x === null ? null : k + x;
-    if (a) r = a.t === 'pasar' ? 'p' : a.t === 'robar' ? 'r' : a.t === 'elige' ? con('e', j(a.n)) : a.t === 'tirar' ? con('t', c) : a.t === 'jugar' ? con('j', c && j(a.f, a.k) && c + j(a.f, a.k)) : a.t === 'hab' ? con('h', j(a.f, a.c)) : a.t === 'atacar' ? con('a', j(a.f, a.c, a.a, a.b)) : a.t === 'mover' && Array.isArray(a.cam) && a.cam.length < 10 ? con('m', j(a.f, a.c, a.cam.length, ...a.cam.flatMap(w => [w.f, w.c]))) : null;
+    if (a) r = a.t === 'pasar' ? 'p' : a.t === 'robar' ? 'r' : a.t === 'elige' ? con('e', j(a.n)) : a.t === 'tirar' ? con('t', c) : a.t === 'jugar' ? (a.f2 == null ? con('j', c && j(a.f, a.k) && c + j(a.f, a.k)) : con('d', c && j(a.f, a.k, a.f2, a.k2) && c + j(a.f, a.k, a.f2, a.k2))) : a.t === 'hab' ? con('h', j(a.f, a.c)) : a.t === 'atacar' ? con('a', j(a.f, a.c, a.a, a.b)) : a.t === 'mover' && Array.isArray(a.cam) && a.cam.length < 10 ? con('m', j(a.f, a.c, a.cam.length, ...a.cam.flatMap(w => [w.f, w.c]))) : null;
     return r ? (s ? r[0].toUpperCase() : r[0]) + r.slice(1) : s ? 'X' : 'x';
   }
   function deJugadas(t) {
     const l = []; let i = 0; const c = () => { const id = cartas().get(t.slice(i, i + 3)); i += 3; if (!id) throw 0; return id; }, n = () => { const x = +t[i++]; if (!(x >= 0)) throw 0; return x; };
-    try { while (i < t.length) { const k = t[i++], q = k.toLowerCase(), s = k === q ? 0 : 1; let a; if (q === 'p') a = { t: 'pasar' }; else if (q === 'r') a = { t: 'robar' }; else if (q === 'e') a = { t: 'elige', n: n() }; else if (q === 'x') a = { t: 'nada' }; else if (q === 't') a = { t: 'tirar', c: c() }; else if (q === 'j') a = { t: 'jugar', c: c(), f: n(), k: n() }; else if (q === 'h') a = { t: 'hab', f: n(), c: n() }; else if (q === 'a') a = { t: 'atacar', f: n(), c: n(), a: n(), b: n() }; else if (q === 'm') { a = { t: 'mover', f: n(), c: n(), cam: [] }; for (let z = n(); z > 0; z--) a.cam.push({ f: n(), c: n() }); } else return null; l.push({ s, a }); } } catch { return null; }
+    try { while (i < t.length) { const k = t[i++], q = k.toLowerCase(), s = k === q ? 0 : 1; let a; if (q === 'p') a = { t: 'pasar' }; else if (q === 'r') a = { t: 'robar' }; else if (q === 'e') a = { t: 'elige', n: n() }; else if (q === 'x') a = { t: 'nada' }; else if (q === 't') a = { t: 'tirar', c: c() }; else if (q === 'j') a = { t: 'jugar', c: c(), f: n(), k: n() }; else if (q === 'd') a = { t: 'jugar', c: c(), f: n(), k: n(), f2: n(), k2: n() }; else if (q === 'h') a = { t: 'hab', f: n(), c: n() }; else if (q === 'a') a = { t: 'atacar', f: n(), c: n(), a: n(), b: n() }; else if (q === 'm') { a = { t: 'mover', f: n(), c: n(), cam: [] }; for (let z = n(); z > 0; z--) a.cam.push({ f: n(), c: n() }); } else return null; l.push({ s, a }); } } catch { return null; }
     return l;
   }
   // el final va aparte: N cayó, R se rindió, D se desconectó (y quién), X la partida seguía
@@ -92,5 +92,5 @@ const Repeticion = (() => {
   }
   const hayEnlace = () => /^#ver=RPDR1/.test(location.hash);
   function deEnlace() { if (!hayEnlace()) return; const t = decodeURIComponent(location.hash.slice(5)); history.replaceState(null, '', location.pathname + location.search); pega(t); }
-  return { iniciar, guarda, lista, hayEnlace, deEnlace, copiar, codigo, lee, mira, espera, acaba, va };
+  return { iniciar, abre: pega, guarda, lista, hayEnlace, deEnlace, copiar, codigo, lee, mira, espera, acaba, va };
 })();

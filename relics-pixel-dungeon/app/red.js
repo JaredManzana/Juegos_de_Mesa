@@ -1,6 +1,6 @@
 /* Número de las reglas. SUBIRLO cada vez que cambie una regla o una carta: separa a quien tenga la versión vieja (va en el nombre de los canales)
    y avisa al abrir una repetición hecha con otras reglas */
-const REGLAS = 91;
+const REGLAS = 95;
 
 /* Conexión en vivo por Supabase Realtime (el mismo proyecto de la comunidad): presencia y mensajes, sin tablas ni SQL.
    Con ?local en la dirección usa BroadcastChannel entre pestañas del mismo navegador: sirve para probar sin internet. */
@@ -58,80 +58,107 @@ const Red = (() => {
 /* ================= vestíbulo y mesas =================
    Si cambian las reglas de las cartas, subir REGLAS (arriba): así nadie con la versión vieja en caché juega contra la nueva y se separan. */
 const Mesa = (() => {
-  let lobby, yo = { estado: 'menu' }, c = null, modo = '', codigo = '', inicio = null, silla = -1, reintento = 0, plazo = 0, desde = 0, malas = new Set(), avisa = () => {}, falta = 0, sin = 0, oido = 0, cortada = null, meFui = false, nro = 0, quiero = null, quiere = null;
+  let lobby, yo = { estado: 'menu' }, c = null, modo = '', codigo = '', inicio = null, silla = -1, reintento = 0, plazo = 0, desde = 0, malas = new Map(), avisa = () => {}, falta = 0, sin = 0, oido = 0, cortada = null, meFui = false, nro = 0, quiero = null, quiere = null, cita = null, cola = null;   // cola: [MMR, estrella] si busco Ranked; null si es casual
   const GRACIA = 15;   // segundos para volver antes de que termine la partida
-  const adorno = () => ({ ...Premios.usa(), m: ElRefugio.enReliquias(), z: Estilo.mio() }), adornoLimpio = a => ({ ...Premios.limpio(a), m: ElRefugio.limpias((a || {}).m), z: Estilo.vale((a || {}).z) });   // lo que el rival ve de mí: título, borde, mis criaturas del refugio en las reliquias y el bioma de mi mitad
+  const adorno = () => { const { no, c, ...a } = Premios.usa(), m = Mazos.activo, q = {}; for (const k in c) if (m && m.cartas[k]) q[k] = c[k]; return { ...a, c: q, m: ElRefugio.enReliquias(), z: Estilo.mio() }; }, adornoLimpio = a => ({ ...Premios.limpio(a), m: ElRefugio.limpias((a || {}).m), z: Estilo.vale((a || {}).z) });   // lo que el rival ve de mí: título, borde, dorso, victoria, las brillantes de mi mazo, mis criaturas del refugio en las reliquias y el bioma de mi mitad
   const claveLimpia = c => typeof c === 'string' && /^[a-z0-9]{1,16}$/.test(c) ? c : '';   // la cuenta del rival, para los premios: vacía si no tiene
   const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
-  function estado(e) { yo = { ...e, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t }; if (lobby) lobby.marca(yo); Social.avisos(); }
-  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-' + REGLAS, { ...yo, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = Social.llega; lobby.alUnir = Social.pideHistoria; }
-  function suelta() { clearInterval(reintento); clearTimeout(plazo); if (c) c.cierra(); c = null; inicio = null; silla = -1; codigo = ''; }
+  function estado(e) { yo = { ...e, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t, cl: typeof Comunidad === 'undefined' ? '' : Comunidad.clave(), ref: !!ElRefugio.abierto }; if (lobby) lobby.marca(yo); Social.avisos(); }
+  function vestibulo(alCambiar) { lobby = Red.abre('relics-vestibulo-' + REGLAS, { ...yo, nombre: nombre(), heroe: Identidad.heroe(), titulo: Premios.usa().t, cl: Comunidad.clave() }); lobby.alPresencia = () => { alCambiar(); empareja(); }; lobby.alMensaje = (ev, m) => ev === 'reto' ? Comunidad.alReto(m) : ev === 'reto-no' ? Menu.retoNo(m) : Social.llega(ev, m); lobby.alUnir = Social.pideHistoria; }
+  function suelta() { clearInterval(reintento); clearTimeout(plazo); if (cita) clearInterval(cita.t); cita = null; if (c) c.cierra(); c = null; inicio = null; silla = -1; codigo = ''; }
   function abreSala(cod, rol) { suelta(); codigo = cod; c = Red.abre('relics-sala' + REGLAS + '-' + cod, { nombre: nombre(), rol }); c.alMensaje = mensaje; c.alPresencia = () => Juego.ojos(c ? c.gente().filter(g => g.rol === 'ojo').length : 0); }
 
   // el primero que busca abre la mesa; el que llega después se sienta en ella
-  function buscar(f) { avisa = f || avisa; if (!f || modo !== 'buscar') { malas = new Set(); } modo = 'buscar'; if (f) desde = Date.now(); abreSala(Red.azarId(6), 'j'); silla = 0; estado({ estado: 'buscando', sala: codigo, desde }); avisa('buscando'); setTimeout(empareja, 300); }
+  const busco = sala => ({ estado: 'buscando', ...(sala && { sala }), desde, ...(cola && { rk: cola }) });
+  function buscar(f, rk) { avisa = f || avisa; if (f) { malas = new Map(); cola = rk || null; } modo = 'buscar'; if (f) desde = Date.now(); abreSala(Red.azarId(6), 'j'); silla = 0; estado(busco(codigo)); avisa('buscando'); setTimeout(empareja, 300); }
   function empareja() {
-    if (modo !== 'buscar' || inicio || silla !== 0) return;
-    const o = gente().filter(g => g.id !== Red.id && g.estado === 'buscando' && g.sala && !malas.has(g.sala)).sort((a, b) => a.desde - b.desde || (a.id < b.id ? -1 : 1))[0];
-    if (o && (o.desde < desde || (o.desde === desde && o.id < Red.id))) { silla = 1; estado({ estado: 'buscando', desde }); sentarse(o.sala); }
+    if (modo !== 'buscar' || inicio || cita || silla !== 0) return;
+    const o = gente().filter(g => g.id !== Red.id && g.estado === 'buscando' && g.sala && !(malas.get(g.sala) > Date.now()) && pareja(g) && (g.desde < desde || (g.desde === desde && g.id < Red.id))).sort((a, b) => (cola ? lejos(a) - lejos(b) : 0) || a.desde - b.desde || (a.id < b.id ? -1 : 1))[0];
+    if (o) { silla = 1; estado(busco()); sentarse(o.sala); }
   }
+  // casual con casual y Ranked con Ranked. En Ranked, primero alguien cerca de tu MMR; si uno de los dos lleva 20 s esperando, cualquiera. Nunca otra pestaña tuya
+  const lejos = g => { const f = Ranked.fichaDe(g.rk); return f && cola ? Math.abs(f[0] - cola[0]) : 1e9; };
+  function pareja(g) { if (!cola) return !g.rk; return !!Ranked.fichaDe(g.rk) && !!g.cl && g.cl !== Comunidad.clave() && (lejos(g) <= Ranked.CERCA || Date.now() - Math.min(desde, g.desde) >= Ranked.AMPLIA); }
   setInterval(empareja, 2000);
+  /* ----- la cita: al encontrarse por «Buscar partida», los dos tienen 15 s para pulsar «Entrar» -----
+     Quien llega repite «entrar» cada 1,5 s y ahí va si ya aceptó; quien abrió la mesa le contesta con «cita». La partida la reparte quien abrió, cuando aceptaron los dos.
+     Si yo no entro, mi búsqueda se cancela. Si no entra el otro, yo sigo buscando donde iba. Ajustes: ESPERA (segundos) y COLCHON (margen por si su respuesta viene en camino) */
+  const ESPERA = 15, COLCHON = 3.5;
+  function abreCita(id, d, si) {
+    cita = { id, yo: si, el: false, fin: Date.now() + ESPERA * 1000, nombre: String(d.nombre || 'Rival').slice(0, 20), heroe: heroeValido(d.heroe), rk: cola && Ranked.fichaDe(d.rk) }; if (silla === 0) estado(busco());
+    cita.t = setInterval(() => { if (!cita) return; const q = Date.now() - cita.fin; if (q > 0 && !cita.yo) { const u = modo === 'unirse'; cancelar(); avisa('error', u ? 'No se pudo entrar.' : 'No entraste a tiempo y se canceló la búsqueda.'); } else if (q > COLCHON * 1000) plantado(); }, 250);
+    clearTimeout(plazo); avisa('rival', { nombre: cita.nombre, heroe: cita.heroe, rk: cita.rk, fin: cita.fin, seg: ESPERA, yo: si });
+  }
+  const contesta = () => c && cita && c.manda('cita', { id: Red.id, para: cita.id, nombre: nombre(), heroe: Identidad.heroe(), rk: cola });
+  // el otro no entró
+  function plantado() {
+    if (modo === 'unirse') { cancelar(); return avisa('error', 'Esa persona no entró. Puedes buscar partida tú.'); }
+    if (silla === 0) { clearInterval(cita.t); cita = null; estado(busco(codigo)); avisa('buscando', 'plantado'); } else { buscar(); avisa('buscando', 'plantado'); }
+  }
+  function acepta() { if (!cita || cita.yo) return; cita.yo = true; if (silla === 0) { contesta(); juntos(); } else if (c && c.pide) c.pide(); }
+  function juntos() { if (cita && cita.yo && cita.el && silla === 0) reparte(cita.m); }
   // contra un bot también hay mesa: nadie se sienta, pero cualquiera puede mirar. Solo se manda algo si hay alguien mirando
   const ojos = () => c ? c.gente().filter(g => g.rol === 'ojo').length : 0;
   function bot(op) {
-    modo = 'bot'; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = op.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], heroes: [Identidad.heroe(), op.heroe || HEROES[s % HEROES.length][0]], mazos: op.mazos, primero: 0, ventaja: op.ventaja || 0, jefe: op.jefe, adornos: [adorno(), {}] }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival, heroeR: inicio.heroes[1] });
+    modo = 'bot'; cola = null; avisa = () => {}; abreSala(Red.azarId(6), 'j'); silla = 0; const s = op.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, 'bot'], nombres: [nombre(), op.rival], heroes: [Identidad.heroe(), op.heroe || HEROES[s % HEROES.length][0]], mazos: op.mazos, primero: 0, ventaja: op.ventaja || 0, jefe: op.jefe, adornos: [adorno(), {}] }; estado({ estado: 'bot', sala: codigo, silla: 0, rival: op.rival, heroeR: inicio.heroes[1] });
     return { ...inicio, silla: 0, red: enlace(() => ojos() > 0) };
   }
   const enlace = (si = () => true) => ({ accion: (n, x) => c && si() && c.manda('acc', { n, x, id: Red.id }), pedir, sticker: (id, s = silla) => c && si() && c.manda('sticker', { s, id }), rendir: () => { if (c) c.manda('rendir', cortada = { s: silla }); }, revancha, acaba, cierra: salir, resumen: r => { if (modo !== 'ver' && yo.sala) estado({ ...yo, ...r }); } });
-  function crear(f) { avisa = f; modo = 'crear'; abreSala(Red.azarId(4), 'j'); silla = 0; estado({ estado: 'sala' }); avisa('codigo', codigo); }
-  function entrar(cod, f) { avisa = f; modo = 'entrar'; estado({ estado: 'sala' }); sentarse(cod); }
+  function crear(f) { avisa = f; modo = 'crear'; cola = null; abreSala(Red.azarId(4), 'j'); silla = 0; estado({ estado: 'sala' }); avisa('codigo', codigo); }
+  function entrar(cod, f) { avisa = f; modo = 'entrar'; cola = null; estado({ estado: 'sala' }); sentarse(cod); }
   // unirse a quien está buscando, desde el aviso
-  function unirse(cod, f) { avisa = f; modo = 'unirse'; estado({ estado: 'sala' }); sentarse(cod); }
+  function unirse(cod, f, rk) { avisa = f; modo = 'unirse'; cola = rk || null; estado({ estado: 'sala' }); sentarse(cod); }
   function sentarse(cod) {
-    abreSala(cod, 'j'); silla = 1; avisa('entrando'); const pide = () => c && c.manda('entrar', { id: Red.id, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: adorno(), cuenta: Identidad.clave() }); c.alUnir = pide; reintento = setInterval(pide, 1500);
+    abreSala(cod, 'j'); silla = 1; avisa('entrando'); const pide = () => c && c.manda('entrar', { id: Red.id, si: modo === 'unirse' || !!(cita && cita.yo), nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: adorno(), cuenta: Comunidad.clave(), rk: cola }); c.alUnir = pide; c.pide = pide; reintento = setInterval(pide, 1500);
     plazo = setTimeout(() => fallo('No encontré esa sala. Revisa el código.'), modo === 'buscar' ? 7000 : 12000);
   }
-  function fallo(t) { const m = codigo; if (modo === 'buscar') { malas.add(m); return buscar(); } if (modo === 'unirse') t = 'Esa persona ya encontró rival o dejó de buscar. Prueba con «Emparejamiento».'; cancelar(); avisa('error', t); }
-  function cancelar() { modo = ''; suelta(); estado({ estado: 'menu' }); }
+  function fallo(t) { const m = codigo; if (modo === 'buscar') { malas.set(m, Date.now() + 20000); return buscar(); } if (modo === 'unirse') t = 'Esa persona ya encontró rival o dejó de buscar. Prueba con «Emparejamiento».'; cancelar(); avisa('error', t); }
+  function cancelar() { if (cita && c) c.manda('noentra', { id: Red.id, para: cita.id }); modo = ''; suelta(); estado({ estado: 'menu' }); }
 
   // lo que manda quien abrió la mesa también se comprueba: mazos legales, y en línea no hay ventajas ni jefe
   const legales = m => !!m && Array.isArray(m.mazos) && m.mazos.length === 2 && (m.ids[1] === 'bot' || m.mazos.every(l => Mazos.valido(l) === l));
-  const limpio = m => m.ids[1] === 'bot' ? m : { ...m, ventaja: 0, jefe: undefined };
+  const limpio = m => m.ids[1] === 'bot' ? { ...m, rk: undefined } : { ...m, ventaja: 0, jefe: undefined, rk: parRk(m.rk) };
+  const parRk = l => { const q = Array.isArray(l) && l.length === 2 && l.map(Ranked.fichaDe); return q && q[0] && q[1] ? q : undefined; }, deRk = () => inicio && inicio.rk ? inicio.semilla + '-' + inicio.ids[0] : '';   // el nombre de la partida en la base
   function tramposo() { cancelar(); avisa('error', 'El mazo del rival no es válido: no se puede jugar.'); }
+  function reparte(m) { const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, String(m.id)], nombres: [nombre(), String(m.nombre || 'Rival').slice(0, 20)], heroes: [Identidad.heroe(), heroeValido(m.heroe)], mazos: [Mazos.paraJugar(), Mazos.valido(m.mazo)], primero: s & 1, adornos: [adorno(), adornoLimpio(m.adorno)], cuentas: [Comunidad.clave(), claveLimpia(m.cuenta)], rk: cola ? parRk([cola, m.rk]) : undefined }; c.manda('empieza', inicio); arranca([]); }
   function mensaje(ev, m) {
     if (ev === 'entrar' && silla === 0 && modo !== 'ver') {
       if (inicio) return inicio.ids[1] === m.id ? c.manda('empieza', inicio) : c.manda('llena', { id: m.id });
-      const s = crypto.getRandomValues(new Uint32Array(1))[0]; inicio = { semilla: s, ids: [Red.id, String(m.id)], nombres: [nombre(), String(m.nombre || 'Rival').slice(0, 20)], heroes: [Identidad.heroe(), heroeValido(m.heroe)], mazos: [Mazos.paraJugar(), Mazos.valido(m.mazo)], primero: s & 1, adornos: [adorno(), adornoLimpio(m.adorno)], cuentas: [Identidad.clave(), claveLimpia(m.cuenta)] }; c.manda('empieza', inicio); return arranca([]);
+      if (modo === 'buscar' && (!!m.rk !== !!cola || (cola && (!Ranked.fichaDe(m.rk) || !claveLimpia(m.cuenta))))) return c.manda('llena', { id: m.id });   // casual y Ranked no se mezclan
+      if (modo !== 'buscar') return reparte(m);   // en una sala con código el amigo ya está esperando: se empieza de una vez
+      if (cita && cita.id !== m.id) return c.manda('llena', { id: m.id }); if (!cita) abreCita(String(m.id), m, false); cita.m = m; cita.el = !!m.si; contesta(); return juntos();
     }
-    if (ev === 'rendir' && m.para === Red.id && !inicio) { const jugaba = modo === 'volver'; sessionStorage.removeItem('relics.vuelve'); cancelar(); if (jugaba) setTimeout(() => Identidad.anota('derrota'), 6500); return avisa('error', jugaba ? 'Tu partida terminó porque te desconectaste. Cuenta como derrota.' : 'Esa partida ya terminó.'); }
+    if (ev === 'cita' && m.para === Red.id && silla === 1 && !inicio && (modo === 'buscar' || modo === 'unirse')) { if (!cita) abreCita(String(m.id), m, modo === 'unirse'); return; }
+    if (ev === 'noentra' && m.para === Red.id && cita && cita.id === m.id && !inicio) return plantado();
+    if (ev === 'rendir' && m.para === Red.id && !inicio) { const jugaba = modo === 'volver'; let rk = ''; try { rk = JSON.parse(sessionStorage.getItem('relics.vuelve')).rk; } catch { /* no era */ } sessionStorage.removeItem('relics.vuelve'); cancelar(); if (jugaba) setTimeout(() => Identidad.anota('derrota'), 6500); if (jugaba && rk) Ranked.fin(String(rk), false, 0); return avisa('error', jugaba ? 'Tu partida terminó porque te desconectaste. Cuenta como derrota.' : 'Esa partida ya terminó.'); }
     if (cortada && inicio && modo !== 'ver' && (ev === 'late' || (ev === 'pide' && m.id !== Red.id))) return c.manda('rendir', { ...cortada, para: m.id });
     if (ev === 'llena' && m.id === Red.id && !inicio) return fallo('Esa sala ya está llena.');
-    if (ev === 'empieza' && silla === 1 && !inicio && m.ids[1] === Red.id) { if (!legales(m)) return tramposo(); inicio = limpio(m); return arranca([]); }
+    if (ev === 'empieza' && silla === 1 && !inicio && m.ids[1] === Red.id) { if (!legales(m)) return tramposo(); const l = limpio(m); if (!!l.rk !== !!cola) { cancelar(); return avisa('error', 'No se pudo empezar la partida. Busca otra vez.'); } inicio = l; return arranca([]); }
     if (ev === 'pide' && inicio && modo !== 'ver' && m.id !== Red.id) { const otro = c.gente().some(g => g.id === inicio.ids[0]); if (silla === 0 || m.id === inicio.ids[0] || !otro) c.manda('reg', { id: Red.id, para: m.id, inicio: m.desde < 0 ? inicio : null, desde: Math.max(0, m.desde), lleva: Juego.lleva(), acciones: Juego.registro().slice(Math.max(0, m.desde)) }); return; }
     if (ev === 'reg' && m.para === Red.id) { if (!inicio && m.inicio) { if (!legales(m.inicio)) return tramposo(); inicio = limpio(m.inicio); silla = Math.max(0, inicio.ids.indexOf(Red.id)); return arranca(m.acciones, m.lleva); } if (inicio && (modo === 'ver' || modo === 'volver' || m.id === inicio.ids[1 - silla])) m.acciones.forEach((x, i) => Juego.recibe(m.desde + i, x)); return; }
     if (!inicio) return; if (ev === 'late' || ev === 'acc' || m.id === inicio.ids[1 - silla]) oido = Date.now();
-    if (ev === 'revancha') { if (modo === 'ver' || modo === 'bot' || m.id !== inicio.ids[1 - silla]) return; if ((m.nro || 0) < nro) { if (silla === 0) c.manda('otra', inicio); return; } const nueva = !quiere; quiere = m; if (nueva && Juego.acabo()) { Pestana.timbre(); Pestana.llama('¡Quieren la revancha!'); } pintaRev(); return otraVez(); }
+    if (ev === 'revancha') { if (modo === 'ver' || modo === 'bot' || inicio.rk || m.id !== inicio.ids[1 - silla]) return; if ((m.nro || 0) < nro) { if (silla === 0) c.manda('otra', inicio); return; } const nueva = !quiere; quiere = m; if (nueva && Juego.acabo()) { Pestana.timbre(); Pestana.llama('¡Quieren la revancha!'); } pintaRev(); return otraVez(); }
     if (ev === 'otra') { if ((m.nro || 0) > nro && String(m.ids) === String(inicio.ids) && (modo === 'ver' || quiero) && legales(m)) { inicio = limpio(m); arranca([]); } return; }
     if (ev === 'chat') { if (modo !== 'ver' && modo !== 'bot' && m.id === inicio.ids[1 - silla]) Social.delRival(m.t); return; }
-    if (ev === 'acc') { if (m.x && inicio.ids[m.x.s] === m.id) Juego.recibe(m.n, m.x); } else if (ev === 'late') { if (m.n > Juego.cuantas()) pedir(); else if (m.n < Juego.cuantas() && Juego.acabo() && modo !== 'ver') c.manda('late', { n: Juego.cuantas() }); } else if (ev === 'sticker') Juego.sticker(m.s, m.id); else if (ev === 'rendir') { if (meFui && m.s === silla) { meFui = false; Identidad.anota('derrota'); } if (modo !== 'ver') cortada = { s: m.s, red: m.red }; Juego.rinde(m.s, m.red); }
+    if (ev === 'acc') { if (m.x && inicio.ids[m.x.s] === m.id) Juego.recibe(m.n, m.x); } else if (ev === 'late') { if (m.n > Juego.cuantas()) pedir(); else if (m.n < Juego.cuantas() && Juego.acabo() && modo !== 'ver') c.manda('late', { n: Juego.cuantas() }); } else if (ev === 'sticker') Juego.sticker(m.s, m.id); else if (ev === 'rendir') { if (meFui && m.s === silla) { meFui = false; Identidad.anota('derrota'); if (deRk()) Ranked.fin(deRk(), false, (heroe('rival') || {}).vida); } if (modo !== 'ver') cortada = { s: m.s, red: m.red }; Juego.rinde(m.s, m.red); }
   }
   let ultimo = 0; function pedir() { if (modo === 'bot') return; if (Date.now() - ultimo < 1200) return; ultimo = Date.now(); c.manda('pide', { id: Red.id, desde: Juego.cuantas() }); }
   function arranca(acciones, lleva) {
-    clearInterval(reintento); clearTimeout(plazo); falta = sin = 0; oido = Date.now(); cortada = quiero = quiere = null; meFui = false; nro = inicio.nro || 0; const ver = modo === 'ver', s = ver ? 0 : silla;
-    if (!ver) { sessionStorage.setItem('relics.vuelve', JSON.stringify({ sala: codigo, t: Date.now() })); estado({ estado: 'jugando', sala: codigo, silla, rival: inicio.nombres[1 - silla], heroeR: heroeValido((inicio.heroes || [])[1 - silla]) }); } else estado({ estado: 'viendo' });
-    if (!ver) Monedero.empieza(inicio.semilla + '-' + inicio.ids[0]);
+    clearInterval(reintento); clearTimeout(plazo); if (cita) clearInterval(cita.t); cita = null; falta = sin = 0; oido = Date.now(); cortada = quiero = quiere = null; meFui = false; nro = inicio.nro || 0; const ver = modo === 'ver', s = ver ? 0 : silla;
+    if (!ver) { sessionStorage.setItem('relics.vuelve', JSON.stringify({ sala: codigo, t: Date.now(), rk: deRk() })); estado({ estado: 'jugando', sala: codigo, silla, rival: inicio.nombres[1 - silla], heroeR: heroeValido((inicio.heroes || [])[1 - silla]) }); } else estado({ estado: 'viendo' });
+    if (!ver) Monedero.empieza(inicio.semilla + '-' + inicio.ids[0]); if (!ver && deRk()) Ranked.empieza(deRk());
     if (!ver) { Nube.guarda(); if (!acciones.length) { Pestana.timbre(); Pestana.llama('¡Empieza tu partida!'); if (silla === 0) Nube.cuenta('partida'); } } avisa('empieza'); Juego.empezar({ modo: ver ? 'ver' : 'red', silla: s, ...inicio, acciones, lleva: Number.isFinite(lleva) ? Math.max(0, lleva) : 0, red: enlace() });
   }
   function acaba() { sessionStorage.removeItem('relics.vuelve'); if (modo !== 'ver') estado({ estado: 'menu' }); pintaRev(); }
   /* revancha: los dos la piden en la pantalla final; quien abrió la mesa la reparte y esta vez empieza el otro */
-  const enLinea = () => c && inicio && silla >= 0 && modo !== 'ver' && modo !== 'bot', sigue = () => c.gente().some(g => g.id === inicio.ids[1 - silla]);
+  const enLinea = () => c && inicio && silla >= 0 && modo !== 'ver' && modo !== 'bot' && !inicio.rk, sigue = () => c.gente().some(g => g.id === inicio.ids[1 - silla]);
   function pintaRev() { if (!enLinea() || !Juego.acabo()) return; const n = inicio.nombres[1 - silla]; if (!sigue()) return Juego.revancha(n + ' ya se fue', true); Juego.revancha(quiero ? 'Esperando a ' + n + '…' : quiere ? 'Aceptar la revancha' : 'Pedir revancha', !!quiero, !!quiere && !quiero); }
   function revancha() { if (!enLinea() || !Juego.acabo() || quiero || !sigue()) return; quiero = { id: Red.id, nro, nombre: nombre(), heroe: Identidad.heroe(), mazo: Mazos.paraJugar(), adorno: adorno(), cuenta: Identidad.clave() }; c.manda('revancha', quiero); pintaRev(); otraVez(); }
   function otraVez() {
     if (silla !== 0 || !quiero || !quiere || !Juego.acabo()) return;
     inicio = { semilla: crypto.getRandomValues(new Uint32Array(1))[0], ids: inicio.ids, nombres: [quiero.nombre, String(quiere.nombre || 'Rival').slice(0, 20)], heroes: [quiero.heroe, heroeValido(quiere.heroe)], mazos: [quiero.mazo, Mazos.valido(quiere.mazo)], primero: 1 - inicio.primero, nro: nro + 1, adornos: [quiero.adorno, quiere.adorno ? adornoLimpio(quiere.adorno) : (inicio.adornos || [])[1] || {}], cuentas: [quiero.cuenta, claveLimpia(quiere.cuenta)] }; c.manda('otra', inicio); arranca([]);
   }
-  setInterval(() => { if (!enLinea() || !Juego.acabo()) return; if (quiero) c.manda('revancha', quiero); pintaRev(); otraVez(); if (meFui && Red.vivo) c.manda('late', { n: Juego.cuantas() }); }, 2000);
+  setInterval(() => { if (c && inicio && inicio.rk && meFui && Red.vivo && Juego.acabo()) c.manda('late', { n: Juego.cuantas() }); if (!enLinea() || !Juego.acabo()) return; if (quiero) c.manda('revancha', quiero); pintaRev(); otraVez(); if (meFui && Red.vivo) c.manda('late', { n: Juego.cuantas() }); }, 2000);
   function salir() { sessionStorage.removeItem('relics.vuelve'); cancelar(); }
   function retoma(cod, rol, f) { avisa = f || (() => {}); modo = rol === 'ojo' ? 'ver' : 'volver'; abreSala(cod, rol); const p = () => c && !inicio && c.manda('pide', { id: Red.id, desde: -1 }); c.alUnir = p; reintento = setInterval(p, 1500); plazo = setTimeout(() => { sessionStorage.removeItem('relics.vuelve'); cancelar(); avisa('error', 'Esa partida ya terminó.'); }, 9000); }
   const espectar = (cod, f) => retoma(cod, 'ojo', f), volver = f => { try { const v = JSON.parse(sessionStorage.getItem('relics.vuelve')); if (!v || Date.now() - v.t > 36e5) return false; retoma(v.sala, 'j', f); return true; } catch { return false; } };
@@ -150,7 +177,7 @@ const Mesa = (() => {
     if (++falta > 2) Juego.conexion(`${inicio.nombres[1 - silla]} se desconectó. La partida termina en ${Math.max(0, GRACIA - falta)} s`);
     if (falta >= GRACIA) { c.manda('rendir', cortada = { s: 1 - silla, red: true }); Juego.rinde(1 - silla, true); }
   }, 1000);
-  return { adorno, alVestibulo: (ev, p) => lobby && lobby.manda(ev, p), alRival: t => c && inicio && c.manda('chat', { id: Red.id, t }), vestibulo, gente, estado, bot, buscar, crear, entrar, unirse, cancelar, espectar, volver, get yo() { return yo; } };
+  return { adorno, alVestibulo: (ev, p) => lobby && lobby.manda(ev, p), alRival: t => c && inicio && c.manda('chat', { id: Red.id, t }), vestibulo, gente, estado, bot, buscar, acepta, crear, entrar, unirse, cancelar, espectar, volver, get yo() { return yo; } };
 })();
 
 /* Los seis héroes, en el orden de avatars.png. Solo cambian el aspecto: todos tienen la misma vida y daño */

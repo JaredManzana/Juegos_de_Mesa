@@ -4,7 +4,7 @@ body{--ventana:url(../assets/ui/pergamino-ventana.png);--boton:url(../assets/ui/
 body[data-ui=fino],body[data-ui=carmesi]{--t-boton:#fbeed2;--t-panel:#fbeed2;--fuerte:#ffd9a8;--sombra:1px 2px #0008;--oro:#ffd9a8;--fondo:#170b10}
 body[data-ui=fino]{--ventana:url(../assets/ui/fino-ventana.png);--boton:url(../assets/ui/fino-boton.png);--principal:url(../assets/ui/fino-principal.png);--corte:2;--grueso:4px;--corte-v:2;--grueso-v:6px}
 body[data-ui=carmesi]{--ventana:url(../assets/ui/carmesi-ventana.png);--boton:url(../assets/ui/carmesi-boton.png);--principal:url(../assets/ui/carmesi-principal.png);--corte:3;--grueso:9px;--corte-v:6;--grueso-v:18px}
-body{--fondo:#0b0d12}body[data-bioma=sewers]{--tapiz:url(../assets/ui/fondo-sewers.png);--fondo:#040c09}body[data-bioma=prison]{--tapiz:url(../assets/ui/fondo-prison.png)}body[data-bioma=caves]{--tapiz:url(../assets/ui/fondo-caves.png)}body[data-bioma=city]{--tapiz:url(../assets/ui/fondo-city.png)}body[data-bioma=halls]{--tapiz:url(../assets/ui/fondo-halls.png);--fondo:#120606}
+body{--fondo:#0b0d12}body:is([data-bioma=sewers],[data-bioma=inundada]){--tapiz:url(../assets/ui/fondo-sewers.png);--fondo:#040c09}body[data-bioma=prison]{--tapiz:url(../assets/ui/fondo-prison.png)}body[data-bioma=caves]{--tapiz:url(../assets/ui/fondo-caves.png)}body[data-bioma=city]{--tapiz:url(../assets/ui/fondo-city.png)}body[data-bioma=halls]{--tapiz:url(../assets/ui/fondo-halls.png);--fondo:#120606}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--fondo);color:var(--tinta);font:17px/1.25 PixCarta,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 button,select{font:inherit;color:var(--t-boton);background:none;border:9px solid;border-image:var(--boton) var(--corte) fill/var(--grueso);image-rendering:pixelated;padding:4px 8px;min-height:44px;cursor:pointer;text-shadow:var(--sombra)}
@@ -35,7 +35,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
 /* fondo: la textura de carga de cada bioma, a oscuras y más apagada detrás del tablero */
 main{background:radial-gradient(ellipse 50% 70% at 50% 45%,#000b 45%,#0000 100%),linear-gradient(var(--velo,#0000),var(--velo,#0000)),var(--tapiz) 0 0/64px;image-rendering:pixelated}
-body[data-bioma=sewers]{--velo:#03100c8c}body[data-bioma=caves]{--velo:#0b0d14c9}body[data-bioma=city]{--velo:#0e0b16c4}body[data-bioma=halls]{--velo:#12040440}
+body:is([data-bioma=sewers],[data-bioma=inundada]){--velo:#03100c8c}body[data-bioma=caves]{--velo:#0b0d14c9}body[data-bioma=city]{--velo:#0e0b16c4}body[data-bioma=halls]{--velo:#12040440}
 body[data-bioma=prison]{--velo:#0a0c1280}
 
 /* cámara metida en la pantalla (muesca.js): el cuerpo entero se aparta. El transform hace que también lo fijo a la pantalla se mida desde el cuerpo */

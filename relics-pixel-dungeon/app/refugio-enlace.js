@@ -1,4 +1,4 @@
-/* Une el refugio con el juego. El refugio es otra página (refugio.html) que se abre aquí dentro, en un marco: así no se recarga nada,
+/* Une el refugio con el juego. El refugio es otra página (aldea.html) que se abre aquí dentro, en un marco: así no se recarga nada,
    sigues conectado y te llegan los avisos de quien busca partida. Aquí solo se lee y se toca lo guardado (relics.refugio) con el refugio cerrado. */
 const ElRefugio = (() => {
   const $ = s => document.querySelector(s), CL = 'relics.refugio', SEMILLAS = ['sol', 'sol', 'fuego', 'fuego', 'hielo', 'tormenta', 'real', 'estrella'], TOPE = 6, PLANTA = { sol: ['Hierba solar', 3], fuego: ['Flor de fuego', 1], hielo: ['Capullo helado', 4], tormenta: ['Enredadera', 5], real: ['Realeza de mago', 7], estrella: ['Flor estelar', 9] }; let marco = null;
@@ -15,17 +15,20 @@ const ElRefugio = (() => {
   // el botón del inicio: Tutorial hasta que lo terminas; desde entonces, Refugio
   function pinta() {
     const b = $('#b-tutorial'), ya = tiene(), s = ya && lee(), hoy = Date.now(), hecho = x => x && !x.mustia && x.ini + x.dur <= hoy; b.classList.toggle('refugio', ya); b.querySelector('span').textContent = ya ? 'Refugio' : 'Tutorial'; $('#b-repite').hidden = !ya;
-    b.querySelector('em').textContent = !ya ? '' : !s ? '¡Nuevo!' : hecho(s.nido && s.nido.h) || (s.macetas || []).some(m => hecho(m.p)) ? '¡Listo!' : '';
+    b.querySelector('em').textContent = !ya ? '' : !s || !s.aldea ? '¡Nuevo!' : Object.values(s.aldea.huerto || {}).some(m => hecho(m.p)) ? '¡Listo!' : '';
     const r = rocio(), q = $('#b-rocio'); q.hidden = r == null; q.querySelector('b').textContent = r || 0; q.setAttribute('aria-label', `Tienes ${r || 0} gotas de rocío. Ir al refugio`);
   }
   function abre() {
-    if (marco) return; Campamento.prende(false); FondoMenu.prende(false); Sonido.duerme(true); marco = document.createElement('iframe'); marco.id = 'marco-refugio'; marco.title = 'El refugio'; marco.allow = 'autoplay; fullscreen'; marco.src = 'refugio.html?dentro&v=' + ($('meta[name=version]').content || ''); marco.onload = () => marco && marco.contentWindow.focus(); document.body.append(marco); document.body.classList.add('en-refugio');
+    if (marco) return; Campamento.prende(false); FondoMenu.prende(false); Sonido.duerme(true); marco = document.createElement('iframe'); marco.id = 'marco-refugio'; marco.title = 'El refugio'; marco.allow = 'autoplay; fullscreen'; marco.src = 'aldea.html?dentro&v=' + ($('meta[name=version]').content || ''); marco.onload = () => marco && marco.contentWindow.focus(); document.body.append(marco); document.body.classList.add('en-refugio');
   }
   // sigue: true cuando se cierra porque empieza otra cosa (una partida, otra pantalla)
   function cierra(sigue) {
-    if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; document.body.classList.remove('en-refugio'); Sonido.duerme(false); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
+    if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; $('#chat').classList.remove('ve'); document.body.classList.remove('en-refugio'); Sonido.duerme(false); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
   }
-  window.cierraRefugio = () => cierra();
+  window.cierraRefugio = () => { cierra(); Menu.puertas.alSalir(); };
+  window.lasPuertas = () => Menu.puertas; window.elChat = Social; window.elBuzon = { pendientes: () => Comunidad.pendientes, abre: () => { cierra(); Menu.puertas.alSalir(); Menu.ir('buzon'); } };
+  // al cerrar el chat encima del refugio, el teclado vuelve al refugio
+  document.addEventListener('click', e => { if (marco && e.target.closest && e.target.closest('.cierra-c')) marco.contentWindow.focus(); }); document.addEventListener('keyup', e => { if (marco && e.key === 'Escape' && !Social.abierto) marco.contentWindow.focus(); });
   // lo que ganas para el refugio al acabar una partida tuya. Contra bot: 10 de rocío y una semilla al ganar, las 6 primeras del día. Contra persona: 40 o 10 las 6 primeras y
   // después 15 al ganar; con el mismo rival, cada partida del día paga la mitad que la anterior y la 5ª ya nada. El desafío del día, un huevo.
   // persona: null contra un bot, o { yo, rival, ronda } con la clave de cada cuenta. Lo que no paga por corta o por falta de cuenta tampoco gasta partida.

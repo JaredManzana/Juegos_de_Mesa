@@ -28,3 +28,5 @@
 @media(orientation:portrait){.premio-g{flex-direction:column}.letra-p{text-align:center}.podio-e b{font-size:19px}.podio-e span{font-size:16px}}
 @media(max-height:480px) and (min-width:481px){#entrega .guion-e{gap:4px;padding:8px 14px}#entrega .cab-e{min-height:0}#entrega:not(.titular):not(.final-e) .cab-e{display:none}#entrega h1{font-size:34px}#entrega .sub-e{margin-top:2px;font-size:18px}.carta-m{--a:min(140px,34vh)}#entrega .dib-e>canvas:not(.item){width:130px!important;height:130px!important}.letra-p b{font-size:30px}.letra-p :is(small,span){font-size:17px}#entrega .fila-e{min-height:62px}.gana-e{width:66px;height:62px}.gana-e canvas{max-height:38px;height:38px!important}.placa-t{padding:14px 20px}#entrega.final-e .fila-e{margin:6px 0;flex-wrap:nowrap}#entrega.final-e .gana-e{width:112px;height:104px}#entrega.final-e .gana-e canvas{max-height:70px;height:70px!important}#entrega.final-e .gana-e .titulo{font-size:22px}#entrega .fin-e button{min-height:46px}#entrega .pista-e{font-size:17px}}
 @media(prefers-reduced-motion:reduce){#entrega,#entrega *{animation:none!important;transition:none!important}}
+
+#entrega .placa-t .titulo.t-tengu{color:#5a2fa8}

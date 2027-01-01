@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="robots" content="noindex"><title>Biblioteca · Relics Pixel Dungeon</title>
+<link rel="stylesheet" href="app/carta3d.css?v=8"><link rel="stylesheet" href="app/ui.css?v=14"><link rel="stylesheet" href="app/partida.css?v=15"><link rel="stylesheet" href="app/menu.css?v=30"><link rel="stylesheet" href="app/cartas.css?v=4"><link rel="stylesheet" href="app/estilo.css?v=5"><link rel="stylesheet" href="app/celular.css?v=1">
+<style>html,body{height:100%;margin:0;background:#0a0605}#menu{display:block!important;--barra:0px}#p-biblio .barra-m h2{display:block}#menu #b-vuelve{min-height:46px;flex:none;font-size:19px}#libro .cp>span{line-height:.92}#libro .pocas{row-gap:6px}@media(max-width:600px){#p-biblio .barra-m h2{flex:1;text-align:left;font-size:18px;line-height:1;max-width:92px}#menu #p-biblio .ordena{width:auto;margin-left:auto}#menu #p-biblio .ordena select{width:112px;min-width:112px;padding-right:24px}#mesa-l{margin-bottom:6px}}</style></head>
+<body data-ui="n" class="en-menu">
+<div id="menu" data-p="biblio"><section id="p-biblio" class="pant"><div class="barra-m"><button id="b-vuelve">Volver</button><h2>Biblioteca</h2><div class="filtros"></div></div><div id="mesa-l"><button class="hojea ant" aria-label="Página anterior"></button><div id="libro"></div><button class="hojea sig" aria-label="Página siguiente"></button></div><p id="pie-l" role="status"></p></section></div>
+<div id="ficha" class="capa" role="dialog" aria-modal="true" aria-label="Carta"></div><div id="hoja-f" class="capa" role="dialog" aria-modal="true" aria-label="Filtros"><div class="panel"></div></div>
+<script src="app/numeros.js?v=44"></script><script src="app/animaciones.js?v=3"></script><script src="app/motor.js?v=15"></script><script src="app/sonido.js?v=26"></script><script src="app/sala.js?v=36"></script><script src="app/carta3d.js?v=16"></script><script src="app/filtros.js?v=7"></script><script src="app/biblioteca.js?v=7"></script>
+<script>
+// La biblioteca del juego, abierta desde un mueble del refugio (?solo=pociones). Las cartas y el libro son los de siempre.
+let CARTAS = [];
+const GRUPO = {
+  pociones: ['Pociones', c => /pocion|elixir|infusion|^consumible-gas|congelacion|aliento-de-dragon|toque-helado|sangre-de-dragon|nubes-de-tormenta/.test(c.id)],
+  armas: ['Armas', c => c.tipo === 'arrojadizo' && !/pocion|nubes-de|gas|congelacion|aliento|infusion|semilla|ciegahierba|tarro|piedra-(?!arroj)/.test(c.id)],
+  comida: ['Comida', c => /racion|pastel|carne-cruda|tarro-de-miel/.test(c.id)], criaturas: ['Criaturas', c => c.tipo === 'criatura'], trampas: ['Trampas', c => c.tipo === 'trampa'], epicas: ['Cartas épicas', c => c.rareza === 'legendaria'],
+  magia: ['Magia', c => /^consumible-(teletransporte|pergamino|cancion|canto|imagen|retribucion|identificacion|ankh|reclamar|alquimizar|transmutacion|mapeo|rosa|reloj|capa|cadenas|cubo|varita|piedra-(?!arroj))/.test(c.id)]
+};
+const Premios = { get borde() { try { return window.parent.Premios ? window.parent.Premios.borde : ''; } catch { return ''; } } }, minis = new Map();
+const Mazos = { async dibuja(caja, c) { const k = c.id; if (!minis.has(k)) minis.set(k, Carta3D.plana(c, 4, Premios.borde)); const o = await minis.get(k), v = document.createElement('canvas'); v.width = o.width; v.height = o.height; v.getContext('2d').drawImage(o, 0, 0); caja.prepend(v); }, calienta() {} };
+const sale = () => window.parent !== window && window.parent.cierraBiblioteca ? window.parent.cierraBiblioteca() : location.href = 'aldea.html', Menu = { creativo: sale };
+(async () => {
+  const q = new URLSearchParams(location.search).get('solo'), g = GRUPO[q], web = !/\/juego\//.test(location.pathname);
+  CARTAS = (await (await fetch((web ? '' : '../') + 'datos/cartas.json?v=78')).json()).cartas; CARTAS.forEach(c => c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro')); if (g) { CARTAS = CARTAS.filter(g[1]); document.querySelector('h2').textContent = g[0]; }
+  Carta3D.ruta('assets/'); Sonido.ruta('assets/'); if (window.parent !== window && window.parent.Sonido_) Sonido.suena = window.parent.Sonido_; await document.fonts.load('16px PixCarta'); document.querySelector('#b-vuelve').onclick = sale;
+  // cada grupo empieza sin los filtros que dejaste en el menú, y no los cambia
+  const guarda = Storage.prototype.setItem, lee = Storage.prototype.getItem; Storage.prototype.setItem = function (k, v) { if (!/^relics\.orden-/.test(k)) guarda.call(this, k, v); }; Storage.prototype.getItem = function (k) { return /^relics\.orden-/.test(k) ? null : lee.call(this, k); };
+  Biblioteca.iniciar(); Biblioteca.abre(); addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('#ficha.ve,#hoja-f.ve')) sale(); });
+  // en la ventana de la carta, «Probar» es del menú: aquí no sale
+  new MutationObserver(() => document.querySelectorAll('#ficha .dos-op button').forEach(b => { if (b.textContent.trim() === 'Probar') b.remove(); })).observe(document.querySelector('#ficha'), { childList: true, subtree: true }); window.LISTO = true;
+})();
+</script></body></html>

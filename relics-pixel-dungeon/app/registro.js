@@ -1,7 +1,7 @@
 /* Historial de la partida: lo que pasó, contado con cartas en miniatura. Se abre con el botón del pergamino y no se ve mientras tanto.
    Cada jugada es una fila: quién -> qué hizo -> a quién, con el resultado encima. Azul, lo tuyo; rojo, lo del rival. */
 const Registro = (() => {
-  const COLOR = { yo: '#5da0ff', rival: '#ff5a48' }, TOPE = 80; let caja, lista, R = 'assets/', historia = [], pintadas = 0, vez = 0;
+  const COLOR = { nadie: '#7fc06a', yo: '#5da0ff', rival: '#ff5a48' }, TOPE = 80; let caja, lista, R = 'assets/', historia = [], pintadas = 0, vez = 0;
   const mk = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; }, abierto = () => !!caja && caja.classList.contains('ve');
   // retrato del héroe: no tiene carta, va su dibujo
   async function retrato(q) {
@@ -10,10 +10,10 @@ const Registro = (() => {
   }
   const foto = f => ({ id: f.id, heroe: f.heroe, bando: f.bando, f: f.f, c: f.c, oculta: f.tapada, nombre: f.jefe ? JEFES[f.jefe].nombre : f.heroe ? (P.modo === 'ver' ? 'Héroe de ' + nombreDe(f.bando) : f.bando === 'yo' ? 'Tu héroe' : 'Héroe rival') : f.tapada ? 'Cofre cerrado' : cartaU(f).nombre });
   const cartaDe = q => q.heroe ? null : q.carta || (q.oculta ? tapaDe(q.id) : POR['criatura-' + q.id] || POR['edificio-' + q.id]);
-  const minis = new Map(), mini = (c, b) => { const k = c.id + '|' + b; if (!minis.has(k)) minis.set(k, Carta3D.plana(c, 2, b)); return minis.get(k); };
+  const minis = new Map(), mini = (c, b) => { const k = c.id + '|' + Carta3D.clave(b); if (!minis.has(k)) minis.set(k, Carta3D.plana(c, 2, b)); return minis.get(k); };
   async function cara(q, res) {
     const c = cartaDe(q), d = mk(c ? 'button' : 'span', 'mini-h ' + (q.bando || 'nadie') + (c ? '' : ' cuerpo')), v = document.createElement('canvas');
-    if (c) { const o = await mini(c, q.bando ? bordeDe(q.bando) : ''); v.width = 96; v.height = 160; v.getContext('2d').drawImage(o, 0, 0, 96, 160, 0, 0, 96, 160); d.setAttribute('aria-label', 'Ver ' + c.nombre); if (!/^trampa-(cofre|oculta)/.test(c.id)) d.onclick = e => { e.stopPropagation(); verCarta(c, null, q.bando); }; d.append(v); } else d.append(await retrato(q));
+    if (c) { const o = await mini(c, q.bando ? trajeDe(q.bando, c) : ''); v.width = 96; v.height = 160; v.getContext('2d').drawImage(o, 0, 0, 96, 160, 0, 0, 96, 160); d.setAttribute('aria-label', 'Ver ' + c.nombre); if (!/^trampa-(cofre|oculta)/.test(c.id)) d.onclick = e => { e.stopPropagation(); verCarta(c, null, q.bando); }; d.append(v); } else d.append(await retrato(q));
     if (res) { if (res.arm) d.append(mk('b', 'g arm', '-' + res.arm)); if (res.vida) d.append(mk('b', 'g vida', '-' + res.vida)); if (res.cura) d.append(mk('b', 'g cura', '+' + res.cura)); if (res.muere) d.classList.add('muerta'); } return d;
   }
   const ICONO = { golpe: 'dano', disparo: 'alcance', mover: 'velocidad', invocar: 'costo', objeto: 'costo', subita: 'vida', cofre: 'costo' }, mio = j => j.a.bando === 'yo' && P.modo !== 'ver', quien = j => P.modo === 'ver' ? nombreDe(j.a.bando) : 'El rival';

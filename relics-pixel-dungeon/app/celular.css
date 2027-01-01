@@ -57,7 +57,7 @@ body:not(.en-menu) #chat .sis{color:#5a4326}
 body:not(.en-menu) #chat{top:auto;bottom:2px;left:3px;right:3px;height:calc(var(--pie-libre,230px) - 6px);z-index:31}
 .teclado body:not(.en-menu) #chat{top:auto;height:min(176px,calc(100% - 8px))}
 #caja{left:3px;right:3px;bottom:2px;width:auto;max-width:none;max-height:calc(var(--pie-libre,230px) - 6px)}#caja .lista{min-height:0;max-height:none}#caja .lista button{min-height:58px}#caja canvas{max-height:44px;width:auto}
-#ayuda,.con-carta #ayuda,.mi-trampa #ayuda,.mi-trampa.con-carta #ayuda{left:4px;right:4px;bottom:auto;top:calc(100% - var(--pie-libre,230px) + 104px);z-index:7;justify-content:center;text-align:center}
+#ayuda,.con-carta #ayuda,.mi-trampa #ayuda,.mi-trampa.con-carta #ayuda{left:4px;right:4px;top:auto;bottom:calc(var(--pie-libre,230px) - 46px);width:auto;z-index:7;justify-content:center;text-align:center}.mi-trampa #ayuda,.mi-trampa.con-carta #ayuda{bottom:calc(var(--pie-libre,230px) - 8px)}
 #anuncio.mio{font-size:36px;padding:6px 0 9px}#anuncio.fuerte{font-size:30px;padding:6px 8px 8px}
 }
 @media(max-height:480px) and (min-width:481px){

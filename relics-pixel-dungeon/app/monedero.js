@@ -20,7 +20,12 @@ const Monedero = (() => {
   // da: () => el refugio tal como está ahora; pon: lo guarda
   const sube = (da, pon) => enFila(async () => {
     const f = rpc(); let s = da(); if (!f || !s) return false; const enviado = s.rocio, base = typeof s.base === 'number' ? s.base : enviado;
-    let r; try { r = await f('relics_rocio', { p_sube: Math.max(0, Math.floor(enviado - base)) }); } catch { return false; }
+    let r; const dif = Math.floor(enviado - base);
+    try {
+      // los muebles del refugio de antes: la cuenta los devuelve una sola vez (datos/supabase-refugio-nuevo.sql). Hasta que esa función exista no se sube nada y el rocío se queda en el aparato
+      if (s.devuelve) { const q = await f('relics_devuelve_muebles', {}); if (!q || typeof q.vuelve !== 'number') return false; s = da(); if (!s) return false; s.base = base + q.vuelve; delete s.devuelve; pon(s); return 'otra'; }
+      r = dif < 0 ? await f('relics_gasta', { p_n: -dif }) : await f('relics_rocio', { p_sube: dif });
+    } catch { return false; }
     s = da(); if (!s || !r || typeof r.saldo !== 'number') return false; s.rocio = r.saldo + (s.rocio - enviado); s.base = r.saldo; limita(s, r.comprado); pon(s); return true;
   });
   // devuelve '' si se compró; si no, por qué. paga: la compra de siempre, para cuando no hay servidor
@@ -35,6 +40,11 @@ const Monedero = (() => {
         s.rocio = r.saldo + (s.rocio - (typeof s.base === 'number' ? s.base : s.rocio)); s.base = r.saldo; return '';
       } catch (e) { return e.estado === 404 ? local() : 'Para comprar hace falta internet.'; }
     });
+  }
+  // una función de la base que mueve el rocío y devuelve { saldo } (reclamar el Pase, abrir un sobre). local: la cuenta la hace el propio juego
+  async function paga(f, local) {
+    const pone = s => { s.ts = Date.now(); if (s.aldea) s.aldea.rocio = s.rocio; L.setItem(REF, JSON.stringify(s)); }; if (!local && await sube(guardado, pone) === 'otra') await sube(guardado, pone);
+    return enFila(async () => { const r = await f(), s = guardado(); if (r && typeof r.saldo === 'number' && s) { s.rocio = local ? r.saldo : r.saldo + (s.rocio - (typeof s.base === 'number' ? s.base : s.rocio)); if (!local) s.base = r.saldo; pone(s); if (typeof ElRefugio !== 'undefined') ElRefugio.pinta(); } return r; });
   }
   // si el dueño cambia precios en el juego, se suben solos con su cuenta; a los demás la base les dice que no
   async function precios(p) { const f = rpc(), h = JSON.stringify(p); if (!f || !enWeb || L.getItem('relics.precios') === h) return; try { await f('relics_pon_ajuste', { p_clave: 'precios', p_valor: p }); L.setItem('relics.precios', h); } catch { /* otra vez será */ } }
@@ -59,8 +69,8 @@ const Monedero = (() => {
   async function ciclo() {
     if (typeof ElRefugio === 'undefined' || !yo() || ElRefugio.abierto) return; envia();
     const s = guardado(); if (!s) return; if (typeof s.base !== 'number') await Acceso.sincroniza();   // la primera vez la base copia lo de la cuenta: que esté al día
-    if (await sube(() => ElRefugio.abierto ? null : guardado(), x => { x.ts = Date.now(); L.setItem(REF, JSON.stringify(x)); })) ElRefugio.pinta();
+    const una = () => sube(() => ElRefugio.abierto ? null : guardado(), x => { x.ts = Date.now(); L.setItem(REF, JSON.stringify(x)); }); let r = await una(); if (r === 'otra') r = await una(); if (r) ElRefugio.pinta();
   }
   if (typeof ElRefugio !== 'undefined') { setTimeout(ciclo, 5000); setInterval(ciclo, 60000); }
-  return { sube, compra, precios, empieza, fin, ciclo };
+  return { sube, compra, paga, precios, empieza, fin, ciclo };
 })();

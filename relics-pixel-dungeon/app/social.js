@@ -28,11 +28,11 @@ const Social = (() => {
     if (!op.alCambiar) return; const otros = Mesa.gente().filter(g => g.id !== Red.id), j = otros.filter(g => JUEGAN.includes(g.estado)).length, m = otros.length - j;
     $$('.cuantos').forEach(c => { if (!c.children.length) for (const t of ['', ' en el menú', ' jugando']) { const s = el('span'); s.append(el('b'), el('small')); c.append(s); } [[otros.length, otros.length === 1 ? 'persona más conectada' : 'personas más conectadas'], [m, 'en el menú'], [j, 'jugando']].forEach(([n, t], i) => { const s = c.children[i]; s.firstChild.textContent = Red.vivo ? n : '–'; s.lastChild.textContent = t; }); });
     const clave = g => g.id + '|' + g.desde, a = $('#aviso-busca'), libre = LIBRES.includes(Mesa.yo.estado) && !$('#d-nombre').classList.contains('ve') && !$('#entrada').classList.contains('ve');
-    const g = libre && Red.vivo && otros.filter(x => x.estado === 'buscando' && x.sala && !visto.has(clave(x))).sort((x, y) => x.desde - y.desde)[0];
+    const g = libre && Red.vivo && otros.filter(x => x.estado === 'buscando' && x.sala && !visto.has(clave(x)) && (!x.rk || Ranked.sirve(x))).sort((x, y) => x.desde - y.desde)[0];
     if (!g) { a.hidden = true; actual = ''; return; } if (actual === clave(g)) return; actual = clave(g);
-    a.querySelector('b').textContent = limpio(g.nombre, 20) || 'Alguien'; a.querySelector('.foto').style.setProperty('--h', heroeN(g.heroe)); a.hidden = false; Sonido.suena('turno', document.hidden ? 1.2 : .6); Pestana.llama(a.querySelector('b').textContent + ' busca partida');
+    a.querySelector('b').textContent = limpio(g.nombre, 20) || 'Alguien'; a.querySelector('.foto').style.setProperty('--h', heroeN(g.heroe)); a.querySelector('p').lastChild.textContent = g.rk ? ' busca rival en Ranked' : ' está buscando partida'; a.hidden = false; Sonido.suena('turno', document.hidden ? 1.2 : .6); Pestana.llama(a.querySelector('b').textContent + ' busca partida');
     a.querySelector('.no').onclick = () => { visto.add(clave(g)); avisos(); };
-    a.querySelector('.si').onclick = () => { const x = Mesa.gente().find(q => q.id === g.id && q.estado === 'buscando' && q.sala); visto.add(clave(g)); a.hidden = true; actual = ''; if (x) op.unirse(x.sala); else avisos(); };
+    a.querySelector('.si').onclick = () => { const x = Mesa.gente().find(q => q.id === g.id && q.estado === 'buscando' && q.sala); visto.add(clave(g)); a.hidden = true; actual = ''; if (x) op.unirse(x.sala, !!x.rk); else avisos(); };
   }
 
   /* ---------- chats ---------- */
@@ -78,5 +78,6 @@ const Social = (() => {
     $$('.b-chat').forEach(b => b.onclick = () => { $('#chat').classList.toggle('ve'); if (abierto()) { Registro.cierra(); if (nuevos.rival) canal = 'rival'; else if (nuevos.global) canal = 'global'; } pinta(); }); $('.cierra-c').onclick = () => $('#chat').classList.remove('ve');
     $$('#chat [data-c]').forEach(b => b.onclick = () => { canal = b.dataset.c; pinta(); }); $('#chat form').onsubmit = envia; addEventListener('keydown', e => e.key === 'Escape' && e.target.closest && e.target.closest('#chat') && $('#chat').classList.remove('ve')); pinta(); avisos();
   }
-  return { iniciar, perfil, manda, avisos, llega, pideHistoria, delRival, enPartida };
+  const alterna = () => { $('#chat').classList.toggle('ve'); if (abierto()) { Registro.cierra(); canal = nuevos.rival ? 'rival' : 'global'; } pinta(); };   // lo usa el refugio
+  return { alterna, get abierto() { return abierto(); }, get nuevos() { return nuevos.global + nuevos.rival; }, iniciar, perfil, manda, avisos, llega, pideHistoria, delRival, enPartida };
 })();

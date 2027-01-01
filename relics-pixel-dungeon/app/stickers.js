@@ -18,9 +18,17 @@ const Stickers = (() => {
     susto: ['ghost', 14, 15, 7, fila(5), 'flota', null, 'sticker-susto', 'Fantasma que asusta', '¡Bu!'],
     baile: ['../sprites/' + ANIMACIONES.cangrejo.hoja, ANIMACIONES.cangrejo.w, ANIMACIONES.cangrejo.h, 12, null, 'baila', 'nota', 'sticker-baile', 'Cangrejo bailando', '¡A bailar!'],
     goo: ['../sprites/enemigos/goo.png', 20, 14, 9, [[2, 0], [1, 0], [0, 0], [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [3, 0]], 'baila', null, 'gas', 'Goo pegajoso', '¡Blup!'],
-    casi: ['../sprites/enemigos/goo.png', 20, 14, 6, [[0, 0], [1, 0], [5, 0], [6, 0], [7, 0], [7, 0], [7, 0], [6, 0], [5, 0], [1, 0]], '', 'gota', 'gas', 'Goo derretido', '¡Casi!']
+    casi: ['../sprites/enemigos/goo.png', 20, 14, 6, [[0, 0], [1, 0], [5, 0], [6, 0], [7, 0], [7, 0], [7, 0], [6, 0], [5, 0], [1, 0]], '', 'gota', 'gas', 'Goo derretido', '¡Casi!'],
+    // los de Tengu: se vuelve humo y asoma; y el que pide silencio
+    nomeves: ['../sprites/enemigos/tengu.png', 14, 16, 9, [[0, 0], [0, 0], [0, 0], [5, 0], [4, 0], [3, 0], [2, 0], ...Array(3).fill([11, 0]), [2, 0], [3, 0], [4, 0], [5, 0], [0, 0]], '', null, 'humo-ninja', 'Tengu que se esfuma', '¡No me ves!'],
+    shhh: ['../sprites/enemigos/tengu_sombra.png', 14, 16, 5, [[0, 0], [1, 0], [0, 0], [6, 0], [6, 0], [7, 0], [6, 0], [1, 0]], 'flota', 'estrella', 'humo-ninja', 'Sombra de Tengu', '¡Shhh!'],
+    // los del Pase
+    saluda: ['saluda', 24, 22, 7, fila(4), '', null, 'sticker-rata', 'Rata que saluda', '¡Buenas!'],
+    burla: con('gnoll-explorador', [0, 0, 1, 0, 2, 3, 2, 3], 7, 'rie', 'bien', 'Gnoll burlón', '¡Qué fácil!', 'ja'),
+    aplauso: con('cangrejo', [0, 3, 0, 3, 0, 3, 1, 1], 9, 'salta', 'baile', 'Cangrejo que aplaude', '¡Bravo!', 'palmas'),
+    furia: ['furia', 24, 18, 9, fila(4), 'tiembla', 'vapor', 'sticker-enojo', 'Goo furioso', '¡GRRR!']
   };
-  const PREMIO = { goo: ['gesto', 'goo'], casi: ['consuelo', 'goo'] }, libre = id => !PREMIO[id] || Premios.tiene(...PREMIO[id]);   // gestos que hay que ganarse: con qué premio y de qué jefe
+  const PREMIO = { goo: ['gesto', 'goo'], casi: ['consuelo', 'goo'], nomeves: ['gesto', 'tengu'], shhh: ['gesto2', 'tengu'], saluda: ['pase', 3], burla: ['pase', 9], aplauso: ['pase', 14], furia: ['pase', 22] }, libre = id => !PREMIO[id] || (PREMIO[id][0] === 'pase' ? PaseDatos.tengo('sticker', id) : Premios.tiene(...PREMIO[id]));   // gestos que hay que ganarse: con qué premio y de qué jefe
   // en la partida se llevan 6, elegidos en Personalizar. Mientras no se elijan: primero los premios ganados y luego los de siempre. Nunca queda un hueco
   const LLEVA = 6, BASE = ['hola', 'bien', 'uy', 'rata', 'enojo', 'baile'], CL = 'relics.gestos';
   function elegidos() { let l = null; try { l = JSON.parse(localStorage.getItem(CL)); } catch { /* se usan los de siempre */ } return [...new Set([...(Array.isArray(l) ? l : []), ...Object.keys(PREMIO), ...BASE])].filter(id => typeof id === 'string' && Object.keys(L).includes(id) && libre(id)).slice(0, LLEVA); }
@@ -41,6 +49,10 @@ const Stickers = (() => {
       else if (ad === 'moneda') for (let i = 0; i < 2; i++) { const q = (t * 1.3 + i * .5) % 1; punto(X - 1 - q * 7, Y + 7 - s(q * Math.PI) * 6, '#ffd34a', 3); punto(X - q * 7, Y + 7 - s(q * Math.PI) * 6, '#fff3a0', 1); }
       else if (ad === 'gota') for (let i = 0; i < 3; i++) { const q = (t * .8 + i / 3) % 1; punto(9 + i * 5, 17 - s(q * Math.PI) * 9, i % 2 ? '#a8d86a' : '#5f6a4a', 2); }
       else if (ad === 'nota') for (let i = 0; i < 2; i++) { const q = (t * .8 + i * .5) % 1; g.globalAlpha = 1 - q; g.drawImage(no, 0, 0, 11, 15, i ? 20 : 0, 12 - q * 12, 11, 15); g.globalAlpha = 1; }
+      else if (ad === 'ja') { g.fillStyle = '#fff3a0'; for (let i = 0; i < 2; i++) { const q = (t * 1.1 + i * .5) % 1, a = (i ? 20 : 1) | 0, b = 11 - q * 10 | 0; g.globalAlpha = 1 - q; for (const [x, y, w, h] of [[2, 0, 1, 4], [0, 3, 1, 2], [1, 4, 1, 1], [4, 1, 1, 4], [6, 1, 1, 4], [5, 0, 1, 1], [5, 2, 1, 1]]) g.fillRect(a + x, b + y, w, h); g.globalAlpha = 1; } }
+      else if (ad === 'palmas') { if (Math.floor(t * fps) % 2) { g.fillStyle = '#ffe98a'; for (const [x, y, w, h] of [[14, 0, 2, 4], [5, 3, 1, 1], [6, 4, 1, 1], [7, 5, 1, 1], [24, 3, 1, 1], [23, 4, 1, 1], [22, 5, 1, 1]]) g.fillRect(x, y, w, h); } }
+      else if (ad === 'vapor') for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i / 6) % 1, l = i % 2 ? 1 : -1; punto(14 + l * (5 + q * 6), 10 - q * 9, q < .4 ? '#ff6a3a' : '#8a8490', q < .6 ? 2 : 1); }
+      else if (ad === 'estrella') { const q = (t * .5) % 1, x = 2 + Math.round(Math.sin(t * 2) * 1), y = 6 + Math.round(Math.cos(t * 3) * 2), m = Math.floor(t * 9) % 2; g.fillStyle = '#dfe8ff'; for (const [a, b, w, h] of m ? [[2, 0, 1, 5], [0, 2, 5, 1]] : [[0, 0, 1, 1], [1, 1, 1, 1], [3, 3, 1, 1], [4, 4, 1, 1], [4, 0, 1, 1], [3, 1, 1, 1], [1, 3, 1, 1], [0, 4, 1, 1], [2, 2, 1, 1]]) g.fillRect(x + a, y + b, w, h); g.fillStyle = '#9a7bff'; g.fillRect(x + 2, y + 2, 1, 1); }
       else if (ad) { const [x, y] = ICONO[ad]; g.drawImage(ic, x, y, 8, 8, 21, 2 + (ad === 'calavera' ? 0 : Math.round(s(t * 6) * 1.5)), 8, 8); }
       setTimeout(pinta, quieto ? 1000 : 55);
     })();

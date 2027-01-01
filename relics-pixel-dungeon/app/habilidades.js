@@ -14,6 +14,8 @@ Object.assign(ANIMACIONES, {
 });
 // lo que sale de la rosa marchita. No es una carta que se pueda llevar en el mazo
 const FANTASMA = { id: 'criatura-fantasma-triste', nombre: 'Fantasma triste', tipo: 'criatura', rareza: 'legendaria', costo: 7, vida: nu('consumible-rosa-marchita', 'svida'), armadura: 0, dano: nu('consumible-rosa-marchita', 'sdano'), alcance: 1, velocidad: 1, texto: `Vuela. Al morir vuelve una vez con ${nu('consumible-rosa-marchita', 'vuelve')} de vida`, sprite: { archivo: 'enemigos/ghost.png', cuadro: 0, cw: 14, ch: 15 }, zona: 2 };
+// la sombra de Tengu (jefes.js). Tampoco es una carta de mazo
+const SOMBRA = { id: 'criatura-sombra-de-tengu', nombre: 'Sombra de Tengu', tipo: 'criatura', rareza: 'legendaria', costo: 6, vida: 8, armadura: 0, dano: 2, alcance: 3, velocidad: 0, texto: 'Cada turno reaparece donde más le conviene. Inmune a las trampas de Tengu', sprite: { archivo: 'enemigos/tengu_sombra.png', cuadro: 0, cw: 14, ch: 16 }, zona: 1 };
 const OVEJA = { id: 'edificio-oveja', nombre: 'Oveja', tipo: 'edificio', rareza: 'comun', costo: 0, vida: 1, armadura: 0, dano: 0, alcance: 0, velocidad: 0, texto: 'Bloquea una casilla unos turnos', sprite: { archivo: 'enemigos/sheep.png', cuadro: 0, cw: 16, ch: 15 }, zona: 1 };
 // El bumerán que ya volvió una vez: es otra carta mientras está en la mano; al gastarse o tirarse vuelve a ser la de siempre
 const BUMERAN2 = { id: 'consumible-bumeran-usado', nombre: 'Bumerán', tipo: 'arrojadizo', rareza: 'comun', costo: 6, vida: 0, armadura: 0, dano: 0, alcance: 0, velocidad: 0, texto: nu('consumible-bumeran', 'dano') + ' de daño. Ya volvió una vez: no vuelve más' };
@@ -28,6 +30,7 @@ const OCULTA = { id: 'trampa-oculta', nombre: 'Trampa oculta', tipo: 'trampa', r
 const FUEGO = ['#ffd34a', '#ff7a1a', '#ff3b1a'], HIELO = ['#8ee3ff', '#ffffff', '#4a9dff'], NARANJA = ['#ff8c1a', '#c85a00', '#ffd27a'], VERDE = ['#7ddf4a', '#3f8f2a', '#c8ff9a'], HUMO = ['#8a8a94', '#b8b8c2', '#5a5a64'], LUZ_ = ['#fff6c0', '#ffffff', '#ffd84a'], MORADO = ['#c79bff', '#8a3fd0', '#ffffff'], CIENO = Object.assign(['#000000', '#000000', '#0a0a0c'], { alfa: 1 });
 
 /* ---------- mirar el tablero ---------- */
+let trampaDe = null; const aSalvo = u => trampaDe !== null && u.id === 'sombra-de-tengu' && u.bando === trampaDe;   // de quién es la trampa que está saltando: a las sombras no les hacen nada las suyas
 let suelo = [], caida = null, culpa = '';   // culpa: qué está haciendo daño ahora, para poder decir al final de qué cayó el héroe
 const viva = u => !!u && u.vida > 0 && !u.muerta, todas = () => [...Sala.figuras].filter(viva).sort((a, b) => a.uid - b.uid), E = u => u.ef || (u.ef = {});
 const cartaU = u => POR[u.carta] || POR['criatura-' + u.id] || POR['edificio-' + u.id], esCriatura = u => !u.heroe && !u.edificio, tope = u => u.tope || VIDA;
@@ -61,7 +64,7 @@ function darOro(b, n) { const q = B[b]; if (turno === b) q.oro = Math.max(0, q.o
 // icono en buffs.png, nombre y qué significa. malo: si te cae en tu propio turno, cuenta desde el siguiente
 const turnos_ = n => n === 1 ? '1 turno' : n + ' turnos', ESTADO = {
   sangrado: { i: 26, n: 'Sangrado', d: `pierde ${REGLA.sangrado} de vida al acabar cada turno suyo. Los que no tienen sangre (esqueletos, espectros, estatuas, máquinas, gólems, cristales y elementales) y las estructuras no sangran`, malo: 1 }, veneno: { i: 3, n: 'Veneno', d: `pierde ${REGLA.veneno} de vida al acabar cada turno suyo. A las estructuras no les afecta`, malo: 1 }, corrosion: { i: 13, n: 'Corrosión', d: `pierde ${REGLA.corrosion1} de vida al acabar su turno y ${REGLA.corrosion2} en el siguiente. A las estructuras no les afecta`, malo: 1 },
-  cieno: { i: 8, n: 'Cieno', d: `pierde ${REGLA.cieno1} de vida al acabar su turno y ${REGLA.cieno2} en el siguiente. Se lava al moverse a una casilla junto al agua, a los lados del tablero. A las estructuras no les afecta`, malo: 1 }, congelado: { i: 15, n: 'Congelado', d: 'está dentro del hielo: no hace nada ni devuelve golpes', malo: 1 },
+  cieno: { i: 8, n: 'Cieno', d: `pierde ${REGLA.cieno1} de vida al acabar su turno y ${REGLA.cieno2} en el siguiente. Se lava al moverse a una casilla con agua o junto a los canales de los lados. A las estructuras no les afecta`, malo: 1 }, congelado: { i: 15, n: 'Congelado', d: 'está dentro del hielo: no hace nada ni devuelve golpes', malo: 1 },
   lisiado: { i: 23, n: 'Lisiado', d: 'se mueve la mitad; con 1 de velocidad, no se mueve', malo: 1 }, raices: { i: 11, n: 'Sin moverse', d: 'no puede moverse, pero sí atacar', malo: 1 }, paralisis: { i: 4, n: 'Paralizado', d: 'no hace nada ni devuelve golpes', malo: 1 },
   sueno: { i: 30, n: 'Dormido', d: 'no hace nada hasta que lo golpeen o se le acabe el sueño', malo: 1 }, ciego: { i: 16, n: 'Ciego', d: 'no puede atacar', malo: 1 }, hechizo: { i: 21, n: 'Hechizado', d: 'no puede atacar a la súcubo', malo: 1 },
   invisible: { i: 12, n: 'Invisible', d: 'las criaturas no le pueden apuntar. Se acaba con los turnos o si ataca. El héroe sí puede pegarle, y si le da un arrojadizo deja de ser invisible' }, levita: { i: 1, n: 'Vuela', d: 'pasa por encima de los demás al moverse, pero acaba en una casilla libre. No activa trampas ni pisa plantas, pero el fuego y los gases sí lo dañan' }, inmune: { i: 25, n: 'Inmune a gases', d: 'los gases no le hacen nada' }, prisa: { i: 41, n: 'Rápido', d: `+${nu('consumible-pocion-de-velocidad', 'velocidad')} de velocidad` }, alerta: { i: 51, n: 'Alerta', d: `+${nu('trampa-alarma', 'velocidad')} de velocidad` },
@@ -72,7 +75,7 @@ const DURAN = ['lisiado', 'raices', 'paralisis', 'congelado', 'ciego', 'hechizo'
 // sin sangre: huesos, espíritus, piedra, metal, cristal y elementales. De los edificios solo sangran las plantas
 const SIN_SANGRE = /^(esqueleto|espectro|fantasma|estatua|dm\d|golem|cristal|guardian-de-cristal|elemental|cria-de-elemental)/, sangra = u => u.heroe || !u.edificio && !SIN_SANGRE.test(u.id);
 function pon(u, k, n = 1, j, gas) {
-  if (!viva(u)) return; const s = ESTADO[k]; if (u.edificio && !(u.oculta && k === 'sangrado')) { if (s.malo) Sala.numero(u.centro, 'Inmune', 'bien'); return; }   // a las estructuras no les afecta ningún estado, ni a un mimic mientras parece un cofre
+  if (!viva(u) || aSalvo(u)) return; const s = ESTADO[k]; if (u.edificio && !(u.oculta && k === 'sangrado')) { if (s.malo) Sala.numero(u.centro, 'Inmune', 'bien'); return; }   // a las estructuras no les afecta ningún estado, ni a un mimic mientras parece un cofre
   if (k === 'sangrado' && !u.oculta && !sangra(u)) return Sala.numero(u.centro, 'No sangra', 'bien'); if (u.heroe) { if (s.malo) Sala.numero(u.centro, 'Inmune', 'bien'); return; }   // al héroe no le afecta ningún estado
   const dana = ['veneno', 'sangrado', 'corrosion', 'cieno'].includes(k); if (inmuneA(u, k) || gas && (E(u).inmune || inmuneA(u, 'gases'))) return Sala.numero(u.centro, 'Inmune', 'bien');
   if (k === 'corrosion' || k === 'cieno') n = 2; else if (s.malo && !dana && k !== 'sueno' && turno === u.bando) n++;
@@ -87,10 +90,41 @@ async function destapa(u, j) { if (!u.oculta) return; if (!abreOjos(u)) return S
 
 /* ---------- lo que hay en el suelo ---------- */
 const deja = o => { o.uid = ++P.uid; if (o.tipo === 'trampa') o.visto = { [o.bando]: 1 }; suelo.push(o); Sala.suelo = suelo; if (o.sprite) Sala.dibujar(o); if (o.tipo === 'trampa') estados(); return o; }, quita = s => { const i = suelo.indexOf(s); if (i >= 0) suelo.splice(i, 1); if (s.tipo === 'trampa') estados(); };
+const sprPlanta = id => sprT({ 'consumible-semilla-de-curacion': 115, 'consumible-semilla-de-tierra': 120, 'consumible-ciegahierba': 123 }[id]);
 const sprT = k => ({ archivo: 'objetos/terrain_features.png', cuadro: k, cw: 16, ch: 16 });
-const prende = (cs, turnos = REGLA.fuegoTurnos) => cs.filter(([f, c]) => dentro(f, c)).forEach(([f, c]) => { const v = alli(f, c, 'fuego')[0]; if (v) v.turnos = turnos; else deja({ tipo: 'fuego', f, c, turnos }); quemaPlanta(f, c, turnos); });
-// el fuego quema la planta de esa casilla y salta a las plantas de alrededor
-function quemaPlanta(f, c, turnos) { const l = alli(f, c, 'planta'); if (!l.length) return; l.forEach(s => { quita(s); if (!s.token) aBasura(s.bando, POR[s.carta]); }); Sonido.suena('fuego', .5); Motor.estallido(punto(f, c), FUEGO, 16, 8, 30); prende([-1, 0, 1].flatMap(i => [-1, 0, 1].map(k => [f + i, c + k])).filter(([a, b]) => alli(a, b, 'planta').length), turnos); }
+const prende = (cs, turnos = REGLA.fuegoTurnos) => cs.filter(([f, c]) => dentro(f, c) && !hayAgua(f, c)).forEach(([f, c]) => { const v = alli(f, c, 'fuego')[0]; if (v) v.turnos = turnos; else deja({ tipo: 'fuego', f, c, turnos }); quemaPlanta(f, c, turnos); });
+// el fuego quema la planta o la hierba alta de esa casilla y salta a las de alrededor
+const verde = (f, c) => alli(f, c).filter(s => s.tipo === 'planta' || s.tipo === 'hierba');
+function quemaPlanta(f, c, turnos) { const l = verde(f, c); if (!l.length) return; l.forEach(s => { quita(s); if (!s.token) aBasura(s.bando, POR[s.carta]); }); Sonido.suena('fuego', .5); Motor.estallido(punto(f, c), FUEGO, 16, 8, 30); prende([-1, 0, 1].flatMap(i => [-1, 0, 1].map(k => [f + i, c + k])).filter(([a, b]) => verde(a, b).length), turnos); }
+/* ---------- agua y hierba alta ----------
+   agua: dura 8 turnos contando los de los dos. Apaga el fuego y las bombas, se lleva cualquier trampa y el cieno, y en ella no prende nada. Las pirañas corren más.
+   hierba: no es una estructura. Ningún disparo la atraviesa, tampoco los de su dueño; la rompe quien entra caminando (no quien vuela) y arde en cadena. Las dos no caben en la misma casilla: se queda la última en llegar */
+const NADIE = 'nadie', hayAgua = (f, c) => alli(f, c, 'agua').length > 0, hayHierba = (f, c) => alli(f, c, 'hierba').length > 0, retira = s => { quita(s); if (!s.token) aBasura(s.bando, POR[s.carta]); };
+const lava = u => { if (!E(u).cieno) return; quitaEstado(u, 'cieno'); Motor.estallido(u.centro, ['#8ee3ff', '#4a9dff', '#ffffff'], 22); Sala.numero(u.centro, 'Se lava', 'bien'); };
+function moja(cs, j) {
+  let trampas = 0; for (const [f, c] of cs) {
+    if (!dentro(f, c)) continue; for (const s of alli(f, c)) { if (['fuego', 'brote', 'hierba', 'baba'].includes(s.tipo)) { if (s.tipo === 'fuego') apaga(f, c); quita(s); } else if (s.tipo === 'trampa') { retira(s); trampas++; Motor.estallido(punto(f, c), ['#8ee3ff', '#ffffff', '#c79bff'], 20); Sala.numero(punto(f, c), 'Trampa deshecha', 'bien'); } else if (s.tipo === 'bomba' && !s.apagada) { s.apagada = true; Sala.numero(punto(f, c), 'Bomba apagada', 'bien'); } }
+    const v = alli(f, c, 'agua')[0], n = nu('consumible-infusion-acuatica', 'turnos'); if (v) v.turnos = n; else deja({ tipo: 'agua', f, c, turnos: n }); const u = en(f, c); if (u && !vuela(u)) lava(u);
+  } if (trampas && j) (j.hab = j.hab || []).push(trampas === 1 ? 'El agua deshace 1 trampa' : `El agua deshace ${trampas} trampas`);
+}
+const apaga = (f, c) => { Motor.nube(punto(f, c, .1), ['#d8e0e8', '#b8c4d0', '#ffffff'], 1.1, 6); Sonido.suena('gas', .5); };
+// quien camina por encima la aplasta
+const siega = (f, c) => alli(f, c, 'hierba').forEach(s => { quita(s); Sonido.suena('planta', .6); Motor.estallido(punto(f, c, .3), VERDE, 20, 8, 30); });
+// una bomba apagada la recoge su dueño con una criatura suya; una enemiga la destruye
+async function tomaBomba(u, j) {
+  if (!viva(u) || u.heroe || u.edificio || vuela(u)) return; for (const s of alli(u.f, u.c, 'bomba').filter(s => s.apagada)) { quita(s); if (s.bando !== u.bando) { Motor.polvo(punto(u.f, u.c)); await aviso(u, 'Destruye la bomba', j); if (!s.token) aBasura(s.bando, POR[s.carta]); continue; } await aviso(u, s.token ? 'La bomba era una copia' : 'Recoge la bomba', j); if (!s.token) await darCarta(s.bando, POR[s.carta], [u.f, u.c]); }
+}
+// cono hacia delante: 1 casilla, luego 3, luego 5. De dentro a fuera
+const cono = (f, k, b = 'yo') => { const l = []; for (let i = 0; i < nu('consumible-varita-de-recrecimiento', 'filas'); i++) for (let d = -i; d <= i; d++) if (dentro(f + i * adelante(b), k + d)) l.push([f + i * adelante(b), k + d]); return l; };
+const crece = ([f, c]) => !en(f, c) && !alli(f, c, 'fuego').length, criaHierba = (f, c) => { alli(f, c, 'agua').forEach(quita); if (!hayHierba(f, c)) deja({ tipo: 'hierba', f, c, token: true, sprite: sprT(132 + (f + c) % 2) }); };
+// la planta al azar de la varita: cuanto más barata, más sale (1 entre su costo). No es de nadie. Las dos grandes no crecen en las filas donde se invoca
+const BROTES = ['consumible-semilla-de-curacion', 'consumible-semilla-de-tierra', 'consumible-ciegahierba', 'edificio-latigo-podrido', 'edificio-corazon-podrido'];
+async function brota(cs, j) {
+  const peso = BROTES.map(id => 1 / Math.max(1, POR[id].costo)); let r = azar() * peso.reduce((a, b) => a + b, 0), i = peso.findIndex(p => (r -= p) < 0); if (i < 0) i = 0;
+  const va = ([f, c]) => crece([f, c]) && !alli(f, c, 'planta').length, lejos = ([f]) => f > 1 && f < 5; let l = cs.filter(va), g = i > 2; if (g && l.some(lejos)) l = l.filter(lejos); else if (g) { i = 0; g = false; } if (!l.length) l = celdas().filter(va); if (!l.length) return;
+  const q = alAzar(l), c = POR[BROTES[i]]; Sonido.suena('planta'); Motor.estallido(punto(...q), LUZ_, 30); Sala.numero(punto(...q, .6), c.nombre, 'bien'); if (j) (j.hab = j.hab || []).push('Crece: ' + c.nombre);
+  if (g) await nueva(c, ...q, NADIE, { token: true }); else { deja({ tipo: 'planta', f: q[0], c: q[1], bando: NADIE, carta: c.id, token: true, sprite: sprPlanta(c.id) }); await Reloj.espera(350); }
+}
 function limpiaSuelo() { suelo = []; Sala.suelo = suelo; }
 
 const noArde = u => u.id === 'elemental-de-fuego' || !!E(u).dragon || inmuneA(u, 'fuego'), dormida = u => u.id === 'estatua-acorazada' && !u.desperto;
@@ -113,17 +147,17 @@ const filtro = (u, n) => u.id === 'slime' ? Math.min(nu('criatura-slime', 'tope'
 // a quien le da un arrojadizo se le acaba la invisibilidad, aunque pare el golpe
 const delata = u => { if (!E(u).invisible) return; quitaEstado(u, 'invisible'); Sala.numero(u.centro, 'Visible', 'mal'); };
 async function herir(u, n, j, { dir = 0, ign = 0, puro = false, tiro = false } = {}) {   // puro: veneno, sangrado… no despierta habilidades de «al recibir un golpe». tiro: viene de un arrojadizo
-  if (!viva(u) || n <= 0) return false; if (tiro && (u.oculta || inmuneA(u, 'arrojadizo'))) { Sala.numero(u.centro, 'Inmune', 'bien'); return false; } if (tiro) delata(u); if (tiro && enGuardia(u)) { await bloquea(u, j); return false; } await destapa(u, j); const v = u.vida; const m = await Sala.recibir(u, filtro(u, n), dir, ign); if (u.heroe) apunta_dano(u, v - u.vida); if (E(u).sueno) quitaEstado(u, 'sueno');
+  if (!viva(u) || n <= 0 || aSalvo(u)) return false; if (tiro && (u.oculta || inmuneA(u, 'arrojadizo'))) { Sala.numero(u.centro, 'Inmune', 'bien'); return false; } if (tiro) delata(u); if (tiro && enGuardia(u)) { await bloquea(u, j); return false; } await destapa(u, j); const v = u.vida; const m = await Sala.recibir(u, filtro(u, n), dir, ign); if (u.heroe) apunta_dano(u, v - u.vida); if (E(u).sueno) quitaEstado(u, 'sueno');
   if (m) await muere(u, null, j); else if (!puro) await sobrevive(u, j); return m;
 }
 async function area(cs, n, j, solo, tiro) {   // todos a la vez; luego, en orden, lo que provoque cada uno. Quien bloquea un arrojadizo no cuenta como tocado
-  const l0 = todas().filter(u => hay(cs, u) && (!solo || solo(u)) && !(tiro && tiro !== 'fuego' && u.oculta)), paran = tiro ? l0.filter(enGuardia) : [], l = l0.filter(u => !paran.includes(u)); if (tiro) l0.forEach(delata); for (const u of paran) await bloquea(u, j);
+  const l0 = todas().filter(u => hay(cs, u) && !aSalvo(u) && (!solo || solo(u)) && !(tiro && tiro !== 'fuego' && u.oculta)), paran = tiro ? l0.filter(enGuardia) : [], l = l0.filter(u => !paran.includes(u)); if (tiro) l0.forEach(delata); for (const u of paran) await bloquea(u, j);
   const d = l.map(u => filtro(u, typeof n === 'function' ? n(u) : n)), v = l.map(u => u.vida); l.forEach(u => { if (abreOjos(u)) { Sonido.suena('mimic-muere', .8); Sala.numero(u.centro, '¡Era un mimic!', 'mal'); } });
   const caen = await Promise.all(l.map((u, i) => Sala.recibir(u, d[i], Math.sign(u.c - cs[0][1])))); l.forEach((u, i) => { if (u.heroe) apunta_dano(u, v[i] - u.vida); if (E(u).sueno) quitaEstado(u, 'sueno'); });
   for (let i = 0; i < l.length; i++) { if (caen[i]) await muere(l[i], null, j); else if (viva(l[i])) await sobrevive(l[i], j); } return l;
 }
 const apunta_dano = (h, n) => { P.est[otro(h.bando)].dano += Math.max(0, n); };
-function explota(cs, cols = FUEGO, son = 'explosion', f = .9) { cs.forEach(([a, b]) => a >= 0 && a <= 6 && b >= 0 && b <= 4 && Motor.estallido(punto(a, b), cols, 24, 10, 40)); Motor.sacudir(f); Sonido.suena(son); if (cols === FUEGO) prende(cs.filter(([a, b]) => alli(a, b, 'planta').length)); }
+function explota(cs, cols = FUEGO, son = 'explosion', f = .9) { cs.forEach(([a, b]) => a >= 0 && a <= 6 && b >= 0 && b <= 4 && Motor.estallido(punto(a, b), cols, 24, 10, 40)); Motor.sacudir(f); Sonido.suena(son); if (cols === FUEGO) prende(cs.filter(([a, b]) => verde(a, b).length)); }
 function gasea(cs, cols = VERDE) { cs.forEach(([a, b]) => dentro(a, b) && Motor.nube(punto(a, b, .1), cols, 1.7, 9)); Sonido.suena('gas'); }
 // lo que hace quien recibió un golpe y sigue vivo
 async function sobrevive(u, j) {
@@ -145,6 +179,7 @@ async function muere(b, quien, j) {
   if (!b.edificio) for (const v of todas().filter(x => x.id === 'vela-de-ritual' && x.bando === b.bando)) { const t = turno + B[turno].n; if (v.dio === t) continue; v.dio = t; const n = nu('edificio-vela-de-ritual', 'oro'); q.bono = (q.bono || 0) + n; await aviso(v, `+${n} de oro en tu próximo turno`, j); }
   const n = REVIENTA[b.id];
   if (n) { await aviso(b, `Al morir: ${n} de daño a su lado`, j); await Sala.morir(b); Motor.sacudir(.6); await area(alLado(b.f, b.c), n, j); } else await Sala.morir(b);
+  if (b.id === 'sombra-de-tengu' && jefeDe(b.bando)) await jefeDe(b.bando).alCaer(j, b.bando);
   if (b.id === 'estatua-viva') { const [o] = todas().filter(x => x !== b && x.bando === b.bando && esCriatura(x)).sort((x, y) => dist(x, b) - dist(y, b) || x.uid - y.uid); if (o) { const n = nu('criatura-estatua-viva', 'mas'); o.dano += n; o.danoBase += n; await aviso(o, `Toma el arma: +${n} de daño`, j); } }
   if (b.id === 'cria-de-elemental') { Sonido.suena('fuego', .7); prende([[b.f, b.c]]); }
   if (b.id === 'tumba-embrujada' && !en(b.f, b.c)) { const k = await nueva(POR['criatura-espectro'], b.f, b.c, b.bando, { vida: nu('edificio-tumba-embrujada', 'svida'), dano: nu('edificio-tumba-embrujada', 'sdano'), token: true }); await aviso(k, 'Sale de la tumba', j); }
@@ -170,7 +205,7 @@ async function ankhs(j) { while (P.revive && P.revive.length && !caida) await re
 /* ---------- poner y mover figuras ---------- */
 async function nueva(c, f, k, bando, m = {}) {
   const vida = m.vida || c.vida, dano = m.dano != null ? m.dano : c.dano || 0, arm = m.arm != null ? m.arm : c.armadura || 0, oculta = cierra(c) && !m.revivio && !m.despierto, ed = c.tipo === 'edificio' && (oculta || !esMimic(c.id));
-  const u = await Sala.invocar({ id: c.id.replace(/^\w+?-/, ''), f, c: k, bando, vida, dano, arm, mas: { ef: {}, tope: vida, danoBase: dano, duenio: bando, bloqueo: true, ...m, vida, dano, arm, carta: c.id, uid: ++P.uid, puesta: f, edificio: ed, oculta, cofre: oculta ? TURNOS_COFRE : 0, ...(!oculta && c.id.startsWith('criatura-mimic') ? { arm: 0 } : {}), tapada: oculta && !conMano(bando) } }); if (ed) u.cansada = false; return u;
+  const u = await Sala.invocar({ id: c.id.replace(/^\w+?-/, ''), f, c: k, bando, vida, dano, arm, mas: { ef: {}, tope: vida, danoBase: dano, duenio: bando, bloqueo: true, ...m, vida, dano, arm, carta: c.id, uid: ++P.uid, puesta: f, edificio: ed, oculta, cofre: oculta ? TURNOS_COFRE : 0, ...(!oculta && c.id.startsWith('criatura-mimic') ? { arm: 0 } : {}), tapada: oculta && !conMano(bando) } }); if (ed || !vuela(u)) siega(f, k); if (ed) u.cansada = false; return u;
   if (c.vuela) u.vuela = .16;
   c.entra?.forEach(k => pon(u, k, 2));
 }
@@ -178,7 +213,8 @@ async function nueva(c, f, k, bando, m = {}) {
 const destinosTp = u => libres().filter(([f]) => f !== filaDe(otro(u.bando)));
 async function teleporta(u, f, c, j) { Sonido.suena('teleporte'); await Sala.teleportar(u, f, c); await pisar(u, j); }
 async function aLaMano(u) { u.muerta = true; Sonido.suena('teleporte'); await Sala.desvanecer(u); if (!u.token) await darCarta(u.duenio || u.bando, u.espejo ? fijada(cartaU(u), cartaU(u).costo + nu(IMAGEN, 'mas')) : suya(u)); }   // la copia vuelve ya fija: ni se transforma ni copia otra; en la basura vuelve a ser la imagen
-function velocidad(u) { const e = E(u); if (u.edificio || u.heroe || e.raices || quieta(u)) return 0; let v = u.salto ? nu('consumible-piedra-de-salto', 'casillas') : u.id === 'destripador' ? nu('criatura-destripador', 'casillas') : cartaU(u).velocidad + (e.prisa ? nu('consumible-pocion-de-velocidad', 'velocidad') : 0) + (e.alerta ? nu('trampa-alarma', 'velocidad') : 0); return e.lisiado ? Math.floor(v / 2) : v; }
+function velocidad(u) { const e = E(u); if (u.edificio || u.heroe || e.raices || quieta(u)) return 0; let v = u.salto ? nu('consumible-piedra-de-salto', 'casillas') : u.id === 'destripador' ? nu('criatura-destripador', 'casillas') : cartaU(u).velocidad + (e.prisa ? nu('consumible-pocion-de-velocidad', 'velocidad') : 0) + (e.alerta ? nu('trampa-alarma', 'velocidad') : 0) + (nada_(u) ? nu('consumible-infusion-acuatica', 'velocidad') : 0); return e.lisiado ? Math.floor(v / 2) : v; }
+const nada_ = u => /^pirana/.test(u.id) && hayAgua(u.f, u.c);   // las dos pirañas, encima del agua
 const vedada = (u, f) => u.id === 'pirana' && f === filaDe(otro(u.bando));
 // quien camina va casilla a casilla por sitios libres. Quien vuela pasa por encima de los demás, pero siempre acaba en una casilla libre
 function caminos(u, v = velocidad(u)) {
@@ -190,7 +226,7 @@ function caminoVale(u, cam) { if (!cam.length || cam.length > velocidad(u)) retu
 async function anda(u, cam, j) {
   const vistos = new Set(), cristales = () => todas().filter(x => x.id === 'cristal-centinela' && x.bando !== u.bando); let tramo = []; u.movida = true; const aire = vuela(u), ocupa = q => todas().some(x => x !== u && !x.heroe && x.f === q.f && x.c === q.c), libres = [{ f: u.f, c: u.c }, ...cam].filter(q => !ocupa(q));
   for (let i = 0; i < cam.length; i++) {
-    const p = cam[i]; tramo.push(p); const guarda = cristales().filter(x => cerca(x, p) && !vistos.has(x)), pisa = alli(p.f, p.c).some(s => vuela(u) ? s.tipo === 'fuego' : !['humo', 'bomba', 'tumba', 'nieve', 'brote'].includes(s.tipo)); if (!guarda.length && !pisa && i < cam.length - 1) continue;
+    const p = cam[i]; tramo.push(p); const guarda = cristales().filter(x => cerca(x, p) && !vistos.has(x)), pisa = alli(p.f, p.c).some(s => vuela(u) ? s.tipo === 'fuego' : s.tipo === 'bomba' ? s.apagada : s.tipo === 'agua' ? E(u).cieno : !['humo', 'tumba', 'nieve', 'brote'].includes(s.tipo)); if (!guarda.length && !pisa && i < cam.length - 1) continue;
     await Sala.caminar(u, tramo); tramo = [];
     for (const x of guarda) { vistos.add(x); if (!viva(u) || !viva(x)) continue; const n = nu('edificio-cristal-centinela', 'dano'); await aviso(x, `Vigila: ${n} de daño`, j); Sonido.suena('disparo-luz'); Sala.rayo(x.centro, u.centro, 'luz'); await herir(u, n, j); }
     if (!viva(u) || u.f !== p.f || u.c !== p.c || await pisar(u, j) || (aire ? cam.slice(-1) : cam.slice(i + 1)).some(ocupa)) break;   // algo apareció en el camino
@@ -202,15 +238,17 @@ async function huir(u, n, desde, j) { if (!viva(u) || u.edificio || u.heroe || E
 async function retrocede(u, n, j) { if (!viva(u) || u.edificio || u.heroe || E(u).raices) return; const lejos = q => Math.abs(q.f - filaDe(u.bando)), [m] = [...caminos(u, n).values()].filter(c => c.length && lejos(c[c.length - 1]) < lejos(u)).sort((a, b) => lejos(a[a.length - 1]) - lejos(b[b.length - 1]) || a.length - b.length || Math.abs(a[a.length - 1].c - u.c) - Math.abs(b[b.length - 1].c - u.c)); if (m) await anda(u, m, j); }
 // pisar una casilla: devuelve true si el movimiento se corta ahí
 async function pisar(u, j) {
-  if (!viva(u) || u.heroe || u.edificio) return true; const { f, c } = u, aire = vuela(u); let alto = false; if (E(u).cieno && (c === 0 || c === 4)) { quitaEstado(u, 'cieno'); Motor.estallido(u.centro, ['#8ee3ff', '#4a9dff', '#ffffff'], 22); Sala.numero(u.centro, 'Se lava', 'bien'); }   // a quien vuela solo le afecta el fuego del suelo
+  if (!viva(u) || u.heroe || u.edificio) return true; const { f, c } = u, aire = vuela(u); let alto = false; if (c === 0 || c === 4 || (!aire && hayAgua(f, c))) lava(u);   // a quien vuela solo le afecta el fuego del suelo
   for (const s of alli(f, c)) {
-    if (!suelo.includes(s) || (aire && s.tipo !== 'fuego')) continue;
+    if (!suelo.includes(s) || (aire && s.tipo !== 'fuego') || (s.tipo === 'trampa' && u.id === 'sombra-de-tengu' && s.bando === u.bando)) continue;
     if (s.tipo === 'fuego') { if (noArde(u)) continue; Sonido.suena('fuego', .6); await herir(u, REGLA.fuego, j); }
+    else if (s.tipo === 'hierba') siega(f, c);
+    else if (s.tipo === 'bomba') { if (s.apagada) await tomaBomba(u, j); }
     else if (s.tipo === 'baba') { if (u.bando !== s.bando) { Sonido.suena('gas', .5); if (s.lisia) { alto = true; pon(u, 'lisiado', nu('consumible-bomba-de-goo', 'lisiado'), j); } else pon(u, 'cieno', 2, j); } }
     else if (s.tipo === 'telarana') { quita(s); alto = true; await aviso(u, 'Se enreda en la telaraña', j); pon(u, 'lisiado', nu('criatura-ruedacuevas', 'lisiado'), j); }
     else if (s.tipo === 'planta') { quita(s); alto = true; Sonido.suena('planta'); Motor.estallido(u.centro, VERDE, 18); await aviso(u, 'Pisa: ' + POR[s.carta].nombre, j); PLANTA[s.carta](u, j); if (!s.token) aBasura(s.bando, POR[s.carta]); }
     else if (s.tipo === 'trampa' && u.id === 'gnoll-explorador' && s.bando !== u.bando) { quita(s); await aviso(u, 'Desarma: ' + POR[s.carta].nombre, j); if (!s.token) aBasura(s.bando, POR[s.carta]); }
-    else if (s.tipo === 'trampa') { quita(s); alto = true; const k = POR[s.carta]; Sonido.suena('trampa'); Motor.sacudir(.5); s.visto = { yo: 1, rival: 1 }; await aviso(u, '¡Trampa! ' + k.nombre, j); if (!s.token) aBasura(s.bando, k); await TRAMPA[s.carta](u, s, j); }
+    else if (s.tipo === 'trampa') { quita(s); alto = true; const k = POR[s.carta]; Sonido.suena('trampa'); Motor.sacudir(.5); s.visto = { yo: 1, rival: 1 }; await aviso(u, '¡Trampa! ' + k.nombre, j); if (!s.token) aBasura(s.bando, k); const de0 = trampaDe; trampaDe = s.bando; try { await TRAMPA[s.carta](u, s, j); } finally { trampaDe = de0; } }
     if (!viva(u) || u.f !== f || u.c !== c || caida) return true;
   }
   return alto;
@@ -235,11 +273,11 @@ const TRAMPA = {
 const probEsquiva = u => nu('criatura-' + u.id, 'prob') / 100;   // los golpes del héroe nunca se esquivan
 const ESQUIVA = ['serpiente', 'espectro', 'espectro-infernal', 'pirana'], alcanceDe = u => u.heroe ? 1 : (cartaU(u).alcance || 0) + (u.alcMas || 0);
 const puede = u => viva(u) && esCriatura(u) && !u.cansada && !quieta(u) && !dormida(u), atacaYa = u => puede(u) && u.dano > 0 && !E(u).ciego && !u.recarga && !(u.salto && u.antes);
-// Quien dispara no ve a través de nadie, ni de un enemigo ni de los suyos: si la línea hasta el objetivo pasa por uno, está tapado.
+// Quien dispara no ve a través de nadie, ni de un enemigo ni de los suyos, ni de la hierba alta: si la línea hasta el objetivo pasa por uno, está tapado.
 // (a un enemigo invisible no se le delata; quita: a quién no contar, para cuando el bot imagina que se mueve). Cuando la línea cae justo entre dos casillas, hacen falta dos
-function tapado(u, F, C, quita) {
-  const df = F - u.f, dc = C - u.c, m = Math.max(Math.abs(df), Math.abs(dc)); if (m < 2) return false; const lados = x => Number.isInteger(x) ? [x] : Math.abs(x % 1) === .5 ? [Math.floor(x), Math.ceil(x)] : [Math.round(x)], tapa = (f, c) => { const x = en(f, c); return x && x !== u && x !== quita && viva(x) && !x.heroe && (x.bando === u.bando || !E(x).invisible); };
-  for (let t = 1; t < m; t++) if (lados(u.f + df * t / m).every(f => lados(u.c + dc * t / m).every(c => tapa(f, c)))) return true; return false;
+function tapado(u, F, C, quita, soloHierba) {
+  const df = F - u.f, dc = C - u.c, m = Math.max(Math.abs(df), Math.abs(dc)); if (m < 2) return false; const hierba = suelo.some(s => s.tipo === 'hierba'), lados = x => Number.isInteger(x) ? [x] : Math.abs(x % 1) === .5 ? [Math.floor(x), Math.ceil(x)] : [Math.round(x)], tapa = (f, c) => { if (hierba && hayHierba(f, c)) return true; const x = en(f, c); return x && x !== u && x !== quita && viva(x) && !x.heroe && (x.bando === u.bando || !E(x).invisible); };
+  for (let t = 1; t < m; t++) if (lados(u.f + df * t / m).every(f => lados(u.c + dc * t / m).every(c => (soloHierba ? hayHierba : tapa)(f, c)))) return true; return false;
 }
 // columnas de la fila del héroe que esa criatura puede alcanzar
 const tocables = (u, h) => [0, 1, 2, 3, 4].filter(c => Math.abs(u.f - h.f) + Math.abs(u.c - c) <= alcanceDe(u) && !tapado(u, h.f, c)).sort((a, b) => Math.abs(a - u.c) - Math.abs(b - u.c) || Math.abs(a - 2) - Math.abs(b - 2) || a - b);
@@ -250,7 +288,7 @@ const delanteMia = (h, c) => { if (!viva(h) || (h.usadas || []).includes(c)) ret
 const devuelve = b => b.dano > 0 && !b.edificio && !quieta(b) && !E(b).ciego;
 function blancos(u) {
   if (!atacaYa(u)) return []; const ve = e => e.bando !== u.bando && apuntable(e) && !(E(u).hechizo && e.id === 'sucubo'), s = todas().filter(e => e.id === 'senuelo' && ve(e) && cerca(u, e)); if (s.length) return s;
-  const a = alcanceDe(u), jala = u.id === 'guardia-de-prision' && !u.cadena; return todas().filter(e => ve(e) && (dist(u, e) <= a || (jala && esCriatura(e) && dist(u, e) <= nu('criatura-guardia-de-prision', 'casillas') && ladosRectos(u).some(([f, c]) => dentro(f, c) && !en(f, c)))) && (e.heroe ? tocables(u, e).length : !tapado(u, e.f, e.c)));
+  const a = alcanceDe(u), jala = u.id === 'guardia-de-prision' && !u.cadena; return todas().filter(e => ve(e) && !(u.id === 'sombra-de-tengu' && e.tiroS === B[u.bando].n) && (dist(u, e) <= a || (jala && esCriatura(e) && dist(u, e) <= nu('criatura-guardia-de-prision', 'casillas') && ladosRectos(u).some(([f, c]) => dentro(f, c) && !en(f, c)))) && (e.heroe ? tocables(u, e).length : !tapado(u, e.f, e.c)));
 }
 // las criaturas y edificios de su mismo bando a los que puede pegar. Aparte de blancos(): la máquina no las mira y en pantalla se pregunta antes
 const propios = u => !atacaYa(u) || todas().some(e => e.id === 'senuelo' && e.bando !== u.bando && apuntable(e) && cerca(u, e)) ? [] : todas().filter(e => e !== u && e.bando === u.bando && !e.heroe && apuntable(e) && dist(u, e) <= alcanceDe(u) && !tapado(u, e.f, e.c));
@@ -260,6 +298,7 @@ async function pega(a, b, lejos, j) {
   let n = Math.max(0, a.dano + masDano(a, b)); if (E(b).vulnerable) quitaEstado(b, 'vulnerable'); if (a.id === 'dm100' && (lejos || (!b.heroe && a.f !== b.f && a.c !== b.c))) { const m = nu('criatura-dm100', 'mas'); n += m; await aviso(a, `+${m} de daño de lejos`, j); } if (a.id === 'mimic-de-ebano' && a.responde && !a.estreno) { a.estreno = true; const m = nu('criatura-mimic-de-ebano', 'veces'); n *= m; await aviso(a, 'Le pegaron: devuelve ' + (m === 2 ? 'el doble' : m + ' veces su daño'), j); }   // solo despierto y al contraatacar: ni al morder como cofre ni cuando ataca él
   if (a.id === 'cangrejo' && a.f === b.f) { const m = nu('criatura-cangrejo', 'mas'); n += m; await aviso(a, `+${m} de daño de lado`, j); }
   if (b.id === 'slime' && n > nu('criatura-slime', 'tope')) { n = nu('criatura-slime', 'tope'); await aviso(b, 'Ningún golpe le quita más de ' + n, j); }
+  if (b.heroe && (jefeDe(b.bando) || {}).doble && colDe(b) === b.c) { n *= 2; await aviso(b, '¡De lleno! Daño doble', j); }
   const esq = !a.heroe && ESQUIVA.includes(b.id) && !quieta(b) && azar() < probEsquiva(b); b.esquiva = esq; if (esq) { Sala.habilidad(b, 'Esquiva'); (j.hab = j.hab || []).push(Registro.foto(b).nombre + ', Esquiva'); }
   const para = !esq && enGuardia(b); if (para) { n = 0; await bloquea(b, j); }
   const ign = a.id === 'enano-monje' ? nu('criatura-enano-monje', 'ign') : 0, v = b.vida, r = b.arm, m = await (lejos ? Sala.disparar : Sala.golpe)(a, b, n, ign), res = { arm: r - b.arm, vida: v - b.vida, muere: m }; if (b.heroe) apunta_dano(b, res.vida); if (a.hinchado) { a.hinchado = false; a.dano = Math.max(0, a.dano - nu('criatura-pequeno-goo', 'mas')); } if (esq || para) return res;
@@ -268,6 +307,8 @@ async function pega(a, b, lejos, j) {
 }
 async function alGolpear(a, b, res, j) {
   const sigue = !res.muere, id = a.id;
+  if (a.id === 'sombra-de-tengu' && !a.responde && !b.heroe) b.tiroS = B[a.bando].n;   // dos sombras no le tiran a la misma criatura en un turno
+  if (b.id === 'sombra-de-tengu' && a.bando !== b.bando && jefeDe(b.bando)) { await jefeDe(b.bando).alRozar(j, b.bando); if (caida) return; }
   if (a.heroe && jefeDe(a.bando) && viva(b) && !b.heroe) jefeDe(a.bando).alTocar(b, j, a);
   if (id === 'murcielago' && viva(a) && a.vida < tope(a)) { const n = nu('criatura-murcielago', 'cura'); await aviso(a, 'Al golpear cura ' + n, j); curar(a, n); }
   if (id === 'espectro-infernal' && viva(a) && res.vida > 0 && a.vida < tope(a)) { const n = nu('criatura-espectro-infernal', 'cura'); await aviso(a, 'Al golpear cura ' + n, j); curar(a, n); }
@@ -310,7 +351,7 @@ async function ataca(a, b) {
   if (j.rb.muere) { await muere(b, a, j); if (!lejos) await avanza(a, b, j); }
   else {
     if (contra && viva(a) && viva(b) && cerca(a, b) && enRecto(a, b) && !caida) { await Reloj.espera(180); Sonido.suena('contra'); await Sala.habilidad(b, 'Contraataca'); b.responde = true; j.ra = await pega(b, a, false, j); b.responde = false; Registro.contar(j); if (j.ra.muere) await muere(a, b, j); }
-    if (viva(b) && b.id === 'rata-fetida' && !lejos && viva(a)) pon(a, 'lisiado', nu('criatura-rata-fetida', 'lisiado'), j); if (!b.esquiva) await sobrevive(b, j);
+    if (viva(b) && b.id === 'rata-fetida' && !lejos && viva(a)) pon(a, 'lisiado', nu('criatura-rata-fetida', 'lisiado'), j); if (!b.esquiva) await sobrevive(b, j); if (b.heroe && viva(b) && !caida && (jefeDe(b.bando) || {}).alHerido) await jefeDe(b.bando).alHerido(b, j);
     if (viva(b) && b.id === 'escorpion-corrosivo' && !lejos && !quieta(b) && viva(a)) { await aviso(b, 'Retrocede', j); await huir(b, nu('criatura-escorpion-corrosivo', 'huye'), a, j); }
   }
   if (viva(a) && j.ra && !j.ra.muere) await sobrevive(a, j);
@@ -350,10 +391,10 @@ async function gasDM(a) { const j = { tipo: 'mover', a: Registro.foto(a), de: { 
 /* ---------- principio y final de cada turno ---------- */
 async function finDeTurno(b) {
   const sigue = () => !caida, propias = () => todas().filter(u => u.bando === b), riv = otro(b);
-  for (const s of suelo.filter(s => s.tipo === 'bomba' && s.bando === b)) { quita(s); const c = POR[s.carta], cs = (s.area === 9 ? cuadro : cruz)(s.f, s.c, s.r); explota(cs, FUEGO, 'explosion', 1.3); await area(cs, s.dano, null, sinHeroe(b), true); if (s.fuego) prende(cs); if (s.veneno) { gasea(cs); todas().filter(u => hay(cs, u) && sinHeroe(b)(u)).forEach(u => pon(u, 'veneno', s.veneno, null, true)); } if (!s.token) aBasura(b, c); await Reloj.espera(350); if (!sigue()) return; }
-  for (const u of propias()) {
+  for (const s of suelo.filter(s => s.tipo === 'bomba' && s.bando === b && !s.apagada)) { quita(s); const c = POR[s.carta], cs = (s.area === 9 ? cuadro : cruz)(s.f, s.c, s.r); explota(cs, FUEGO, 'explosion', 1.3); await area(cs, s.dano, null, sinHeroe(b), true); if (s.fuego) prende(cs); if (s.veneno) { gasea(cs); todas().filter(u => hay(cs, u) && sinHeroe(b)(u)).forEach(u => pon(u, 'veneno', s.veneno, null, true)); } if (!s.token) aBasura(b, c); await Reloj.espera(350); if (!sigue()) return; }
+  for (const u of todas().filter(u => u.bando === b || (u.bando === NADIE && u.id === 'latigo-podrido'))) {   // el látigo neutral pega al acabar cada turno: una vez a cada bando por ronda
     if (!viva(u) || !sigue()) continue; culpa = Registro.foto(u).nombre;
-    if (u.id === 'centinela') { u.edad = (u.edad || 0) + 1; const n = nu('edificio-centinela', u.edad >= nu('edificio-centinela', 'turno') ? 'sube' : 'dano'), o = todas().filter(x => x.bando === riv && !x.heroe && apuntable(x) && dist(x, u) <= nu('edificio-centinela', 'casillas')).sort((x, y) => dist(x, u) - dist(y, u) || x.vida - y.vida || x.uid - y.uid)[0]; if (o) { await aviso(u, `Dispara: ${n} de daño`); Sonido.suena('disparo-luz'); Sala.rayo(u.centro, o.centro, 'luz'); await herir(o, n, null); } }
+    if (u.id === 'centinela') { u.edad = (u.edad || 0) + 1; const n = nu('edificio-centinela', u.edad >= nu('edificio-centinela', 'turno') ? 'sube' : 'dano'), o = todas().filter(x => x.bando === riv && !x.heroe && apuntable(x) && dist(x, u) <= nu('edificio-centinela', 'casillas') && !tapado(u, x.f, x.c, null, true)).sort((x, y) => dist(x, u) - dist(y, u) || x.vida - y.vida || x.uid - y.uid)[0]; if (o) { await aviso(u, `Dispara: ${n} de daño`); Sonido.suena('disparo-luz'); Sala.rayo(u.centro, o.centro, 'luz'); await herir(o, n, null); } }
     if (u.id === 'pilar-electrico') { const l = pegadas(u).filter(x => x.bando === riv && !x.heroe); if (l.length) { const n = nu('edificio-pilar-electrico', 'dano'); await aviso(u, `Descarga: ${n} a cada enemigo que toca`); Sonido.suena('disparo-electrico'); l.forEach(x => Sala.rayo(u.centro, x.centro, 'electrico')); await area(alLado(u.f, u.c), n, null, x => x.bando === riv && !x.heroe); } }
     if (u.id === 'latigo-podrido') { const o = pegadas(u).filter(x => x.bando === riv && !x.heroe && apuntable(x)).sort((x, y) => x.vida - y.vida || x.uid - y.uid)[0]; if (o) { await aviso(u, 'Latigazo'); await destapa(o); const v = o.vida, m = await Sala.golpe(u, o, filtro(o, nu('edificio-latigo-podrido', 'dano'))); if (o.heroe) apunta_dano(o, v - o.vida); if (E(o).sueno) quitaEstado(o, 'sueno'); if (m) await muere(o, null); else await sobrevive(o); } }
     if (u.id === 'pequeno-goo' && !u.cansada && !quieta(u) && !u.hinchado) { u.hinchado = true; const n = nu('criatura-pequeno-goo', 'mas'); u.dano += n; await aviso(u, 'Se hincha: su próximo golpe hace +' + n); }
@@ -374,7 +415,7 @@ async function finDeTurno(b) {
     if (e.sueno && --e.sueno <= 0) { const s = u.sana; quitaEstado(u, 'sueno'); if (viva(u)) await aviso(u, s ? 'Despierta curado' : 'Despierta'); if (s && viva(u)) curar(u, 99); }
     if (u.recarga) u.recarga--; u.salto = false;
   }
-  suelo.filter(s => s.tipo === 'fuego' || s.tipo === 'nieve' || (s.tipo === 'baba' && s.lisia)).forEach(s => { if (--s.turnos <= 0) quita(s); }); culpa = ''; if (B[b].elige && !caida) await eligeCarta(b, B[b].elige.reduce((m, id, i, l) => POR[id].costo > POR[l[m]].costo ? i : m, 0)); await ankhs(); if (!caida) await cuentaCofres();
+  suelo.filter(s => s.tipo === 'fuego' || s.tipo === 'agua' || s.tipo === 'nieve' || (s.tipo === 'baba' && s.lisia)).forEach(s => { if (--s.turnos <= 0) quita(s); }); culpa = ''; if (B[b].elige && !caida) await eligeCarta(b, B[b].elige.reduce((m, id, i, l) => POR[id].costo > POR[l[m]].costo ? i : m, 0)); await ankhs(); if (!caida) await cuentaCofres();
   if (jefeDe(b) && !caida && heroe(b)) await Jefe.acaba(heroe(b));
 }
 /* El golem, cada 2 turnos suyos y al empezar el turno de su dueño: acerca hacia él al enemigo más próximo, 2 casillas como mucho, para que pueda pegarle primero.
@@ -405,16 +446,28 @@ const META = {
 };
 const PIDE = { recien: 'elige una criatura tuya que acabe de llegar.', avance: 'elige una criatura tuya con la casilla de delante libre.', bendice: 'elige una criatura tuya, o un esqueleto, espectro o demonio enemigo.', blanco: 'elige una criatura o un edificio enemigo. No alcanza al héroe.', enemigo: 'elige a un enemigo.', enemiga: 'elige una criatura enemiga.', menor: `elige una criatura enemiga de costo ${nu('consumible-canto-de-sirena', 'costo')} o menos.`, mio: 'elige a uno de los tuyos.', mia: 'elige una criatura tuya.', lista: 'elige una criatura tuya que no se haya movido ni atacado en este turno.', heroe: 'suéltala en cualquier parte del tablero.', celda: 'elige una casilla.', vacia: 'elige una casilla libre.', huerto: 'elige una casilla libre, sin otra planta ni fuego.', fila: 'elige una casilla libre de tu fila azul.' };
 const val = u => u.heroe ? 6 : u.token ? 1 : cartaU(u).costo + 1, porDano = (u, n) => enGuardia(u) ? .5 : u.heroe ? (u.vida <= n ? 99 : n * .45) : u.vida + (u.arm || 0) <= n ? 3 + val(u) : u.edificio ? n * .2 : n * .5;
+const AZUL = ['#8ee3ff', '#3f8fc4', '#d8f8ff'], atrasDe = u => { const f = u.f - adelante(u.bando); return u.edificio || E(u).raices || !dentro(f, u.c) || en(f, u.c) || vedada(u, f) ? null : [f, u.c]; };   // la casilla de detrás, hacia su base, si puede retroceder
 const suma = (cs, b, fn) => todas().filter(u => hay(cs, u) && sinHeroe(b)(u)).reduce((s, u) => s + (u.bando === b ? -1.25 : 1) * fn(u), 0), falta = u => tope(u) - u.vida;
 const tira = async (x, cols) => { Sonido.suena('impulso'); await Motor.disparo(x.h.centro, x.u ? x.u.centro : punto(x.f, x.k), cols); }, brilla = (u, cols, s = 'cura') => { Sonido.suena(s); Motor.estallido(u.centro, cols, 28); };
 // mas: a quien aguanta el golpe. tras: después, haya caído o no. op: opciones de herir
 const golpea = (n, mas, { tras, op = {}, extra = 0 } = {}) => ({ meta: 'blanco', lanza: true, ia: x => porDano(x.u, typeof n === 'function' ? n(x.u) : n) + (mas ? .8 : 0) + extra, async hace(x) { Sala.senalar(x.j.de, x.j.a2, Registro.COLOR[x.b]); await tira(x, ['#e8e8ee', '#a9a8b0', '#ffffff']); Sala.senalar(); Sonido.suena('impacto'); const { u, j } = x, v = u.vida, r = u.arm; x.para = enGuardia(u); j.rb = { muere: await herir(u, typeof n === 'function' ? n(u) : n, j, { ...op, tiro: true }) }; j.rb.arm = Math.max(0, r - u.arm); j.rb.vida = Math.max(0, v - u.vida); if (mas && viva(u) && !x.para) mas(u, j); if (tras && !caida) await tras(x); } });
 const sana = n => ({ meta: 'mia', ia: x => falta(x.u) >= n ? 2 + n * .4 : -1, async hace(x) { brilla(x.u, ['#7dff8a', '#d8ffd8', '#ffffff']); x.j.rb = { cura: curar(x.u, n) }; } });
 const revienta = (forma, n, cols, son, mas) => ({ meta: 'celda', lanza: true, forma, ia: x => suma(forma(x.f, x.k), x.b, u => typeof n === 'number' && n ? porDano(u, n) + (mas ? .7 : 0) : u.heroe ? .8 : son === 'gas' && u.edificio ? 0 : val(u) * .6), async hace(x) { const cs = forma(x.f, x.k); await tira(x, cols); explota(cs, cols, son); const l = n ? await area(cs, n, x.j, sinHeroe(x.b), true) : todas().filter(u => hay(cs, u) && sinHeroe(x.b)(u)); if (mas) await mas(l.filter(viva), x, cs); } });
-const bomba = (n, extra = {}) => ({ meta: 'celda', lanza: true, forma: (f, k) => (extra.area === 9 ? cuadro : cruz)(f, k, extra.r), queda: true, ia: x => suma((extra.area === 9 ? cuadro : cruz)(x.f, x.k, extra.r), x.b, u => porDano(u, n)), async hace(x) { await tira(x, ['#5a5a64', '#ff7a1a', '#2a2a30']); Sonido.suena('mecha'); deja({ tipo: 'bomba', f: x.f, c: x.k, bando: x.b, carta: x.c.id, dano: n, sprite: x.c.sprite, ...extra }); } });
-const siembra = v => ({ meta: 'huerto', queda: true, ia: x => (x.f === filaDe(x.b) + adelante(x.b) * v ? 1.8 : .5), async hace(x) { await tira(x, VERDE); Sonido.suena('planta'); deja({ tipo: 'planta', f: x.f, c: x.k, bando: x.b, carta: x.c.id, sprite: sprT({ 'consumible-semilla-de-curacion': 115, 'consumible-semilla-de-tierra': 120, 'consumible-ciegahierba': 123 }[x.c.id]) }); } });
+const bomba = (n, extra = {}) => ({ meta: 'celda', lanza: true, forma: (f, k) => (extra.area === 9 ? cuadro : cruz)(f, k, extra.r), queda: true, ia: x => hayAgua(x.f, x.k) ? -1 : suma((extra.area === 9 ? cuadro : cruz)(x.f, x.k, extra.r), x.b, u => porDano(u, n)), async hace(x) { await tira(x, ['#5a5a64', '#ff7a1a', '#2a2a30']); const moj = hayAgua(x.f, x.k); Sonido.suena(moj ? 'gas' : 'mecha'); deja({ tipo: 'bomba', f: x.f, c: x.k, bando: x.b, carta: x.c.id, dano: n, sprite: x.c.sprite, token: !!x.c.espejo, ...(moj ? { apagada: true } : {}), ...extra }); if (!moj) return; Sala.numero(punto(x.f, x.k), 'Bomba apagada', 'mal'); await Reloj.espera(500); if (en(x.f, x.k)) await tomaBomba(en(x.f, x.k), x.j); } });
+const siembra = v => ({ meta: 'huerto', queda: true, ia: x => (x.f === filaDe(x.b) + adelante(x.b) * v ? 1.8 : .5), async hace(x) { await tira(x, VERDE); Sonido.suena('planta'); deja({ tipo: 'planta', f: x.f, c: x.k, bando: x.b, carta: x.c.id, sprite: sprPlanta(x.c.id) }); } });
 const mejora = (ia, fn, cols = LUZ_, meta = 'mia') => ({ meta, ia, async hace(x) { brilla(x.u, cols); await fn(x.u, x.j, x); } });
 const chispa = async (l, n, x, cuantas) => { const ya = new Set(l), sig = []; for (const u of l) for (const p of pegadas(u)) if (!ya.has(p) && !p.heroe && !p.oculta && sig.length < cuantas) { ya.add(p); sig.push([u, p]); } if (!sig.length) return; Sonido.suena('disparo-electrico'); sig.forEach(([u, p]) => Sala.rayo(u.centro, p.centro, 'electrico')); for (const [, p] of sig) await herir(p, n, x.j); };
+/* Lo que le conviene a b mojar esas casillas. De las trampas del rival solo cuentan las que ya vio: un bot no adivina */
+const valeMojar = (cs, b) => cs.filter(q => dentro(...q)).reduce((s, [f, c]) => {
+  const u = en(f, c), mio = u && u.bando === b, suya_ = u && u.bando === otro(b), l = alli(f, c); let v = 0; for (const z of l) v += z.tipo === 'fuego' ? (mio ? 2.4 : suya_ ? -2.4 : .2) : z.tipo === 'trampa' ? (z.bando === b ? -3.2 : z.visto && z.visto[b] ? 2.6 : 0) : z.tipo === 'bomba' && !z.apagada ? (z.bando === b ? -4 : 1 + suma(cruz(f, c), otro(b), x => porDano(x, z.dano))) : z.tipo === 'baba' ? (z.bando === b ? -.6 : .6) : 0;
+  if (u && /^pirana/.test(u.id) && !l.some(z => z.tipo === 'agua')) v += (mio ? 1 : -1) * (quieta(u) ? .5 : 2); if (u && E(u).cieno && !vuela(u)) v += mio ? 1.8 : -1.8; return s + v;
+}, 0);
+// cuánto daño a distancia deja de llegar si crece esa hierba (menos el que pierden los suyos)
+function valeTapar(cs, b) {
+  const l = todas(), tiros = l.filter(e => esCriatura(e) && e.dano > 0 && alcanceDe(e) > 1 && !quieta(e)); if (!tiros.length) return 0; const mira = () => tiros.map(e => l.filter(x => x.bando !== e.bando && x.bando !== NADIE && !x.oculta && dist(e, x) <= alcanceDe(e) && (x.heroe ? tocables(e, x).length : !tapado(e, x.f, x.c))).length), antes = mira(), n = suelo.length;
+  for (const [f, c] of cs) if (crece([f, c]) && !hayHierba(f, c)) suelo.push({ tipo: 'hierba', f, c }); const luego = mira(); suelo.length = n; return tiros.reduce((s, e, i) => s + (antes[i] && !luego[i] ? 1.3 : antes[i] > luego[i] ? .4 : 0) * (e.bando === b ? -1 : 1) * (e.dano + 1), 0);
+}
+const vistas_ = b => suelo.filter(s => s.tipo === 'trampa' && s.bando !== b && s.visto && s.visto[b]);
 const IMPIO = /esqueleto|espectro|larva|ojo-demoniaco|destripador|escorpion|sucubo|demoniaco/, linea3 = (f, k, b = 'yo') => Array.from({ length: nu('consumible-aliento-de-dragon', 'casillas') }, (_, i) => i).map(i => [f + i * adelante(b), k]);
 const EF = {
   pincho: golpea(nu('consumible-pincho', 'dano'), null, { op: { ign: 99 }, extra: .2 }), cuchillo: golpea(u => nu('consumible-cuchillo', falta(u) > 0 ? 'herido' : 'dano')), 'lanza-corta': golpea(nu('consumible-lanza-corta', 'dano')), lanza: golpea(nu('consumible-lanza', 'dano'), null, { tras: x => atraviesa(detras(x.f, x.k, adelante(x.b), 0, x.b), nu('consumible-lanza', 'detras'), x.j, { tiro: true }) }), jabalina: golpea(u => dist(u, heroe(otro(u.bando))) >= nu('consumible-jabalina', 'filas') ? nu('consumible-jabalina', 'lejos') : nu('consumible-jabalina', 'dano')), tridente: golpea(nu('consumible-tridente', 'dano'), null, { tras: async x => { const n = nu('consumible-tridente', 'cartas'); if (viva(x.u) || nMano(x.b) >= MANO || !n) return; await aviso(x.h, n === 1 ? 'Robas una carta' : `Robas ${n} cartas`, x.j); for (let i = 0; i < n && nMano(x.b) < MANO; i++) { const c = await sacar(x.b); if (c) await darCarta(x.b, c, 'mazo'); } } }),
@@ -448,6 +501,19 @@ const EF = {
   'racion-pequena': { meta: 'heroe', ia: x => todas().filter(u => u.bando === x.b && esCriatura(u) && falta(u) > 0).length * 1.1 - .3, async hace(x) { for (const u of todas().filter(u => u.bando === x.b && esCriatura(u))) if (falta(u) > 0) { brilla(u, ['#7dff8a', '#d8ffd8', '#ffffff']); curar(u, nu('consumible-racion-pequena', 'cura')); } } }, 'racion-de-comida': sana(nu('consumible-racion-de-comida', 'cura')), 'pastel-de-carne': mejora(x => falta(x.u) >= 3 ? 2 + falta(x.u) * .6 : -1, (u, j) => { const n = nu('consumible-pastel-de-carne', 'mas'); u.tope = tope(u) + nu('consumible-pastel-de-carne', 'vida'); u.dano += n; u.danoBase += n; j.rb = { cura: curar(u, 99) }; }, ['#7dff8a', '#ffd98a', '#ffffff']),
   'carne-cruda': { meta: 'mia', ia: x => falta(x.u) >= 2 && x.u.vida > 1 ? 1.6 : -1, async hace(x) { if (azar() < nu('consumible-carne-cruda', 'prob') / 100) { await aviso(x.u, 'Le sienta mal', x.j); await herir(x.u, nu('consumible-carne-cruda', 'dano'), x.j, { ign: 99, puro: true }); } else { brilla(x.u, ['#7dff8a', '#d8ffd8', '#ffffff']); x.j.rb = { cura: curar(x.u, nu('consumible-carne-cruda', 'cura')) }; } } },
   ankh: { meta: 'heroe', ia: x => todas().filter(u => u.bando === x.b && esCriatura(u) && !u.token).length ? 4 : -1, async hace(x) { brilla(x.u, LUZ_, 'revive'); B[x.b].ankh = (B[x.b].ankh || 0) + 1; await aviso(x.u, 'La próxima criatura que muera revive', x.j); } },
+  // las 5 del 01-01-2027
+  'infusion-acuatica': { meta: 'celda', ia: x => .3 + valeMojar(alli(x.f, x.k, 'fuego').length ? cruz(x.f, x.k).filter(([f, c], i) => !i || alli(f, c, 'fuego').length) : [[x.f, x.k]], x.b), async hace(x) { await tira(x, AZUL); Sonido.suena('agua'); if (alli(x.f, x.k, 'fuego').length) cruz(x.f, x.k).forEach(([f, c]) => alli(f, c, 'fuego').forEach(s => { apaga(f, c); quita(s); })); Sala.efecto('salpica', [[x.f, x.k]]); moja([[x.f, x.k]], x.j); await Reloj.espera(450); } },
+  'nubes-de-tormenta': { meta: 'celda', forma: zona_(cuadro, 'consumible-nubes-de-tormenta', 'cuadro'), suave: true, ia: x => .6 + valeMojar(EF['nubes-de-tormenta'].forma(x.f, x.k), x.b), async hace(x) { const cs = this.forma(x.f, x.k).filter(q => dentro(...q)), [uno, ...resto] = cs; await tira(x, ['#8a94ad', '#cfdcff', '#4a5a78']); Sonido.suena('trueno'); await Sala.efecto('llueve', [uno]); moja([uno], x.j); await Sala.efecto('llueve', resto); moja(resto, x.j); await Reloj.espera(300); } },
+  'varita-de-recrecimiento': { meta: 'celda', forma: cono, suave: true, ia: x => { const cs = cono(x.f, x.k, x.b); return 1.4 + cs.filter(crece).length * .12 + valeTapar(cs, x.b); }, async hace(x) { const cs = cono(x.f, x.k, x.b); await tira(x, VERDE); for (let i = 0; i < nu('consumible-varita-de-recrecimiento', 'filas'); i++) { const l = cs.filter(q => Math.abs(q[0] - x.f) === i && crece(q)); if (!l.length) continue; Sonido.suena('planta', .8); l.forEach(q => { criaHierba(...q); Motor.estallido(punto(...q, .2), VERDE, 14, 8, 26); }); await Reloj.espera(190); } await brota(cs, x.j); } },
+  'piedra-de-terror': { meta: 'enemiga', ia: x => { const u = x.u, q = atrasDe(u); if (!q) return -1; const l = alli(...q), pega_ = dist(u, x.h) <= alcanceDe(u) && !quieta(u); return (pega_ ? 1.5 + u.dano * .7 : dist(u, x.h) <= alcanceDe(u) + 1 ? 1.2 : .4) + (l.some(z => (z.tipo === 'trampa' && z.bando === x.b) || z.tipo === 'fuego') && !vuela(u) ? 2 : 0); }, async hace(x) { const u = x.u; await tira(x, ['#2a1a3a', '#8a3fd0', '#ff9a2e']); delata(u); let n = 0; while (n < nu('consumible-piedra-de-terror', 'huye') && viva(u)) { const q = atrasDe(u); if (!q) break; if (!n) await aviso(u, 'Retrocede', x.j); await anda(u, [{ f: q[0], c: q[1] }], x.j); n++; } if (!n) { Sala.numero(u.centro, 'No puede retroceder', 'mal'); (x.j.hab = x.j.hab || []).push('No tenía a dónde retroceder'); await Reloj.espera(500); } } },
+  // dos: señala dos casillas. La segunda viaja en la jugada (f2, k2) y haz() la deja en P.dos. par: la que elige un bot; sin trampas a la vista, tira a ciegas
+  'piedra-de-clarividencia': { meta: 'celda', dos: true, ia: x => { const l = vistas_(x.b), i = l.findIndex(s => s.f === x.f && s.c === x.k); return l.length ? (i ? -1 : 1.2 + 2.2 * Math.min(2, l.length)) : suelo.some(s => s.tipo === 'trampa' && s.bando !== x.b) && nMano(x.b) > 3 && !en(x.f, x.k) && x.f > 1 && x.f < 5 ? 1.7 : -1; },
+    par(f, k, b) { const o = vistas_(b).find(s => s.f !== f || s.c !== k); if (o) return [o.f, o.c]; const l = celdas().filter(([a, c]) => (a !== f || c !== k) && a > 1 && a < 5 && !en(a, c)); return l.length ? l[Math.floor(Math.random() * l.length)] : [f === 3 ? 2 : 3, k]; },
+    async hace(x) {
+      const cs = [[x.f, x.k], ...(P.dos ? [P.dos] : [])]; let n = 0; Sonido.suena('impulso'); await Promise.all(cs.map(q => Motor.disparo(x.h.centro, punto(...q), ['#ff9a2e', '#ffd84a', '#ffffff']))); Sonido.suena('habilidad'); Sala.efecto('ojo', cs); await Reloj.espera(650);
+      for (const [f, c] of cs) { const l = alli(f, c, 'trampa').filter(s => s.bando !== x.b); if (!l.length) { Sala.numero(punto(f, c, .5), 'Nada', 'mal'); continue; } for (const s of l) { const g = nu('consumible-piedra-de-clarividencia', 'oro'); s.visto = { yo: 1, rival: 1 }; Sonido.suena('trampa', .6); await Reloj.espera(420); retira(s); n += g; Sonido.suena('oro'); Motor.estallido(punto(f, c), LUZ_, 34, 10, 42); Sala.numero(punto(f, c, .5), `${POR[s.carta].nombre}: +${g} de oro`, 'bien'); (x.j.hab = x.j.hab || []).push(`Desarma: ${POR[s.carta].nombre} (+${g} de oro)`); } }
+      if (n) darOro(x.b, n); else (x.j.hab = x.j.hab || []).push('No había trampas'); await Reloj.espera(600);
+    } },
   // las 38 del 28-12-2026
   'piedra-arrojadiza': golpea(u => nu('consumible-piedra-arrojadiza', u.edificio && !esMimic(u) ? 'edificio' : 'dano')), 'dardo-de-putrebaya': golpea(nu('consumible-dardo-de-putrebaya', 'dano'), (u, j) => pon(u, 'corrosion', 2, j), { extra: 1 }), 'martillo-arrojadizo': golpea(nu('consumible-martillo-arrojadizo', 'dano'), null, { extra: .8, tras: async x => { if (!x.para) await empujaN(x.u, adelante(x.b), 0, nu('consumible-martillo-arrojadizo', 'empuja'), x.j); } }),
   'dardo-de-fuego': golpea(nu('consumible-dardo-de-fuego', 'dano'), null, { extra: 1.4, tras: async x => { Sonido.suena('fuego', .7); prende([[x.f, x.k]]); } }),
@@ -476,16 +542,19 @@ const EF = {
 };
 // arrojadizo: se lanza a un sitio o a alguien. consumible: se usa en los tuyos o en toda la partida. Los dos guardan «consumible-» en el id, para no romper los mazos ya hechos
 const objeto = c => c.tipo === 'consumible' || c.tipo === 'arrojadizo' ? EF[c.id.slice(11)] : null;
+// jugada de un bot, con la segunda casilla si la carta la pide
+const conDos = (a, c, f, k, b) => { const e = objeto(c); if (!e || !e.dos) return a; const q = e.par(f, k, b); return { ...a, f2: b === 'yo' ? q[0] : 6 - q[0], k2: q[1] }; };
 // las que no apuntan a nadie: se sueltan en cualquier casilla. La jugada siempre se apunta en el héroe, así los bots, la red y las repeticiones no cambian
 const sinApuntar = c => (objeto(c) || {}).meta === 'heroe';
 // ¿es un arrojadizo (criatura o edificio), una poción o un pergamino de los que van al enemigo (solo criatura), sobre uno propio? También se puede, pero va aparte de vale() por lo mismo que propios()
 const aPropia = (c, f, k, b = 'yo') => { const e = objeto(c), u = en(f, k); return !!(e && !yaUsado(c, u) && u && u.bando === b && !u.heroe && !u.oculta && viva(u) && (c.tipo === 'arrojadizo' ? sinHumo(u) : apuntable(u)) && (e.meta === 'blanco' || (e.meta === 'enemiga' && esCriatura(u)))); };
 // límites: 2 estructuras (los mimics en forma de cofre cuentan) y 2 trampas por jugador, y cada consumible una sola vez sobre la misma tropa
-const MAX_ESTRUCTURAS = 2, esEstructura = id => !!id && (id.startsWith('edificio-') || id.startsWith('criatura-mimic')), sinHueco = (c, b) => esEstructura(c.id) && todas().filter(x => x.bando === b && viva(x) && esEstructura(x.carta) && (x.edificio || x.oculta)).length >= MAX_ESTRUCTURAS, sinTrampa = (c, b) => c.tipo === 'trampa' && suelo.filter(z => z.tipo === 'trampa' && z.bando === b).length >= 2, yaUsado = (c, u) => !!(c.tipo === 'consumible' && u && !u.heroe && u.usados?.includes(c.id));
+const MAX_ESTRUCTURAS = 2, esEstructura = id => !!id && (id.startsWith('edificio-') || id.startsWith('criatura-mimic')), sinHueco = (c, b) => !P.practica && esEstructura(c.id) && todas().filter(x => x.bando === b && viva(x) && esEstructura(x.carta) && (x.edificio || x.oculta)).length >= MAX_ESTRUCTURAS, sinTrampa = (c, b) => !P.practica && !(jefeDe(b) || {}).veta && c.tipo === 'trampa' && suelo.filter(z => z.tipo === 'trampa' && z.bando === b).length >= 2, yaUsado = (c, u) => !!(!P.practica && c.tipo === 'consumible' && u && !u.heroe && u.usados?.includes(c.id));
 // ¿se puede jugar esa carta en esa casilla?
-function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (sinHueco(c, b) || sinTrampa(c, b) || yaUsado(c, u) || o && o.si && !o.si(b)) return false; if (!o && P.modo === 'creativo' && !P.auto) return dentro(f, k) && !u; if (c.tipo === 'criatura' && !cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
+function vale(c, f, k, b = 'yo') { const u = en(f, k), o = objeto(c); if (((jefeDe(b) || {}).veta || (() => false))(c, b) || sinHueco(c, b) || sinTrampa(c, b) || yaUsado(c, u) || o && o.si && !o.si(b)) return false; if (!o && P.modo === 'creativo' && !P.auto) return dentro(f, k) && !u; if (c.tipo === 'criatura' && !cierra(c)) return f === filaDe(b) && !u; if (c.tipo === 'edificio' || c.tipo === 'trampa') return dentro(f, k) && !u && f !== filaDe(otro(b)); if (u && u.bando !== b && E(u).invisible && c.tipo !== 'arrojadizo' && /^(blanco|enemig|menor)/.test(o.meta)) return false; return !!META[o.meta](u, b, f, k); }
 // lo que pasa cuando la carta llega a su casilla
 async function resuelve(c, f, k, b, j, u, h) {
+  if ((jefeDe(b) || {}).gasta) jefeDe(b).gasta(c, b);
   if (c.tipo === 'criatura' || c.tipo === 'edificio') {
     const n = await nueva(c, f, k, b, c.espejo ? { espejo: true } : {}); if (c.id === 'criatura-gnoll-zapador') { const l = [[adelante(b), 0], [adelante(b), -1], [adelante(b), 1]].map(([x, y]) => [f + x, k + y]).filter(([x, y]) => dentro(x, y) && !en(x, y)); if (l.length) { await aviso(n, 'Esconde una trampa de fuego', j); const [x, y] = alAzar(l); deja({ tipo: 'trampa', f: x, c: y, bando: b, carta: 'trampa-trampa-de-fuego', token: true, sprite: POR['trampa-trampa-de-fuego'].sprite }); } }
     if (esCriatura(n)) await pisar(n, j); return;
@@ -504,7 +573,7 @@ async function maquina(p, yo = 'rival') {   // yo: a quién maneja (el simulador
   for (let i = 0; i < 7 && sigue(); i++) {
     if (nivel === 'facil' && i && Math.random() < .55) break; if (P.modo === 'tutorial' && i) break; const ops = [], h = heroe(yo);
     q.mano.forEach(c => { if (c.costo > q.oro) return; const e = objeto(c); for (let f = 0; f < 7; f++) for (let k = 0; k < 5; k++) if ((!cierra(c) || f === filaDe(yo)) && vale(c, f, k, yo)) { const u = en(f, k); let v; if (c.tipo === 'criatura') v = 3 + c.costo - Math.abs(k - 2) * .1; else if (c.tipo === 'edificio') v = 1.6 + c.costo * .7 - Math.abs(L(f) - 2) * .5 - Math.abs(k - 2) * .2; else if (c.tipo === 'trampa') v = f < 2 || f > 4 ? 0 : 1.7 + c.costo * .35 - Math.abs(k - 2) * .1; else v = e.ia({ u, f, k, b: yo, h }) - c.costo * (e.vuelve ? .5 : .12); ops.push([v + Math.random() * (nivel === 'facil' ? 5 : .6), c, f, k]); } });
-    ops.sort((a, b) => b[0] - a[0]); if (!ops.length || ops[0][0] < 1.5) break; const [, c, f, k] = ops[0]; if (!await hace({ t: 'jugar', c: idDe(c), f: G(f), k })) break; await Reloj.espera(250);
+    ops.sort((a, b) => b[0] - a[0]); if (!ops.length || ops[0][0] < 1.5) break; const [, c, f, k] = ops[0]; if (!await hace(conDos({ t: 'jugar', c: idDe(c), f: G(f), k }, c, f, k, yo))) break; await Reloj.espera(250);
   }
   const meta = heroe(otro(yo));
   for (let vuelta = 0; vuelta < 2; vuelta++) for (const u of todas().filter(x => x.bando === yo && puede(x)).sort((a, b) => L(b.f) - L(a.f))) {

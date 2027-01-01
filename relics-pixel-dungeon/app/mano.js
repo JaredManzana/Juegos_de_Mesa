@@ -1,5 +1,6 @@
 /* La mano: abanico de cartas reales. Se levantan al pasar, se ordenan arrastrando (la de la derecha queda delante)
    y se juegan arrastrándolas al tablero, o tocando la carta y luego la casilla. Todo con muelles, en el reloj único. */
+const enStreamer = () => typeof Streamer !== 'undefined' && Streamer.activo();   // la biblioteca y las muestras usan la mano sin este modo
 class Mano {
   constructor(caja, op) {
     Object.assign(this, { caja, op, cartas: [], encima: -1, elegida: null, arrastra: null, bloqueada: false, abierta: 0 });
@@ -8,14 +9,15 @@ class Mano {
     addEventListener('pointermove', e => this.mueve(e)); addEventListener('pointerup', e => this.suelta(e)); addEventListener('pointercancel', () => this.suelta(null));
   }
   async meter(carta, desde) {
-    const el = await Carta3D.crear(carta, this.nat, this.op.borde ? this.op.borde() : ''), r = this.caja.getBoundingClientRect(), o = { carta, el, x: desde ? desde.x : r.width / 2, y: desde ? desde.y : r.height, rot: desde && desde.s == null ? -20 : 0, s: desde ? desde.s || .35 : 1, giro: desde ? desde.giro == null ? 180 : desde.giro : 0, vx: 0, vy: 0 };
+    if (enStreamer()) desde = null;   // sin volar desde el mazo: se vería la carta fuera del recuadro
+    const el = await Carta3D.crear(carta, this.nat, this.op.borde ? this.op.borde(carta) : ''), r = this.caja.getBoundingClientRect(), o = { carta, el, x: desde ? desde.x : r.width / 2, y: desde ? desde.y : r.height, rot: desde && desde.s == null ? -20 : 0, s: desde ? desde.s || .35 : 1, giro: desde ? desde.giro == null ? 180 : desde.giro : 0, vx: 0, vy: 0 };
     el.classList.add('en-mano'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', carta.nombre);
-    el.onpointerenter = e => { if (e.pointerType === 'mouse' && !this.arrastra) { const i = this.cartas.indexOf(o); if (i !== this.encima) { this.encima = i; Sonido.suena('carta-pasar'); } } };
+    el.onpointerenter = e => { if (e.pointerType === 'mouse' && !this.arrastra && !enStreamer()) { const i = this.cartas.indexOf(o); if (i !== this.encima) { this.encima = i; Sonido.suena('carta-pasar'); } } };
     const sale = el.onpointerleave; el.onpointerleave = e => { sale(e); if (!this.arrastra && this.cartas[this.encima] === o) this.encima = -1; };
-    el.onpointerdown = e => { if (this.bloqueada || e.button) return; e.preventDefault(); this.arrastra = { o, px: e.clientX, py: e.clientY, mx: e.clientX, my: e.clientY, movio: false, id: e.pointerId }; clearTimeout(this.largo); this.largo = setTimeout(() => { const a = this.arrastra; if (a && !a.movio && !(this.op.sinVer && this.op.sinVer())) { this.arrastra = null; this.op.ver(o.carta); } }, 430); };
-    el.oncontextmenu = e => { e.preventDefault(); clearTimeout(this.largo); this.arrastra = null; this.op.ver(o.carta); };   // clic derecho o dejar el dedo: carta completa
+    el.onpointerdown = e => { if (this.bloqueada || e.button) return; e.preventDefault(); if (enStreamer()) return this.elegir(o); this.arrastra = { o, px: e.clientX, py: e.clientY, mx: e.clientX, my: e.clientY, movio: false, id: e.pointerId }; clearTimeout(this.largo); this.largo = setTimeout(() => { const a = this.arrastra; if (a && !a.movio && !(this.op.sinVer && this.op.sinVer())) { this.arrastra = null; this.op.ver(o.carta); } }, 430); };
+    el.oncontextmenu = e => { e.preventDefault(); clearTimeout(this.largo); this.arrastra = null; if (!enStreamer()) this.op.ver(o.carta); };   // clic derecho o dejar el dedo: carta completa
     // teclado: flechas para elegir, mayúscula + flechas para ordenar, Enter para tomarla
-    el.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key], i = this.cartas.indexOf(o); if (d) { const j = Math.max(0, Math.min(this.cartas.length - 1, i + d)); if (e.shiftKey) this.pasar(i, j); this.cartas[j].el.focus(); this.encima = j; e.preventDefault(); } if (e.key === 'Enter') this.elegir(o); if (e.key === ' ') { e.preventDefault(); this.op.ver(o.carta); } };
+    el.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key], i = this.cartas.indexOf(o); if (d) { const j = Math.max(0, Math.min(this.cartas.length - 1, i + d)); if (e.shiftKey) this.pasar(i, j); this.cartas[j].el.focus(); this.encima = j; e.preventDefault(); } if (e.key === 'Enter') this.elegir(o); if (e.key === ' ') { e.preventDefault(); if (!enStreamer()) this.op.ver(o.carta); } };
     this.caja.append(el); this.cartas.push(o); this.op.cambio && this.op.cambio(); return o;
   }
   pasar(i, j) { if (i === j) return; const [o] = this.cartas.splice(i, 1); this.cartas.splice(j, 0, o); Sonido.suena('carta-pasar', 1.3); }
@@ -23,6 +25,7 @@ class Mano {
   elegir(o) { this.elegida = this.elegida === o ? null : o; Sonido.suena(this.elegida ? 'carta-tomar' : 'carta-soltar'); this.op.elegir(this.elegida && this.elegida.carta); }
   // sitio de la carta i dentro del abanico
   sitio(i) {
+    if (enStreamer()) return Streamer.sitio(this, i);
     // la carta se ve entera: si no caben todas, primero se encogen (hasta .74) y solo después se enciman
     const n = this.cartas.length, W = this.caja.clientWidth, H = this.caja.clientHeight, util = Math.min(W - 8, this.op.max || 640), s = Math.max(.74, Math.min(1, util / (n * (this.ancho + 4)))), a = this.ancho * s, paso = n > 1 ? Math.min(a + 4, (util - a) / (n - 1)) : 0, k = i - (n - 1) / 2, g = Math.min(1.2, 6 / Math.max(n, 1));
     return { x: W / 2 + k * paso, y: H - this.op.asoma + this.alto * .4 * (1 - s) + Math.abs(k * g) * .7, rot: k * g, s, paso };
@@ -44,7 +47,7 @@ class Mano {
   paso(dt) {
     const W = this.caja.clientWidth; if (!W) return; const r = this.arrastra && this.arrastra.movio ? this.caja.getBoundingClientRect() : null;
     this.cartas.forEach((o, i) => {
-      const q = this.sitio(i), tom = this.arrastra && this.arrastra.o === o && r, alza = !tom && (this.elegida === o || (this.encima === i && !r)), abre = this.encima >= 0 && !r && this.encima !== i;
+      const q = this.sitio(i), tom = this.arrastra && this.arrastra.o === o && r, alza = !tom && !enStreamer() && (this.elegida === o || (this.encima === i && !r)), abre = this.encima >= 0 && !r && this.encima !== i;
       let { x, y, rot, s } = q;
       if (abre && this.elegida !== this.cartas[this.encima]) x += Math.sign(i - this.encima) * Math.max(0, this.ancho * .26 - Math.abs(i - this.encima) * 10);
       if (alza) { s = this.elegida === o ? Math.max(1.06, s * 1.1) : 1.4; y = this.caja.clientHeight - this.alto * (s + 1) / 2 - 6 ; rot = 0; x = Math.max(this.ancho * s / 2 + 4, Math.min(W - this.ancho * s / 2 - 4, x)); }

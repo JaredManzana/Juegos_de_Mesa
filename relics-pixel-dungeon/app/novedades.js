@@ -2,6 +2,19 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'mega-20270101', titulo: 'La gran actualización', fecha: '1 de enero de 2027', l: [
+      ['nuevo', 'Refugio nuevo: camina por tu propia casa, tala, pica, cultiva, construye y adorna. Lo que pagaste por tus muebles de antes vuelve en rocío.'],
+      ['nuevo', 'Mascotas: doma criaturas, incuba huevos y llévalas contigo por el refugio.'],
+      ['nuevo', 'Mina y cueva: baja por materiales y busca partida en Bots, Casual o Ranked sin salir del refugio.'],
+      ['nuevo', 'Ranked: 5 rangos y uno sin tope, con su tabla, su historial y premios cada temporada.'],
+      ['nuevo', 'Amigos y buzón: agrega gente, mira su perfil, rétala y mándale regalos.'],
+      ['nuevo', 'Pase gratis, Expedición 1: Goo. Dura 45 días y tiene misiones y 30 niveles de premios.'],
+      ['nuevo', 'Inventario: antes se llamaba Personalizar. Ahí están tus sobres, tus objetos y todo lo que puedes ponerte.'],
+      ['nuevo', 'Sobres de cartas brillantes: por ahora se guardan. Se abrirán cuando termine la beta, porque hoy todos tienen todas las cartas.'],
+      ['nuevo', 'Tengu, el segundo jefe de la semana: lanza sombras, rayos y bombas. Avisa antes de atacar.'],
+      ['cartas', 'Cinco cartas de agua y hierba: infusión acuática, nubes de tormenta, varita de recrecimiento, piedra de terror y piedra de clarividencia.'],
+      ['arreglo', 'En el celular, el refugio se maneja con palanca y botón de acción, de pie o acostado. También puedes tocar a dónde ir.'],
+      ['arreglo', 'Los bots ya no se confunden cuando tienen en la mano una copia de la imagen prismática.']] },
     { id: 'arreglo-20270101124014', titulo: 'Arreglo de errores', fecha: '1 de enero de 2027', l: [
       ['arreglo', "Imagen prismática: si la copia vuelve a tu mano, se queda como esa carta (con su costo aumentado) y ya no copia otra. Al ir a la basura vuelve a ser la imagen."]] },
     { id: 'arreglo-20270101120520', titulo: 'Arreglo de errores', fecha: '1 de enero de 2027', l: [

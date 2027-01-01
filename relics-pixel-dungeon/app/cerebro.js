@@ -31,7 +31,8 @@ const Cerebro = (() => {
     if (alli(f, c, 'fuego').length && !(u.uid && noArde(u))) d += REGLA.fuego; if (Math.abs(T.meta.f - f) === 1 && dureza(u) <= T.meta.dano) d += T.meta.dano;   // su héroe o una reliquia lo remata
     if (T.meta.plan) for (const x of T.meta.plan) if (x.cs.some(q => q[0] === f && q[1] === c)) d += jefeDe(T.meta.bando).duele(T.meta, x, B[T.meta.bando].n + 1);   // lo que el jefe avisó
     const cae = d >= dureza(u); for (const e of T.ellos) { const q = dist(e, { f, c }); if (q <= a && apuntable(e) && (q < 2 || e.heroe || !tapado({ f, c, bando: u.bando }, e.f, e.c, u))) oc = Math.max(oc, Math.min(12, cobro(golpe(u, e, junto(e, f, c)), e, T.ph))); }
-    let g = 0; if (T.riesgo.length && Math.abs(T.mio.f - f) <= 2) for (const e of T.riesgo) if (Math.abs(e.f - f) + Math.abs(e.c - c) <= a + 1) g += W.guardia * e.dano;
+    let g = 0; if (u.uid && !vuela(u)) for (const s of alli(f, c, 'bomba')) if (s.apagada) g += s.bando === u.bando ? 1.6 : 1;   // recoger la suya o romper la del otro
+    if (T.riesgo.length && Math.abs(T.mio.f - f) <= 2) for (const e of T.riesgo) if (Math.abs(e.f - f) + Math.abs(e.c - c) <= a + 1) g += W.guardia * e.dano;
     const lejos = Math.abs(T.meta.f - f);
     return oc * W.ocasion * (cae ? .3 : 1) - W.peligro * (cae ? valor(u) : d / dureza(u) * valor(u) * W.herir) + g - lejos * (W.avance + W.avanceDano * u.dano) * T.prisa;
   }
@@ -51,13 +52,14 @@ const Cerebro = (() => {
     if (pegado && (e.heroe || enRecto(u, e)) && !mata && e.dano > 0 && !e.edificio && !quieta(e) && !E(e).ciego && !(E(e).hechizo && u.id === 'sucubo') && !(u.id === 'anciano-monje' && esCriatura(e))) { const c = golpe(e, u, 1, true); v -= (e.heroe ? 1 : duda(u)) * (c >= dureza(u) ? valor(u) : c / dureza(u) * valor(u) * W.herir); }
     if (e.id === 'esqueleto' && mata && cerca(u, e)) v -= dureza(u) <= nu('criatura-esqueleto', 'salto') ? valor(u) : .8; if (e.id === 'gnoll-fiero' && mata && pegado && enRecto(u, e)) v -= e.dano >= dureza(u) ? valor(u) : .8; if (E(e).sueno && !mata) v -= 1.5; return v;
   }
+  const dondeDa = (u, e) => { const l = tocables(u, e); return e.jefe && l.includes(e.c) ? e.c : l[0]; };   // a un jefe que se mueve, mejor de lleno
   const relleno = (l, oro) => { const m = Array(oro + 1).fill(0); for (const c of l) for (let o = oro; o >= c; o--) m[o] = Math.max(m[o], m[o - c] + c); return m[oro]; };
   function opciones(yo, N) {
     if (B[yo].elige && nMano(yo) < MANO) return [[99, { t: 'elige', n: B[yo].elige.reduce((m, id, i, l) => POR[id].costo > POR[l[m]].costo ? i : m, 0) }]];
     const T = mira(yo), q = B[yo], G = f => yo === 'yo' ? f : 6 - f, ops = [], ruido = () => Math.random() * N.ruido, listos = T.nuestros.filter(puede);
     const alHeroe = listos.filter(u => blancos(u).includes(T.meta)).reduce((s, u) => s + u.dano, 0), letal = alHeroe >= T.meta.vida, caeSolo = new Set();
     for (const u of listos) {
-      for (const e of blancos(u)) { const v = pelea(u, e, T, letal); if (v > 1 && !(e.cofre && cerca(u, e)) && golpe(u, e, cerca(u, e)) >= dureza(e) && duda(e) === 1) caeSolo.add(e); ops.push([v + ruido(), { t: 'atacar', f: G(u.f), c: u.c, a: G(e.f), b: e.heroe ? tocables(u, e)[0] : e.c }]); }
+      for (const e of blancos(u)) { const v = pelea(u, e, T, letal); if (v > 1 && !(e.cofre && cerca(u, e)) && golpe(u, e, cerca(u, e)) >= dureza(e) && duda(e) === 1) caeSolo.add(e); ops.push([v + ruido(), { t: 'atacar', f: G(u.f), c: u.c, a: G(e.f), b: e.heroe ? dondeDa(u, e) : e.c }]); }
       if (u.id === 'dm200' && !E(u).ciego) { const v = pegadas(u).filter(x => !E(x).veneno).reduce((s, x) => s + (x.bando === yo ? -1.2 : 1) * cobro(nu('criatura-dm200', 'veneno') * REGLA.veneno, x, T.ph), 0); if (v > 1) ops.push([v, { t: 'hab', f: G(u.f), c: u.c }]); }
       const aqui = sitio(u, u.f, u.c, T); for (const cam of caminos(u).values()) { if (!cam.length || cam.some(w => alli(w.f, w.c).some(z => z.tipo === 'fuego' || z.tipo === 'telarana' || (z.tipo === 'baba' && z.bando !== yo) || (z.tipo === 'trampa' && z.bando === yo)))) continue; const w = cam[cam.length - 1], cr = T.ellos.some(x => x.id === 'cristal-centinela' && cam.some(z => cerca(x, z))), v = sitio(u, w.f, w.c, T) - aqui - (cr ? (dureza(u) <= nu('edificio-cristal-centinela', 'dano') ? valor(u) : 1.2) : 0) - cam.length * .02; if (v > .1) ops.push([v + ruido() * .3, { t: 'mover', f: G(u.f), c: u.c, cam: cam.map(z => ({ f: G(z.f), c: z.c })) }]); }
     }
@@ -75,7 +77,7 @@ const Cerebro = (() => {
         else if (c.tipo === 'edificio') v = 1.4 + c.costo * .7 + lleno * .5 - Math.abs(L - 2) * .5 - Math.abs(k - 2) * .2 + Math.min(2, T.ellos.filter(x => esCriatura(x) && Math.abs(x.f - f) + Math.abs(x.c - k) <= 2).length * .6);
         else if (c.tipo === 'trampa') v = f < 2 || f > 4 ? 0 : 1.2 + c.costo * .35 + T.ellos.filter(x => esCriatura(x) && !vuela(x) && Math.abs(x.f - f) + Math.abs(x.c - k) <= 2 && dist(x, h) > Math.abs(h.f - f)).length * .7;
         else { v = e.ia({ u, f, k, b: yo, h }) - c.costo * (e.vuelve ? .5 : W.carta); if (u && u.bando !== yo && caeSolo.has(u)) v *= .3; if (u && !u.heroe && u.bando !== yo && T.riesgo.includes(u)) v += u.dano * .5; if (v < 1.6) v = 0; }
-        if (v > 1.2) ops.push([v + r, { t: 'jugar', c: idDe(c), f: G(f), k }]);
+        if (v > 1.2) ops.push([v + r, conDos({ t: 'jugar', c: idDe(c), f: G(f), k }, c, f, k, yo)]);
       }
     }
     return ops.sort((a, b) => b[0] - a[0]);
@@ -106,7 +108,7 @@ const Cerebro = (() => {
     for (let i = 0; i < 45 && sigue(); i++) {
       if (N.flojo && i && Math.random() < N.flojo) break;   // se distrae y termina el turno antes de tiempo
       const [o] = opciones(yo, N); if (o && o[0] > .1) { if (!await hace(o[1])) { if (!sigue()) return; break; } await Reloj.espera(o[1].t === 'jugar' ? 250 : 180); continue; }
-      if (q.oro >= COSTO_ROBAR && q.mano.length < MANO && q.mazo.length + q.basura.length > 4) { if (!await hace({ t: 'robar' })) return; continue; } break;
+      if (!jefeDe(yo) && q.oro >= COSTO_ROBAR && q.mano.length < MANO && q.mazo.length + q.basura.length > 4) { if (!await hace({ t: 'robar' })) return; continue; } break;
     }
     await hace({ t: 'pasar' });
   }

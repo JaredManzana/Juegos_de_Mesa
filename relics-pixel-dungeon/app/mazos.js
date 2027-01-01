@@ -46,10 +46,10 @@ const Mazos = (() => {
   }
   const activo = () => D.lista.find(m => m.id === D.activo && cuenta(m) === TOTAL) || D.lista.find(m => cuenta(m) === TOTAL);
   const paraJugar = () => { const m = activo(); return m ? plano(m) : plano({ cartas: completa() }); };
-  function valido(l) { const n = {}; const ok = Array.isArray(l) && l.length === TOTAL && l.every(id => typeof id === 'string' && Object.hasOwn(POR, id) && POR[id] !== OVEJA && POR[id] !== FANTASMA && POR[id] !== BUMERAN2 && (n[id] = (n[id] || 0) + 1) <= MAX); return ok ? l : plano({ cartas: completa() }); }
+  function valido(l) { const n = {}; const ok = Array.isArray(l) && l.length === TOTAL && l.every(id => typeof id === 'string' && Object.hasOwn(POR, id) && POR[id] !== OVEJA && POR[id] !== FANTASMA && POR[id] !== SOMBRA && POR[id] !== BUMERAN2 && (n[id] = (n[id] || 0) + 1) <= MAX); return ok ? l : plano({ cartas: completa() }); }
 
   /* ----- estante: todos los mazos ----- */
-  const mini = c => { const b = Premios.borde, k = c.id + '|' + b; let p = minis.get(k); if (!p) minis.set(k, p = Carta3D.plana(c, 4, b)); return p; };
+  const mini = c => { const b = Premios.miTraje(c.id), k = c.id + '|' + Carta3D.clave(b); let p = minis.get(k); if (!p) minis.set(k, p = Carta3D.plana(c, 4, b)); return p; };
   async function dibuja(caja, c) { const o = await mini(c), v = el('canvas'); v.width = o.width; v.height = o.height; v.getContext('2d').drawImage(o, 0, 0); caja.prepend(v); }
   // va dibujando las cartas en los ratos libres, de una en una, para que luego salgan al momento
   let calor = 0; function calienta(l, libre = () => true) { const vez = ++calor, q = l.filter(c => !minis.has(c.id + '|' + Premios.borde)), rato = window.requestIdleCallback || (f => setTimeout(f, 30)); const una = () => { if (vez !== calor || !q.length || !document.body.classList.contains('en-menu')) return; if (!libre()) return setTimeout(una, 200); mini(q.shift()).then(() => setTimeout(() => rato(una), 25)); }; rato(una); }

@@ -51,10 +51,15 @@ const Creativo = (() => {
   }
   function pinta() { const b = $('#b-lado'), y = P.lado === 'yo', t = y ? 'Tu lado' : 'Lado del rival'; if (b.querySelector('b').textContent !== t) b.querySelector('b').textContent = t; b.classList.toggle('rival', !y); b.disabled = $('#b-cartas').disabled = $('#b-trucos').disabled = !!P.auto; }
 
-  async function empieza(id) {
+  async function empieza(id, practica) {
     cierra(); borra = false; document.body.dataset.lado = 'yo'; Mesa.estado({ estado: 'creativo' }); const h = Identidad.heroe(), r = HEROES.map(x => x[0]).filter(x => x !== h);
-    await empezar({ modo: 'creativo', silla: 0, primero: 0, nombres: ['Tú', 'Rival'], nombreMio: Identidad.nombre(), heroes: [h, r[Math.floor(Math.random() * r.length)]], mazos: [Mazos.completa(), Mazos.completa()], adornos: [Mesa.adorno(), {}] });
-    if (!si()) return; if (Object.hasOwn(POR, id || '')) { await mete(id); dice(`${POR[id].nombre} está en tu mano. Ponla donde quieras.`, 5000); } else catalogo();
+    await empezar({ modo: 'creativo', practica: !!practica, silla: 0, primero: 0, nombres: ['Tú', 'Rival'], nombreMio: Identidad.nombre(), heroes: [h, r[Math.floor(Math.random() * r.length)]], mazos: [Mazos.completa(), Mazos.completa()], adornos: [Mesa.adorno(), {}] });
+    if (!si()) return; if (practica) await muneco(); if (Object.hasOwn(POR, id || '')) { await mete(id); dice(`${POR[id].nombre} está en tu mano. Ponla donde quieras.`, 5000); } else catalogo();
+  }
+  // el muñeco de práctica: una oveja del juego que no muere. Se vuelve a llenar sola después de cada golpe
+  async function muneco() {
+    await nueva(OVEJA, 2, 2, 'rival', { vida: 999, tope: 999 }); const f = en(2, 2); if (!f) return;
+    const t = setInterval(() => { if (!P.practica || en(f.f, f.c) !== f && !todas().includes(f)) return clearInterval(t); if (f.vida < 999) f.vida = 999; f.ef = {}; f.dis = 0; }, 150);
   }
   function iniciar() {
     $('#b-cartas').onclick = catalogo; $('#b-lado').onclick = () => lado_(otro(P.lado)); $('#b-trucos').onclick = () => si() && !P.auto && (apaga(), $('#trucos').classList.toggle('ve'));

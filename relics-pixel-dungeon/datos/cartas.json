@@ -4396,6 +4396,126 @@
    "fondo": "varios-6",
    "zona": 0,
    "notas": ""
+  },
+  {
+   "id": "consumible-infusion-acuatica",
+   "nombre": "Infusión acuática",
+   "tipo": "arrojadizo",
+   "rareza": "poco-comun",
+   "costo": 3,
+   "vida": 0,
+   "armadura": 0,
+   "dano": 0,
+   "alcance": 0,
+   "velocidad": 0,
+   "colocacion": "",
+   "rasgos": [],
+   "texto": "Una casilla se vuelve agua. Si cae sobre fuego, lo apaga en cruz",
+   "sprite": {
+    "archivo": "objetos/items.png",
+    "cuadro": 404,
+    "cw": 16,
+    "ch": 16
+   },
+   "fondo": "varios-6",
+   "zona": 0,
+   "notas": ""
+  },
+  {
+   "id": "consumible-nubes-de-tormenta",
+   "nombre": "Poción de nubes de tormenta",
+   "tipo": "arrojadizo",
+   "rareza": "rara",
+   "costo": 8,
+   "vida": 0,
+   "armadura": 0,
+   "dano": 0,
+   "alcance": 0,
+   "velocidad": 0,
+   "colocacion": "",
+   "rasgos": [],
+   "texto": "Agua en la casilla y después en las 8 de alrededor",
+   "sprite": {
+    "archivo": "objetos/items.png",
+    "cuadro": 378,
+    "cw": 16,
+    "ch": 16
+   },
+   "fondo": "varios-8",
+   "zona": 0,
+   "notas": ""
+  },
+  {
+   "id": "consumible-varita-de-recrecimiento",
+   "nombre": "Varita de recrecimiento",
+   "tipo": "consumible",
+   "rareza": "legendaria",
+   "costo": 10,
+   "vida": 0,
+   "armadura": 0,
+   "dano": 0,
+   "alcance": 0,
+   "velocidad": 0,
+   "colocacion": "",
+   "rasgos": [],
+   "texto": "Hierba alta en cono (1, 3 y 5) y crece 1 planta al azar",
+   "sprite": {
+    "archivo": "objetos/items.png",
+    "cuadro": 219,
+    "cw": 16,
+    "ch": 16
+   },
+   "fondo": "varios-6",
+   "zona": 0,
+   "notas": ""
+  },
+  {
+   "id": "consumible-piedra-de-terror",
+   "nombre": "Piedra de terror",
+   "tipo": "arrojadizo",
+   "rareza": "comun",
+   "costo": 1,
+   "vida": 0,
+   "armadura": 0,
+   "dano": 0,
+   "alcance": 0,
+   "velocidad": 0,
+   "colocacion": "",
+   "rasgos": [],
+   "texto": "Una criatura retrocede 1 casilla hacia su base",
+   "sprite": {
+    "archivo": "objetos/items.png",
+    "cuadro": 338,
+    "cw": 16,
+    "ch": 16
+   },
+   "fondo": "varios-9",
+   "zona": 0,
+   "notas": ""
+  },
+  {
+   "id": "consumible-piedra-de-clarividencia",
+   "nombre": "Piedra de clarividencia",
+   "tipo": "arrojadizo",
+   "rareza": "rara",
+   "costo": 0,
+   "vida": 0,
+   "armadura": 0,
+   "dano": 0,
+   "alcance": 0,
+   "velocidad": 0,
+   "colocacion": "",
+   "rasgos": [],
+   "texto": "Señala 2 casillas: desarma las trampas del rival y da 4 de oro por cada una",
+   "sprite": {
+    "archivo": "objetos/items.png",
+    "cuadro": 341,
+    "cw": 16,
+    "ch": 16
+   },
+   "fondo": "varios-9",
+   "zona": 0,
+   "notas": ""
   }
  ]
 }

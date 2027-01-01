@@ -37,7 +37,8 @@ const Acceso = (() => {
     }
     for (const k of ['bioma', 'gestos', 'adorno']) r[k] = manda ? aqui[k] || nube[k] : nube[k] || aqui[k]; r.heroe = manda ? aqui.heroe || nube.heroe : nube.heroe || aqui.heroe;
     const p = nube.logros, q = aqui.logros; r.logros = p && q ? { ...p, hechos: { ...q.hechos, ...p.hechos }, ...Object.fromEntries(['n', 'v'].map(k => { const o = { ...(p[k] || {}) }; for (const [i, x] of Object.entries(q[k] || {})) o[i] = Math.max(+o[i] || 0, +x || 0); return [k, o]; })), ...Object.fromEntries(['victorias', 'linea', 'vencidas', 'jugadas'].map(k => [k, Math.max(+p[k] || 0, +q[k] || 0)])), ...Object.fromEntries(['heroes', 'niveles'].map(k => [k, [...new Set([...(p[k] || []), ...(q[k] || [])])]])) } : p || q;
-    r.refugio = !nube.refugio || (aqui.refugio && (+aqui.refugio.ts || 0) >= (+nube.refugio.ts || 0)) ? aqui.refugio : nube.refugio;   // del refugio vale el más reciente
+    const conAldea = x => x && x.aldea ? 1 : 0, da = conAldea(aqui.refugio) - conAldea(nube.refugio);   // el que ya tiene el refugio nuevo gana a uno de una versión vieja
+    r.refugio = da ? (da > 0 ? aqui.refugio : nube.refugio) : !nube.refugio || (aqui.refugio && (+aqui.refugio.ts || 0) >= (+nube.refugio.ts || 0)) ? aqui.refugio : nube.refugio;   // del refugio vale el más reciente
     r.diario = nube.diario || aqui.diario ? { g: { ...(aqui.diario || {}).g, ...(nube.diario || {}).g } } : null; return r;
   }
   const marca = (ver, d) => pon(SINC, { u: yo.id, ver, h: huella(d) });
