@@ -51,3 +51,26 @@ em.titulo.dado{color:var(--tc)!important;text-shadow:0 0 1px #12090a,1px 1px #12
 .mio-s{flex:none;min-height:42px;font-size:18px}.sobres-e .foto-s .sobre-i{height:clamp(104px,25vh,190px)}
 @media(max-width:600px){.cab-s{flex-wrap:wrap;gap:6px 12px}.cab-s .nota-p{flex:1 0 100%!important}.mio-s{margin-left:auto}}
 @media(max-height:480px) and (min-width:481px){.sobres-e .foto-s .sobre-i{height:98px}.mio-s{min-height:38px;font-size:16px}}
+
+/* ---------- inventario claro: filas con icono, nombre y para qué sirve ---------- */
+#menu #e-grupos button{display:flex;align-items:center;justify-content:center;min-height:56px}
+#e-grupos span,#e-pestas button span{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1}
+#e-grupos b,#e-pestas b{font-weight:400}#e-grupos small{font-size:15px;color:#e6cfa4}
+#p-estilo .estilo-g #e-pestas{gap:7px;padding:2px}
+#menu #p-estilo .estilo-g #e-pestas button{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:54px;padding:0 6px 3px!important;text-align:left}
+#p-estilo #e-pestas button .in{--t:32px}
+#p-estilo #e-pestas button b{font-size:19px}#p-estilo #e-pestas button small{font-size:14px;color:#e6cfa4;line-height:1.05}
+#p-estilo .estilo-g{grid-template-columns:minmax(220px,280px) 236px 1fr}#p-estilo[data-g=guardado] .estilo-g{grid-template-columns:236px 1fr}
+@media(max-width:600px){#e-grupos small{font-size:13px}
+ #menu #p-estilo .estilo-g #e-pestas button{flex:0 0 auto;flex-direction:column;justify-content:center;gap:3px;min-width:78px;min-height:64px;padding:2px 6px 4px!important;text-align:center}
+ #p-estilo #e-pestas button b{font-size:15px}#p-estilo #e-pestas button small{display:none}#p-estilo #e-pestas button .in{--t:28px}}
+@media(max-height:480px) and (min-width:481px){#menu #e-grupos button{min-height:38px}#e-grupos small{display:none}
+ #p-estilo .estilo-g{grid-template-columns:170px 150px 1fr}#p-estilo[data-g=guardado] .estilo-g{grid-template-columns:150px 1fr}
+ #menu #p-estilo .estilo-g #e-pestas button{min-height:40px;gap:6px}#p-estilo #e-pestas button .in{--t:24px}#p-estilo #e-pestas button b{font-size:15px}#p-estilo #e-pestas button small{display:none}}
+@media(max-width:600px){#p-estilo .estilo-g,#p-estilo[data-g=guardado] .estilo-g{display:flex;flex-direction:column}}
+/* celular parado: la vista del perfil en un renglón y todas las pestañas a la vista, sin arrastrar */
+@media(max-width:600px) and (orientation:portrait){
+ #p-estilo .estilo-g>.col-a{display:flex;flex-direction:row;align-items:center;gap:8px;max-height:none;overflow:visible}#p-estilo[data-g=guardado] .estilo-g>.col-a{display:none}
+ #p-estilo #e-vista{flex:1;min-width:0}#p-estilo .estilo-g .ficha-j .quien-p{gap:8px}#p-estilo .ficha-j .retrato{zoom:.62}#p-estilo .ficha-j h4{font-size:20px;line-height:1}#p-estilo .ficha-j .tit-p{font-size:14px;line-height:1.05}#p-estilo .estilo-g #e-guarda{margin:0;flex:none;min-width:92px;font-size:18px}
+ #p-estilo .estilo-g #e-pestas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}#menu #p-estilo .estilo-g #e-pestas button{min-width:0;min-height:58px}
+}

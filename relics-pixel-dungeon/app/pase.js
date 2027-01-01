@@ -97,9 +97,11 @@ const Pase = (() => {
   async function monta() {
     const n = ++vez; gente.forEach(f => Sala.quitar(f)); gente = []; Sala.figuras.clear(); limpiaSuelo(); limpiar(); Sala.pilas.forEach((p, i) => { p.n = 0; Sala.ponerCara(i); }); Sala.extra = null;
     Sala.hoguera({ f: 3, c: 2, color: [.62, .95, .84], tenue: .6 }); Sala.ambientar('inundada').catch(() => {}); encuadra();
-    const g = await Sala.crearFigura({ heroe: 'goo', f: 3, c: 2, bando: 'yo', vida: 1, dano: 0, arm: 0, mas: { jefe: 'goo', nums: false, peana: false, esc: 1.9 } }); if (n !== vez || !viva) return Sala.quitar(g); goo = g; gente.push(g); document.body.classList.add('sala-r');
-    clearInterval(late); if (quieto()) setTimeout(() => { if (n === vez && viva) Motor.pausa = true; }, 1200); else late = setInterval(() => { if (!document.hidden && Math.random() < .5) hincha(false); }, 5000);
+    const g = await Sala.crearFigura({ heroe: 'goo', f: 3, c: 2, bando: 'yo', vida: 1, dano: 0, arm: 0, mas: { jefe: 'goo', nums: false, peana: false, esc: 1.9 } }); if (n !== vez || !viva) return Sala.quitar(g); goo = g; gente.push(g); calma(g); document.body.classList.add('sala-r');
+    clearInterval(late); if (quieto()) setTimeout(() => { if (n === vez && viva) Motor.pausa = true; }, 1200); else late = setInterval(() => { if (!document.hidden && Math.random() < .5) hincha(false); }, 9000);
   }
+  // en el Pase Goo respira despacio: a su ritmo de pelea cansaba
+  const calma = g => { g.anim = Object.fromEntries(Object.entries(g.anim).map(([k, a]) => [k, { ...a, fps: a.fps * (k === 'reposo' ? .4 : .7) }])); };
   function hincha(son = true) { if (!goo || performance.now() < otroRato) return; otroRato = performance.now() + goo.poner('hincha') + 200; if (!son) return; Sonido.suena('gas', .6); if (!quieto()) Motor.estallido(goo.centro, ['#0c0c10', '#2a2a32', '#6a6a78'], 16, 7, 40); }
   function prende(si) {
     if (!si) { if (!viva) return; viva = false; vez++; clearInterval(late); para(); cierraVentana(); gente.forEach(f => Sala.quitar(f)); gente = []; goo = null; Sala.hoguera(null); document.body.classList.remove('sala-r'); Motor.calmo = false; Motor.pausa = true; return; }
@@ -122,7 +124,7 @@ const Pase = (() => {
   // un nivel de la línea: su número en la tubería, el dibujo, el nombre y qué se puede hacer
   function ficha(n, d) {
     const p = premio(n), va = d ? nivel(d.puntos) : 0, ya = !!d && d.r.includes(n), listo = !!d && n <= va && !ya, e = el('li', 'nivel-p ' + (ya ? 'ya' : listo ? 'listo' : 'cerrado')), q = datosDe(d ? d.puntos : 0), nudo = el('span', 'nudo-p'), c = el('div', 'caja-n'), t = el('div', 'txt-n');
-    e.dataset.n = n; e.style.setProperty('--va', n <= va ? 1 : n === va + 1 ? (q.de / q.a).toFixed(3) : 0); nudo.append(el('b', '', n)); t.append(el('b', '', p.nom), el('small', '', p.como));
+    e.dataset.n = n; e.dataset.t = p.t; if (n % 10 === 0) e.classList.add('grande'); e.style.setProperty('--va', n <= va ? 1 : n === va + 1 ? (q.de / q.a).toFixed(3) : 0); nudo.append(el('b', '', n)); t.append(el('b', '', p.nom), el('small', '', p.como));
     c.append(dibujo(p, 64), t); if (listo) c.append(boton('Reclamar', () => reclama([n]), 'principal')); else c.append(el('span', 'est-n', ya ? 'Reclamado' : d && n === va + 1 ? `Faltan ${q.a - q.de}` : '')); if (!ya && !listo) c.lastChild.classList.add('candado'); e.append(nudo, c); return e;
   }
   function linea(mueve) {

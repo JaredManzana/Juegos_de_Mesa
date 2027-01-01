@@ -59,7 +59,7 @@ const Sonido = (() => {
       if (fin) { voces++; s.onended = fin; } s.start(t + ret, buf[m].ini); if (dur) s.stop(t + ret + dur + .02);
     }
   }
-  let calla = false; function suena(n, vol = 1) { if (cx && cx.state === 'running' && !calla && !silFx && S[n] && voces <= 22) montar(cx, bus, n, vol, cx.currentTime, () => voces--); }
+  let calla = false, veces = 0; function suena(n, vol = 1) { veces++; if (cx && cx.state === 'running' && !calla && !silFx && S[n] && voces <= 22) montar(cx, bus, n, vol, cx.currentTime, () => voces--); }
   // Para comprobar sin oído: calcula la mezcla entera y devuelve pico, fuerza (50 ms más fuertes) y retraso hasta que se oye
   async function medir(n) {
     const o = new OfflineAudioContext(1, 44100 * 1.5, 44100); montar(o, o.destination, n, 1, 0); const d = (await o.startRendering()).getChannelData(0); let pico = 0, e = 0, f = 0; for (let i = 0; i < d.length; i++) { pico = Math.max(pico, Math.abs(d[i])); e += d[i] ** 2; if (i >= 2205) e -= d[i - 2205] ** 2; f = Math.max(f, e); }
@@ -118,6 +118,6 @@ const Sonido = (() => {
     if (malos.length) console.error('Sonidos que no cargan:', malos.join(', ')); cargados = true; return malos;
   }
   document.addEventListener('visibilitychange', () => { if (pista && !silMu) document.hidden || sueno ? pista.pause() : pista.play().catch(() => {}); if (cx && !document.hidden && cx.state !== 'running') cx.resume().catch(() => {}); });
-  return { get calla() { return calla; }, set calla(v) { calla = v; }, abrir, medir, suena, evento, musica, fija, duerme, ruta: r => R = r, lista: () => Object.keys(S), familia, get contexto() { return cx; }, get pista() { return pista; }, get tema() { return tema; }, get cargados() { return cargados; },
+  return { get veces() { return veces; }, get calla() { return calla; }, set calla(v) { calla = v; }, abrir, medir, suena, evento, musica, fija, duerme, ruta: r => R = r, lista: () => Object.keys(S), familia, get contexto() { return cx; }, get pista() { return pista; }, get tema() { return tema; }, get cargados() { return cargados; },
     get efectos() { return mFx; }, set efectos(v) { mFx = v; aplica(); }, get volMusica() { return mMu; }, set volMusica(v) { mMu = v; aplica(); }, get silEfectos() { return silFx; }, set silEfectos(v) { silFx = v; aplica(); }, get silMusica() { return silMu; }, set silMusica(v) { silMu = v; aplica(); } };
 })();

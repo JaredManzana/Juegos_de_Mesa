@@ -253,7 +253,8 @@
 
   /* ================= ventanas ================= */
   let foco = null; function panel(t, f) { foco = document.activeElement; $('#panel h2').textContent = t; const c = $('#panel .cu'); c.replaceChildren(); c.className = 'cu'; f(c); $('#panel').hidden = false; c.scrollTop = 0; $('#panel .equis').focus({ preventScroll: true }); teclas.clear(); } const cierra = () => { $('#panel').hidden = true; if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
-  $('#panel .equis').onclick = cierra; $('#panel').onclick = e => { if (e.target === $('#panel')) cierra(); };
+  $('#panel .equis').onclick = cierra; let pisado = false; $('#panel').onpointerdown = e => pisado = e.target === $('#panel');   // el toque que lo abre no lo cierra
+  $('#panel').onclick = e => { if (e.target === $('#panel') && pisado) cierra(); };
   const fila = (ico, n, d, ...b) => { const f = el('div', 'renglon'), h_ = el('span', 'h'), t = el('div', 'n', n); if (ico) h_.append(Pinta.icono(ico, 40)); else h_.hidden = true; if (d) t.append(el('small', '', d)); f.append(h_, t, ...b); return f; }, boton = (x, f, c) => { const b = el('button', c || '', x); b.onclick = f; return b; };
   function caja(t = 'vender') {
     panel('Caja de envíos', c => {

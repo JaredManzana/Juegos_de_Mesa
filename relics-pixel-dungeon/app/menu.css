@@ -3,7 +3,7 @@
 .ic{display:inline-block;width:32px;height:32px;flex:none;background:url(../assets/ui/icons.png) no-repeat;background-size:512px 256px;image-rendering:pixelated}
 .i-entrar{background-position:0 0}.i-cambio{background-position:-170px 0}
 .i-heroes{width:24px;height:30px;background:url(../assets/ui/avatars.png) -1px 0/256px 32px}
-.in{--t:32px;display:inline-block;flex:none;width:var(--t);height:var(--t);background:url(../assets/ui/n/iconos.png?v=3) calc(var(--i)*var(--t)*-1) 0/auto var(--t) no-repeat;image-rendering:pixelated}
+.in{--t:32px;display:inline-block;flex:none;width:var(--t);height:var(--t);background:url(../assets/ui/n/iconos.png?v=4) calc(var(--i)*var(--t)*-1) 0/auto var(--t) no-repeat;image-rendering:pixelated}
 .capa{position:fixed;z-index:42}#ver{position:fixed;z-index:43}
 /* la ropa nueva: vale para el menú y sus ventanas; dentro de la partida los botones siguen igual */
 #menu,#pase-v,#sobre,#gente,#d-nombre,#ajustes,#confirma,#cita,#ficha,#hoja-f,#pega,#pasa,#entrada,#baja-app,#cartel,#avisos-menu,#aviso-busca,#cargando,.en-menu #chat,.en-menu #ver{--ventana:url(../assets/ui/n/ventana.png);--boton:url(../assets/ui/n/madera.png);--principal:url(../assets/ui/n/rojo.png);--hundido:url(../assets/ui/n/madera-h.png);--hundido-p:url(../assets/ui/n/rojo-h.png);--corte:4 3 5 3;--grueso:12px 9px 15px 9px;--corte-v:6;--grueso-v:18px;--t-boton:#ffedc8;--t-principal:#fff6e0;--t-panel:#f7e6c4;--fuerte:#ffe44a;--oro:#ffe08a;--sombra:1px 2px #0009;--barra:66px}
@@ -89,7 +89,7 @@ button.wa{display:flex;align-items:center;justify-content:center;gap:8px}
 @media(min-width:601px){#p-diario .hoja{display:grid;grid-template-columns:auto 1fr;gap:12px 22px;width:min(820px,96vw)}#p-diario h2,#p-diario .prox{grid-column:1/-1}#p-diario .cartas-r{grid-row:2/4;align-self:center}#p-diario .cartas-r .mini{width:112px}#p-diario .semana{align-self:end}}
 .reto{display:flex;align-items:center;gap:12px;text-align:left}.reto .foto{flex:none}.reto b{display:block;font-weight:400;font-size:25px;line-height:1.05;color:#ffe44a}.reto small{font-size:17px;line-height:1.1}
 .cartas-r{display:flex;justify-content:center;gap:12px}.cartas-r .mini{width:92px;height:auto;min-height:0;padding:0!important;border:0;border-image:none;background:none;box-shadow:none}.cartas-r canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
-.semana{display:flex;justify-content:center;gap:8px}.semana span{display:flex;flex-direction:column;align-items:center;gap:3px}.semana i{width:34px;height:34px;background:#1b1210;box-shadow:0 0 0 3px #6b4a28}.semana .ya i{background:#2f8f45 url(../assets/ui/n/iconos.png?v=3) calc(25*-24px + 5px) 5px/auto 24px no-repeat;image-rendering:pixelated;box-shadow:0 0 0 3px #9fe08a}.semana .hoy i{outline:3px solid #ffc33c;outline-offset:3px}.semana small{font-size:14px}.semana .hoy small{color:#ffe44a}
+.semana{display:flex;justify-content:center;gap:8px}.semana span{display:flex;flex-direction:column;align-items:center;gap:3px}.semana i{width:34px;height:34px;background:#1b1210;box-shadow:0 0 0 3px #6b4a28}.semana .ya i{background:#2f8f45 url(../assets/ui/n/iconos.png?v=4) calc(25*-24px + 5px) 5px/auto 24px no-repeat;image-rendering:pixelated;box-shadow:0 0 0 3px #9fe08a}.semana .hoy i{outline:3px solid #ffc33c;outline-offset:3px}.semana small{font-size:14px}.semana .hoy small{color:#ffe44a}
 .lados em:empty{display:none}.lados em.ya{background:#2f8f45}
 @media(max-height:480px) and (min-width:481px){#menu,#ajustes{--barra:52px}.en-menu #ajustes{bottom:52px}#barra button{flex-direction:row;gap:7px;padding:4px 0 0!important}#barra .in{--t:26px}#barra button[aria-current=true] .in{transform:scale(1.25)}
  #titulo{--k:1.25;top:22px}.der-h span{display:none}.lados{top:calc(50% + 24px);gap:5px}.lados button{width:104px;min-height:66px;font-size:14px;gap:0}.lados .in{--t:28px}.jugar{min-height:62px!important;bottom:8px;width:290px}.jugar b{font-size:26px}.jugar small{font-size:14px}#menu header button{min-height:46px}
@@ -192,3 +192,8 @@ body.en-refugio #chat{z-index:41}body.en-refugio #confirma{z-index:46}
 @media(min-width:760px){#p-jefe[data-jefe=tengu] .premios{grid-template-columns:repeat(4,1fr)}}
 @media(prefers-reduced-motion:reduce){[data-jefe=tengu] .bicho{animation:none}}
 @media(min-width:760px) and (max-height:480px){#p-jefe[data-jefe=tengu] .premios{grid-template-columns:1fr 1fr}}
+
+/* ajustes en el menú: ventana encima, no otra pantalla */
+.en-menu #ajustes{background:#000c;bottom:0!important}
+/* al repintar con datos que llegan tarde no se repite la entrada (parpadeaban buzón y amigos) */
+.pant.quieto>*{animation:none!important}

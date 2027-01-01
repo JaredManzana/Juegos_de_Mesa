@@ -9,7 +9,7 @@
 .caja-c h4,.ficha-j h4{margin:0;font-weight:400;font-size:30px;line-height:1.05;overflow-wrap:anywhere;text-shadow:2px 2px #0009}
 .nota-p{margin:0;font-size:17px;line-height:1.18;color:#d9c7a6;text-align:center}
 .tit-p{margin:0;font-size:19px;color:#ffd65a}
-.sola{width:min(560px,100%)!important;align-items:center;text-align:center;gap:12px;margin-top:6vh}
+.caja-c.sola{width:min(560px,100%)!important;align-items:center;text-align:center;gap:12px;margin-top:6vh}
 .espera-p{text-align:center;margin-top:20vh}
 .perfil-g,.amigos-g{display:grid;gap:12px;flex:1!important;min-height:0}
 .perfil-g{grid-template-columns:minmax(280px,380px) 1fr;align-items:stretch}
@@ -113,7 +113,7 @@
 @media(max-height:480px) and (min-width:481px){
   #menu[data-p=perfil] #p-perfil,#menu[data-p=amigos] #p-amigos,#menu[data-p=estilo] #p-estilo,#menu[data-p=buzon] #p-buzon,#menu[data-p=ranked] #p-ranked,#menu[data-p=pase] #p-pase{gap:4px;padding:4px 6px}
   .cab-p h2{font-size:23px}#menu .cab-p button{min-height:38px}
-  .caja-c{border-width:10px;border-image-width:12px;gap:5px}.sola{margin-top:0}
+  .caja-c{border-width:10px;border-image-width:12px;gap:5px}.caja-c.sola{margin-top:0}
   .splash{height:74px}.retrato{width:66px;height:66px;border-width:8px;border-image-width:8px}.retrato[data-m=tuberia]{border-width:11px;border-image-width:11px}.retrato i{transform:scale(.42)}.ficha-j .quien-p{margin-top:-24px}.caja-c h4,.ficha-j h4{font-size:23px}
   .perfil-g{grid-template-columns:250px 1fr}.perfil-g .medalla-r{width:58px;height:64px}
   .tabs-a button{min-height:38px;font-size:17px}.quien-a .medalla-r{width:34px;height:38px}.mesa-m{--c:76px}.tit-m h3{font-size:21px!important}.datos-m{display:none}.tit-m small{white-space:nowrap}.curva-m{height:36px}.acc-a button{min-width:62px;min-height:38px}

@@ -182,7 +182,7 @@ const Comunidad = (() => {
       f.append(m, el('button', 'principal', 'Enviar solicitud'), n); f.onsubmit = async e => { e.preventDefault(); const v = i.value.trim(); if (!v) return; if (await amigo(v, 'pide')) { n.textContent = `Listo: solicitud enviada a ${v}.`; i.value = ''; Sonido.suena('carta-soltar'); } }; l.append(f, el('p', 'nota-p', `Tu nombre es «${Identidad.nombre()}».`));
     }
     const y = $('#p-amigos .lista-a'), top = y ? y.scrollTop : 0; iz.append(tabs, l); g.append(iz, detalle(mis.find(a => a.nombre === sel)));
-    if (sel) g.lastChild.prepend(boton('Volver a la lista', () => { sel = ''; pintaAmigos(); }, 'a-lista')); S.replaceChildren(cabeza('Amigos'), g); l.scrollTop = top;
+    if (sel) g.lastChild.prepend(boton('Volver a la lista', () => { sel = ''; pintaAmigos(); }, 'a-lista')); quieta(S); S.replaceChildren(cabeza('Amigos'), g); l.scrollTop = top;
   }
   const vacio = t => { const c = caja('', 'sola'); c.append(el('p', 'nota-p', t)); if (!Identidad.cuenta && EN_WEB) c.append(boton('Entrar con mi cuenta', () => location.reload(), 'principal')); return c; };
 
@@ -224,8 +224,10 @@ const Comunidad = (() => {
       f.append(dib, t, a); h.append(f);
     }
     const pie = el('div', 'pie-b2'); if (regalos.length > 1) pie.append(boton(`Reclamar todo (${regalos.length})`, () => reclamaUno(regalos), 'principal'));
-    S.replaceChildren(cabeza('Buzón'), h, pie);
+    quieta(S); S.replaceChildren(cabeza('Buzón'), h, pie);
   }
+  // la entrada se ve una vez por visita: los repintados siguientes van quietos
+  const quieta = S => { if (S.dataset.visto) S.classList.add('quieto'); S.dataset.visto = '1'; };
   function puntos() {
     const s = deEstado('pide').length, n = nCartas, p = (q, v) => { const e = $(q); if (!e) return; e.hidden = !v; e.textContent = v > 9 ? '9+' : v; }; p('#barra [data-ir=amigos] .punto-n', s); p('#b-buzon .punto-n', n);
   }
@@ -240,6 +242,7 @@ const Comunidad = (() => {
   }
 
   function abre(p) {
+    const S = $('#p-' + p); if (S) { S.classList.remove('quieto'); delete S.dataset.visto; }
     if (p === 'perfil') pintaPerfil();
     if (p === 'amigos') { pesta = 'amigos'; pintaAmigos(); traeAmigos().then(() => { if (en('amigos')) pintaAmigos(); }); publica(); }
     if (p === 'buzon') { pintaBuzon(); traeBuzon().then(pintaBuzon); }

@@ -335,10 +335,12 @@ $('#b-mudo').onclick = e => { Stickers.mudo = !Stickers.mudo; e.target.textConte
 addEventListener('pointerdown', e => $('#caja').classList.contains('ve') && !e.target.closest('#caja,#b-sticker') && cierraCaja());
 
 /* ---------- ajustes ---------- */
-document.addEventListener('click', e => e.target.closest('button') && !e.target.closest('.ficha,#ver,#caja') && Sonido.suena('boton'));
-function abreAjustes() { const j = !document.body.classList.contains('en-menu'); $('#b-vuelve').hidden = $('#b-equis').hidden = !j; $('#b-menu').hidden = !j; $('#b-menu').textContent = P.modo === 'ver' ? 'Dejar de mirar' : P.modo === 'creativo' ? 'Salir del modo creativo' : 'Salir de la partida'; ponPregunta(); $('#copia-p').hidden = !j || P.modo === 'tutorial' || P.modo === 'creativo' || !!P.jefe; $('#b-copia-p').textContent = 'Copiar esta partida'; $('#b-vuelve').textContent = j ? 'Volver al juego' : 'Listo'; $('#ajustes').classList.add('ve'); }
-$('#b-ajustes').onclick = abreAjustes; // en el menú los ajustes son una pantalla más: tocar fuera no la vacía
-$('#ajustes').onclick = e => !document.body.classList.contains('en-menu') && (e.target === $('#ajustes') || e.target.closest('.cierra')) && $('#ajustes').classList.remove('ve');
+// si el botón ya hizo sonar lo suyo, no se le añade el clic: sonaba doble
+let sonadas = 0; document.addEventListener('click', () => { sonadas = Sonido.veces; }, true);
+document.addEventListener('click', e => e.target.closest('button') && !e.target.closest('.ficha,#ver,#caja') && Sonido.veces === sonadas && Sonido.suena('boton'));
+function abreAjustes() { const j = !document.body.classList.contains('en-menu'); $('#b-vuelve').hidden = $('#b-equis').hidden = false; $('#b-menu').hidden = !j; $('#b-menu').textContent = P.modo === 'ver' ? 'Dejar de mirar' : P.modo === 'creativo' ? 'Salir del modo creativo' : 'Salir de la partida'; ponPregunta(); $('#copia-p').hidden = !j || P.modo === 'tutorial' || P.modo === 'creativo' || !!P.jefe; $('#b-copia-p').textContent = 'Copiar esta partida'; $('#b-vuelve').textContent = j ? 'Volver al juego' : 'Listo'; $('#ajustes').classList.add('ve'); }
+$('#b-ajustes').onclick = $('#b-ajustes-m').onclick = abreAjustes; // también en el menú es una ventana: se cierra con la X, «Listo» o tocando fuera
+$('#ajustes').onclick = e => (e.target === $('#ajustes') || e.target.closest('.cierra')) && $('#ajustes').classList.remove('ve');
 const CALIDADES = ['baja', 'media', 'alta']; $('#calidad').oninput = e => { const v = CALIDADES[e.target.value]; localStorage.setItem('relics.calidad', v); ponCalidad(v); };
 // Bonito, Equilibrado o Ligero. Sin elegir nada, los celulares con poca memoria empiezan en Equilibrado
 const NOTA = { alta: 'Todos los efectos.', media: 'Menos chispas y dibujo más ligero.', baja: 'Sin adornos ni animaciones de más. Para celulares que se traban.' };
