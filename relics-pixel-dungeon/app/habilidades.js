@@ -46,9 +46,9 @@ const nMano = b => conMano(b) ? mano.cartas.length : B[b].mano.length;
 async function darCarta(b, c, de, pago) { if (idDe(c) === IMAGEN) c = espejoDe(b); if (nMano(b) >= MANO) return aBasura(b, c); if (de === 'mazo' && !P.aldia) { await veRobo(b, c, pago); if (!conMano(b)) B[b].mano.push(c); } else { if (conMano(b)) await aMano(c, de); else B[b].mano.push(c); if (!P.aldia && !conMano(b)) masCarta(b); } estados(); }
 // una carta de la mano. La de un cofre de ébano o de cristal es gratis: misma carta, costo 0; se usa antes que la normal y al gastarse vuelve a ser la de siempre
 const gratis = c => ({ ...c, costo: 0, gratis: true }), deSiempre = c => c === BUMERAN2 ? POR['consumible-bumeran'] : c.espejo ? POR[IMAGEN] : c.gratis ? POR[c.id] : c;
-/* La imagen prismática es un espejo: en la mano es la última carta que jugó su dueño y cuesta 1 más (10 como mucho, que es todo el oro que cabe). En las jugadas va siempre con su propio id.
+/* La imagen prismática es un espejo: en la mano es la última carta que jugó su dueño y cuesta más, sin tope. En las jugadas va siempre con su propio id.
    Lo que sale de ella, al acabar, devuelve a la basura la imagen y no la carta copiada */
-const IMAGEN = 'consumible-imagen-prismatica', idDe = c => c.espejo ? IMAGEN : c.id, espejoDe = b => { const c = POR[B[b].ultima]; return c ? { ...c, costo: Math.min(MAX_ORO, c.costo + nu(IMAGEN, 'mas')), espejo: true } : POR[IMAGEN]; }, suya = u => u.espejo ? POR[IMAGEN] : cartaU(u);
+const IMAGEN = 'consumible-imagen-prismatica', idDe = c => c.espejo ? IMAGEN : c.id, espejoDe = b => { const c = POR[B[b].ultima]; return c ? { ...c, costo: c.costo + nu(IMAGEN, 'mas'), espejo: true } : POR[IMAGEN]; }, suya = u => u.espejo ? POR[IMAGEN] : cartaU(u);
 const refleja = b => { B[b].mano = B[b].mano.map(c => idDe(c) === IMAGEN ? espejoDe(b) : c); };
 async function recuerda(b, c) {   // la última carta jugada; las imágenes que haya en la mano cambian con ella
   if (c.espejo) return; B[b].ultima = deSiempre(c).id; if (!conMano(b)) return refleja(b);
@@ -73,7 +73,8 @@ const DURAN = ['lisiado', 'raices', 'paralisis', 'congelado', 'ciego', 'hechizo'
 const SIN_SANGRE = /^(esqueleto|espectro|fantasma|estatua|dm\d|golem|cristal|guardian-de-cristal|elemental|cria-de-elemental)/, sangra = u => u.heroe || !u.edificio && !SIN_SANGRE.test(u.id);
 function pon(u, k, n = 1, j, gas) {
   if (!viva(u)) return; const s = ESTADO[k]; if (u.edificio && !(u.oculta && k === 'sangrado')) { if (s.malo) Sala.numero(u.centro, 'Inmune', 'bien'); return; }   // a las estructuras no les afecta ningún estado, ni a un mimic mientras parece un cofre
-  if (k === 'sangrado' && !u.oculta && !sangra(u)) return Sala.numero(u.centro, 'No sangra', 'bien'); const dana = ['veneno', 'sangrado', 'corrosion', 'cieno'].includes(k); if (u.heroe && !dana) return; if (inmuneA(u, k) || gas && (E(u).inmune || inmuneA(u, 'gases'))) return Sala.numero(u.centro, 'Inmune', 'bien');
+  if (k === 'sangrado' && !u.oculta && !sangra(u)) return Sala.numero(u.centro, 'No sangra', 'bien'); if (u.heroe) { if (s.malo) Sala.numero(u.centro, 'Inmune', 'bien'); return; }   // al héroe no le afecta ningún estado
+  const dana = ['veneno', 'sangrado', 'corrosion', 'cieno'].includes(k); if (inmuneA(u, k) || gas && (E(u).inmune || inmuneA(u, 'gases'))) return Sala.numero(u.centro, 'Inmune', 'bien');
   if (k === 'corrosion' || k === 'cieno') n = 2; else if (s.malo && !dana && k !== 'sueno' && turno === u.bando) n++;
   E(u)[k] = Math.max(E(u)[k] || 0, n); if (k === 'levita') u.vuela = .16; Sala.numero(u.centro, s.n + (k === 'veneno' || k === 'sangrado' ? ' ' + n : ''), s.malo ? 'mal' : 'bien'); if (s.malo) Sonido.suena('estado', .7); if (j) (j.hab = j.hab || []).push(s.n + ' a ' + Registro.foto(u).nombre);
 }
