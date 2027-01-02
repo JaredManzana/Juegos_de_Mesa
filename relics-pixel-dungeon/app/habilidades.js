@@ -97,7 +97,7 @@ const prende = (cs, turnos = REGLA.fuegoTurnos) => cs.filter(([f, c]) => dentro(
 const verde = (f, c) => alli(f, c).filter(s => s.tipo === 'planta' || s.tipo === 'hierba');
 function quemaPlanta(f, c, turnos) { const l = verde(f, c); if (!l.length) return; l.forEach(s => { quita(s); if (!s.token) aBasura(s.bando, POR[s.carta]); }); Sonido.suena('fuego', .5); Motor.estallido(punto(f, c), FUEGO, 16, 8, 30); prende([-1, 0, 1].flatMap(i => [-1, 0, 1].map(k => [f + i, c + k])).filter(([a, b]) => verde(a, b).length), turnos); }
 /* ---------- agua y hierba alta ----------
-   agua: dura 8 turnos contando los de los dos. Apaga el fuego y las bombas, se lleva cualquier trampa y el cieno, y en ella no prende nada. Las pirañas corren más.
+   agua: dura 8 turnos contando los de los dos. Apaga el fuego y las bombas, se lleva cualquier trampa y el cieno, y en ella no prende nada. Las criaturas de agua corren más.
    hierba: no es una estructura. Ningún disparo la atraviesa, tampoco los de su dueño; la rompe quien entra caminando (no quien vuela) y arde en cadena. Las dos no caben en la misma casilla: se queda la última en llegar */
 const NADIE = 'nadie', hayAgua = (f, c) => alli(f, c, 'agua').length > 0, hayHierba = (f, c) => alli(f, c, 'hierba').length > 0, retira = s => { quita(s); if (!s.token) aBasura(s.bando, POR[s.carta]); };
 const lava = u => { if (!E(u).cieno) return; quitaEstado(u, 'cieno'); Motor.estallido(u.centro, ['#8ee3ff', '#4a9dff', '#ffffff'], 22); Sala.numero(u.centro, 'Se lava', 'bien'); };
@@ -214,7 +214,7 @@ const destinosTp = u => libres().filter(([f]) => f !== filaDe(otro(u.bando)));
 async function teleporta(u, f, c, j) { Sonido.suena('teleporte'); await Sala.teleportar(u, f, c); await pisar(u, j); }
 async function aLaMano(u) { u.muerta = true; Sonido.suena('teleporte'); await Sala.desvanecer(u); if (!u.token) await darCarta(u.duenio || u.bando, u.espejo ? fijada(cartaU(u), cartaU(u).costo + nu(IMAGEN, 'mas')) : suya(u)); }   // la copia vuelve ya fija: ni se transforma ni copia otra; en la basura vuelve a ser la imagen
 function velocidad(u) { const e = E(u); if (u.edificio || u.heroe || e.raices || quieta(u)) return 0; let v = u.salto ? nu('consumible-piedra-de-salto', 'casillas') : u.id === 'destripador' ? nu('criatura-destripador', 'casillas') : cartaU(u).velocidad + (e.prisa ? nu('consumible-pocion-de-velocidad', 'velocidad') : 0) + (e.alerta ? nu('trampa-alarma', 'velocidad') : 0) + (nada_(u) ? nu('consumible-infusion-acuatica', 'velocidad') : 0); return e.lisiado ? Math.floor(v / 2) : v; }
-const nada_ = u => /^pirana/.test(u.id) && hayAgua(u.f, u.c);   // las dos pirañas, encima del agua
+const DE_AGUA = /^(pirana|cangrejo)/, nada_ = u => DE_AGUA.test(u.id) && hayAgua(u.f, u.c);   // pirañas y cangrejos, encima del agua (la gota de su carta: carta3d.js)
 const vedada = (u, f) => u.id === 'pirana' && f === filaDe(otro(u.bando));
 // quien camina va casilla a casilla por sitios libres. Quien vuela pasa por encima de los demás, pero siempre acaba en una casilla libre
 function caminos(u, v = velocidad(u)) {
@@ -460,7 +460,7 @@ const chispa = async (l, n, x, cuantas) => { const ya = new Set(l), sig = []; fo
 /* Lo que le conviene a b mojar esas casillas. De las trampas del rival solo cuentan las que ya vio: un bot no adivina */
 const valeMojar = (cs, b) => cs.filter(q => dentro(...q)).reduce((s, [f, c]) => {
   const u = en(f, c), mio = u && u.bando === b, suya_ = u && u.bando === otro(b), l = alli(f, c); let v = 0; for (const z of l) v += z.tipo === 'fuego' ? (mio ? 2.4 : suya_ ? -2.4 : .2) : z.tipo === 'trampa' ? (z.bando === b ? -3.2 : z.visto && z.visto[b] ? 2.6 : 0) : z.tipo === 'bomba' && !z.apagada ? (z.bando === b ? -4 : 1 + suma(cruz(f, c), otro(b), x => porDano(x, z.dano))) : z.tipo === 'baba' ? (z.bando === b ? -.6 : .6) : 0;
-  if (u && /^pirana/.test(u.id) && !l.some(z => z.tipo === 'agua')) v += (mio ? 1 : -1) * (quieta(u) ? .5 : 2); if (u && E(u).cieno && !vuela(u)) v += mio ? 1.8 : -1.8; return s + v;
+  if (u && DE_AGUA.test(u.id) && !l.some(z => z.tipo === 'agua')) v += (mio ? 1 : -1) * (quieta(u) ? .5 : 2); if (u && E(u).cieno && !vuela(u)) v += mio ? 1.8 : -1.8; return s + v;
 }, 0);
 // cuánto daño a distancia deja de llegar si crece esa hierba (menos el que pierden los suyos)
 function valeTapar(cs, b) {

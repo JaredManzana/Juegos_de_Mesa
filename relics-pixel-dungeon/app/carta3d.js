@@ -144,6 +144,10 @@ const Carta3D = (() => {
     return cv;
   }
 
+  // gota de las criaturas de agua: arriba a la derecha de la ventana, sin tocar el marco
+  const DE_AGUA = /^criatura-(pirana|cangrejo)/, GOTA = ['...k...', '..kbk..', '..kbk..', '.kbbbk.', 'kbwbbdk', 'kbwbbdk', 'kbbbddk', '.kdddk.', '..kkk..'], AZUL = { k: '#081a33', b: '#45b6ff', d: '#2380d8', w: '#eafaff' };
+  const gota = g => GOTA.forEach((f, y) => [...f].forEach((q, x) => { if (AZUL[q]) { g.fillStyle = AZUL[q]; g.fillRect(34 + x, 8 + y, 1, 1); } }));
+
   // ---- figura: sombra, sprite con sus cuadros de reposo y hierba o pedestal delante
   async function figura(c, t = 0) {
     const [cv, g] = lz(), v = ventana(c), s = c.sprite, h = await img(R + 'sprites/' + s.archivo.split('/').map(encodeURIComponent).join('/')), pie = v.y1 - 4;
@@ -165,6 +169,7 @@ const Carta3D = (() => {
       } else { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(16, pie - 2, 16, 3); g.drawImage(o, x, pie - y1 - 1); }
     }
     if (c.espejo) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(176,96,255,.42)'; g.fillRect(0, 0, AN, AL); g.globalCompositeOperation = 'source-over'; }   // reflejo de la imagen prismática
+    if (DE_AGUA.test(c.id)) gota(g);
     return cv;
   }
 
