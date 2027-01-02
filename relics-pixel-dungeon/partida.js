@@ -26,8 +26,10 @@ const salaJefe = b => (P.jefe && jefeDe(b) || {}).sala, salaDe = b => salaJefe(b
 async function ponSala() {
   const p = partida, a = salaDe('yo'), b = salaDe('rival'); document.body.dataset.bioma = a;
   const pon = async () => { for (let n = 0; n < 5 && p === partida; n++) try { return await Sala.ambientar(a, b); } catch (e) { console.warn('Fondo', e && e.message); await new Promise(r => setTimeout(r, 2000)); } };
-  await Promise.race([pon(), new Promise(r => setTimeout(() => { lenta = Date.now(); r(); }, 6000))]);
+  await aTiempo(pon(), 6000, () => {});
 }
+// espera a `q`; si a los `ms` no llegó, sigue con lo que dé `si_no`. Si llegó, `si_no` NO corre: cartaPobre le quita los dibujos a la carta de verdad
+const aTiempo = (q, ms, si_no) => new Promise((r, x) => { const t = setTimeout(() => { lenta = Date.now(); r(si_no()); }, ms); q.then(r, x).finally(() => clearTimeout(t)); });
 // cuánto se espera un dibujo: 5 s; si hace poco ya falló otro, medio segundo, para no sumar esperas
 let lenta = 0; const limite = () => Date.now() - lenta < 30000 ? 500 : 5000;
 // una carta cuyos dibujos no llegan a tiempo: sale con su nombre y se completa sola
@@ -379,7 +381,7 @@ function zona() {
 (async () => {
   CARTAS = (await (await fetch((EN_WEB ? '' : '../') + 'datos/cartas.json?v=78')).json()).cartas; CARTAS.forEach(c => { c.texto = (c.texto || '').replace(/(\d+) XP/g, '$1 de oro').replace(/\bXP\b/g, 'oro'); POR[c.id] = c; }); POR[OVEJA.id] = OVEJA; POR[FANTASMA.id] = FANTASMA; POR[SOMBRA.id] = SOMBRA; const bu = POR['consumible-bumeran']; POR[BUMERAN2.id] = Object.assign(BUMERAN2, { costo: bu.costo, rareza: bu.rareza, zona: bu.zona, sprite: bu.sprite }); Carta3D.ruta('assets/'); Sonido.ruta('assets/'); await document.fonts.load('16px PixCarta'); Sala.sonido = Sonido.evento;
   Registro.iniciar('assets/'); mano = new Mano($('#mano'), { sinVer: () => P.modo === 'tutorial', borde: c => trajeDe(lado(), c), asoma: 100, grande: 1.75, elegir: alumbrar, ver: c => P.modo !== 'tutorial' && !Streamer.activo() && verCarta(c), apunta, enBasura, tirar, soltar: (o, p) => { const q = casilla(p); if (usar(o, ...q)) return true; const no = noVa(o.carta, ...q); if (no) queueMicrotask(() => niega(no)); return false; } });
-  for (const [o, k] of [[Motor, 'hoja'], [Motor, 'hojaYa'], [Carta3D, 'crear']]) { const f = k === 'hojaYa' ? (g => u => g(u, limite()).then(h => { if (h.vacia) lenta = Date.now(); return h; }))(o[k]) : k !== 'crear' ? o[k] : (...a) => { const r = Carta3D.deVerdad(...a); return ocupado && !fin ? Promise.race([r.catch(() => cartaPobre(a[0], a[1] || 192, r)), new Promise(s => setTimeout(() => { lenta = Date.now(); s(cartaPobre(a[0], a[1] || 192, r)); }, limite()))]) : r; }; if (k === 'crear') o.deVerdad = o.crear; o[k] = (...a) => { const p = partida, j = ocupado && !fin; return f(...a).then(x => j && p <= abandonada ? new Promise(() => {}) : x); }; }
+  for (const [o, k] of [[Motor, 'hoja'], [Motor, 'hojaYa'], [Carta3D, 'crear']]) { const f = k === 'hojaYa' ? (g => u => g(u, limite()).then(h => { if (h.vacia) lenta = Date.now(); return h; }))(o[k]) : k !== 'crear' ? o[k] : (...a) => { const r = Carta3D.deVerdad(...a); const pobre = () => cartaPobre(a[0], a[1] || 192, r); return ocupado && !fin ? aTiempo(r, limite(), pobre).catch(pobre) : r; }; if (k === 'crear') o.deVerdad = o.crear; o[k] = (...a) => { const p = partida, j = ocupado && !fin; return f(...a).then(x => j && p <= abandonada ? new Promise(() => {}) : x); }; }
   await Sala.iniciar($('#lienzo'), $('#capa'), { ruta: 'assets/', dorso: await Carta3D.dorso() }); Sala.pilas.forEach(p => p.n = 0); zona(); addEventListener('resize', zona); ponVol(); reloj(); Stickers.dibujo('veo', 40).then(c => { $('#b-sticker').append(c); setTimeout(c.parar, 200); });
   Streamer.iniciar(); Pregunta.iniciar(); Mazos.iniciar(); Repeticion.iniciar(); Menu.listo();
 })().catch(e => { document.body.prepend(Object.assign(document.createElement('pre'), { textContent: 'Error: ' + e.stack })); });
