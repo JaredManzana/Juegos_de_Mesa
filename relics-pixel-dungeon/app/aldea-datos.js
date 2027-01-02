@@ -11,7 +11,7 @@ const NUM = {
   mejora: [150, 600, 1500], cristalMejora: 3,        // precio de subir de nivel; el último pide además cristal
   muro: { pared: 4, ventana: 8, puerta: 10 }, suelo: 2, techo: 2, camino: 1,      // camino de losas: 1 de piedra
   pasto: 2, pastoMin: 30, pastoSuerte: .3,           // tepe de pasto: rocío que cuesta, cada cuántos minutos se extiende y con qué suerte en cada casilla de al lado
-  antorcha: 5, minutosAntorcha: 45, casillas: 12, maxCasillas: 60, porNivel: 4, riego: .25, arbolH: 4, semillaArbol: 5,
+  antorcha: 5, minutosAntorcha: 45, casillas: 12, maxCasillas: 60, porNivel: 4, riego: .25, aguaCerca: 2, aguaVel: 1.25, arbolH: 4, semillaArbol: 5,
   cristalEnPiedra: .02                               // alguna piedra del terreno trae cristal; lo bueno está en la mina
 };
 // la cueva: columna del centro, primera fila, cuánto separa las puertas y, fila por fila, cuántas casillas hay a cada lado del centro
@@ -313,8 +313,16 @@ const Aldea = (() => {
     for (let x = 4; x < W - 4; x += 5 + (r() * 4 | 0)) { const q = r(), y = r() < .5 ? CIELO : H - 2; if (q < .3) pon('farol', x, y); else if (q < .55) pon(r() < .5 ? 'setaA' : 'setaM', x, y, .7 + r() * .4); else if (q < .7) pon('tronco', x, y); else for (let k = 0, n = 2 + r() * 3; k < n; k++) pon('ruina', x + k, y); }
     for (let y = CIELO + 5; y < H - 3; y += 4 + (r() * 4 | 0)) for (const x of [1, W - 2]) { const q = r(); if (q < .35) pon('farol', x, y); else if (q < .7) pon(r() < .5 ? 'setaA' : 'setaM', x, y, .7 + r() * .4); else if (q < .85) pon('roca', x, y); else { pon('ruina', x, y); pon('ruina', x < 9 ? x + 1 : x - 1, y); } }
   }
+  // junto al agua (a 2 casillas): los surcos se riegan solos, y huerto y árboles plantados crecen un 25 % más rápido. Si se tapa el agua, vuelven a su paso
+  const cercaAgua = i => { const [x, y] = xy(i), n = NUM.aguaCerca; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (dentro(x + a, y + b) && S.agua[id(x + a, y + b)]) return true; return false; };
+  function porAgua() {
+    let c = false; const t = ahora();
+    for (const i in S.huerto) { const p = S.huerto[i].p; if (!p || crece(p) >= 1) continue; const a = cercaAgua(+i); if (a !== !!p.ag) { const g = crece(p); p.dur = a ? p.dur / NUM.aguaVel : p.dur * NUM.aguaVel; p.ini = t - g * p.dur; if (a) p.ag = 1; else delete p.ag; c = true; } if (a && riega(p)) c = true; }
+    for (const i in S.obj) { const o = S.obj[i]; if (o.k !== 'plantado') continue; const a = cercaAgua(+i); if (a === !!o.ag) continue; const g = (t - o.ini) / durArbol(o); if (a) o.ag = 1; else delete o.ag; o.ini = t - g * durArbol(o); c = true; }
+    if (c) luego(); return c;
+  }
   // árboles plantados: etapa 0 a 3 y, al cumplirse, árbol de verdad
-  const etapaArbol = o => Math.min(4, Math.floor((ahora() - o.ini) / (NUM.arbolH * HORA / VEL) * 4)), crecen = () => { let c = false; for (const i in S.obj) { const o = S.obj[i]; if (o.k === 'plantado' && etapaArbol(o) >= 4) { S.obj[i] = { k: 'arbol', v: o.v, h: NUM.golpes.arbol }; c = true; } if (o.k === 'hongo' && o.fin < ahora()) { delete S.obj[i]; c = true; } } if (c) luego(); return c; };
+  const etapaArbol = o => Math.min(4, Math.floor((ahora() - o.ini) / durArbol(o) * 4)), durArbol = o => NUM.arbolH * HORA / VEL / (o.ag ? NUM.aguaVel : 1), crecen = () => { let c = porAgua(); for (const i in S.obj) { const o = S.obj[i]; if (o.k === 'plantado' && etapaArbol(o) >= 4) { S.obj[i] = { k: 'arbol', v: o.v, h: NUM.golpes.arbol }; c = true; } if (o.k === 'hongo' && o.fin < ahora()) { delete S.obj[i]; c = true; } } if (c) luego(); return c; };
 
   /* ---------- pagar y devolver ---------- */
   const alcanza = c => Object.entries(c).every(([k, n]) => (k === 'rocio' ? S.rocio : S.mat[k]) >= n), paga = c => { if (!alcanza(c)) return false; for (const k in c) if (k === 'rocio') S.rocio -= c[k]; else S.mat[k] -= c[k]; luego(); return true; }, devuelve = c => { for (const k in c) if (k === 'rocio') S.rocio += c[k]; else S.mat[k] += c[k]; luego(); };
@@ -325,7 +333,7 @@ const Aldea = (() => {
   const vecinas = i => { const l = []; for (const d of [1, -1, W, -W, W + 1, W - 1, 1 - W, -1 - W]) { const q = S.huerto[i + d]; if (q && q.p && Math.abs((i + d) % W - i % W) < 2) l.push(i + d); } return l; }, cruceDe = (a, b) => Object.keys(CRUCES).find(c => CRUCES[c].includes(a) && CRUCES[c].includes(b) && a !== b) || '';
   // con quién se puede cruzar la planta de i. min: cuánto tienen que haber crecido las dos
   const pareja = (i, min = .5) => { const p = S.huerto[i] && S.huerto[i].p; if (!p || crece(p) < min) return null; for (const j of vecinas(i)) { const q = S.huerto[j].p, c = cruceDe(p.k, q.k); if (c && crece(q) >= min) return { c, j }; } return null; }, suerte = () => S.ef.suerte > 0;
-  const siembra = (i, k) => { const q = S.huerto[i]; if (!q || q.p || !(S.sem[k] > 0)) return false; S.sem[k]--; q.p = { k, ini: ahora(), dur: PLANTAS[k].h * HORA / VEL * (vecinas(i).some(j => S.huerto[j].p.k === '5_1') ? NUM_H.reloj : 1), r: 0 }; if (Math.random() < (suerte() ? NUM_H.oroSuerte : NUM_H.oro)) q.p.o = 1; apunta('siembra'); luego(); return true; };
+  const siembra = (i, k) => { const q = S.huerto[i]; if (!q || q.p || !(S.sem[k] > 0)) return false; S.sem[k]--; q.p = { k, ini: ahora(), dur: PLANTAS[k].h * HORA / VEL * (vecinas(i).some(j => S.huerto[j].p.k === '5_1') ? NUM_H.reloj : 1), r: 0 }; if (Math.random() < (suerte() ? NUM_H.oroSuerte : NUM_H.oro)) q.p.o = 1; apunta('siembra'); porAgua(); luego(); return true; };
   const sed = p => crece(p) < 1 && !p.r, riega = p => { if (!sed(p)) return false; p.r = 1; p.ini -= falta(p) * NUM.riego; luego(); return true; };
   function cosecha(i) {
     const q = S.huerto[i], p = q && q.p; if (!p || crece(p) < 1) return null; const P = PLANTAS[p.k], cuida = vecinas(i).some(j => S.huerto[j].p.k === '5_4'), r = { k: p.k, n: 1 + (Math.random() < (suerte() || cuida ? NUM_H.doble2 : NUM_H.doble) ? 1 : 0), semilla: Math.random() < .5 || P.semilla < 0, oro: !!p.o }, B = p.o ? S.oro : S.bolsa, A = S.alb[p.k], u = pareja(i);
@@ -345,7 +353,7 @@ const Aldea = (() => {
   /* ---------- tareas del día: tres, distintas y que hoy se puedan cumplir. Cambian a medianoche y no se pueden sortear otra vez ---------- */
   const hoy = () => new Date(ahora()).toDateString(), jugadas = () => { const q = R.partidas; return q && q.d === new Date().toDateString() ? (q.n || 0) + (q.p || 0) : 0; };
   function cabeTarea(k) {
-    const cu = f => Object.values(S.obj).filter(f).length, surcos = Object.keys(S.huerto).length; if (k === 'limpia') return cu(o => ['tela', 'mata', 'arbusto', 'piedra', 'seco'].includes(o.k)); if (k === 'tala') return cu(o => ['seco', 'arbol'].includes(o.k)); if (k === 'pica') return cu(o => o.k === 'piedra');
+    const cu = f => Object.values(S.obj).filter(f).length, surcos = Object.keys(S.huerto).filter(i => k !== 'riega' || !cercaAgua(+i)).length; if (k === 'limpia') return cu(o => ['tela', 'mata', 'arbusto', 'piedra', 'seco'].includes(o.k)); if (k === 'tala') return cu(o => ['seco', 'arbol'].includes(o.k)); if (k === 'pica') return cu(o => o.k === 'piedra');
     if (k === 'siembra' || k === 'riega' || k === 'cosecha') return surcos * (k === 'siembra' ? 2 : 1); if (k === 'vende') return S.caja != null && surcos > 3 ? 99 : 0; if (k === 'pocion') return S.mue.some(m => m.k === '2_14') ? Object.values(POCIONES).filter(P => P.r.some(puede)).length : 0; if (k === 'mima') return S.bichos.length * 4; if (k === 'decora') return S.mat.madera / 12 | 0; if (k === 'juega') return DE_PRUEBA || !R.partidas || (R.partidas.d === new Date().toDateString() && R.partidas.n > 3) ? 0 : 9; return 0;
   }
   function tareasDeHoy() {
