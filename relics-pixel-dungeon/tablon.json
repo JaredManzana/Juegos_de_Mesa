@@ -1,6 +1,19 @@
 {
  "avisos": [
   {
+   "id": "a-20270102-123601",
+   "tipo": "evento",
+   "titulo": "Doble rocío",
+   "texto": "Todo el rocío que ganes vale el doble hasta que termine la cuenta atrás.",
+   "fecha": "2027-01-02",
+   "importante": false,
+   "cerrada": false,
+   "opciones": [],
+   "ini": "2027-01-02T18:00:00.000Z",
+   "fin": "2027-01-04T18:00:00.000Z",
+   "rocioX": 2
+  },
+  {
    "id": "a-20270101-021035",
    "tipo": "anuncio",
    "titulo": "FELIZ 2027",
