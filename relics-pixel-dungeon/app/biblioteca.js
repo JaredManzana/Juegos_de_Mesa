@@ -1,5 +1,10 @@
 /* Biblioteca: un libro que se abre y se hojea, con todas las cartas. Se arrastra, se usan las flechas o los separadores.
    En celular vertical se ve una página a la vez. Al tocar una carta se ve en grande y se puede comparar con otra. */
+// velocidad del dedo al soltar, en px por ms: solo cuenta lo último (90 ms), no todo el gesto. También la usa Ranked
+const Tiron = {
+  pon(l, e) { l.push({ x: e.clientX, t: e.timeStamp }); while (l.length > 1 && l[1].t <= e.timeStamp - 90) l.shift(); },
+  mide(l) { const a = l[0], z = l[l.length - 1], t = l[1] && l[1].t - a.t > 80 ? Math.max(a.t, z.t - 90) : a.t; return (z.x - a.x) / Math.max(8, z.t - t); },   // si el dedo estaba quieto, a.t queda muy atrás y no vale
+};
 const Biblioteca = (() => {
   const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const CALIDADES = [['comun', 'Comunes', 5], ['poco-comun', 'Poco comunes', 6], ['rara', 'Raras', 7], ['legendaria', 'Épicas', 8]], TIPOS = [['criatura', 'Criaturas', 1], ['arrojadizo', 'Arrojadizos', 36], ['consumible', 'Consumibles', 2], ['edificio', 'Edificios', 3], ['trampa', 'Trampas', 4]], NOM = { criatura: 'Criatura', arrojadizo: 'Arrojadizo', consumible: 'Consumible', edificio: 'Edificio', trampa: 'Trampa', comun: 'común', 'poco-comun': 'poco común', rara: 'rara', legendaria: 'épica' };
@@ -29,7 +34,7 @@ const Biblioteca = (() => {
     r.append(...p.l.map(c => { const b = el('button', 'cp'), m = el('i', 'mini'); m.dataset.id = c.id; b.setAttribute('aria-label', c.nombre); b._c = c; Mazos.dibuja(m, c); b.append(m, el('span', '', c.nombre)); b.onclick = () => { if (movido) return; primera && primera !== c ? compara(primera, c) : ficha(c); }; return b; })); d.append(h, r, el('small', 'num', i + 1)); return d;
   }
   function pinta() {
-    const l = $('#libro'); hoja = null; l.className = doble ? 'doble' : 'una'; l.replaceChildren(el('i', 'tapa'), ...(doble ? [pagina(n, 'izq'), pagina(n + 1, 'der')] : [pagina(n, 'sola')]), marcas()); l.querySelectorAll('.cp').forEach(b => b.classList.toggle('elegida', b._c === primera)); mandos(); prepara();
+    const l = $('#libro'); hoja = null; cola = null; l.className = doble ? 'doble' : 'una'; l.replaceChildren(el('i', 'tapa'), ...(doble ? [pagina(n, 'izq'), pagina(n + 1, 'der')] : [pagina(n, 'sola')]), marcas()); l.querySelectorAll('.cp').forEach(b => b.classList.toggle('elegida', b._c === primera)); mandos(); prepara();
   }
   // en un rato libre deja montadas las páginas de al lado y olvida las lejanas
   function prepara() { clearTimeout(rato); rato = setTimeout(() => { if (hoja || dedo) return prepara(); for (const i of hechas.keys()) if (Math.abs(i - n) > 6) hechas.delete(i); const l = []; for (let i = n - paso(); i < n + 2 * paso(); i++) if (pags[i] && !hechas.has(i)) l.push(i); const una = () => { const i = l.shift(); if (i == null || hoja || !pags[i]) return; if (!hechas.has(i)) hechas.set(i, monta1(i)); setTimeout(una, 30); }; una(); }, 90); }
@@ -41,24 +46,45 @@ const Biblioteca = (() => {
     // primero se cambia la de abajo y luego la que se levanta pasa a la hoja: son las mismas páginas, no copias
     if (doble) { (d > 0 ? de : iz).replaceWith(pagina(d > 0 ? m + 1 : m, d > 0 ? 'der' : 'izq')); h.append(pagina(d > 0 ? n + 1 : n, d > 0 ? 'der' : 'izq'), pagina(d > 0 ? m : m + 1, d > 0 ? 'izq rev' : 'der rev')); }
     else { if (d > 0) iz.replaceWith(pagina(m, 'sola')); h.append(pagina(d > 0 ? n : m, 'sola'), el('div', 'pagina sola rev')); }
-    const som = [el('i', 'sombra'), el('i', 'sombra rev')]; h.append(...som); l.append(h); hoja = { h, d, m, a: 0, som }; gira(0); return hoja;
+    const som = [el('i', 'sombra'), el('i', 'sombra rev')]; h.append(...som); l.append(h); hoja = { h, d, m, n0: n, a: 0, som }; gira(0); return hoja;
   }
-  const angulo = a => doble ? (hoja.d > 0 ? -180 : 180) * a : hoja.d > 0 ? -180 * a : -180 * (1 - a), gira = a => { hoja.a = a; hoja.h.style.transform = `rotateY(${angulo(a)}deg)`; hoja.som.forEach(s => s.style.opacity = (Math.sin(a * Math.PI) * .35).toFixed(2)); };
+  const angulo = a => doble ? (hoja.d > 0 ? -180 : 180) * a : hoja.d > 0 ? -180 * a : -180 * (1 - a), gira = a => { hoja.a = a; hoja.h.style.transform = `rotateY(${angulo(a)}deg)`; hoja.som.forEach(s => s.style.opacity = fuerza(a)); };
+  const fuerza = a => (Math.sin(a * Math.PI) * .35).toFixed(2);
+  // la hoja sigue sola desde donde está hasta pasar (si) o volver. Guarda de dónde sale para poder atraparla a medio giro
   function suelta(si) {
-    const q = hoja, dur = quieto ? 1 : Math.max(140, 430 * (si ? 1 - q.a : q.a)); q.ya = true; const an = q.h.animate([{ transform: `rotateY(${angulo(q.a)}deg)` }, { transform: `rotateY(${angulo(si ? 1 : 0)}deg)` }], { duration: dur, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' }), o = +q.som[0].style.opacity; q.som.forEach(s => s.animate([{ opacity: o }, { opacity: .3, offset: .45 }, { opacity: 0 }], { duration: dur, fill: 'forwards' })); if (si) { n = q.m; mandos(); Sonido.suena('pagina'); }
-    an.onfinish = () => { if (hoja === q) pinta(); };
+    const q = hoja, de = q.a, a = si ? 1 : 0, op = { duration: quieto ? 1 : Math.max(140, 430 * Math.abs(a - de)), easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' }; if (si && !q.si) Sonido.suena('pagina');
+    Object.assign(q, { ya: true, si, an: q.h.animate([{ transform: `rotateY(${angulo(de)}deg)` }, { transform: `rotateY(${angulo(a)}deg)` }], op), luz: q.som.map(s => s.animate(Array.from({ length: 9 }, (_, i) => ({ opacity: fuerza(de + (a - de) * i / 8) })), op)) }); n = si ? q.m : q.n0; mandos();
+    q.an.onfinish = () => { if (hoja !== q) return; const c = cola; pinta(); if (c != null) va(c); };
   }
-  function va(m) { m = Math.max(0, Math.min(tope(), m)); if (hoja) { const q = hoja; hoja = null; q.h.getAnimations().forEach(a => a.cancel()); pinta(); } if (m === n) return; levanta(m); suelta(true); }
-  let dedo = null, movido = false;
+  // para la hoja en el ángulo que lleva y la deja en la mano
+  function atrapa() { const q = hoja; if (q.ya) { const m = new DOMMatrix(getComputedStyle(q.h).transform), k = Math.abs(Math.atan2(m.m13, m.m11)) / Math.PI; q.an.onfinish = null; gira(doble || q.d > 0 ? k : 1 - k); [q.an, ...q.luz].forEach(x => x.cancel()); q.ya = false; cola = null; } return q; }
+  // flechas y separadores: si la hoja va girando, volver atrás la regresa desde donde está; seguir adelante la apura y luego pasa la otra
+  function va(m) {
+    m = Math.max(0, Math.min(tope(), m)); if (hoja && hoja.ya) { const q = hoja, otra = q.si ? q.n0 : q.m; if (m === n) { cola = null; return; } if (m === otra) { atrapa(); suelta(!q.si); return; } cola = m; [q.an, ...q.luz].forEach(x => x.updatePlaybackRate(4)); return; }
+    if (hoja) pinta(); if (m === n) return; levanta(m); suelta(true);
+  }
+  const salta = d => va((cola == null ? n : cola) + d * paso());
+  let dedo = null, movido = false, cola = null;   // cola: la página que pidieron mientras la hoja aún gira
   function arrastre() {
-    const l = $('#mesa-l'); l.addEventListener('pointerdown', e => { if (e.button || e.target.closest('.hojea,.marcas')) return; movido = false; dedo = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
-    addEventListener('pointermove', e => {
-      if (!dedo) return; const dx = e.clientX - dedo.x, dy = e.clientY - dedo.y; if (!dedo.va) { if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy)) return; if (hoja) { dedo = null; return; } const m = n + (dx < 0 ? 1 : -1) * paso(); movido = true; if (m < 0 || m > tope()) { dedo = null; return; } dedo.va = true; levanta(m); }
-      gira(Math.max(0, Math.min(1, -dx * hoja.d / ($('#libro').clientWidth * (doble ? .85 : .9)))));
+    const l = $('#mesa-l'), ancho = () => $('#libro').clientWidth * (doble ? .85 : .9);
+    l.addEventListener('pointerdown', e => {
+      if (e.button || e.target.closest('.hojea,.marcas') || (dedo && !e.isPrimary)) return; movido = false; dedo = { x: e.clientX, y: e.clientY, id: e.pointerId, l: [] }; Tiron.pon(dedo.l, e);
+      if (hoja) { dedo.h = atrapa(); dedo.a = hoja.a; }
     });
-    const fin = e => { if (dedo && dedo.va && hoja && !hoja.ya) { const v = Math.abs(e.clientX - dedo.x) / Math.max(1, e.timeStamp - dedo.t); suelta(e.type === 'pointerup' && (hoja.a > .38 || (v > .45 && hoja.a > .05))); } dedo = null; setTimeout(() => movido = false, 30); }; addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
+    addEventListener('pointermove', e => {
+      if (!dedo || e.pointerId !== dedo.id) return; const dx = e.clientX - dedo.x, dy = e.clientY - dedo.y; Tiron.pon(dedo.l, e); if (Math.abs(dx) >= 9) movido = true;
+      if (!dedo.h) { if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy)) return; const m = n + (dx < 0 ? 1 : -1) * paso(); if (hoja || m < 0 || m > tope()) { dedo = null; return; } dedo.h = levanta(m); dedo.a = 0; }
+      if (dedo.h !== hoja || hoja.ya) { dedo = null; return; }   // otra cosa cambió la página mientras tanto
+      gira(Math.max(0, Math.min(1, dedo.a - dx * hoja.d / ancho())));
+    });
+    const fin = e => {
+      if (!dedo || e.pointerId !== dedo.id) return; const q = dedo.h;
+      if (q && q === hoja && !q.ya) { if (e.type === 'pointerup') Tiron.pon(dedo.l, e); const v = -Tiron.mide(dedo.l) * q.d; suelta(e.type !== 'pointerup' || !movido ? !!q.si : v > .45 ? q.a > .05 : v < -.45 ? false : q.a > .38); }
+      dedo = null; setTimeout(() => movido = false, 30);
+    }; addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
   }
-  function abre() { if (!filtro) return; const m = $('#mesa-l'); if (medido !== m.clientWidth + 'x' + m.clientHeight) { medir(); reparte(); } pinta(); const l = $('#libro'); if (!quieto) { l.classList.add('abre'); setTimeout(() => l.classList.remove('abre'), 750); } Sonido.suena('pagina'); setTimeout(() => Mazos.calienta(orden, () => !hoja && !dedo), 800); }
+  // el libro se abre entero solo la primera vez de la sesión; después entra con la página, como las demás
+  function abre() { if (!filtro) return; const m = $('#mesa-l'); if (medido !== m.clientWidth + 'x' + m.clientHeight) { medir(); reparte(); } pinta(); const l = $('#libro'); if (!quieto && !sessionStorage.getItem('relics.libro')) { sessionStorage.setItem('relics.libro', '1'); l.classList.add('abre'); setTimeout(() => l.classList.remove('abre'), 750); } Sonido.suena('pagina'); setTimeout(() => Mazos.calienta(orden, () => !hoja && !dedo), 800); }
 
   /* ----- carta en grande y comparación ----- */
   const vivo = c => c.tipo === 'criatura' || c.tipo === 'edificio', datos = c => [['i-oro', 'Costo', c.costo, -1], ...(vivo(c) ? [['i-vida', 'Vida', c.vida, 1], ['i-arm', 'Armadura', c.armadura || 0, 1]] : []), ...(c.tipo === 'criatura' || c.dano > 0 ? [['i-dano', 'Daño', c.dano, 1], ['i-vel', 'Velocidad', c.velocidad || 0, 1], ['i-alc', 'Alcance', c.alcance || 0, 1]] : [])];
@@ -80,8 +106,8 @@ const Biblioteca = (() => {
     pie.append(boton(20, 'Cambiar la segunda', () => cierra()), boton(null, 'Listo', fin, 'principal')); caja.append(l(g1, d1), el('div', 'contra', 'VS'), l(g2, d2)); monta([g1, g2], caja, pie); Sonido.suena('carta-mostrar');
   }
   function iniciar() {
-    filtro = Filtros.crear($('#p-biblio .filtros'), otro => { medir(); reparte(otro); if (otro) n = 0; pinta(); }, 'biblio', 'tipo'); reparte(); arrastre(); $('.hojea.ant').onclick = () => va(n - paso()); $('.hojea.sig').onclick = () => va(n + paso()); $('#pie-l').onclick = () => { if (primera) { primera = null; pinta(); } };
-    $('#ficha').onclick = e => e.target === $('#ficha') && cierra(); addEventListener('keydown', e => { if ($('#menu').dataset.p !== 'biblio' || !document.body.classList.contains('en-menu') || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const f = $('#ficha').classList.contains('ve'); if (e.key === 'Escape') return f ? cierra() : primera && (primera = null, pinta()); if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const s = e.key === 'ArrowRight' ? 1 : -1; if (f) { const b = $('#ficha>.hojea.' + (s > 0 ? 'sig' : 'ant')); if (b && !b.disabled) b.click(); } else va(n + s * paso()); });
+    filtro = Filtros.crear($('#p-biblio .filtros'), otro => { medir(); reparte(otro); if (otro) n = 0; pinta(); }, 'biblio', 'tipo'); reparte(); arrastre(); $('.hojea.ant').onclick = () => salta(-1); $('.hojea.sig').onclick = () => salta(1); $('#pie-l').onclick = () => { if (primera) { primera = null; pinta(); } };
+    $('#ficha').onclick = e => e.target === $('#ficha') && cierra(); addEventListener('keydown', e => { if ($('#menu').dataset.p !== 'biblio' || !document.body.classList.contains('en-menu') || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const f = $('#ficha').classList.contains('ve'); if (e.key === 'Escape') return f ? cierra() : primera && (primera = null, pinta()); if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const s = e.key === 'ArrowRight' ? 1 : -1; if (f) { const b = $('#ficha>.hojea.' + (s > 0 ? 'sig' : 'ant')); if (b && !b.disabled) b.click(); } else salta(s); });
     let r = 0; addEventListener('resize', () => { clearTimeout(r); r = setTimeout(() => { if ($('#menu').dataset.p === 'biblio') { medir(); reparte(); pinta(); } else medido = ''; }, 120); });
   }
   return { iniciar, abre, ficha };

@@ -139,10 +139,10 @@ const Sonido = (() => {
     const a = !pista ? dos[0] : pista.g > 0 ? otro() : pista; pista = a; carga(a, t); a.g = 0; a.sube = seg; a.volume = 0; otro().baja = seg * 1.4; mira = [-1, 0];
     try { a.currentTime = (MIDE[t] || [0, 0])[1]; } catch { /* aún sin datos */ } vive();
   }
-  const pinta = () => { for (const a of dos || []) a.volume = Math.min(1, Math.sin(a.g * Math.PI / 2) * maestro * nivel(a.tema)); };
+  const pinta = () => { for (const a of dos || []) a.volume = Math.max(0, Math.min(1, Math.sin(a.g * Math.PI / 2) * maestro * nivel(a.tema))); };
   function late() { if (!reloj && dos) { ult = performance.now(); reloj = setInterval(paso, 40); } }
   function paso() {
-    const n = performance.now(), d = Math.min(.25, (n - ult) / 1000), si = debe(), o = otro(); ult = n;
+    const n = performance.now(), d = Math.max(0, Math.min(.25, (n - ult) / 1000)), si = debe(), o = otro(); ult = n;
     maestro = document.hidden ? 0 : si ? Math.min(1, maestro + d / .8) : Math.max(0, maestro - d / .5);
     if (!maestro && !si) { o.g = 0; for (const a of dos) a.pause(); if (cola) { const c = cola; cola = null; arranca(...c); } pinta(); clearInterval(reloj); reloj = 0; return; }
     const oye = pista.g > 0 || pista.readyState > 2 && !pista.paused; if (oye) pista.g = Math.min(1, pista.g + d / pista.sube);

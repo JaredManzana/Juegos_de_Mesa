@@ -56,7 +56,7 @@ const Motor = (() => {
   const PX = 1 / 16, NL = window.LUCES || 6;   // luces a la vez: 6 en la partida; el refugio pide más
   let gl, cv, prog, pp, U = {}, UP = {}, vp, camara = { x: 0, y: 0, z: 0 }, W = 0, H = 0, dpr = 1;
   const PITCH = 54 * Math.PI / 180, FOV = 24 * Math.PI / 180;
-  let calidad = 'alta', sacude = 0;
+  let calidad = 'alta', sacude = 0; const quieto = matchMedia('(prefers-reduced-motion:reduce)');
   const CALIDAD = { alta: { dpr: 2, part: 1 }, media: { dpr: 1.25, part: .7 }, baja: { dpr: 1, part: .25 } };
 
   const VS = `#version 300 es
@@ -87,14 +87,14 @@ const Motor = (() => {
   let subidos = [], limpiar = 400; const recuerda = o => { subidos.push(new WeakRef(o)); if (subidos.length > limpiar) { subidos = subidos.filter(r => r.deref()); limpiar = subidos.length * 2 + 400; } return o; };
   function textura(fuente, repite, suave) { const tx = { t: null, w: fuente.width, h: fuente.height, sube() { this.t = creaTextura(this.f, repite, suave); }, f: fuente }; tx.sube(); return recuerda(tx); }
   function creaTextura(fuente, repite, suave) {
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    uT = 0; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente);
     [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST));
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, repite ? gl.REPEAT : gl.CLAMP_TO_EDGE));
     if (suave) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
     return t;
   }
-  function subir(tx, fuente) { tx.f = fuente; gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente); }
+  function subir(tx, fuente) { uT = 0; tx.f = fuente; gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente); }
   // una imagen que tarda o falla se vuelve a pedir (3 veces): una sola que no llegue no puede dejar la partida parada
   const unaImg = (url, ms) => new Promise((r, x) => { const i = new Image(), t = setTimeout(() => { i.onload = i.onerror = null; x(Error('Tarda demasiado ' + url)); }, ms); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); x(Error('No carga ' + url)); }; i.src = url; });
   const cargarImg = async url => { for (let n = 0; ; n++) try { return await unaImg(url, 7000 + n * 4000); } catch (e) { if (n > 1) throw e; await new Promise(r => setTimeout(r, 400 * (n + 1))); } };
@@ -118,7 +118,7 @@ const Motor = (() => {
   /* ---------- mallas ---------- */
   function malla(v) { const m = { vao: null, b: null, n: v.length / 8, v: new Float32Array(v), sube() { if (this.v) creaMalla(this); } }; m.sube(); return recuerda(m); }
   function creaMalla(m) {
-    const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    uV = 0; const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW);
     [[0, 3, 0], [1, 2, 12], [2, 3, 20]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, o); });
     gl.bindVertexArray(null); m.vao = vao; m.b = b;
@@ -175,7 +175,9 @@ const Motor = (() => {
     }
     base = { d: hi, z: cz };
   }
+  let vela = 0; const velar = ms => vela = Math.max(vela, performance.now() + ms);   // con algo encima (Motor.tapado) no se dibuja, salvo un rato después de cambiar de tamaño, de calidad o de figuras
   function medir() {
+    velar(600);
     dpr = Math.min(Math.max(1, devicePixelRatio || 1), cansado ? 1.25 : CALIDAD[calidad].dpr);
     const w = cv.clientWidth, h = cv.clientHeight; W = cv.width = Math.max(2, Math.round(w * dpr)); H = cv.height = Math.max(2, Math.round(h * dpr));
     encuadrar();
@@ -255,19 +257,22 @@ const Motor = (() => {
       cuad(p.x, p.y, p.z, p.modo === 1 ? p.lado * q : Math.max(1, p.lado * (.4 + .6 * q)), p.c, p.alfa * Math.min(1, q * 1.4));
     }
     parts = vivas; if (!n) return;
-    gl.useProgram(pp); gl.uniformMatrix4fv(UP.VP, false, vp); gl.bindVertexArray(pvao); gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+    olvida(); gl.useProgram(pp); gl.uniformMatrix4fv(UP.VP, false, vp); gl.bindVertexArray(pvao); gl.bindBuffer(gl.ARRAY_BUFFER, pb);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, datos.subarray(0, n * 7)); gl.drawArrays(gl.TRIANGLES, 0, n);
   }
 
   /* ---------- dibujo ---------- */
-  const ID = M4.modelo(0, 0, 0, 0, 0, 1, 1, 1);
+  const ID = M4.modelo(0, 0, 0, 0, 0, 1, 1, 1), SIN = [0, 0, 0, 0];
+  // lo último que se le dijo a la tarjeta gráfica: repetirlo era la mitad del trabajo de cada cuadro. «olvida» al empezar cada cuadro y cuando otro dibujo lo cambia
+  let uT = 0, uV = 0, uB = null, uDis = -1, uAlfa = -1, uW = -1, uH = -1, uX = NaN, uY = NaN; const olvida = () => { uT = uV = 0; uB = null; uDis = uAlfa = uW = uH = -1; uX = uY = NaN; };
   function pinta(m, tx, modelo = ID, o = {}) {
-    gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.uniformMatrix4fv(U.M, false, modelo);
-    gl.uniform4fv(U.brillo, o.brillo || [0, 0, 0, 0]); gl.uniform1f(U.dis, o.dis || 0); gl.uniform1f(U.alfa, o.alfa == null ? 1 : o.alfa);
-    gl.uniform2f(U.tam, tx.w, tx.h); gl.uniform2f(U.du, o.du || 0, o.dv || 0);
-    gl.bindVertexArray(m.vao);
+    const b = o.brillo || SIN, dis = o.dis || 0, alfa = o.alfa == null ? 1 : o.alfa, du = o.du || 0, dv = o.dv || 0;
+    if (tx.t !== uT) gl.bindTexture(gl.TEXTURE_2D, uT = tx.t); gl.uniformMatrix4fv(U.M, false, modelo);
+    if (b !== SIN || uB !== SIN) gl.uniform4fv(U.brillo, uB = b); if (dis !== uDis) gl.uniform1f(U.dis, uDis = dis); if (alfa !== uAlfa) gl.uniform1f(U.alfa, uAlfa = alfa);
+    if (tx.w !== uW || tx.h !== uH) gl.uniform2f(U.tam, uW = tx.w, uH = tx.h); if (du !== uX || dv !== uY) gl.uniform2f(U.du, uX = du, uY = dv);
+    if (m.vao !== uV) gl.bindVertexArray(uV = m.vao);
     // vidrio: se ve a través, pero sin que asomen sus propias caras de atrás. Primero solo su profundidad y luego el color (va en la fase «encima»)
-    if (o.vidrio) { gl.colorMask(false, false, false, false); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, m.n); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); gl.uniform1f(U.alfa, o.vidrio); }
+    if (o.vidrio) { gl.colorMask(false, false, false, false); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, m.n); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); gl.uniform1f(U.alfa, uAlfa = o.vidrio); }
     gl.drawArrays(gl.TRIANGLES, 0, m.n); if (o.vidrio) gl.depthFunc(gl.LESS);
   }
   let escena = null, luces = [], ambiente = [.78, .76, .84], corte = 0, cae = 1.1;   // cae: cuánto se apaga la luz con la distancia; menos de 1, luz ancha y suave (noche del refugio)
@@ -279,15 +284,15 @@ const Motor = (() => {
     gl.uniform4fv(U.L, sinLuz ? VACIO : L); gl.uniform3fv(U.LC, C); gl.uniform1f(U.corte, corte); gl.uniform1f(U.cae, cae); gl.uniform3fv(U.amb, sinLuz ? [1, 1, 1] : ambiente);
   }
   // en Ligero, y en el menú de los celulares, se dibuja uno de cada dos cuadros (30 por segundo): el teléfono descansa y no se calienta
-  let resto = 0, ultimo = 0;
+  let resto = 0, ultimo = 0, visto = 0;   // Motor.tapado: true, no se dibuja; un número, un cuadro cada tantos milisegundos
   function cuadro(dt, t) {
     resto += dt; if (calidad === 'baja' || Motor.calmo) { const a = performance.now(); if (a - ultimo < 28) return; ultimo = a; } dt = Math.min(.1, resto); resto = 0;
     if (!perdido && gl.isContextLost()) pierde(); if (perdido || !escena || Motor.pausa || Reloj.rapido || !cv.clientWidth) return;
-    if (cv.clientWidth * dpr - W > 2 || W - cv.clientWidth * dpr > 2 || Math.abs(cv.clientHeight * dpr - H) > 2) medir();
+    const otro = cv.clientWidth * dpr - W > 2 || W - cv.clientWidth * dpr > 2 || Math.abs(cv.clientHeight * dpr - H) > 2; if (Motor.tapado && !otro) { const a = performance.now(); if (a > vela && !(Motor.tapado > 1 && a - visto >= Motor.tapado)) { resto = dt; return; } visto = a; } if (otro) medir();
     sacude = Math.max(0, sacude - dt * 5); const s = sacude * sacude * .09;
     vp = matrizVista(base.d, (marco.x0 + marco.x1) / 2 + pan[0] + Math.sin(t * 71) * s, base.z + pan[1] + Math.cos(t * 83) * s);
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, vp); luz();
+    olvida(); gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, vp); luz();
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     escena.solido(dt, t);
     gl.enable(gl.BLEND); gl.depthMask(false);
@@ -318,9 +323,9 @@ const Motor = (() => {
     [[0, 3, 0], [1, 4, 12]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); }); gl.bindVertexArray(null);
   }
   return {
-    pausa: false, calmo: false, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, hojaYa, cargarImg, textura, subir, malla, libera, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
+    pausa: false, calmo: false, tapado: false, velar, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, hojaYa, cargarImg, textura, subir, malla, libera, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
     encuadre(m, z) { marco = m; zona = z; if (cv) medir(); },
-    pan: (x, z) => { pan[0] = x; pan[1] = z; }, luces: v => luces = v, ambiente: v => ambiente = v, corte: v => corte = v, cae: v => cae = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
+    pan: (x, z) => { pan[0] = x; pan[1] = z; }, luces: v => luces = v, ambiente: v => ambiente = v, corte: v => corte = v, cae: v => cae = v, sacudir: f => sacude = quieto.matches ? 0 : Math.min(1.4, sacude + f),
     get calidad() { return calidad; }, set calidad(v) { calidad = v; if (cv) medir(); }, get arriba() { return arriba; }, get particulas() { return parts.length; }, get lienzo() { return cv; }
   };
 })();

@@ -8,3 +8,12 @@ em.titulo.e-brillo,em.titulo.e-arcoiris{color:#0000!important;text-shadow:none!i
 em.titulo.e-arcoiris{background-image:linear-gradient(90deg,#ff7a68,#ffd34a,#a6e84a,#7fe0ff,#cfa2ff,#ff8fc7,#ff7a68);background-size:200% 100%;animation-duration:5s}
 @keyframes t-late{50%{opacity:.55}}@keyframes t-brillo{from{background-position:100% 0}to{background-position:-50% 0}}
 @media(prefers-reduced-motion:reduce){em.titulo.dado{animation:none!important}}
+/* sobre las placas crema (partida, chat de la partida e Inventario): el mismo color en oscuro y sin contorno. Todos pasan de 4,5 a 1 */
+.c-verde{--to:#2c5508;--tb:#4f8a14}.c-oro{--to:#6b4700;--tb:#a87400}.c-rosa{--to:#99185f;--tb:#d0408e}.c-celeste{--to:#0a5570;--tb:#1683a8}.c-morado{--to:#5f2aa0;--tb:#9458dc}
+.c-rojo{--to:#981c12;--tb:#d24434}.c-naranja{--to:#853900;--tb:#c4600c}.c-azul{--to:#1f459c;--tb:#4a78dc}.c-menta{--to:#0a5c42;--tb:#178a66}.c-blanco{--to:#4a4238;--tb:#857a68}
+:is(.jugador,.placa-e,body:not(.en-menu) .lista-c) em.titulo.dado{color:var(--to)!important;text-shadow:none!important}
+:is(.jugador,.placa-e,body:not(.en-menu) .lista-c) em.titulo.e-resplandor{text-shadow:0 0 5px var(--tc),0 0 2px var(--tc)!important}
+:is(.jugador,.placa-e,body:not(.en-menu) .lista-c) em.titulo.e-late{animation-name:t-late-c}
+:is(.jugador,.placa-e,body:not(.en-menu) .lista-c) em.titulo:is(.e-brillo,.e-arcoiris){color:#0000!important;filter:none;background-image:linear-gradient(100deg,var(--to) 42%,var(--tb) 50%,var(--to) 58%)}
+:is(.jugador,.placa-e,body:not(.en-menu) .lista-c) em.titulo.e-arcoiris{background-image:linear-gradient(90deg,#981c12,#6b4700,#2c5508,#0a5570,#5f2aa0,#99185f,#981c12)}
+@keyframes t-late-c{50%{opacity:.85}}

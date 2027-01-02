@@ -69,7 +69,7 @@ const Pase = (() => {
   /* ================= dibujos de los premios ================= */
   let anim = []; const para = () => { anim.forEach(f => f()); anim = []; };
   const pinta = (o, c = '') => { const v = el('canvas', c); v.width = o.width; v.height = Math.round(o.width * 5 / 3); v.getContext('2d').drawImage(o, 0, 0); return v; };
-  const tira = (n, w, h, k = 1, fps = 7) => { const i = el('i', 'tira-p'); i.style.cssText = `--w:${w};--h:${h};--n:${k};--d:${k / fps}s;background-image:url(assets/pase/${n}.png)`; return i; };
+  const tira = (n, w, h, k = 1, fps = 7) => { const i = el('i', k > 1 ? 'tira-p' : 'tira-p sola'), q = el('i'); i.style.cssText = `--w:${w};--h:${h};--n:${k};--d:${k / fps}s`; q.style.backgroundImage = `url(assets/pase/${n}.png)`; i.append(q); return i; };
   const imagen = (s, c = '') => { const i = el('img', c); i.src = s; i.alt = ''; i.draggable = false; return i; };
   const sobre = t => imagen(`assets/pase/sobre-${t}.png`, 'sobre-i');
   const miCarta = () => { const m = Mazos.activo; return m && Object.keys(m.cartas).map(i => POR[i]).find(c => c && c.tipo === 'criatura') || CARTAS.find(c => c.tipo === 'criatura'); };
@@ -104,7 +104,7 @@ const Pase = (() => {
   const calma = g => { g.anim = Object.fromEntries(Object.entries(g.anim).map(([k, a]) => [k, { ...a, fps: a.fps * (k === 'reposo' ? .4 : .7) }])); };
   function hincha(son = true) { if (!goo || performance.now() < otroRato) return; otroRato = performance.now() + goo.poner('hincha') + 200; if (!son) return; Sonido.suena('gas', .6); if (!quieto()) Motor.estallido(goo.centro, ['#0c0c10', '#2a2a32', '#6a6a78'], 16, 7, 40); }
   function prende(si) {
-    if (!si) { if (!viva) return; viva = false; vez++; clearInterval(late); para(); cierraVentana(); gente.forEach(f => Sala.quitar(f)); gente = []; goo = null; Sala.hoguera(null); document.body.classList.remove('sala-r'); Motor.calmo = false; Motor.pausa = true; return; }
+    if (!si) { if (!viva) return; viva = false; vez++; clearInterval(late); para(); if (ojo) ojo.disconnect(); cierraVentana(); gente.forEach(f => Sala.quitar(f)); gente = []; goo = null; Sala.hoguera(null); document.body.classList.remove('sala-r'); Motor.calmo = false; Motor.pausa = true; return; }
     viva = true; if (!Motor.lienzo) return; Motor.pausa = false; Motor.calmo = matchMedia('(pointer:coarse)').matches; monta();
   }
 
@@ -124,12 +124,13 @@ const Pase = (() => {
   // un nivel de la línea: su número en la tubería, el dibujo, el nombre y qué se puede hacer
   function ficha(n, d) {
     const p = premio(n), va = d ? nivel(d.puntos) : 0, ya = !!d && d.r.includes(n), listo = !!d && n <= va && !ya, e = el('li', 'nivel-p ' + (ya ? 'ya' : listo ? 'listo' : 'cerrado')), q = datosDe(d ? d.puntos : 0), nudo = el('span', 'nudo-p'), c = el('div', 'caja-n'), t = el('div', 'txt-n');
-    e.dataset.n = n; e.dataset.t = p.t; if (n % 10 === 0) e.classList.add('grande'); e.style.setProperty('--va', n <= va ? 1 : n === va + 1 ? (q.de / q.a).toFixed(3) : 0); nudo.append(el('b', '', n)); t.append(el('b', '', p.nom), el('small', '', p.como));
+    e.dataset.n = n; e.dataset.t = p.t; if (n % 10 === 0) e.classList.add('grande'); e.style.setProperty('--va', n <= va ? 1 : n === va + 1 ? (q.de / q.a).toFixed(3) : 0); nudo.append(el('i'), el('b', '', n)); t.append(el('b', '', p.nom), el('small', '', p.como));
     c.append(dibujo(p, 64), t); if (listo) c.append(boton('Reclamar', () => reclama([n]), 'principal')); else c.append(el('span', 'est-n', ya ? 'Reclamado' : d && n === va + 1 ? `Faltan ${q.a - q.de}` : '')); if (!ya && !listo) c.lastChild.classList.add('candado'); e.append(nudo, c); return e;
   }
+  let ojo = null; const mirar = (l, hijos) => { if (ojo) ojo.disconnect(); ojo = new IntersectionObserver(q => q.forEach(x => x.target.classList.toggle('lejos', !x.isIntersecting)), { root: l, rootMargin: '80px' }); hijos.forEach(h => ojo.observe(h)); };   // solo se mueven los premios que se ven
   function linea(mueve) {
     para(); const l = G.querySelector('.linea-p'), d = mio(), va = d ? nivel(d.puntos) : 0, tope = Math.max(NIVELES, va + 1), x = l.scrollLeft, y = l.scrollTop, pend = porReclamar(), de = va > NIVELES + 3 ? Math.max(1, Math.min(pend[0] || va, va - 2)) : 1, hijos = [];
-    for (let n = 1; n <= tope; n++) if (n <= NIVELES || n >= de) hijos.push(ficha(n, d)); if (va < NIVELES) { const f = el('li', 'nivel-p fin-l'), c = el('div', 'caja-n'), t = el('div', 'txt-n'); t.append(el('b', '', 'Y después'), el('small', '', 'Un sobre de Goo cada 200 puntos, sin límite.')); c.append(sobre('goo'), t); f.append(el('span', 'nudo-p mas'), c); hijos.push(f); } l.replaceChildren(...hijos);
+    for (let n = 1; n <= tope; n++) if (n <= NIVELES || n >= de) hijos.push(ficha(n, d)); if (va < NIVELES) { const f = el('li', 'nivel-p fin-l'), c = el('div', 'caja-n'), t = el('div', 'txt-n'); t.append(el('b', '', 'Y después'), el('small', '', 'Un sobre de Goo cada 200 puntos, sin límite.')); c.append(sobre('goo'), t); f.append(el('span', 'nudo-p mas'), c); hijos.push(f); } l.replaceChildren(...hijos); mirar(l, hijos);
     if (!mueve) { l.scrollLeft = x; l.scrollTop = y; return; } const a = l.querySelector(`[data-n="${Math.min(tope, pend[0] || va + 1)}"]`); if (a) requestAnimationFrame(() => { l.scrollLeft = a.offsetLeft - l.clientWidth / 2 + a.offsetWidth / 2; l.scrollTop = a.offsetTop - l.clientHeight / 3; flechas(); });
   }
   function flechas() { const l = G && G.querySelector('.linea-p'); if (!l) return; G.querySelector('.ant').hidden = l.scrollLeft < 8; G.querySelector('.sig').hidden = l.scrollLeft > l.scrollWidth - l.clientWidth - 8; }

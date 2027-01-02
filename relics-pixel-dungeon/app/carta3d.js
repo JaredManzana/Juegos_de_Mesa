@@ -217,8 +217,9 @@ const Carta3D = (() => {
     e.voltear = b => e.classList.toggle('dorso', b);
     // inclinación suave siguiendo al puntero (dedo o ratón)
     let rx = 0, ry = 0, ox = 0, oy = 0, viva = false;
-    const paso = () => { rx += (ox - rx) * .16; ry += (oy - ry) * .16; cu.style.setProperty('--rx', rx.toFixed(2) + 'deg'); cu.style.setProperty('--ry', ry.toFixed(2) + 'deg'); br.style.setProperty('--b', (50 + ry * 2.2).toFixed(1) + '%'); if (Math.abs(ox - rx) + Math.abs(oy - ry) > .05) requestAnimationFrame(paso); else viva = false; };
-    const mueve = (a, b) => { ox = a; oy = b; if (!viva) { viva = true; requestAnimationFrame(paso); } };
+    // el giro se escribe solo en las piezas que lo usan: puesto en la carta entera, el navegador recalculaba todas sus capas en cada cuadro (carta3d.css, @property)
+    const giran = [cu, ...hondo.children], paso = () => { rx += (ox - rx) * .16; ry += (oy - ry) * .16; const a = rx.toFixed(2) + 'deg', b = ry.toFixed(2) + 'deg'; for (const x of giran) { x.style.setProperty('--rx', a); x.style.setProperty('--ry', b); } br.style.setProperty('--b', (50 + ry * 2.2).toFixed(1) + '%'); if (Math.abs(ox - rx) + Math.abs(oy - ry) > .05) requestAnimationFrame(paso); else { viva = false; if (!ox && !oy) e.classList.remove('inclinada'); } };
+    const mueve = (a, b) => { ox = a; oy = b; if (!viva) { viva = true; e.classList.add('inclinada'); requestAnimationFrame(paso); } };
     e.inclinar = mueve;
     e.onpointermove = ev => { const r = e.getBoundingClientRect(); mueve(-((ev.clientY - r.top) / r.height - .5) * 26, ((ev.clientX - r.left) / r.width - .5) * 34); };
     e.onpointerleave = () => mueve(0, 0); return e;

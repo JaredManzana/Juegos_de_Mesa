@@ -17,6 +17,8 @@
 #historial .vacio{color:#5a4326}
 /* las páginas se desplazan por debajo de la fila de arriba sin meterse detrás de sus botones */
 .pant:not(#p-inicio,#p-biblio,#p-mazos){top:52px;padding-top:16px;overflow-x:hidden}
+/* las que llevan «Volver» no tienen la fila de arriba: empiezan arriba del todo */
+#menu:is([data-p=perfil],[data-p=amigos],[data-p=buzon],[data-p=ranked],[data-p=pase]) .pant{top:0;padding-top:8px}
 #rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}.claro{overflow-x:hidden}
 }
 @media(max-width:600px) and (max-height:760px){#cartel .panel{gap:5px;padding:4px 10px 8px}#cartel .monton{height:104px;margin-top:0}#cartel .monton i{width:56px;margin-left:-28px}#cartel h1{font-size:32px}#cartel .cifra b{font-size:62px}#cartel li{font-size:16px;padding:5px 9px}#cartel ul{gap:5px}#cartel .dos-op button{min-height:50px;font-size:19px}}

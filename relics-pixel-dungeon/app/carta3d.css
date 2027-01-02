@@ -1,7 +1,9 @@
 /* Carta con grosor: capas a distinta profundidad, canto de 4 lados y dorso */
 @font-face{font-family:PixCarta;src:url(../assets/fuentes/pixel_font.ttf)}
+/* no se heredan: así mover la carta no obliga a recalcular sus 12 capas. El cuerpo pide el suyo a la carta; los navegadores viejos las heredan y se ve igual */
+@property --rx{syntax:'<angle>';inherits:false;initial-value:0deg}@property --ry{syntax:'<angle>';inherits:false;initial-value:0deg}@property --vuelta{syntax:'<angle>';inherits:false;initial-value:0deg}
 .c3{position:relative;width:calc(48*var(--s));height:calc(80*var(--s));perspective:1100px;flex:none;touch-action:pan-y;--rx:0deg;--ry:0deg}
-.c3-cuerpo{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--vuelta,0deg)))}
+.c3-cuerpo{--vuelta:inherit;position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--vuelta,0deg)))}
 .c3::after{content:"";position:absolute;inset:88% 4% -5%;background:radial-gradient(closest-side,#000a,#0000);z-index:-1}
 .c3-capa{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;backface-visibility:hidden;pointer-events:none}
 .c3-hondo{position:absolute;left:calc(3*var(--s));width:calc(42*var(--s));overflow:hidden;backface-visibility:hidden;transform:translateZ(calc(var(--g)*.5 - 1px))}
@@ -22,7 +24,7 @@
 .c3-brillo{position:absolute;inset:0;overflow:hidden;opacity:0;backface-visibility:hidden;transform:translateZ(calc(var(--g)*.5 + 2px));pointer-events:none;mix-blend-mode:screen}
 .c3-brillo::before{content:"";position:absolute;inset:-10% -60%;background:linear-gradient(105deg,#0000 42%,var(--luz) 47% 49%,#0000 50% 52%,var(--luz) 53% 54%,#0000 58%);transform:translateX(calc((var(--b,50%) - 50%)*1.2))}
 .c3.r2 .c3-brillo{opacity:.16}.c3.r3 .c3-brillo{opacity:.3}
-.c3:hover .c3-brillo{opacity:.34}
+@media(hover:hover) and (pointer:fine){.c3:hover .c3-brillo{opacity:.34}}
 .c3.gira .c3-cuerpo{transition:transform .55s cubic-bezier(.4,.1,.2,1)}
 .c3.dorso{--vuelta:180deg}
 

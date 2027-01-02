@@ -24,7 +24,7 @@
   const traduce = (css, dir) => {
     css = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\(\s*(['"]?)(?!data:|#)([^'")]+)\1\s*\)/g, (m, q, u) => `url("${new URL(u, dir).href}")`);
     if (sinAlto) css = css.replace(/(\d)dvh/g, '$1vh');
-    if (sinTiene) css = css.replace(/([^\s,>+~{}]*):has\(((?:[^()]|\([^()]*\))*)\)/g, (m, quien, que) => { let x = tiene.find(t => t[0] === quien && t[1] === que); if (!x) tiene.push(x = [quien, que, 'tiene-' + tiene.length]); return `${quien}.${x[2]}`; });
+    if (sinTiene) css = css.replace(/([^\s,>+~{}]*?)(:not\()?:has\(((?:[^()]|\([^()]*\))*)\)/g, (m, quien, no, que) => { let x = tiene.find(t => t[0] === quien && t[1] === que); if (!x) tiene.push(x = [quien, que, 'tiene-' + tiene.length]); return `${quien}${no || ''}.${x[2]}`; });
     if (sinMueve) css = css.replace(/([^{};]*)\{([^{}]*)\}/g, bloque);
     return css;
   };

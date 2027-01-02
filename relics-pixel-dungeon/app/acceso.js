@@ -92,11 +92,17 @@ const Acceso = (() => {
     if (s && s.user) { try { await renueva(); } catch (e) { if (e.estado >= 400 && e.estado < 500 && e.estado !== 429) { L.removeItem(SES); aviso = 'Tu sesión terminó. Entra otra vez.'; c = null; } } if (L.getItem(SES) && (!c || c.id !== s.user)) c = await perfil(s.user).catch(() => null); } else c = null;
     const nueva = !c; if (!c) c = await pregunta(aviso); adopta({ id: c.id, nombre: c.nombre }); return { ...yo, creada: !!c.nueva, recien: nueva };
   }
+  // desde Amigos o Buzón sin cuenta: la misma ventana, pero se puede cerrar. Al entrar se recarga, y el juego arranca ya con la sesión
+  async function abre() {
+    const no = $('#entrada .luego'); no.hidden = false; await pregunta('Con tu cuenta tienes amigos, buzón y tus mazos guardados.');
+    if (activo) return location.reload(); const q = new URLSearchParams(location.search); q.set('cuenta', ''); location.search = q;   // en local, la cuenta solo funciona con ?cuenta
+  }
   function iniciar(op) {
+    $('#entrada .luego').onclick = e => { if (abierta && abierta.va) return; e.currentTarget.hidden = true; $('#entrada').classList.remove('ve'); };
     document.body.classList.toggle('sin-cuenta', activo);   // hasta saber quién es, el menú no se puede tocar
     alAplicar = op.alAplicar; $$('#entrada [role=tab]').forEach(b => b.onclick = () => modo(b.dataset.m)); $('#entrada form').onsubmit = manda;
     $('#entrada .ver-c').onclick = e => { const v = $('#entrada [name=clave]').type === 'password'; $$('#entrada .cl input').forEach(i => i.type = v ? 'text' : 'password'); e.currentTarget.setAttribute('aria-pressed', v); };
     $('#b-sale').hidden = !activo; $('#b-sale').onclick = async () => { if (await Pregunta.abre({ titulo: '¿Cerrar sesión?', texto: 'Para volver necesitarás tu nombre y tu contraseña. Nadie puede recuperarla si la olvidas.', si: 'Cerrar sesión', no: 'Quedarme' })) salir(); };
   }
-  return { iniciar, entra, sincroniza, activo, usuario: () => yo, rpc: (f, d, conSesion) => api('/rest/v1/rpc/' + f, { cuerpo: d, conSesion }) };
+  return { iniciar, entra, abre, sincroniza, activo, usuario: () => yo, rpc: (f, d, conSesion) => api('/rest/v1/rpc/' + f, { cuerpo: d, conSesion }) };
 })();

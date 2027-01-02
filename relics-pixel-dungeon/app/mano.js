@@ -6,7 +6,7 @@ class Mano {
     Object.assign(this, { caja, op, cartas: [], encima: -1, elegida: null, arrastra: null, bloqueada: false, abierta: 0 });
     this.ancho = op.ancho || 96; this.alto = this.ancho * 80 / 48; this.nat = 192;   // se dibuja grande y se encoge: así no sale borrosa al levantarla
     Reloj.cuadro((dt, t, real) => this.paso(real, t));
-    addEventListener('pointermove', e => this.mueve(e)); addEventListener('pointerup', e => this.suelta(e)); addEventListener('pointercancel', () => this.suelta(null));
+    addEventListener('pointermove', e => this.mueve(e)); addEventListener('pointerup', e => this.suelta(e)); addEventListener('pointercancel', e => { if (this.arrastra && this.arrastra.id === e.pointerId) this.suelta(null); });
   }
   async meter(carta, desde) {
     if (enStreamer()) desde = null;   // sin volar desde el mazo: se vería la carta fuera del recuadro
@@ -14,8 +14,9 @@ class Mano {
     el.classList.add('en-mano'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', carta.nombre);
     el.onpointerenter = e => { if (e.pointerType === 'mouse' && !this.arrastra && !enStreamer()) { const i = this.cartas.indexOf(o); if (i !== this.encima) { this.encima = i; Sonido.suena('carta-pasar'); } } };
     const sale = el.onpointerleave; el.onpointerleave = e => { sale(e); if (!this.arrastra && this.cartas[this.encima] === o) this.encima = -1; };
-    el.onpointerdown = e => { if (this.bloqueada || e.button) return; e.preventDefault(); if (enStreamer()) return this.elegir(o); this.arrastra = { o, px: e.clientX, py: e.clientY, mx: e.clientX, my: e.clientY, movio: false, id: e.pointerId }; clearTimeout(this.largo); this.largo = setTimeout(() => { const a = this.arrastra; if (a && !a.movio && !(this.op.sinVer && this.op.sinVer())) { this.arrastra = null; this.op.ver(o.carta); } }, 430); };
-    el.oncontextmenu = e => { e.preventDefault(); clearTimeout(this.largo); this.arrastra = null; if (!enStreamer()) this.op.ver(o.carta); };   // clic derecho o dejar el dedo: carta completa
+    el.onpointerdown = e => { if (this.bloqueada || e.button) return; e.preventDefault(); if (this.arrastra && !e.isPrimary) return;   // un segundo dedo no roba la carta que ya se lleva
+      if (enStreamer()) return this.elegir(o); this.arrastra = { o, px: e.clientX, py: e.clientY, mx: e.clientX, my: e.clientY, movio: false, id: e.pointerId }; clearTimeout(this.largo); this.largo = setTimeout(() => { const a = this.arrastra; if (a && !a.movio && !(this.op.sinVer && this.op.sinVer())) { this.arrastra = null; this.op.ver(o.carta); } }, 430); };
+    el.oncontextmenu = e => { e.preventDefault(); if (this.arrastra && this.arrastra.o !== o) return; clearTimeout(this.largo); this.arrastra = null; if (!enStreamer()) this.op.ver(o.carta); };   // clic derecho o dejar el dedo: carta completa
     // teclado: flechas para elegir, mayúscula + flechas para ordenar, Enter para tomarla
     el.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key], i = this.cartas.indexOf(o); if (d) { const j = Math.max(0, Math.min(this.cartas.length - 1, i + d)); if (e.shiftKey) this.pasar(i, j); this.cartas[j].el.focus(); this.encima = j; e.preventDefault(); } if (e.key === 'Enter') this.elegir(o); if (e.key === ' ') { e.preventDefault(); if (!enStreamer()) this.op.ver(o.carta); } };
     this.caja.append(el); this.cartas.push(o); this.op.cambio && this.op.cambio(); return o;
@@ -52,9 +53,12 @@ class Mano {
       if (abre && this.elegida !== this.cartas[this.encima]) x += Math.sign(i - this.encima) * Math.max(0, this.ancho * .26 - Math.abs(i - this.encima) * 10);
       if (alza) { s = this.elegida === o ? Math.max(1.06, s * 1.1) : 1.4; y = this.caja.clientHeight - this.alto * (s + 1) / 2 - 6 ; rot = 0; x = Math.max(this.ancho * s / 2 + 4, Math.min(W - this.ancho * s / 2 - 4, x)); }
       if (tom) { x = this.arrastra.mx - r.left; y = this.arrastra.my - r.top - this.alto * .5; s = this.arrastra.tira ? .4 : this.arrastra.fuera ? .72 : 1.12; rot = Math.max(-22, Math.min(22, o.vx * .018)); }
-      const k = 1 - Math.exp(-dt * (tom ? 26 : 13)), ax = o.x; o.x += (x - o.x) * k; o.y += (y - o.y) * k; o.s += (s - o.s) * k; o.rot += (rot - o.rot) * k * .8; o.giro += (0 - o.giro) * k * .7; o.vx = o.vx * .8 + (o.x - ax) / Math.max(dt, .008) * .2;
+      const k = 1 - Math.exp(-dt * (tom ? 26 : 13)), ax = o.x, a = this.arrastra;
+      // en la mano va pegada al dedo. Lo que la separaba de él al tomarla (dx, dy) se cierra aparte, para que no dé un salto
+      if (tom) { if (a.dx == null) { a.dx = o.x - x; a.dy = o.y - y; } a.dx *= 1 - k; a.dy *= 1 - k; o.x = x + a.dx; o.y = y + a.dy; } else { o.x += (x - o.x) * k; o.y += (y - o.y) * k; }
+       o.s += (s - o.s) * k; o.rot += (rot - o.rot) * k * .8; o.giro += (0 - o.giro) * k * .7; o.vx = o.vx * .8 + (o.x - ax) / Math.max(dt, .008) * .2;
       const tr = `translate(${(o.x - this.nat / 2).toFixed(1)}px,${(o.y + (this.alto - this.nat * 80 / 48) * .6).toFixed(1)}px) rotate(${o.rot.toFixed(2)}deg) scale(${(o.s * this.ancho / this.nat).toFixed(3)})`; if (tr !== o.tr) o.el.style.transform = o.tr = tr;
-      const z = tom ? 60 : alza ? 50 : i + 1; if (z !== o.z) o.el.style.zIndex = o.z = z; const g = o.giro.toFixed(0); if (g !== o.g) o.el.style.setProperty('--vuelta', (o.g = g) + 'deg');
+      const z = tom ? 60 : alza ? 50 : i + 1; if (z !== o.z) o.el.style.zIndex = o.z = z; const g = o.giro.toFixed(0); if (g !== o.g) { o.el.style.setProperty('--vuelta', (o.g = g) + 'deg'); const de = +g === 0; if (de !== o.de) o.el.classList.toggle('frente', o.de = de); }   // de frente no se ven ni el dorso ni los cantos: partida.css los quita
       const l = this.elegida === o || !!tom; if (l !== o.l) o.el.classList.toggle('tomada', o.l = l);
     });
   }

@@ -2,6 +2,11 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'fluido-20270102', titulo: 'Juego más fluido y cómodo', fecha: '2 de enero de 2027', l: [
+      ['arreglo', 'El inicio, el Pase y las partidas le exigen menos a tu celular.'],
+      ['arreglo', 'El libro de cartas y las cartas de tu mano siguen mejor al dedo.'],
+      ['arreglo', 'Botones más fáciles de tocar y títulos que se leen mejor en pantallas pequeñas.'],
+      ['arreglo', 'Contra los bots, la entrada «VS» sale entera solo la primera vez del día. El final se salta con un toque.']] },
     { id: 'cartas-20270101234756', titulo: 'Cartas ajustadas', fecha: '1 de enero de 2027', l: [
       ['cartas', "Espectro infernal: armadura de 0 a 2."]] },
     { id: 'regalos-20270101', titulo: 'Regalos y códigos', fecha: '1 de enero de 2027', l: [

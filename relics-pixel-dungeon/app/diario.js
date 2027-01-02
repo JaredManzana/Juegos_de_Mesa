@@ -30,10 +30,12 @@ const Diario = (() => {
   function gana(f) { const d = lee(); if (d.g[f]) return; d.g[f] = 1; const l = Object.keys(d.g).sort(); l.slice(0, -120).forEach(k => delete d.g[k]); localStorage.setItem('relics.diario', JSON.stringify(d)); punto(); if (racha() >= 7) Logros.da('racha'); Logros.da('diario'); Logros.racha(racha()); }
   const frase = () => { const n = racha(); return n > 1 ? `Llevas ${n} días seguidos.` : n === 1 ? 'Vuelve mañana para empezar una racha.' : ''; };
   function punto() { const e = $('#p-inicio [data-ir=diario] em'), ya = lee().g[fecha()]; e.textContent = ya ? 'Superado' : 'Nuevo'; e.classList.toggle('ya', !!ya); }
+  // mientras la carta se dibuja se ve su dorso, del mismo tamaño
+  const dorso = () => { const c = el('canvas', 'espera'); Carta3D.dorso().then(o => { c.width = o.width; c.height = o.height; c.getContext('2d').drawImage(o, 0, 0); }).catch(() => {}); return c; };
   let reloj = 0;
   function pinta() {
     const r = de(fecha()), g = lee().g, ya = g[r.fecha], p = $('#p-diario'); punto(); p.querySelector('.foto').style.setProperty('--h', heroeN(r.heroe)); p.querySelector('.reto b').textContent = r.nombre; p.querySelector('.reto small').textContent = r.texto;
-    p.querySelector('.cartas-r').replaceChildren(...r.ver.map(k => { const b = el('button', 'mini'); b.setAttribute('aria-label', 'Ver ' + POR[k].nombre); Mazos.dibuja(b, POR[k]); b.onclick = () => verCarta(POR[k]); return b; }));
+    p.querySelector('.cartas-r').replaceChildren(...r.ver.map(k => { const b = el('button', 'mini'); b.setAttribute('aria-label', 'Ver ' + POR[k].nombre); b.append(dorso()); Mazos.dibuja(b, POR[k]).then(() => b.querySelector('.espera').remove(), () => {}); b.onclick = () => verCarta(POR[k]); return b; }));
     p.querySelector('.semana').replaceChildren(...[6, 5, 4, 3, 2, 1, 0].map(i => { const f = fecha(i), d = el('span', (g[f] ? 'ya' : '') + (i ? '' : ' hoy')); d.append(el('i'), el('small', '', i ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][new Date(f + 'T12:00Z').getUTCDay()] : 'hoy')); return d; }));
     p.querySelector('.jugar-d').textContent = ya ? 'Jugarlo otra vez' : 'Aceptar el desafío'; clearInterval(reloj);
     const t = () => { if (fecha() !== r.fecha) return pinta(); const m = Math.ceil((864e5 - (Date.now() - 5 * 36e5) % 864e5) / 6e4), h = Math.floor(m / 60); p.querySelector('.prox').textContent = `${ya ? '¡Superado! ' + frase() : racha() ? frase() + ' No la pierdas.' : 'Es el mismo para todos.'} El próximo llega en ${h ? h + ' h' : m + ' min'}.`; }; t(); reloj = setInterval(t, 30000);

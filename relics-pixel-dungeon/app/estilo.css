@@ -72,3 +72,28 @@
  #p-estilo #e-vista{flex:1;min-width:0}#p-estilo .estilo-g .ficha-j .quien-p{gap:8px}#p-estilo .ficha-j .retrato{zoom:.62}#p-estilo .ficha-j h4{font-size:20px;line-height:1}#p-estilo .ficha-j .tit-p{font-size:14px;line-height:1.05}#p-estilo .estilo-g #e-guarda{margin:0;flex:none;min-width:92px;font-size:18px}
  #p-estilo .estilo-g #e-pestas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}#menu #p-estilo .estilo-g #e-pestas button{min-width:0;min-height:58px}
 }
+
+/* celular parado: «Volver» sube a donde estaba el hueco de la cabecera, «Guardar» va en su misma fila, y en «En partida» no se repite la tarjeta del perfil, para que las opciones se vean */
+@media(max-width:600px) and (orientation:portrait){#menu[data-p=estilo] #p-estilo{top:0;padding-top:8px}
+ #p-estilo .estilo-g #e-guarda{position:absolute;z-index:4;right:8px;top:8px;width:88px;min-width:0;min-height:44px;font-size:17px;padding-inline:0}
+ #p-estilo[data-g=partida] .estilo-g>.col-a{border:0;border-image:none;padding:0;height:0;min-height:0;margin-bottom:-10px;background:none;box-shadow:none}#p-estilo[data-g=partida] #e-vista{display:none}
+ #p-estilo .mapas{grid-auto-rows:max-content}#menu #e-grupos{gap:6px}#menu #e-grupos button{font-size:17px;padding-inline:0}#e-grupos b{white-space:nowrap}
+}
+/* celular bajito (360x640): todo lo de arriba se aprieta para que las opciones se vean. Las pestañas siguen todas a la vista, en dos filas bajas */
+@media(max-width:600px) and (max-height:760px) and (orientation:portrait){
+ #menu[data-p=estilo] #p-estilo{gap:6px}#p-estilo .estilo-g{gap:6px}#p-estilo[data-g=partida] .estilo-g>.col-a{margin-bottom:-6px}
+ #menu #e-grupos button{min-height:48px}
+ #p-estilo .estilo-g>.col-a{padding-block:0}
+ #p-estilo .ficha-j .retrato{zoom:.5}
+ #p-estilo .estilo-g #e-pestas{gap:5px 4px;padding:0;border:0;border-image:none;background:none;box-shadow:none}#p-estilo[data-g=guardado] .estilo-g #e-pestas{grid-template-columns:repeat(3,minmax(0,1fr))}#menu #p-estilo .estilo-g #e-pestas button{flex-direction:row;gap:3px;min-height:46px;border-left-width:4px;border-right-width:4px;padding:0 0 3px!important}#p-estilo #e-pestas button .in{--t:16px}#p-estilo #e-pestas button b{font-size:14px}
+ .e-der #e-vitrina{height:98px}#e-vitrina .puesto{height:92px}#e-vitrina canvas{width:calc(var(--w,16)*2px);height:calc(var(--a,16)*2px);margin-bottom:6px}#e-vitrina .yo canvas{width:calc(var(--w,12)*3px);height:calc(var(--a,15)*3px)}#e-vitrina .titulo{display:none}#e-vitrina .puesto::before{width:44px;height:14px;bottom:21px;box-shadow:0 0 0 2px #3f7fd6,0 5px 0 2px #1f3f70}#e-vitrina .con-emo{height:92px}#e-vitrina .con-emo::before{bottom:28px}#e-vitrina .con-emo small{min-height:2.1em}
+ #p-estilo .estilo-g #e-opciones{max-height:none;min-height:0}.e-der #e-nota{font-size:15px;min-height:0}.e-der{gap:4px}
+}
+/* celular acostado angosto (667x375): las tres columnas del acostado grande, en vez de una debajo de otra */
+@media(max-height:480px) and (min-width:601px) and (max-width:760px){
+ #p-estilo .estilo-g{display:grid;grid-template-columns:128px 122px minmax(0,1fr)}#p-estilo[data-g=guardado] .estilo-g{display:grid;grid-template-columns:122px minmax(0,1fr)}
+ #p-estilo .estilo-g>.col-a{max-height:none}#p-estilo .estilo-g .ficha-j .quien-p{flex-direction:column;text-align:center}#p-estilo .ficha-j h4{font-size:20px}#p-estilo .estilo-g #e-guarda{font-size:18px;padding-inline:0}
+ #p-estilo .estilo-g #e-pestas{flex-direction:column;overflow:hidden auto;border:0;border-image:none;background:none;box-shadow:none}#menu #p-estilo .estilo-g #e-pestas button{min-width:0;padding-inline:2px!important}
+}
+/* celular acostado: todas las pestañas a la vista, sin arrastrar ni quedar cortadas; se reparten el alto */
+@media(max-height:480px) and (min-width:601px){#p-estilo .estilo-g #e-pestas{gap:1px;padding:0;border:0;border-image:none;background:none;box-shadow:none}#menu #p-estilo .estilo-g #e-pestas button{flex:1 1 0;min-height:36px;max-height:46px}}

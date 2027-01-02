@@ -20,20 +20,20 @@ const Victoria = (() => {
   }
   const quieto = () => document.body.dataset.calidad === 'baja' || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-  let vivo = 0; function quita() { vivo++; document.querySelectorAll('#final .baba-v,#final .baba-l').forEach(c => c.remove()); document.querySelector('#final').classList.remove('con-goo'); }
+  let vivo = 0, prisa = false; function quita() { vivo++; prisa = false; document.querySelectorAll('#final .baba-v,#final .baba-l').forEach(c => c.remove()); document.querySelector('#final').classList.remove('con-goo'); }
   // la baba que escurre por las letras de VICTORIA. ya: sin movimiento
   function letras(h, ya) {
     const mia = vivo; [...h.children].forEach((s, n) => {
       const R = dado(77 + n * 31), c = document.createElement('canvas'), w = Math.round(+s.style.getPropertyValue('--w')), x0 = +s.style.getPropertyValue('--x'), i = new Image(); c.className = 'baba-l'; i.onload = () => {
         const a = i.naturalHeight, b = a + 12; c.width = w; c.height = b; c.style.cssText = `width:100%;height:${b / a * 100}%`; s.append(c); const g = c.getContext('2d'), tope = [], gota = []; for (let x = 0; x < w; x++) { tope.push(a * (.2 + .13 * Math.sin(x * .7 + n * 2) + R() * .07)); } for (let k = 0; k < Math.max(2, w / 7); k++) gota.push({ x: 2 + R() * (w - 5) | 0, l: a * (.5 + R() * .65), w: R() < .4 ? 3 : 2, t: R() * .5 });
-        const t0 = performance.now(); (function paso() { if (mia !== vivo) return; const t = ya ? 9 : (performance.now() - t0) / 1000, k = Math.min(1, t / .8), [q, f] = lz(w, b); f.fillStyle = '#000'; for (let x = 0; x < w; x++) f.fillRect(x, 0, 1, tope[x] * k); f.globalCompositeOperation = 'source-over'; for (const o of gota) { const l = tope[o.x] * k + (o.l - tope[o.x]) * Math.min(1, Math.max(0, t - .5 - o.t) / 1.6); if (t > .5 + o.t) { f.fillRect(o.x, 0, o.w, l); f.fillRect(o.x - 1, l - 3, o.w + 2, 3); } }
+        const t0 = performance.now(); (function paso() { if (mia !== vivo) return; const t = ya || prisa ? 9 : (performance.now() - t0) / 1000, k = Math.min(1, t / .8), [q, f] = lz(w, b); f.fillStyle = '#000'; for (let x = 0; x < w; x++) f.fillRect(x, 0, 1, tope[x] * k); f.globalCompositeOperation = 'source-over'; for (const o of gota) { const l = tope[o.x] * k + (o.l - tope[o.x]) * Math.min(1, Math.max(0, t - .5 - o.t) / 1.6); if (t > .5 + o.t) { f.fillRect(o.x, 0, o.w, l); f.fillRect(o.x - 1, l - 3, o.w + 2, 3); } }
           const [m, mg] = lz(w, b); mg.drawImage(i, x0, 0, w, a, 0, 0, w, a); mg.globalCompositeOperation = 'source-in'; mg.drawImage(q, 0, 0); mg.globalCompositeOperation = 'source-over'; f.globalCompositeOperation = 'source-over'; for (const o of gota) { const l = tope[o.x] * k + (o.l - tope[o.x]) * Math.min(1, Math.max(0, t - .5 - o.t) / 1.6); if (l > a - 4) { mg.fillStyle = '#000'; mg.fillRect(o.x, a - 5, o.w, l - a + 5); mg.fillRect(o.x - (o.w > 2 ? 0 : 1), l - 2, o.w + (o.w > 2 ? 0 : 1), 2); } } pule(m, mg); g.clearRect(0, 0, w, b); g.drawImage(m, 0, 0); if (t < 3) requestAnimationFrame(paso); })();
       }; i.src = 'assets/ui/letrero-victoria.png';
     });
   }
   // f: la pantalla final. Devuelve una promesa que se cumple cuando la baba ya golpeó la pantalla: ahí entran las letras
   async function goo(f) {
-    quita(); const mia = ++vivo, K = innerWidth <= 600 ? 3 : 4, [c, g] = lz(f.clientWidth / K, f.clientHeight / K), w = c.width, h = c.height, poco = quieto(); c.className = 'baba-v'; f.insertBefore(c, f.querySelector('.centro')); f.classList.add('con-goo'); const hoja = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = HOJA; }); if (mia !== vivo || !hoja) return;
+    quita(); const mia = ++vivo, K = innerWidth <= 600 ? 3 : 4, [c, g] = lz(f.clientWidth / K, f.clientHeight / K), w = c.width, h = c.height; let poco = quieto(); c.className = 'baba-v'; f.insertBefore(c, f.querySelector('.centro')); f.classList.add('con-goo'); const hoja = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = HOJA; }); if (mia !== vivo || !hoja) return;
     const R = dado(Date.now() & 65535), m = Math.min(w, h), alto = h > w, cx = w / 2, cy = h * .56, n = alto ? 15 : 19, M = [], LADO = alto ? [[.16, .1], [.86, .07], [.5, .05], [.08, .27], [.94, .3], [.12, .9], [.88, .93], [.5, .97]] : [[.1, .2], [.9, .16], [.06, .62], [.94, .6], [.2, .88], [.82, .9], [.3, .1], [.7, .08]];
     for (let i = 0; i < n; i++) { const fijo = LADO[i], x = fijo ? fijo[0] : R() < .5 ? R() * .24 : 1 - R() * .24, y = fijo ? fijo[1] : R(), r = fijo ? m * al(.075, .12) : m * al(.03, .065); M.push({ x: x * w, y: y * h, c: mancha(Math.max(4, r | 0), i * 97 + (Date.now() & 1023)), r, t: .22 + R() * .5 + (fijo ? 0 : .12), son: i % 3 === 0, gotas: Array.from({ length: fijo ? 2 + R() * 2 | 0 : 1 }, () => ({ dx: (R() - .5) * r * 1.3, l: r * (.9 + R() * 2.6), w: R() < .5 ? 2 : 3, v: .5 + R() })) }); }
     // la de arriba: una cortina con ondas y chorros de distinto largo
@@ -41,7 +41,7 @@ const Victoria = (() => {
     const CRECE = .95, t0 = performance.now(), sonados = new Set(); let avisa; const golpe = new Promise(r => avisa = r), ULT = Math.max(...M.map(q => q.t)), [cap, cg] = lz(w, h); let dicho = false, rev = false;
     const cuadroGoo = (t, e, sx, sy) => { const s = [0, 1, 2, 1], k = s[(t * 9 | 0) % 4], W_ = W * e * sx, H_ = H * e * sy; g.imageSmoothingEnabled = false; g.drawImage(hoja, k * W, 0, W, H, cx - W_ / 2 | 0, cy + m * .12 - H_ | 0, W_ | 0, H_ | 0); };
     (function paso() {
-      if (mia !== vivo) return; const t = poco ? 99 : (performance.now() - t0) / 1000, u = t - CRECE; g.clearRect(0, 0, w, h);
+      if (mia !== vivo) return; if (prisa) poco = true; const t = poco ? 99 : (performance.now() - t0) / 1000, u = t - CRECE; g.clearRect(0, 0, w, h);
       if (u < 0) { const e0 = m / 62, z = t / CRECE, golpes = Math.min(3, z * 3.3 | 0), e = e0 * (1 + golpes * .32 + .16 * Math.sin((z * 3.3 % 1) * Math.PI)), tem = z > .75 ? (Math.random() - .5) * 3 : 0; if (golpes && !sonados.has('g' + golpes)) { sonados.add('g' + golpes); Sonido.suena('gas', .5 + golpes * .15); } g.save(); g.translate(tem, 0); cuadroGoo(t, e, 1 + .1 * Math.sin(t * 20), 1 - .08 * Math.sin(t * 20)); g.restore(); return requestAnimationFrame(paso); }
       if (!rev) { rev = true; if (!poco) { Sonido.suena('choque'); Sonido.suena('remate', .6); f.animate(Array.from({ length: 9 }, (_, i) => ({ transform: i === 8 ? 'none' : `translate(${(Math.random() - .5) * 26 * (1 - i / 9)}px,${(Math.random() - .5) * 26 * (1 - i / 9)}px)` })), { duration: 420 }); } }
       // los goterones vienen hacia la pantalla: salen de Goo y crecen hasta estrellarse
@@ -58,5 +58,5 @@ const Victoria = (() => {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.className = 'mini-v'; c.width = 168; c.height = 64; const i = new Image(); i.onload = () => { g.drawImage(i, 2, 14, 164, Math.round(i.naturalHeight * 164 / i.naturalWidth)); [[20, 12, 9, 5], [150, 50, 9, 8], [96, 8, 7, 12], [58, 54, 6, 21], [124, 16, 5, 2]].forEach(([x, y, r, s]) => { const q = mancha(r, s); g.drawImage(q, x - q.width / 2 | 0, y - q.height / 2 | 0); }); }; i.src = 'assets/ui/letrero-victoria.png'; return c;
   }
   const prueba = () => !EN_WEB && new URLSearchParams(location.search).get('victoria') || '';
-  return { goo, letras, quita, mini, mancha, prueba };
+  return { apura() { prisa = true; }, goo, letras, quita, mini, mancha, prueba };
 })();

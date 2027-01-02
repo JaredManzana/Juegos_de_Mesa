@@ -119,9 +119,9 @@ const Ranked = (() => {
   // pasar a otro rango ya conseguido
   function pasa(d) { const z = mirando + d; if (z < 0 || z > topeZ()) { Sonido.suena('boton', .5); return; } Sonido.suena('carta-pasar'); Motor.pausa = false; monta(z, d); datosSala(); }
   function desliza(v) {   // el dedo mueve la medalla; al soltar, pasa o vuelve
-    v.onpointerdown = e => { if (e.target.closest('button')) return; arrastre = { x: e.clientX, id: e.pointerId, t: performance.now() }; try { v.setPointerCapture(e.pointerId); } catch { /* ya soltó */ } };
-    v.onpointermove = e => { if (!arrastre || arrastre.id !== e.pointerId) return; const d = e.clientX - arrastre.x, fuera = d > 0 ? mirando === 0 : mirando >= topeZ(); lado = d / (v.clientWidth / 5) * (fuera ? .25 : 1); };
-    v.onpointerup = v.onpointercancel = e => { if (!arrastre) return; const d = e.clientX - arrastre.x, rapido = Math.abs(d) / Math.max(1, performance.now() - arrastre.t) > .45; arrastre = null; if (e.type === 'pointerup' && (Math.abs(d) > v.clientWidth * .22 || rapido && Math.abs(d) > 24)) pasa(d > 0 ? -1 : 1); };
+    v.onpointerdown = e => { if (e.target.closest('button') || (arrastre && !e.isPrimary)) return; arrastre = { x: e.clientX, id: e.pointerId, l: [] }; Tiron.pon(arrastre.l, e); try { v.setPointerCapture(e.pointerId); } catch { /* ya soltó */ } };
+    v.onpointermove = e => { if (!arrastre || arrastre.id !== e.pointerId) return; Tiron.pon(arrastre.l, e); const d = e.clientX - arrastre.x, fuera = d > 0 ? mirando === 0 : mirando >= topeZ(); lado = d / (v.clientWidth / 5) * (fuera ? .25 : 1); };
+    v.onpointerup = v.onpointercancel = e => { if (!arrastre || arrastre.id !== e.pointerId) return; Tiron.pon(arrastre.l, e); const d = e.clientX - arrastre.x, r = Tiron.mide(arrastre.l) * Math.sign(d); arrastre = null; if (e.type === 'pointerup' && r > -.45 && (Math.abs(d) > v.clientWidth * .22 || r > .45 && Math.abs(d) > 24)) pasa(d > 0 ? -1 : 1); };
   }
   function datosSala() {
     if (!G) return; const c = G.querySelector('.info-r'), v = G.querySelector('.ventana-r'), m = mio(), e = enZona(mirando), q = Z[mirando], tope = topeZ(); v.querySelector('.ant').hidden = mirando === 0; v.querySelector('.sig').hidden = mirando >= tope; c.style.setProperty('--z', q.col[0]); G.querySelector('.puntos-r').replaceChildren(...(tope ? Array.from({ length: tope + 1 }, (_, i) => el('i', i === mirando ? 'si' : '')) : []));

@@ -184,7 +184,7 @@ const Comunidad = (() => {
     const y = $('#p-amigos .lista-a'), top = y ? y.scrollTop : 0; iz.append(tabs, l); g.append(iz, detalle(mis.find(a => a.nombre === sel)));
     if (sel) g.lastChild.prepend(boton('Volver a la lista', () => { sel = ''; pintaAmigos(); }, 'a-lista')); quieta(S); S.replaceChildren(cabeza('Amigos'), g); l.scrollTop = top;
   }
-  const vacio = t => { const c = caja('', 'sola'); c.append(el('p', 'nota-p', t)); if (!Identidad.cuenta && EN_WEB) c.append(boton('Entrar con mi cuenta', () => location.reload(), 'principal')); return c; };
+  const vacio = t => { const c = caja('', 'sola'); c.append(el('p', 'nota-p', t)); if (!Acceso.usuario()) c.append(boton('Entrar o crear cuenta', Acceso.abre, 'principal')); return c; };
 
   /* ----- retos: llegan por el vestíbulo, sin servidor ----- */
   let pedidos = new Set();

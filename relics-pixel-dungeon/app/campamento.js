@@ -16,14 +16,29 @@ const Campamento = (() => {
     const crea = async (d, [f, c, dir]) => { const x = await Sala.crearFigura({ ...d, f, c, bando: 'yo', vida: 1, dano: 0, arm: 0, mas: { nums: false } }); x.dir = dir; if (n !== vez) Sala.quitar(x); else gente.push(x); return x; };
     const h = await crea({ heroe: Identidad.heroe() }, HEROE); h.heroe = null; h.fila = 6; h.soyYo = true;   // la fila 6 de la hoja es la armadura propia de cada clase
     for (let i = 0; i < ids.length; i++) { if (n !== vez) return; const h = mios[i] && await Tintes.hoja(mios[i].id, mios[i].v, 'assets/'); if (n !== vez) return; const x = await crea({ id: ids[i] }, SITIOS[i]); if (h) x.h = h; }
-    if (n !== vez) return; puesto = true; document.body.classList.add('acampa'); clearInterval(reloj); if (quieto || Motor.calidad === 'baja') setTimeout(() => { if (n === vez && vivo) Motor.pausa = true; }, 1500); else reloj = setInterval(() => { if (!document.hidden && gente.length) gesto(gente[Math.floor(Math.random() * gente.length)]); }, 3800);
+    if (n !== vez) return; puesto = true; Motor.velar(1500); document.body.classList.add('acampa'); clearInterval(reloj); if (quieto || Motor.calidad === 'baja') setTimeout(() => { if (n === vez && vivo) Motor.pausa = true; }, 1500); else reloj = setInterval(() => { if (!document.hidden && !Motor.tapado && gente.length) gesto(gente[Math.floor(Math.random() * gente.length)]); }, 3800);
   }
   function gesto(x, fuerte) { if (x.ocupado) return; x.ocupado = true; const fin = () => { x.dy = 0; x.ocupado = false; }; if (fuerte || Math.random() < .55) Reloj.anim(380, k => x.dy = Math.sin(k * Math.PI) * (fuerte ? .42 : .16)).then(fin); else { x.poner('atacar'); setTimeout(fin, 900); } }
   function desmonta() { vez++; clearInterval(reloj); gente.forEach(x => Sala.quitar(x)); gente = []; Sala.hoguera(null);   // siempre: aunque el campamento no hubiera terminado de cargar
     puesto = false; document.body.classList.remove('acampa'); }
+  // con Ajustes abierto en el inicio se para lo de atrás. Se mira la ventana y no el botón, porque se cierra desde muchos sitios
+  // en la partida igual: contra la máquina el tablero deja de dibujarse; en línea o mirando sigue a 5 cuadros por segundo. El reloj y las jugadas no se paran nunca
+  const tapa = () => { const c = document.body.classList, menu = c.contains('en-menu'), si = $('#ajustes').classList.contains('ve') && (menu ? $('#menu').dataset.p === 'inicio' : /^(red|ver)$/.test(P.modo) ? 200 : true); if (si !== Motor.tapado) { Motor.tapado = si; c.toggle('tapado', !!si); } }, mira = new MutationObserver(tapa);
+  for (const q of [document.body, $('#menu'), $('#ajustes')]) mira.observe(q, { attributes: true, attributeFilter: ['class', 'data-p'] });
+  /* Las animaciones del inicio a su ritmo. Mientras una animación CSS corre, el navegador recalcula estilos en cada cuadro (60 por segundo) aunque el dibujo cambie 12.
+     Se dejan en pausa y se adelantan cada 80 ms, lo que dura un cuadro de la llama. El destello de «Jugar» sí corre suelto, pero solo mientras cruza el botón */
+  let latido = 0, suyas = [];
+  function late(si) {
+    clearInterval(latido); suyas.forEach(a => a.play()); suyas = []; if (!si) return; let n = 0;
+    latido = setInterval(() => {
+      if (document.hidden) return; if (Motor.tapado) return suyas.forEach(a => a.pause());
+      if (n++ % 12 === 0) suyas = $('#menu').getAnimations({ subtree: true }).filter(a => /^(ll|late-b|late-p|destello)$/.test(a.animationName));
+      const t = performance.now(); for (const a of suyas) { if (a.animationName !== 'destello') { a.pause(); a.currentTime = t; } else if (t % 5000 < 3880) { if (a.playState !== 'paused' || a.currentTime) { a.pause(); a.currentTime = 0; } } else if (a.playState === 'paused') { a.currentTime = t % 5000; a.play(); } }
+    }, 80);
+  }
   return {
     get activo() { return vivo; }, encuadra,
-    prende(si) { if (si === vivo && !si) return; if (!Motor.lienzo) { vivo = si; return; } if (si) { vivo = true; Motor.pausa = false; Motor.calmo = matchMedia('(pointer:coarse)').matches; monta(); } else { vivo = Motor.calmo = false; desmonta(); Motor.pausa = true; } },
+    prende(si) { if (si === vivo && !si) return; if (!Motor.lienzo) { vivo = si; return; } if (si) { vivo = true; late(true); Motor.pausa = false; Motor.calmo = matchMedia('(pointer:coarse)').matches; monta(); } else { vivo = Motor.calmo = false; late(false); desmonta(); Motor.pausa = true; } },
     listo() { if (vivo) this.prende(true); }, refresca() { if (vivo && Motor.lienzo && puesto) this.prende(true); }, viste() { const k = Identidad.heroe(); if (k !== clave) { clave = k; if (vivo && Motor.lienzo) this.prende(true); } },
     // tocar el fuego lo aviva; tocar a alguien lo hace saltar
     toca(px, py) {
