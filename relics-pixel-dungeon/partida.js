@@ -23,9 +23,9 @@ addEventListener('pointerdown', () => { if (ocupado && !P.aldia && !P.repe && !f
 // cada mitad del tablero lleva el bioma que eligió su jugador (Estilo). El jefe trae el suyo
 const salaJefe = b => (P.jefe && jefeDe(b) || {}).sala, salaDe = b => salaJefe(b) || Estilo.de(!P.adornos && b === 'yo' && conMano(b) ? Estilo.mio() : adornoDe(b).z, P.semilla, sillaDe(b));
 async function ponSala() { document.body.dataset.bioma = salaDe('yo'); await Sala.ambientar(salaDe('yo'), salaDe('rival')); }
-// música tensa: la del bioma de quien tenga menos vida. Si empatan, sigue la que sonaba
+// música tensa: la del bioma de quien tenga menos vida. Si empatan, sigue la que sonaba; para salir de ella hay que curarse un poco más (así no va y viene). Sin apuro, las canciones de los dos biomas
 let apura = ''; function tension() { if (Motor.pausa) return; if (P.jefe) return Sonido.musica(JEFES[P.jefe].musica || salaDe('rival') + '_tense');
-  const l = [heroe('yo'), heroe('rival')].filter(h => h && h.vida <= VIDA / 3).sort((a, b) => a.vida - b.vida); if (!l.length) { apura = ''; return Sonido.musica(salaDe('yo')); }
+  const l = [heroe('yo'), heroe('rival')].filter(h => h && h.vida <= VIDA / (h.bando === apura ? 2.5 : 3)).sort((a, b) => a.vida - b.vida); if (!l.length) { apura = ''; return Sonido.musica(salaDe('yo'), salaDe('rival')); }
   if (l.length < 2 || l[0].vida !== l[1].vida || !apura) apura = l[0].bando; Sonido.musica(salaDe(apura) + '_tense'); }
 let enCurso = null; async function solo(fn) { if (ocupado) return; ocupado = true; const p = partida; limpiar(); ayuda(); estados(); Reloj.velocidad = ritmo(); try { await (enCurso = fn()); } catch (e) { console.warn('Jugada rota', e && e.stack); } finally { if (p === partida) { Reloj.velocidad = ritmo(); ocupado = false; Sala.senalar(); tension(); estados(); if (caida) final(); } } }
 

@@ -73,40 +73,92 @@ const Sonido = (() => {
     if (n === 'dolor') return suena(f + '-duele', .7); if (n === 'muerte') return suena(f + '-muere');
     if (n === 'disparo') return suena('disparo-' + extra); suena(n);
   }
-  /* música: dos reproductores fijos que se turnan y se funden. Cada sala tiene varios temas y nunca repite el que acaba de sonar.
-     Son siempre los mismos dos (el celular solo deja sonar a los que ya tocaste) y el siguiente tema se baja antes de hacer falta.
-     Un vigilante mira cada segundo que la canción avance: si una descarga falla o se cuelga, pone otra. Antes ahí se quedaba en silencio */
+  /* música: dos reproductores fijos que se turnan y se funden (siempre los mismos dos: el celular solo deja sonar a los que ya tocaste).
+     - La que entra no empieza a subir hasta que suena de verdad, y la que sale no baja hasta entonces: nunca hay hueco aunque tarde en bajar.
+     - Cada canción da paso donde de verdad se apaga (no en su último segundo, que suele ser silencio). Las que se repiten se funden consigo mismas.
+     - Con dos biomas se alternan, suenan las 6 antes de repetir, y de las que quedan suele tocar la que mejor pega con los acordes de la anterior.
+     - Un vigilante mira cada segundo que avance: si una descarga falla o se cuelga, pone otra.
+     El refugio va en un marco: su música la lleva la página de fuera (LaMusica), así el paso entre menú y refugio también se funde */
   const SALAS = ['sewers', 'prison', 'caves', 'city', 'halls', 'refugio'], CUANTOS = { refugio: 5 }, QUIETA = 4;
-  let dos = null, pista = null, cual = '', tema = '', antes = {}, salas = [], vuelta = 0, tocado = false, lista = '', fijo = '', seguidas = 0, mira = [0, 0], fundido = 0;
-  // volumen medio medido de cada pista (dB): todas se llevan a la misma fuerza
-  const DB = { city_1: -23.7, city_2: -20.3, city_3: -19.5, sewers_1: -25.2, sewers_2: -23.2, sewers_3: -24.7, caves_1: -24.8, caves_2: -27, caves_3: -27.4, prison_1: -26.8, prison_2: -23.4, prison_3: -22, halls_1: -23.4, halls_2: -23, halls_3: -23.3, theme_1: -20.6, halls_tense: -23.5, caves_tense: -22.3, sewers_tense: -23.7, city_tense: -22.3, prison_tense: -19.2, prison_boss: -21.5, refugio_1: -20.1, refugio_2: -24.5, refugio_3: -20, refugio_4: -16.4, refugio_5: -24.1 }, nivel = () => Math.min(1, mMu * .85 * 10 ** ((-26.8 - (DB[tema] || -24)) / 20));
-  function musica(...l) { l = l.map(x => x.replace('inundada', 'sewers')); const n = l.join('+'); if (n === cual) return; cual = n; salas = l.filter(x => SALAS.includes(x)); vuelta = 0; lista = ''; if (tocado) pon(); }
+  // medido de cada archivo: fuerza (LUFS), segundo en que empieza a oírse, segundos antes del final en que da paso, notas del principio y del final (12, de La a Sol#, en hexadecimal)
+  const MIDE = {
+    caves_1: [-26.8, 0.9, 3, '000f14011041', '002f14111153'],
+    caves_2: [-26.0, 0, 5, '110f37663189', '611f0a32a1d9'],
+    caves_3: [-26.5, 0, 4.6, '240d155432cf', '268508b8f574'],
+    caves_tense: [-21.3, 0, 5.4, '320d5f9493a7', '02ba27f3d1f4'],
+    city_1: [-22.0, 0.7, 3, '000f3636d6e4', '250227f743e9'],
+    city_2: [-18.8, 0, 3, '101a2637f4d2', '081714c8a18f'],
+    city_3: [-17.8, 0, 3, '102f164783ba', '070c27f3a1d5'],
+    city_tense: [-20.9, 0, 5.4, '10061315c2f2', '0e2b462594f1'],
+    halls_1: [-22.7, 0.9, 3, '034c1b0614f5', '140f39cb969e'],
+    halls_2: [-22.4, 0, 3, '011f14443251', '110f3c4697e3'],
+    halls_3: [-21.7, 0.1, 4.1, '022f356643a2', '30063252514f'],
+    halls_tense: [-21.6, 0, 5.3, '021f25347150', '023f7a675595'],
+    prison_1: [-25.9, 1.2, 4.1, '01f3183342b5', '36290ba3f572'],
+    prison_2: [-21.8, 0, 3.6, '043f055241db', '121c011301f1'],
+    prison_3: [-20.2, 0, 5.2, '16050bd331af', '02b30f1383c3'],
+    prison_boss: [-19.1, 0, 4.4, '120f17355283', '260f1df3c297'],
+    prison_tense: [-19.1, 0, 5.3, '0117286533f6', '011e1fd43397'],
+    refugio_1: [-18.1, 0, 5.2, '319122032f11', '619370321d1f'],
+    refugio_2: [-21.0, 0.4, 15.9, '11001030900f', '00401062010f'],
+    refugio_3: [-17.1, 0.1, 12.8, 'f3a5201e5123', 'f292100c1022'],
+    refugio_4: [-14.4, 0, 3, '070f01427160', '142f18341290'],
+    refugio_5: [-20.9, 0, 7.2, 'f024570a3110', '308f1a2c5333'],
+    sewers_1: [-22.8, 0.8, 3, '3d170e82f162', '272d0c35a3f1'],
+    sewers_2: [-20.6, 0.6, 3.2, '1f1a4aa2c063', '286d07f4b570'],
+    sewers_3: [-22.6, 0.7, 3.8, '01121f925341', '23130ff3d380'],
+    sewers_tense: [-22.1, 0, 3.2, '25071fb5e472', '22640fe24654'],
+    theme_1: [-18.1, 0.2, 3, 'f046310b7211', '303f14152240']
+  };
+  let PAPA = null; try { if (parent !== window) PAPA = parent.LaMusica || null; } catch { /* marco de otra web */ }
+  let dos = null, pista = null, cual = '', tema = '', antes = {}, bolsa = {}, salas = [], vuelta = 0, tocado = false, lista = '', fijo = '', seguidas = 0, mira = [-1, 0], reloj = 0, ult = 0, maestro = 0, cola = null;
+  // todas a la misma fuerza; las tensas, un pelo por encima
+  const nivel = t => Math.min(1, mMu * .85 * 10 ** ((-26.8 + (t.endsWith('_tense') ? 1.5 : 0) - (MIDE[t] || [-22])[0]) / 20));
+  const debe = () => tocado && !!cual && !silMu && !document.hidden, otro = () => dos[pista === dos[0] ? 1 : 0];
+  const pega = (a, b) => { if (!MIDE[a] || !MIDE[b]) return 0; let s = 0, x = 0, y = 0; for (let i = 0; i < 12; i++) { const p = parseInt(MIDE[a][4][i], 16), q = parseInt(MIDE[b][3][i], 16); s += p * q; x += p * p; y += q * q; } return s / Math.sqrt(x * y || 1); };
+  const suelta = () => { if (lista && lista !== fijo && salas.length) (bolsa[lista.split('_')[0]] || []).push(lista); lista = ''; };   // la que estaba preparada y no llegó a sonar vuelve a la bolsa
+  function musica(...l) {
+    if (PAPA) return PAPA.musica(...l); l = [...new Set(l.map(x => x.replace('inundada', 'sewers')))]; const n = l.join('+'); if (n === cual) return;
+    suelta(); cual = n; salas = l.filter(x => SALAS.includes(x)); vuelta = 0; if (tocado) pon(n.endsWith('_tense') ? 2 : 3);
+  }
   // dejar fijo un tema de la sala (o '' para que se turnen)
-  function fija(t) { fijo = t || ''; lista = ''; if (tocado && salas.length) pon(); }
-  // dormida: el refugio abierto encima pone su propia música
-  let sueno = false; const duerme = si => { sueno = si; if (pista) si ? pista.pause() : !silMu && !document.hidden && pista.play().catch(() => {}); };
-  const debe = () => tocado && cual && !silMu && !document.hidden && !sueno, otro = () => dos[pista === dos[0] ? 1 : 0];
+  function fija(t) { if (PAPA) return PAPA.fija(t); if (fijo === (t || '')) return; suelta(); fijo = t || ''; if (tocado && salas.length && tema !== fijo) pon(3); }
   function elige() {
     if (!salas.length) return cual; const sala = salas[vuelta++ % salas.length]; if (fijo.startsWith(sala + '_')) return fijo;
-    const l = Array.from({ length: CUANTOS[sala] || 3 }, (_, i) => sala + '_' + (i + 1)).filter(x => x !== antes[sala]); return antes[sala] = l[Math.floor(Math.random() * l.length)];
+    if (!bolsa[sala] || !bolsa[sala].length) bolsa[sala] = Array.from({ length: CUANTOS[sala] || 3 }, (_, i) => sala + '_' + (i + 1));
+    const b = bolsa[sala], l = b.filter(x => x !== antes[sala]).sort((x, y) => pega(tema, y) - pega(tema, x)), t = l[Math.random() < .65 ? 0 : Math.random() * l.length | 0] || b[0]; b.splice(b.indexOf(t), 1); return t;
   }
   function carga(a, t) { if (a.tema === t && !a.error) return; a.tema = t; a.src = R + 'musica/' + t + '.ogg'; a.load(); }
-  const prepara = () => { if (salas.length && !fijo) { lista = elige(); carga(otro(), lista); } };
-  function pon() {
-    if (!dos) dos = [0, 1].map(() => { const a = new Audio(); a.preload = 'auto'; a.onended = () => { if (a === pista && !a.loop) pon(); }; a.ontimeupdate = () => { if (a === pista && !a.loop && a.duration - a.currentTime < 2.4 && a.currentTime > 5) pon(); }; return a; });
-    const a = pista ? otro() : dos[0], vieja = pista; tema = lista || elige(); lista = ''; if (a.error) a.tema = ''; carga(a, tema); pista = a; a.loop = !salas.length || !!fijo; a.volume = 0; try { a.currentTime = 0; } catch { /* aún sin datos */ } mira = [-1, 0];
-    if (debe()) a.play().catch(() => {}); clearInterval(fundido); let k = 0;
-    fundido = setInterval(() => { k = Math.min(1, k + .04); a.volume = k * nivel(); if (vieja) vieja.volume = Math.max(0, vieja.volume - .03); if (k >= 1) { clearInterval(fundido); fundido = 0; if (vieja) vieja.pause(); prepara(); } }, 60);
+  function pon(seg) {
+    if (!dos) dos = [0, 1].map(() => { const a = new Audio(); a.preload = 'auto'; a.g = 0; a.tema = ''; a.onended = () => { if (a === pista && !cola) pon(1.5); }; a.ontimeupdate = () => { if (a === pista && !cola && a.g === 1 && a.currentTime > 8 && a.duration - a.currentTime < (MIDE[a.tema] || [0, 0, 3])[2]) pon(1.8); }; return a; });
+    tema = lista || elige(); lista = ''; antes[tema.split('_')[0]] = tema;
+    if (pista && pista.g > 0 && otro().g > 0) { cola = [tema, seg]; if (pista.g < otro().g) pista = otro(); pista.sube = .5; otro().baja = .4; return late(); }   // cambio a mitad de un fundido: se queda la que más suena, se va la otra y entonces entra la nueva
+    cola = null; arranca(tema, seg);
   }
+  function arranca(t, seg) {
+    const a = !pista ? dos[0] : pista.g > 0 ? otro() : pista; pista = a; carga(a, t); a.g = 0; a.sube = seg; a.volume = 0; otro().baja = seg * 1.4; mira = [-1, 0];
+    try { a.currentTime = (MIDE[t] || [0, 0])[1]; } catch { /* aún sin datos */ } vive();
+  }
+  const pinta = () => { for (const a of dos || []) a.volume = Math.min(1, Math.sin(a.g * Math.PI / 2) * maestro * nivel(a.tema)); };
+  function late() { if (!reloj && dos) { ult = performance.now(); reloj = setInterval(paso, 40); } }
+  function paso() {
+    const n = performance.now(), d = Math.min(.25, (n - ult) / 1000), si = debe(), o = otro(); ult = n;
+    maestro = document.hidden ? 0 : si ? Math.min(1, maestro + d / .8) : Math.max(0, maestro - d / .5);
+    if (!maestro && !si) { o.g = 0; for (const a of dos) a.pause(); if (cola) { const c = cola; cola = null; arranca(...c); } pinta(); clearInterval(reloj); reloj = 0; return; }
+    const oye = pista.g > 0 || pista.readyState > 2 && !pista.paused; if (oye) pista.g = Math.min(1, pista.g + d / pista.sube);
+    if (o.g > 0 && (oye || cola || o.ended)) o.g = Math.max(0, o.g - d / o.baja); pinta();
+    if (!o.g) { if (!o.paused) o.pause(); if (cola) { const c = cola; cola = null; return arranca(...c); } if (pista.g === 1 && maestro === 1) { clearInterval(reloj); reloj = 0; if (!lista) { lista = elige(); carga(o, lista); } } }
+  }
+  function vive() { if (pista && debe() && pista.paused && !pista.ended) pista.play().catch(() => {}); late(); }
   setInterval(() => {
-    if (!pista || !debe()) { mira = [-1, 0]; return; } const x = pista.currentTime; if (x !== mira[0] && !pista.paused) { mira = [x, 0]; seguidas = 0; return; }
-    if (pista.paused && !pista.ended && !pista.error) pista.play().catch(() => {}); if (++mira[1] < (pista.error ? 1 : QUIETA)) return;
-    if (seguidas++ > 5 && seguidas % 8) return; lista = ''; pista.tema = ''; otro().tema = ''; pon();   // sin internet no insiste a cada rato
+    if (!pista || !debe() || cola) { mira = [-1, 0]; return; } const x = pista.currentTime; if (x !== mira[0] && !pista.paused) { mira = [x, 0]; seguidas = 0; return; }
+    vive(); const o = otro(); if (++mira[1] < (pista.error ? 1 : o.g > 0 && !o.ended ? 12 : QUIETA)) return;   // con la anterior aún sonando no hay prisa: se deja bajar
+    if (seguidas++ > 5 && seguidas % 8) return; lista = ''; pista.tema = ''; if (!o.g) o.tema = ''; pon(2);   // sin internet no insiste a cada rato
   }, 1000);
   // El navegador solo deja sonar después de un toque de verdad, y en celular eso es LEVANTAR el dedo, no apoyarlo. Además puede dormir el sonido al cambiar de aplicación: cada toque lo despierta si hace falta
-  function despierta() { tocado = true; if (cx && cx.state !== 'running') cx.resume().catch(() => {}); if (!pista) { if (cual) pon(); } else if (pista.paused && !pista.ended && !silMu && !document.hidden && !sueno) pista.play().catch(() => {}); }
+  function despierta() { if (cx && cx.state !== 'running') cx.resume().catch(() => {}); if (PAPA) return PAPA.despierta(); tocado = true; if (!pista) { if (cual) pon(2.5); } else if (pista.paused) vive(); }
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, despierta, true);
-  const aplica = () => { if (bus) bus.gain.value = silFx ? 0 : mFx; if (pista) { pista.volume = nivel(); silMu || sueno ? pista.pause() : pista.play().catch(() => {}); } guarda(); };
+  const aplica = () => { if (bus) bus.gain.value = silFx ? 0 : mFx; if (pista) { pinta(); vive(); } guarda(); };
   let cargados = false; async function abrir(avance) {
     if (cx) return; cx = new (window.AudioContext || webkitAudioContext)(); cx.resume().catch(() => {});   // sin esperar: en celular no contesta hasta que se levanta el dedo
     const c = cx.createDynamicsCompressor(); c.threshold.value = -14; c.connect(cx.destination); bus = cx.createGain(); bus.gain.value = silFx ? 0 : mFx; bus.connect(c);
@@ -117,7 +169,8 @@ const Sonido = (() => {
     await Promise.all(l.map(async m => { try { buf[m] = igualar(await cx.decodeAudioData(await (await fetch(R + 'sonidos/' + m + '.' + (EXT[m] || 'mp3'))).arrayBuffer())); } catch (e) { malos.push(m); } if (avance) avance(++n / l.length); }));
     if (malos.length) console.error('Sonidos que no cargan:', malos.join(', ')); cargados = true; return malos;
   }
-  document.addEventListener('visibilitychange', () => { if (pista && !silMu) document.hidden || sueno ? pista.pause() : pista.play().catch(() => {}); if (cx && !document.hidden && cx.state !== 'running') cx.resume().catch(() => {}); });
-  return { get veces() { return veces; }, get calla() { return calla; }, set calla(v) { calla = v; }, abrir, medir, suena, evento, musica, fija, duerme, ruta: r => R = r, lista: () => Object.keys(S), familia, get contexto() { return cx; }, get pista() { return pista; }, get tema() { return tema; }, get cargados() { return cargados; },
+  document.addEventListener('visibilitychange', () => { if (pista) document.hidden ? paso() : vive(); if (cx && !document.hidden && cx.state !== 'running') cx.resume().catch(() => {}); });
+  const api = { get veces() { return veces; }, get calla() { return calla; }, set calla(v) { calla = v; }, abrir, medir, suena, evento, musica, fija, despierta, ruta: r => R = r, lista: () => Object.keys(S), familia, get contexto() { return cx; }, get pista() { return PAPA ? PAPA.pista : pista; }, get tema() { return PAPA ? PAPA.tema : tema; }, get pareja() { return dos; }, get cargados() { return cargados; },
     get efectos() { return mFx; }, set efectos(v) { mFx = v; aplica(); }, get volMusica() { return mMu; }, set volMusica(v) { mMu = v; aplica(); }, get silEfectos() { return silFx; }, set silEfectos(v) { silFx = v; aplica(); }, get silMusica() { return silMu; }, set silMusica(v) { silMu = v; aplica(); } };
+  window.LaMusica = api; return api;
 })();

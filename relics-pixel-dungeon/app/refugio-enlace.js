@@ -19,11 +19,11 @@ const ElRefugio = (() => {
     const r = rocio(), q = $('#b-rocio'); q.hidden = r == null; q.querySelector('b').textContent = r || 0; q.setAttribute('aria-label', `Tienes ${r || 0} gotas de rocío. Ir al refugio`);
   }
   function abre() {
-    if (marco) return; Campamento.prende(false); FondoMenu.prende(false); Sonido.duerme(true); marco = document.createElement('iframe'); marco.id = 'marco-refugio'; marco.title = 'El refugio'; marco.allow = 'autoplay; fullscreen'; marco.src = 'aldea.html?dentro&v=' + ($('meta[name=version]').content || ''); marco.onload = () => marco && marco.contentWindow.focus(); document.body.append(marco); document.body.classList.add('en-refugio'); Mesa.estado(Mesa.yo);
+    if (marco) return; Campamento.prende(false); FondoMenu.prende(false); Sonido.fija(localStorage.getItem('relics.cancion')); Sonido.musica('refugio'); marco = document.createElement('iframe'); marco.id = 'marco-refugio'; marco.title = 'El refugio'; marco.allow = 'autoplay; fullscreen'; marco.src = 'aldea.html?dentro&v=' + ($('meta[name=version]').content || ''); marco.onload = () => marco && marco.contentWindow.focus(); document.body.append(marco); document.body.classList.add('en-refugio'); Mesa.estado(Mesa.yo);
   }
   // sigue: true cuando se cierra porque empieza otra cosa (una partida, otra pantalla)
   function cierra(sigue) {
-    if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; Mesa.estado(Mesa.yo); $('#gente').classList.remove('ve'); $('#chat').classList.remove('ve'); document.body.classList.remove('en-refugio'); Sonido.duerme(false); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
+    if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; Mesa.estado(Mesa.yo); $('#gente').classList.remove('ve'); $('#chat').classList.remove('ve'); document.body.classList.remove('en-refugio'); Sonido.musica('theme_1'); Sonido.fija(''); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
   }
   // Ajustes desde el refugio: la misma ventana del juego, encima del marco
   const AJ = $('#ajustes'), comoMueve = () => localStorage.getItem('relics.moverse') || (matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches ? 'joystick' : 'clics'), marca = () => document.querySelectorAll('#moverse button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === comoMueve()));
