@@ -2,6 +2,8 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'whatsapp-20270102', titulo: 'Nuevo grupo de WhatsApp', fecha: '2 de enero de 2027', l: [
+      ['arreglo', 'Cambiamos de grupo de WhatsApp. Entra al nuevo desde el botón verde del menú.']] },
     { id: 'agua-20270102', titulo: 'Cartas de agua', fecha: '2 de enero de 2027', l: [
       ['nuevo', 'Las criaturas de agua ahora llevan una gota en su carta: Piraña, Piraña fantasmal, Cangrejo, Cangrejo ermitaño y Cangrejo de gran tenaza.']] },
     { id: 'legal-20270102', titulo: 'Privacidad, seguridad y accesibilidad', fecha: '2 de enero de 2027', l: [
