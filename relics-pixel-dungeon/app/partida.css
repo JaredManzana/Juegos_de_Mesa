@@ -116,4 +116,4 @@ main{flex:1;position:relative;min-height:0;background:#07060a!important}#lienzo{
 /* las fotos abren el perfil: en celular la zona que se toca llega a 44 px sin tapar la vida */
 @media(max-width:900px){.jugador .foto{position:relative}.jugador .foto::after{content:"";position:absolute;inset:-5px -2px -5px -7px}}
 /* cartas de la mano quietas y de frente: fuera lo que no se ve (dorso y cantos). Cada pieza es una capa que el navegador vuelve a montar cuando algo se mueve en el tablero */
-#mano .c3.frente:not(.inclinada,.dorso) :is(.c3-canto,.c3-dorso),#mano .c3:is(.r0,.r1).frente:not(.inclinada,:hover) .c3-brillo{display:none}
+#mano .c3.frente:not(.inclinada,.dorso) :is(.c3-canto,.c3-dorso){display:none}

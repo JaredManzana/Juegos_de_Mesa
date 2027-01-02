@@ -30,7 +30,7 @@ const Pase = (() => {
     const cartas = () => CARTAS.filter(c => TIPOS[c.tipo]);
     function abre(s, tipo) {
       if (!PARAM.has('abren')) return { porque: 'cerrado' }; if (!cartas().some(c => s.brillos[c.id] !== 2)) return { porque: 'completo' }; if (!s.sobres[tipo]) return { porque: 'sin' }; if (!--s.sobres[tipo]) delete s.sobres[tipo];
-      const sale = []; for (let k = 0; k < 3; k++) { const t = tipo !== 'goo' ? tipo : ''; let l = cartas().filter(c => s.brillos[c.id] !== 2 && !sale.some(x => x.c === c.id)); if (!l.length) break; const mejor = f => { const q = l.filter(f); if (q.length) l = q; }; if (t) mejor(c => c.tipo === t); mejor(c => !s.brillos[c.id]); const c = Motor.uno(l), v = s.brillos[c.id] === 1 || Math.random() < .05 ? 2 : 1; s.brillos[c.id] = v; sale.push({ c: c.id, v }); }
+      const sale = []; for (let k = 0; k < 3; k++) { const t = tipo !== 'goo' ? tipo : '', x = Math.random(); let v = x < .05 ? 2 : x < .15 ? 1 : 0, l = []; const libres = () => cartas().filter(c => (!v || (s.brillos[c.id] || 0) < v) && !sale.some(y => y.c === c.id)); l = libres(); if (!l.length) { v = 0; l = libres(); } const mejor = f => { const q = l.filter(f); if (q.length) l = q; }; if (t) mejor(c => c.tipo === t); if (v) mejor(c => !s.brillos[c.id]); const c = Motor.uno(l); if (v) s.brillos[c.id] = v; sale.push({ c: c.id, v }); }
       return { ...estado(s), cartas: sale };
     }
     // conseguir uno: se guarda. El primero es gratis
@@ -193,7 +193,7 @@ const Pase = (() => {
   function enEstante(t, sub, b, n) { const f = el('div', 'sobre-p'), i = boton('', () => b && b.click(), 'foto-s'); i.append(sobre(t)); i.setAttribute('aria-label', NOM[t]); i.tabIndex = -1; if (n) i.append(el('b', 'cuantos-s', 'x' + n)); f.append(i, el('b', '', NOM[t]), el('small', '', sub)); if (b) f.append(b); return f; }
   function tienda() {
     const d = mio(); if (!d) return; const p = ventana('Sobres', 'sob-v'), g = el('div', 'estante-p'), r = rocio(), cab = el('div', 'cab-s'), x = el('span', 'rocio-r'), tot = totalS(), s = d.sobres || {}; x.append(el('i', 'rocio-b'), el('b', '', r || 0));
-    cab.append(el('p', 'nota-p', (d.gratis ? 'El primero es gratis. ' : '') + (d.abren ? 'Cada uno trae 3 cartas brillantes que no tienes. Juegan igual que las normales.' : 'Cada uno traerá 3 cartas brillantes. ' + CERRADO)), x);
+    cab.append(el('p', 'nota-p', (d.gratis ? 'El primero es gratis. ' : '') + (d.abren ? 'Cada uno trae 3 cartas. Cada carta puede salir brillante (10 %) o dorada (5 %); juegan igual que las normales.' : 'Cada uno traerá 3 cartas. ' + CERRADO)), x);
     const bg = boton('Se gana en el Pase', () => {}); bg.disabled = true; g.append(enEstante('goo', trae('goo'), bg, s.goo));
     for (const t in TIPOS) { const b = boton('', () => compra(t), d.gratis ? 'principal' : ''); if (d.gratis) b.append('Gratis'); else { b.append(el('i', 'rocio-b'), String(d.precio)); if ((r || 0) < d.precio) b.classList.add('caro'); } g.append(enEstante(t, trae(t), b, s[t])); }
     cab.append(boton(`Mi inventario${tot ? ` (${tot})` : ''}`, () => { cierraVentana(); Estilo.abreEn('sobres'); }, 'mio-s')); p.append(cab, g);
@@ -243,7 +243,7 @@ const Pase = (() => {
     const acaba = new Promise(ok => l.forEach((c, i) => {
       const x = cs[i], q = POR[x.c]; c.onkeydown = v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); c.click(); } };
       c.onclick = () => {
-        if (!c.classList.contains('dorso')) return; c.classList.add('gira'); c.voltear(false); c.setAttribute('aria-label', q.nombre + (x.v === 2 ? ', dorada' : ', brillante')); const oro = x.v === 2, raro = Carta3D.NIVEL[q.rareza] >= 2; Sonido.suena('carta-pasar');
+        if (!c.classList.contains('dorso')) return; c.classList.add('gira'); c.voltear(false); c.setAttribute('aria-label', q.nombre + (x.v === 2 ? ', dorada' : x.v ? ', brillante' : '')); const oro = x.v === 2, raro = Carta3D.NIVEL[q.rareza] >= 2; Sonido.suena('carta-pasar');
         setTimeout(() => { if (!esta()) return; const r = c.getBoundingClientRect(), X = (r.left + r.width / 2) / innerWidth, Y = (r.top + r.height / 2) / innerHeight; c.classList.add('vista'); if (oro) c.classList.add('de-oro'); Sonido.suena(oro ? 'gloria' : raro ? 'logro' : 'oro', oro ? .9 : .6); if (!poco) fx.chispas(X, Y, oro ? 90 : raro ? 40 : 18, oro ? ['#fff6c0', '#ffd84a', '#ff9d2a'] : ['#ffffff', '#8ff0ff', '#ff8fd0', '#b0ff9a'], oro ? 200 : 110); const t = el('small', 'nom-so', oro ? '¡Dorada!' : q.nombre); c.append(t); }, poco ? 0 : 300);
         if (!--faltan) setTimeout(ok, poco ? 100 : 900);
       };

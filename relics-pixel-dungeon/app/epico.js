@@ -1,14 +1,14 @@
 /* Entrada y final de cada combate, y la ventana que pregunta antes de algo que no se puede deshacer.
    Un toque salta la entrada. Letreros e ilustraciones: herramientas/hacer-letreros.py */
 const Pregunta = (() => {
-  const $ = s => document.querySelector(s); let responde = null, antes = null;
+  const $ = s => document.querySelector(s); let responde = null, antes = null, fija = false;
   function cierra(v = false) { if (!responde) return; const r = responde; responde = null; $('#confirma').classList.remove('ve'); if (antes && antes.isConnected) antes.focus({ preventScroll: true }); r(v); }
-  function abre({ titulo, texto, si = 'Sí', no = 'No', carta, nombre }) {
-    cierra(); antes = document.activeElement; const c = $('#confirma'); c.querySelector('h1').textContent = titulo; const p = c.querySelector('p'); p.innerHTML = texto; if (nombre) p.querySelector('b').textContent = nombre; c.querySelector('.si').textContent = si; c.querySelector('.no').textContent = no;
+  function abre({ titulo, texto, si = 'Sí', no = 'No', carta, nombre, fija: f = false }) {
+    cierra(); fija = f; antes = document.activeElement; const c = $('#confirma'); c.querySelector('h1').textContent = titulo; const p = c.querySelector('p'); p.innerHTML = texto; if (nombre) p.querySelector('b').textContent = nombre; c.querySelector('.si').textContent = si; c.querySelector('.no').textContent = no;
     const q = c.querySelector('.carta-q'); q.replaceChildren(); q.hidden = !carta; if (carta) Carta3D.plana(carta, 4).then(o => { const v = document.createElement('canvas'); v.width = o.width; v.height = o.width * 5 / 3; v.getContext('2d').drawImage(o, 0, 0); q.replaceChildren(v); });
     c.classList.add('ve'); c.querySelector('.no').focus({ preventScroll: true }); return new Promise(r => responde = r);
   }
-  function iniciar() { const c = $('#confirma'); c.querySelector('.si').onclick = () => cierra(true); c.querySelector('.no').onclick = () => cierra(false); c.onclick = e => e.target === c && cierra(false); addEventListener('keydown', e => { if (e.key === 'Escape' && responde) { e.stopImmediatePropagation(); cierra(false); } }, true); }
+  function iniciar() { const c = $('#confirma'); c.querySelector('.si').onclick = () => cierra(true); c.querySelector('.no').onclick = () => cierra(false); c.onclick = e => !fija && e.target === c && cierra(false); addEventListener('keydown', e => { if (e.key === 'Escape' && responde) { e.stopImmediatePropagation(); if (!fija) cierra(false); } }, true); }
   return { abre, cierra, iniciar, get abierta() { return !!responde; }, get cartas() { return localStorage.getItem('relics.pregunta') !== 'no'; }, set cartas(v) { localStorage.setItem('relics.pregunta', v ? 'si' : 'no'); } };
 })();
 
@@ -88,7 +88,7 @@ const Epico = (() => {
     const c = f.querySelector('.centro'), b = c.querySelector('.bots'), h = c.querySelector('h1'); if (ojo) ojo.disconnect(); c.style.paddingBottom = ''; const pad = parseFloat(getComputedStyle(c).paddingBottom), ancho = innerWidth, y = b.offsetTop;
     ojo = new MutationObserver(() => { c.style.paddingBottom = ''; if (innerWidth !== ancho) return; const d = Math.min(b.offsetTop - y, h.offsetTop); if (d > 0) c.style.paddingBottom = pad + d * 2 + 'px'; }); ojo.observe(c, { childList: true });
   }
-  let fxFinal = null; const corta_ = t => t === 'Partida cortada' || t === 'Fin de la repetición'; async function final({ gana, titulo, texto, heroe: quien, datos, otra, premios }) {
+  let fxFinal = null; const corta_ = t => t === 'Partida cortada' || t === 'Paz' || t === 'Fin de la repetición'; async function final({ gana, titulo, texto, heroe: quien, datos, otra, premios }) {
     Victoria.quita(); const conGoo = gana && !corta_(titulo) && (Victoria.prueba() || Premios.usa().v) === 'goo' && !/^Ganó/.test(titulo || ''), mia = ++vez, f = $('#final'), h = f.querySelector('h1'), poco = quieto(), sigue = () => mia === vez, corta = corta_(titulo); let prisa = false, apura; const fuera = new Promise(r => apura = r), pasa = ms => prisa ? Promise.resolve() : Promise.race([new Promise(r => setTimeout(r, poco ? 0 : ms)), fuera]), son = (...x) => prisa || Sonido.suena(...x);
     // un toque fuera de los botones completa todo de golpe
     f.onclick = () => { if (!sigue() || prisa || f.classList.contains('contado')) return; prisa = true; f.classList.add('mandos'); Victoria.apura(); h.querySelectorAll('.letra').forEach(s => s.getAnimations().forEach(a => a.finish())); apura(); };

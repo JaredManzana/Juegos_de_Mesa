@@ -21,10 +21,13 @@
 .c3-canto.de{left:auto;right:calc(var(--g)*-.5);transform:rotateY(90deg);filter:brightness(.75)}
 .c3-canto.iz,.c3-canto.de{background:linear-gradient(90deg,var(--canto) 0 34%,#d9ceb0 34% 66%,var(--canto) 66%)}
 .c3-canto.ab{background:linear-gradient(var(--canto) 0 34%,#d9ceb0 34% 66%,var(--canto) 66%)}
-.c3-brillo{position:absolute;inset:0;overflow:hidden;opacity:0;backface-visibility:hidden;transform:translateZ(calc(var(--g)*.5 + 2px));pointer-events:none;mix-blend-mode:screen}
+/* el plástico: reflejo fijo en la esquina y dos rayas de luz que siguen la inclinación. Sin mezcla de capas (mix-blend), que era lo caro en el celular */
+.c3-brillo{position:absolute;inset:0;overflow:hidden;opacity:.18;backface-visibility:hidden;transform:translateZ(calc(var(--g)*.5 + 2px));pointer-events:none}
+.c3-brillo::after{content:"";position:absolute;inset:0;background:linear-gradient(157deg,#fffc 0,#fff4 12%,#0000 26%,#0000 82%,#fff5 100%)}
 .c3-brillo::before{content:"";position:absolute;inset:-10% -60%;background:linear-gradient(105deg,#0000 42%,var(--luz) 47% 49%,#0000 50% 52%,var(--luz) 53% 54%,#0000 58%);transform:translateX(calc((var(--b,50%) - 50%)*1.2))}
-.c3.r2 .c3-brillo{opacity:.16}.c3.r3 .c3-brillo{opacity:.3}
-@media(hover:hover) and (pointer:fine){.c3:hover .c3-brillo{opacity:.34}}
+.c3.r2 .c3-brillo{opacity:.24}.c3.r3 .c3-brillo{opacity:.34}
+.c3:is(.inclinada,.tomada,:active) .c3-brillo{opacity:.44}
+@media(hover:hover) and (pointer:fine){.c3:hover .c3-brillo{opacity:.44}}
 .c3.gira .c3-cuerpo{transition:transform .55s cubic-bezier(.4,.1,.2,1)}
 .c3.dorso{--vuelta:180deg}
 

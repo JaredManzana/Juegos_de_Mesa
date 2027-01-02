@@ -108,7 +108,7 @@ const Comunidad = (() => {
     const pieza = (x, t) => { const s = el('figure'); s.append(x || el('span', 'hueco-p'), el('figcaption', '', t)); tv.append(s); };
     const dorso = el('canvas', 'dorso-p'); Carta3D.dorso(Premios.limpio(d).d || undefined).then(c => { dorso.width = c.width; dorso.height = c.height; dorso.getContext('2d').drawImage(c, 0, 0); }).catch(() => {});
     pieza(dorso, 'Dorso'); pieza(bicho(d.pet), 'Mascota'); pieza(sticker(d.st), 'Sticker'); vi.append(tv);
-    const mz = mesaMazo(d.mz, { borde: d.b, brillos: d.c, titulo: mio ? 'Mi mazo' : 'Su mazo', boton: mio ? boton('Cambiar', () => Estilo.abreEn('mazo')) : boton('Copiar mazo', () => Mazos.anade(codigoDe(d.mz))) });
+    const mz = mesaMazo(d.mz, { borde: d.b, brillos: d.c, titulo: mio ? 'Mi mazo' : 'Su mazo', boton: mio ? boton('Cambiar', () => Estilo.abreEn('mazo')) : boton('Copiar mazo', () => Mazos.anade(codigoDe(d.mz), nombre)) });
     de.append(mz, rf, lg, vi); g.append(iz, de); S.replaceChildren(cabeza('Perfil', volverA), g);
   }
   function grande(i) { const v = $('#lupa'), m = el('img'); m.src = i; m.alt = 'Foto del refugio'; v.replaceChildren(m, boton('Cerrar', () => v.classList.remove('ve'))); v.classList.add('ve'); }
@@ -149,8 +149,9 @@ const Comunidad = (() => {
     const lf = (Array.isArray(x.f) ? x.f : []).filter(imagen).slice(0, 3); if (lf.length) { const tf = el('div', 'fotos-p'); for (const i of lf) { const b = boton('', () => grande(i), 'foto-p'), m = el('img'); m.src = i; m.alt = 'Foto de su refugio'; b.append(m); tf.append(b); } d.append(el('h3', '', 'Fotos de su refugio'), tf); }
     const lm = mazoDe(x.mz); if (lm.length) { const q = mesaMazo(x.mz, { borde: x.b, titulo: 'Su mazo' }); q.classList.remove('panel', 'caja-c'); d.append(q); }
     const g = el('div', 'botones-a'), reta = botonJuego(a, 'ancho'); g.append(reta, el('small', 'nota-p ancho', 'Partida amistosa: no mueve el MMR'));
-    const cm = boton('Copiar su mazo', () => Mazos.anade(codigoDe(x.mz))); cm.disabled = !lm.length;
-    g.append(cm, boton('Mandarle mi mazo', () => manda(a, 'mazo', Mazos.activo ? Mazos.codigo(Mazos.activo) : '', 'Todavía no tienes un mazo propio.')), boton('Mandarle mi última partida', () => manda(a, 'partida', ultima(), 'Todavía no tienes partidas guardadas.'), 'ancho'),
+    const cm = boton('Copiar su mazo', () => Mazos.anade(codigoDe(x.mz), a.nombre)); cm.disabled = !lm.length;
+    const vivo = s[2] && s[2].ref ? s[2].cl : '';
+    g.append(boton(vivo ? 'Está en su refugio: ir a ayudarle' : 'Pasear por su refugio', () => ElRefugio.visita(a.nombre, vivo), vivo ? 'principal ancho' : 'ancho'), cm, boton('Mandarle mi mazo', () => manda(a, 'mazo', Mazos.activo ? Mazos.codigo(Mazos.activo) : '', 'Todavía no tienes un mazo propio.')), boton('Mandarle mi última partida', () => manda(a, 'partida', ultima(), 'Todavía no tienes partidas guardadas.'), 'ancho'),
       boton('Quitar', () => seguro(a, 'quita', '¿Quitar a ' + a.nombre + '?', 'Dejarán de ser amigos.')), boton('Bloquear', () => seguro(a, 'bloquea', '¿Bloquear a ' + a.nombre + '?', 'No podrá mandarte solicitudes ni nada más.')));
     d.append(g); return d;
   }
@@ -205,28 +206,28 @@ const Comunidad = (() => {
   function sumaRocio(n) {
     const r = lee('relics.refugio', null); if (!r || !(n > 0)) return; r.rocio = (+r.rocio || 0) + n; if (typeof r.base === 'number') r.base += n; if (r.aldea) r.aldea.rocio = r.rocio; pon('relics.refugio', r); ElRefugio.pinta();
   }
-  async function reclama(c) { try { const r = await Extras.reclama(c.id); return r ? r.rocio || 0 : 0; } catch (e) { aviso(porque(e)); return null; } }
+  async function reclama(c) { try { const r = await Extras.reclama(c.id); return r || {}; } catch (e) { aviso(porque(e)); return null; } }
   async function reclamaUno(l, callado) {
-    if (reclamando) return; reclamando = true; let n = 0, k = 0; for (const c of l) { const r = await reclama(c); if (r == null) break; n += r; k++; } reclamando = false;
-    if (k && !callado) { const t = l.length === 1 && Extras.texto(l[0].premio); Sonido.suena('oro'); aviso(t ? `Recibiste ${t}.` : n ? `Reclamado: +${n} de rocío.` : 'Reclamado.'); } await traeBuzon(); pintaBuzon();
+    if (reclamando) return; reclamando = true; let n = 0, k = 0; const dados = []; for (const c of l) { const r = await reclama(c); if (r == null) break; n += r.rocio || 0; dados.push(r); k++; } reclamando = false;
+    if (k && !callado && !Extras.celebra(dados, '¡Regalo!', k === 1 ? String(l[0].titulo || '') : `${k} regalos del buzón`)) { const t = l.length === 1 && Extras.texto(l[0].premio); Sonido.suena('oro'); aviso(t ? `Recibiste ${t}.` : n ? `Reclamado: +${n} de rocío.` : 'Reclamado.'); } await traeBuzon(); pintaBuzon();
   }
   function pintaBuzon() {
     const S = $('#p-buzon'); if (!en('buzon')) return; if (!hay()) return S.replaceChildren(cabeza('Buzón'), vacio(SIN));
     const h = caja('', 'buzon-c'), regalos = cartas.filter(c => c.tipo === 'regalo' && !(c.premio && c.premio.aviso));
     if (falloB) h.append(el('p', 'nota-p', falloB)); else if (!cargadoB) h.append(el('p', 'nota-p', 'Abriendo el buzón…')); else if (!cartas.length && !Ranked.porCobrar().length && !Pase.olvidados().length) h.append(el('p', 'nota-p', 'No hay nada en el buzón. Aquí llegan los premios, los regalos del autor y lo que te manden tus amigos.'));
-    for (const p of Ranked.porCobrar()) { const f = el('div', 'carta-b'), t = el('div'), a = el('span', 'acc-a'), z = Math.max(0, Math.min(5, p.zona | 0)); t.append(el('b', '', `Premio de Ranked: ${Ranked.Z[z].n}`), el('small', '', `${p.rocio} de rocío, dorso y carta brillante. Temporada de ${Ranked.deMes(p.t)}`)); a.append(boton('Reclamar', async () => { await Ranked.cobra(p); cuenta(); puntos(); pintaBuzon(); }, 'principal')); f.append(Ranked.medalla(z * 3 + (z === 5 ? 0 : 2)), t, a); h.append(f); }
+    for (const p of Ranked.porCobrar()) { const f = el('div', 'carta-b'), t = el('div'), a = el('span', 'acc-a'), z = Math.max(0, Math.min(5, p.zona | 0)); t.append(el('b', '', `Premio de Ranked: ${Ranked.Z[z].n}`), el('small', '', `${p.rocio} de rocío, dorso y carta brillante. Temporada de ${Ranked.deMes(p.t)}`)); a.append(boton('Reclamar', async () => { await Ranked.cobra(p); cuenta(); puntos(); pintaBuzon(); }, 'principal')); f.append(Ranked.medalla(Ranked.ultima(z)), t, a); h.append(f); }
     const ol = Pase.olvidados(); if (ol.length) { const f = el('div', 'carta-b'), t = el('div'), a = el('span', 'acc-a'), i = el('img', 'sobre-b'); i.src = 'assets/pase/sobre-goo.png'; i.alt = ''; t.append(el('b', '', 'Pase: lo que no reclamaste'), el('small', '', `Expedición 1: ${ol.length} ${ol.length === 1 ? 'premio' : 'premios'}`)); a.append(boton('Reclamar', async () => { await Pase.reclama(ol); cuenta(); puntos(); pintaBuzon(); }, 'principal')); f.append(i, t, a); h.append(f); }
     for (const c of cartas) {
       const f = el('div', 'carta-b'), t = el('div'), a = el('span', 'acc-a'); let dib;
       if (c.tipo === 'regalo' && c.premio && c.premio.aviso) { dib = icono(31); t.append(el('b', '', String(c.titulo || 'Aviso'))); if (c.premio.texto) t.append(el('small', '', String(c.premio.texto).slice(0, 400))); a.append(boton('Entendido', () => reclamaUno([c], true), 'principal')); }
       else if (c.tipo === 'regalo') { const r = Extras.texto(c.premio); dib = el('i', 'rocio-b'); t.append(el('b', '', String(c.titulo || 'Regalo')), el('small', '', r ? `Regalo del autor: ${r}` : 'Regalo del autor')); a.append(boton('Reclamar', () => reclamaUno([c]), 'principal')); }
       else { const mz = c.tipo === 'mazo'; dib = icono(mz ? 14 : 19); t.append(el('b', '', `${String(c.de).slice(0, 20)} te mandó ${mz ? 'un mazo' : 'una partida'}`), el('small', '', mz ? 'Míralo y guárdalo si te gusta' : 'Puedes verla como repetición'));
-        a.append(boton(mz ? 'Ver mazo' : 'Ver partida', () => { if (mz) Mazos.anade(String(c.dato)); else Repeticion.mira(String(c.dato)); }, 'principal'), boton('Borrar', async () => { try { await rpc('relics_borra_envio', { p_id: +c.id }); } catch (e) { aviso(porque(e)); } await traeBuzon(); pintaBuzon(); })); }
+        a.append(boton(mz ? 'Ver mazo' : 'Ver partida', () => { if (mz) Mazos.anade(String(c.dato), c.de); else Repeticion.mira(String(c.dato)); }, 'principal'), boton('Borrar', async () => { try { await rpc('relics_borra_envio', { p_id: +c.id }); } catch (e) { aviso(porque(e)); } await traeBuzon(); pintaBuzon(); })); }
       f.append(dib, t, a); h.append(f);
     }
-    const pie = el('div', 'pie-b2'); if (regalos.length > 1) pie.append(boton(`Reclamar todo (${regalos.length})`, () => reclamaUno(regalos), 'principal'));
+    const pie = el('div', 'pie-b2'); pie.append(boton('Reportar o sugerir', () => Opina.abre())); if (regalos.length > 1) pie.append(boton(`Reclamar todo (${regalos.length})`, () => reclamaUno(regalos), 'principal'));
     const cod = el('form', 'codigo-b'), ci = el('input'), cb = el('button', '', 'Canjear'); ci.maxLength = 30; ci.placeholder = '¿Tienes un código?'; ci.setAttribute('aria-label', 'Código de regalo'); ci.autocomplete = 'off'; ci.value = codigo; ci.oninput = () => { codigo = ci.value; }; cod.append(ci, cb);
-    cod.onsubmit = async e => { e.preventDefault(); if (!ci.value.trim() || cb.disabled) return; cb.disabled = true; const r = await Extras.canjea(ci.value); cb.disabled = false; Sonido.suena(r.ok ? 'oro' : 'error'); aviso(r.texto); if (r.ok) { codigo = ''; ci.value = ''; await traeBuzon(); pintaBuzon(); } };
+    cod.onsubmit = async e => { e.preventDefault(); if (!ci.value.trim() || cb.disabled) return; cb.disabled = true; const r = await Extras.canjea(ci.value); cb.disabled = false; Sonido.suena(r.ok ? 'oro' : 'error'); if (!(r.ok && Extras.celebra([r.r], '¡Código canjeado!'))) aviso(r.texto); if (r.ok) { codigo = ''; ci.value = ''; await traeBuzon(); pintaBuzon(); } };
     const escribe = document.activeElement && document.activeElement.closest && document.activeElement.closest('.codigo-b'); quieta(S); S.replaceChildren(cabeza('Buzón'), h, pie, cod); if (escribe) ci.focus();
   }
   // la entrada se ve una vez por visita: los repintados siguientes van quietos

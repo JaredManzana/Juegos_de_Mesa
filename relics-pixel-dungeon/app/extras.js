@@ -54,8 +54,20 @@ const Extras = (() => {
   // devuelve { ok, texto }
   async function canjea(codigo) {
     let r; try { r = await rpc('relics_canjea', { p_codigo: codigo }); } catch (e) { return { ok: false, texto: e && e.estado === 404 ? 'Los códigos todavía no están disponibles.' : 'No se pudo conectar. Prueba dentro de un rato.' }; }
-    if (!r || r.porque) return { ok: false, texto: { ya: 'Ya usaste ese código.', fin: 'Ese código ya venció o se acabó.', muchos: 'Demasiados intentos por hoy. Prueba mañana.' }[r && r.porque] || 'Ese código no existe.' }; await recibido(r); return { ok: true, texto: `¡Recibiste ${texto(r.premio) || 'tu regalo'}!` };
+    if (!r || r.porque) return { ok: false, texto: { ya: 'Ya usaste ese código.', fin: 'Ese código ya venció o se acabó.', muchos: 'Demasiados intentos por hoy. Prueba mañana.' }[r && r.porque] || 'Ese código no existe.' }; await recibido(r); return { ok: true, texto: `¡Recibiste ${texto(r.premio) || 'tu regalo'}!`, r };
   }
+  /* El premio a lo grande, como al vencer a Goo. l: lo que devolvió la base por cada regalo o código ({ rocio, premio }). Devuelve false si no había nada que dibujar */
+  const canvas = (id, v) => { const c = document.createElement('canvas'); Carta3D.plana(POR[id], 4, { v }).then(o => { c.width = o.width; c.height = Math.round(o.width * 5 / 3); c.getContext('2d').drawImage(o, 0, 0); }).catch(() => {}); return c; };
+  const img = (s, c) => { const i = new Image(); i.src = s; i.alt = ''; if (c) i.className = c; return i; }, i_ = c => { const e = document.createElement('i'); e.className = c; return e; };
+  function fichas({ rocio, premio }) {
+    const p = { ...(premio || {}) }, l = [], ya = 'Ya es tuyo.', gotas = Math.max(0, Math.floor(+rocio || +p.rocio || 0)); delete p.rocio;
+    if (gotas) l.push({ tipo: 'Rocío', nombre: `${gotas} de rocío`, como: 'Ya está en tu refugio.', dib: i_('rocio-e'), chico: i_('rocio-b') });
+    for (const [k, v] of Object.entries(p.sobres || {})) if (v > 0) l.push({ tipo: 'Sobre', nombre: lista({ sobres: { [k]: v } })[0], como: 'Te espera en tu Inventario.', dib: img(`assets/pase/sobre-${k}.png`, 'sobre-b'), chico: img(`assets/pase/sobre-${k}.png`, 'sobre-b') });
+    for (const [k, v] of Object.entries(p.brillos || {})) if (POR[k]) l.push({ tipo: v === 2 ? 'Carta dorada' : 'Carta brillante', corto: v === 2 ? 'Dorada' : 'Brillante', nombre: POR[k].nombre, como: ya, dib: canvas(k, v), chico: canvas(k, v) });
+    for (const t of lista({ ...p, sobres: 0, brillos: 0 })) l.push({ tipo: 'Regalo', nombre: t[0].toUpperCase() + t.slice(1), como: ya, item: 36 });
+    return l;
+  }
+  function celebra(l, titulo = '¡Premio!', sub = '') { const premios = l.filter(Boolean).flatMap(fichas).slice(0, 8); return premios.length ? Entrega.abre({ titulo, sub, sala: 'sewers', premios }) : false; }
   function iniciar() { setTimeout(carga, 2500); setInterval(() => !document.hidden && document.body.classList.contains('en-menu') && carga(), 60000); }
-  return { de, con, carga, lista, texto, reclama, canjea, iniciar, aplica, hay };
+  return { de, con, carga, lista, texto, reclama, canjea, celebra, iniciar, aplica, hay };
 })();

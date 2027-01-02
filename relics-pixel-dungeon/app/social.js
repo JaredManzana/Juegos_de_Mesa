@@ -63,10 +63,10 @@ const Social = (() => {
   }
   function cuentas() { const t = nuevos.global + nuevos.rival, pon = (e, n) => { e.hidden = !n; e.textContent = n > 9 ? '9+' : n; }; $$('.b-chat .sin-leer').forEach(e => pon(e, t)); $$('#chat [data-c]').forEach(b => pon(b.querySelector('.sin-leer'), nuevos[b.dataset.c])); }
   // un código de mazo sale como botón: al tocarlo se ve el mazo y se puede guardar
-  function cuerpo(t) { if (!/^RPD1-\S+$/.test(t)) return el('span', '', t); const r = Mazos.descifra(t); if (typeof r === 'string') return el('span', '', t); const b = el('button', 'trae-m', 'Ver mazo'); b.type = 'button'; b.onclick = () => { $('#chat').classList.remove('ve'); Mazos.anade(t); }; return b; }
+  function cuerpo(t, de) { if (!/^RPD1-\S+$/.test(t)) return el('span', '', t); const r = Mazos.descifra(t); if (typeof r === 'string') return el('span', '', t); const b = el('button', 'trae-m', 'Ver mazo'); b.type = 'button'; b.onclick = () => { $('#chat').classList.remove('ve'); Mazos.anade(t, de); }; return b; }
   function linea(m) {
     if (m.sis) return el('p', 'sis', m.t); const ajeno = !m.yo, p = el('p', m.yo ? 'mio' : 'ajeno'), n = el(ajeno ? 'button' : 'b', 'quien', m.n);
-    p.append(n, ' ', ...(m.a ? [Premios.chapa(m.a), ' '] : []), cuerpo(m.t));
+    p.append(n, ' ', ...(m.a ? [Premios.chapa(m.a), ' '] : []), cuerpo(m.t, m.yo ? '' : m.n));
     if (ajeno) {
       n.type = 'button'; n.setAttribute('aria-expanded', 'false'); n.setAttribute('aria-label', m.n + ': reportar o bloquear');
       p.onclick = e => { if (e.target.closest('.trae-m,.acc') || String(getSelection())) return; const ya = p.querySelector('.acc'); $$('#chat .lista-c .ajeno .acc').forEach(x => x.remove()); $$('#chat .ajeno .quien').forEach(x => x.setAttribute('aria-expanded', 'false')); if (ya) return; const a = el('span', 'acc'); a.append(boton('Reportar', () => reporta(m)), boton('Bloquear', () => bloquea(m))); p.append(a); n.setAttribute('aria-expanded', 'true'); a.scrollIntoView({ block: 'nearest' }); };

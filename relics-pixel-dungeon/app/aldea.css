@@ -165,3 +165,6 @@ body.en-cueva{background:#07060a}#velo.corto{transition-duration:.22s}
 .aldea:is([data-modo=decorar],.con-foto,.con-cria,.acomoda) #sem{display:none}
 #fija{position:fixed;z-index:6;left:50%;top:40%;translate:-50% -50%;width:min(340px,calc(100vw - 24px));border:18px solid;border-image:var(--ventana) var(--corte-v) fill/var(--grueso-v);image-rendering:pixelated;text-align:center;color:#f7e6c4}#fija[hidden]{display:none}#fija p{margin:0 0 10px;font-size:20px;line-height:1.1}#fija .bots{display:flex;gap:8px;justify-content:center}
 .aldea.acomoda :is(#pie,#lado){pointer-events:none;opacity:.35}.acomoda :is(#palanca,#accion){z-index:7;outline:3px dashed #ffe27a;outline-offset:5px;cursor:grab}.aldea.acomoda #b-centra{display:none}
+/* de visita en el refugio de un amigo: solo se camina y se ayuda */
+body.visita :is(#pie,#lado,#mats,.mon,#nivel,#letreros,#sem,#accion,#efectos,#b-ant){display:none!important}
+.nombre-v{position:fixed;left:0;top:0;z-index:3;pointer-events:none;font-weight:400;font-size:16px;color:#ffe9b0;text-shadow:1px 1px 0 #000,-1px 1px 0 #000;transform:translateX(-50%);white-space:nowrap}

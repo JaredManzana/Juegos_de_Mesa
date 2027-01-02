@@ -38,25 +38,30 @@ const Acceso = (() => {
     for (const k of ['bioma', 'gestos', 'adorno']) r[k] = manda ? aqui[k] || nube[k] : nube[k] || aqui[k]; r.heroe = manda ? aqui.heroe || nube.heroe : nube.heroe || aqui.heroe;
     const p = nube.logros, q = aqui.logros; r.logros = p && q ? { ...p, hechos: { ...q.hechos, ...p.hechos }, ...Object.fromEntries(['n', 'v'].map(k => { const o = { ...(p[k] || {}) }; for (const [i, x] of Object.entries(q[k] || {})) o[i] = Math.max(+o[i] || 0, +x || 0); return [k, o]; })), ...Object.fromEntries(['victorias', 'linea', 'vencidas', 'jugadas'].map(k => [k, Math.max(+p[k] || 0, +q[k] || 0)])), ...Object.fromEntries(['heroes', 'niveles'].map(k => [k, [...new Set([...(p[k] || []), ...(q[k] || [])])]])) } : p || q;
     const conAldea = x => x && x.aldea ? 1 : 0, da = conAldea(aqui.refugio) - conAldea(nube.refugio);   // el que ya tiene el refugio nuevo gana a uno de una versión vieja
-    r.refugio = da ? (da > 0 ? aqui.refugio : nube.refugio) : !nube.refugio || (aqui.refugio && (+aqui.refugio.ts || 0) >= (+nube.refugio.ts || 0)) ? aqui.refugio : nube.refugio;   // del refugio vale el más reciente
+    // del refugio vale el que lleva más avanzado (la experiencia solo sube: uno viejo o recién creado no pisa al bueno); si van iguales, el más reciente
+    const xp = x => +((x && x.aldea) || {}).xp || 0, dx = xp(aqui.refugio) - xp(nube.refugio);
+    r.refugio = da ? (da > 0 ? aqui.refugio : nube.refugio) : dx ? (dx > 0 ? aqui.refugio : nube.refugio) : !nube.refugio || (aqui.refugio && (+aqui.refugio.ts || 0) >= (+nube.refugio.ts || 0)) ? aqui.refugio : nube.refugio;
     r.diario = nube.diario || aqui.diario ? { g: { ...(aqui.diario || {}).g, ...(nube.diario || {}).g } } : null; return r;
   }
   const marca = (ver, d) => pon(SINC, { u: yo.id, ver, h: huella(d) });
   async function sube(sigue) { const d = junta(), ver = Red.azarId(10), manda = x => api('/rest/v1/relics_cuentas?on_conflict=id', { conSesion: true, sigue, cuerpo: { id: yo.id, datos: { ...x, ver } }, cabeceras: { Prefer: 'resolution=merge-duplicates,return=minimal' } }); for (const q of [{}, { gestos: undefined, adorno: undefined }, { gestos: undefined, adorno: undefined, bioma: undefined }, { gestos: undefined, adorno: undefined, bioma: undefined, refugio: undefined }]) try { await manda({ ...d, ...q }); break; } catch (e) { if (e.estado !== 400 || 'refugio' in q) throw e; }   // si la tabla no aceptara algo de lo nuevo, lo demás se guarda igual
     marca(ver, d); }
   // compara con la cuenta y deja los dos lados iguales. Lo que cambió en otro aparato no se pisa: se suma
-  async function sincroniza() {
-    if (!yo || sinTabla || ocupado || ElRefugio.abierto) return; ocupado = true;
+  let subido = 0;
+  async function sincroniza(ya) {
+    // con el refugio abierto solo se sube (como mucho cada 30 s), y solo si nadie guardó otra cosa en la cuenta: así no se pierde si se cierra el juego de golpe
+    const abierto = ElRefugio.abierto; if (!yo || sinTabla || ocupado || (abierto && !ya && Date.now() - subido < 30000)) return; ocupado = true; if (abierto) subido = Date.now();
     try {
       const s = lee(SINC), mio = s && s.u === yo.id ? s : null, cambio = !mio || mio.h !== huella(junta()), r = await api('/rest/v1/relics_cuentas?select=datos&id=eq.' + yo.id, { conSesion: true }), n = r && r[0] && r[0].datos;
       if (!n) return await sube(); if (mio && n.ver === mio.ver) { if (cambio) await sube(); return; }
-      if (!document.body.classList.contains('en-menu') || $('#p-mazos').classList.contains('editando')) return;   // a media partida o armando un mazo no se cambia nada: en la siguiente vuelta
-      const d = cambio ? suma(n, junta(), !!mio) : n; reparte(d); if (cambio) await sube(); else marca(n.ver, junta()); alAplicar();
+      if (abierto || !document.body.classList.contains('en-menu') || $('#p-mazos').classList.contains('editando')) return;   // a media partida o armando un mazo no se cambia nada: en la siguiente vuelta
+      const d = cambio ? suma(n, junta(), !!mio) : n; const antes = L.getItem('relics.refugio'); if (antes && d.refugio && JSON.stringify(d.refugio) !== antes) L.setItem('relics.refugio.respaldo', antes);   // por si hay que rescatar algo
+      reparte(d); if (cambio) await sube(); else marca(n.ver, junta()); alAplicar();
     } catch (e) { if (e.estado === 404 || /relics_cuentas/.test(e.message)) sinTabla = true; } finally { ocupado = false; }
   }
   const cambiado = () => { const s = lee(SINC); return !s || s.u !== yo.id || s.h !== huella(junta()); };
   setInterval(() => { if (yo && cambiado()) sincroniza(); }, 6000);
-  document.addEventListener('visibilitychange', () => { if (!yo) return; if (!document.hidden) sincroniza(); else if (cambiado() && !sinTabla && !ocupado && (lee(SINC) || {}).u === yo.id) sincroniza(); });
+  document.addEventListener('visibilitychange', () => { if (!yo) return; if (!document.hidden) sincroniza(); else if (cambiado() && !sinTabla && !ocupado && (lee(SINC) || {}).u === yo.id) sincroniza(true); });
 
   // lo de cada cuenta se aparta en este aparato al salir o cambiar de cuenta: aunque falle internet, no se pierde
   const aparta = id => { pon('relics.caja.' + id, junta()); reparte(null); L.removeItem(SINC); };

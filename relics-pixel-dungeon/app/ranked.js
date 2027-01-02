@@ -1,6 +1,7 @@
 /* Ranked: MMR, rangos con estrellas, temporada, premios y la animación de después de cada partida.
    Las cuentas las hace la base (datos/supabase-ranked.sql); aquí se repiten solo para dibujar. Si cambia un número, cambiarlo en los dos sitios.
-   Estrella r, de 0 a 15: zona = r / 3, estrellas = r % 3 + 1. Se gana al llegar a 950 + 50 r y se pierde 10 puntos por debajo.
+   Estrella r, de 0 a 38: Alcantarilla tiene 3 (0-2), Prisión 5 (3-7), Cavernas, Ciudad e Infierno 10 cada una (8-37) y Vacío es la 38.
+   Se gana al llegar a 950 + 50 r y se pierde 10 puntos por debajo.
    Verla sin servidor: ?muestra (gente inventada). Ver la animación: ?local&subida=1240,1268 (MMR de antes y de ahora) */
 const Ranked = (() => {
   const $ = s => document.querySelector(s), L = localStorage, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -9,7 +10,7 @@ const Ranked = (() => {
   const quieto = () => document.body.dataset.calidad === 'baja' || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   /* ---------- rangos ---------- */
-  const TOPE = 15, CERCA = 100, AMPLIA = 20000, ROCIO = [100, 200, 300, 450, 600, 800];
+  const TOPE = 38, PRIMERA = [0, 3, 8, 18, 28, 38], CERCA = 100, AMPLIA = 20000, ROCIO = [100, 200, 300, 450, 600, 800];
   // k: nombre en el juego; sala: su bioma; col: color, sombra y brillo; gente: quién la guarda; luz y tenue: la luz de la medalla y lo oscuro del resto
   const Z = [
     { k: 'sewers', n: 'Alcantarilla', sala: 'sewers', col: ['#7fd06a', '#14281a', '#d9ffb0'], gente: ['gnoll-explorador', 'cangrejo'], luz: [.5, .95, .4] },
@@ -18,7 +19,7 @@ const Ranked = (() => {
     { k: 'city', n: 'Ciudad enana', sala: 'city', col: ['#ffcf4a', '#2c200c', '#fff2b8'], gente: ['enano-mago', 'golem'], luz: [1, .8, .36] },
     { k: 'halls', n: 'Infierno', sala: 'halls', col: ['#ff6236', '#300c0a', '#ffc9a0'], gente: ['ojo-demoniaco', 'sucubo'], luz: [1, .36, .2] },
     { k: 'vacio', n: 'Vacío', sala: 'halls', col: ['#b070ff', '#1c0c34', '#ead2ff'], gente: ['espectro-infernal', 'invocador-demoniaco'], luz: [.7, .36, 1], tono: [.62, .5, 1.15] }];
-  const sube = r => r ? 950 + 50 * r : 0, zona = r => Math.min(5, Math.floor(r / 3)), estrellas = r => r % 3 + 1;
+  const sube = r => r ? 950 + 50 * r : 0, zona = r => { let z = 5; while (z && r < PRIMERA[z]) z--; return z; }, estrellas = r => r - PRIMERA[zona(r)] + 1, ultima = z => z >= 5 ? TOPE : PRIMERA[z + 1] - 1;
   function estrella(m, r) { while (r < TOPE && m >= sube(r + 1)) r++; while (r > 0 && m < sube(r) - 10) r--; return r; }
   // por dónde va la barra, entre esta estrella y la siguiente
   const tramo = r => r >= TOPE ? null : [r ? sube(r) : 900, sube(r + 1)], llena = (m, r) => { const t = tramo(r); return t ? lim((m - t[0]) / (t[1] - t[0]), 0, 1) : 1; };
@@ -28,7 +29,7 @@ const Ranked = (() => {
   // lo que llega de otros: números de verdad o nada. Si es de un mes pasado, se acerca a 1000 como lo hará la base
   function limpio(x) {
     if (!x || typeof x !== 'object' || !Number.isFinite(x.m) || !/^\d{4}-\d\d$/.test(x.t)) return null; let m = lim(Math.round(x.m), 0, 9999), t = x.t, r = lim(x.r | 0, 0, TOPE), y = lim(x.x | 0, 0, TOPE), v = 0; const h = mes();
-    while (t < h && v++ < 60) { m = Math.round(1000 + (m - 1000) / 2); const [a, n] = t.split('-').map(Number); t = n === 12 ? a + 1 + '-01' : a + '-' + String(n + 1).padStart(2, '0'); } if (v) y = r = estrella(m, m < 1000 ? 0 : 1); return { t, m, r, x: Math.max(r, y) };
+    while (t < h && v++ < 60) { m = Math.round(1000 + (m - 1000) / 2); const [a, n] = t.split('-').map(Number); t = n === 12 ? a + 1 + '-01' : a + '-' + String(n + 1).padStart(2, '0'); } if (v) y = r = estrella(m, m < 1000 ? 0 : 1); r = estrella(m, r); return { t, m, r, x: Math.max(r, y) };
   }
 
   /* ---------- lo mío ---------- */
@@ -38,7 +39,7 @@ const Ranked = (() => {
   const mio = () => hay() ? limpio(D || guardado()) : null, juega = d => !!d && (d.total > 0 || d.p > 0);
   function fresco() {
     if (!hay()) return Promise.resolve(); if (pidiendo) return pidiendo;
-    return pidiendo = (async () => { try { const d = await Comunidad.rpc('relics_ranked_yo'); if (d && Number.isFinite(d.m)) { D = d; fallo = ''; pon('relics.ranked', { u: quien(), d: { t: d.t, m: d.m, r: d.r, x: d.x, total: d.total, p: d.p } }); } else fallo = 'Ranked todavía no está disponible.'; } catch (e) { fallo = e && e.estado === 404 ? 'Ranked llega con la próxima actualización.' : 'No se pudo leer tu rango. Prueba dentro de un rato.'; } finally { pidiendo = null; } luce(); })();
+    return pidiendo = (async () => { try { const d = await Comunidad.rpc('relics_ranked_yo'); if (d && Number.isFinite(d.m)) { D = d; fallo = ''; if (Number.isFinite(d.castigo)) castiga(d.castigo); pon('relics.ranked', { u: quien(), d: { t: d.t, m: d.m, r: d.r, x: d.x, total: d.total, p: d.p, verificado: d.verificado } }); } else fallo = 'Ranked todavía no está disponible.'; } catch (e) { fallo = e && e.estado === 404 ? 'Ranked llega con la próxima actualización.' : 'No se pudo leer tu rango. Prueba dentro de un rato.'; } finally { pidiendo = null; } luce(); })();
   }
   const cobrados = () => D && Array.isArray(D.premios) ? D.premios.filter(p => p.cobrado) : [];
   const porCobrar = () => D && Array.isArray(D.premios) ? D.premios.filter(p => !p.cobrado) : [];
@@ -48,27 +49,34 @@ const Ranked = (() => {
     const e = $('.lados [data-ir=ranked] em'), p = porCobrar().length; if (e) { e.textContent = p ? '¡Premio!' : con ? m.m : ''; e.classList.toggle('ya', !!p); }
     const j = $('#b-ranked-j small'); if (j) j.textContent = con ? `${nombre(r)} · ${m.m} MMR` : hay() ? 'Gana estrellas y sube de rango' : 'Necesita tu cuenta de la comunidad';
   }
+  // 1 h sin Ranked por rendirse o dejarse ganar. s: segundos que faltan
+  const CASTIGO = 'relics.ranked.castigo';
+  function castiga(s) { pon(CASTIGO, s > 0 ? { u: quien(), h: Date.now() + s * 1000 } : null); }
+  const castigado = () => { const c = lee(CASTIGO, null); return c && c.u === quien() ? Math.max(0, Math.min(3600, Math.ceil((c.h - Date.now()) / 1000))) : 0; };
+  // mientras no haya jugado su partida de prueba, no cuenta
+  const verificado = () => { const d = D || guardado(); return !d || d.verificado !== false; };
   // por qué no se puede buscar; vacío si sí
-  const impide = () => !hay() ? 'Para jugar Ranked entra con tu cuenta de la comunidad: ahí se guarda tu rango.' : fallo && !D ? fallo : '', ficha = () => { const m = mio() || { m: 1000, r: 1 }; return [m.m, m.r]; };
+  const impide = () => !hay() ? 'Para jugar Ranked entra con tu cuenta de la comunidad: ahí se guarda tu rango.' : castigado() ? `Te rendiste o te dejaste ganar. Vuelves a Ranked en ${Math.ceil(castigado() / 60)} min.` : fallo && !D ? fallo : '', ficha = () => { const m = mio() || { m: 1000, r: 1 }; return [m.m, m.r, verificado() ? 1 : 0]; };
   // a quién busca Ranked se le avisa solo a quien puede jugarla y está cerca, o a todos si lleva 20 s
   const sirve = g => { const f = fichaDe(g.rk), m = ficha(); return !!f && !impide() && !!mio() && g.cl !== Comunidad.clave() && (Math.abs(f[0] - m[0]) <= CERCA || Date.now() - g.desde >= AMPLIA); };
-  const fichaDe = x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) ? [lim(Math.round(x[0]), 0, 9999), lim(x[1] | 0, 0, TOPE)] : null;
+  const fichaDe = x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) ? [lim(Math.round(x[0]), 0, 9999), lim(x[1] | 0, 0, TOPE), x[2] === 0 ? 0 : 1] : null;
 
   /* ---------- la partida: empieza, late y termina ---------- */
   const COLA = 'relics.ranked.cola', VER = 'relics.ranked.ver'; let late = 0, enviando = false, otra = 0, vueltas = 0;
   function empieza(id) { clearInterval(late); if (!hay()) return; const u = quien(), f = () => Comunidad.rpc('relics_ranked_empieza', { p_partida: id }).catch(() => setTimeout(() => u === quien() && !Juego.acabo() && f(), 5000)); f(); late = setInterval(() => { if (Juego.acabo()) return clearInterval(late); Comunidad.rpc('relics_ranked_late', { p_partida: id }).catch(() => {}); }, 60000); }
-  function fin(id, gane, vida) { clearInterval(late); if (!hay() || !id) return; const c = lee(COLA, []); if (!c.some(x => x.id === id && x.u === quien())) { c.push({ u: quien(), id, g: !!gane, v: lim(vida | 0, 0, 15), t: Date.now() }); pon(COLA, c.slice(-30)); } vueltas = 0; hasta_ = Date.now() + 12000; chapa('Confirmando el resultado…'); envia(); }
+  // como: 'rendido', 'inactivo' o 'desconexion' cuando se pierde sin jugarla
+  function fin(id, gane, vida, como) { clearInterval(late); if (!hay() || !id) return; if (!gane && (como === 'rendido' || como === 'inactivo')) castiga(3600); const c = lee(COLA, []); if (!c.some(x => x.id === id && x.u === quien())) { c.push({ u: quien(), id, g: !!gane, v: lim(vida | 0, 0, 15), c: como || undefined, t: Date.now() }); pon(COLA, c.slice(-30)); } vueltas = 0; hasta_ = Date.now() + 12000; chapa('Confirmando el resultado…'); envia(); }
   // manda los resultados; si falta que el rival confirme, vuelve a preguntar cada vez más despacio
   async function envia() {
     clearTimeout(otra); if (enviando || !hay()) return; enviando = true; let faltan = 0;
     for (const x of lee(COLA, []).filter(x => x.u === quien())) {
-      let r; try { r = await Comunidad.rpc('relics_ranked_fin', { p_partida: x.id, p_gane: x.g, p_vida: x.v }); } catch (e) { if (!e || e.estado !== 404) faltan++; continue; }
+      let r; const a = { p_partida: x.id, p_gane: x.g, p_vida: x.v }; try { try { r = await Comunidad.rpc('relics_ranked_fin', x.c ? { ...a, p_como: x.c } : a); } catch (e) { if (!x.c || !e || e.estado !== 404) throw e; r = await Comunidad.rpc('relics_ranked_fin', a); } } catch (e) { if (!e || e.estado !== 404) faltan++; continue; }
       if (r && r.espera && Date.now() - x.t < 1728e5) { faltan++; continue; } pon(COLA, lee(COLA, []).filter(y => y.id !== x.id || y.u !== x.u)); if (r && !r.espera) resultado(r);
     }
     enviando = false; if (faltan) { vueltas++; if (vueltas === 4) chapa('Falta que tu rival confirme. Te avisamos al saberlo.'); otra = setTimeout(envia, vueltas < 6 ? 2000 : vueltas < 20 ? 15000 : 60000); }
   }
   function resultado(r) {
-    if (r.cuenta && Number.isFinite(r.antes)) { chapa('', r); pon(VER, [...lee(VER, []), { ...r, u: quien() }].slice(-5)); mira(); } else chapa(Number.isFinite(r.antes) ? 'No mueve tu MMR: contra el mismo rival cuentan 3 partidas al día.' : 'No mueve tu MMR: el resultado no quedó claro.');
+    if (r.cuenta && Number.isFinite(r.antes)) { chapa('', r); pon(VER, [...lee(VER, []), { ...r, u: quien() }].slice(-5)); mira(); } else chapa(r.prueba ? 'Partida de comprobación lista: desde la próxima, Ranked cuenta.' : Number.isFinite(r.antes) ? 'No mueve tu MMR: contra el mismo rival cuentan 3 partidas al día.' : 'No mueve tu MMR: el resultado no quedó claro.');
     fresco().then(() => Comunidad.publica());
   }
   // el renglón de Ranked en la pantalla final
@@ -93,7 +101,7 @@ const Ranked = (() => {
   let viva = false, vez = 0, mirando = 0, figura = [], piezaM = null, lado = 0, entra = 0, pesta = 'tabla', G = null, visto = null, arrastre = null;
   const topeZ = () => { const m = mio(); return m ? zona(Math.max(m.r, m.x)) : 0; };
   // la medalla de una zona: la de ahora con sus estrellas; las ya pasadas, completas
-  function enZona(z) { const m = mio() || { m: 1000, r: 1, x: 1 }, a = zona(m.r); return z === a ? { r: m.r, ahora: true } : { r: z === 5 ? TOPE : Math.min(z * 3 + 2, Math.max(m.x, m.r)), ahora: false, antes: z < a }; }
+  function enZona(z) { const m = mio() || { m: 1000, r: 1, x: 1 }, a = zona(m.r); return z === a ? { r: m.r, ahora: true } : { r: z === 5 ? TOPE : Math.min(ultima(z), Math.max(m.x, m.r)), ahora: false, antes: z < a }; }
   function encuadra() {
     if (!viva || !G) return; const v = G.querySelector('.ventana-r').getBoundingClientRect(), a = $('#lienzo').getBoundingClientRect().top; if (v.height < 40) return;
     Motor.encuadre({ x0: -2.5, x1: 2.5, z0: -1.3, z1: 1.95, y1: innerHeight <= 480 ? 3.9 : 3.35, y0: 0 }, { x: v.left, y: v.top - a, w: v.width, h: v.height });
@@ -127,8 +135,8 @@ const Ranked = (() => {
     if (!G) return; const c = G.querySelector('.info-r'), v = G.querySelector('.ventana-r'), m = mio(), e = enZona(mirando), q = Z[mirando], tope = topeZ(); v.querySelector('.ant').hidden = mirando === 0; v.querySelector('.sig').hidden = mirando >= tope; c.style.setProperty('--z', q.col[0]); G.querySelector('.puntos-r').replaceChildren(...(tope ? Array.from({ length: tope + 1 }, (_, i) => el('i', i === mirando ? 'si' : '')) : []));
     const h = el('div', 'cab-i'); h.append(el('h4', '', q.n));
     if (!m) { c.replaceChildren(h, el('p', 'nota-p', hay() ? fallo || 'Buscando tu rango…' : 'Todos empiezan aquí, en 1000 de MMR. Para jugar Ranked entra con tu cuenta de la comunidad.')); return; }
-    if (!e.ahora) { h.append(el('b', 'mmr-n', e.antes ? 'Superado' : 'Alcanzado')); c.replaceChildren(h, el('p', 'nota-p', e.antes ? `Lo dejaste atrás al llegar a ${sube(mirando * 3 + 3)} de MMR.` : `Es lo más alto que llegaste esta temporada: cuenta para tu premio.`), boton('Volver a mi rango', () => { const z = zona(m.r), d = Math.sign(z - mirando); Sonido.suena('carta-pasar'); Motor.pausa = false; monta(z, d); datosSala(); })); return; }
-    const t = tramo(m.r), de = visto && visto.r === m.r ? visto.m : m.m, b = barra(de, m.r), pie = el('div', 'pie-i'), nueva = m.r % 3 === 2; visto = { m: m.m, r: m.r }; requestAnimationFrame(() => requestAnimationFrame(() => b.pon(m.m, m.r)));
+    if (!e.ahora) { h.append(el('b', 'mmr-n', e.antes ? 'Superado' : 'Alcanzado')); c.replaceChildren(h, el('p', 'nota-p', e.antes ? `Lo dejaste atrás al llegar a ${sube(PRIMERA[mirando + 1])} de MMR.` : `Es lo más alto que llegaste esta temporada: cuenta para tu premio.`), boton('Volver a mi rango', () => { const z = zona(m.r), d = Math.sign(z - mirando); Sonido.suena('carta-pasar'); Motor.pausa = false; monta(z, d); datosSala(); })); return; }
+    const t = tramo(m.r), de = visto && visto.r === m.r ? visto.m : m.m, b = barra(de, m.r), pie = el('div', 'pie-i'), nueva = m.r === ultima(zona(m.r)); visto = { m: m.m, r: m.r }; requestAnimationFrame(() => requestAnimationFrame(() => b.pon(m.m, m.r)));
     h.append(el('b', 'mmr-n', m.m), el('small', '', 'MMR')); const f = el('div', 'tramo-r'); if (t) f.append(el('span', '', t[0]), b, el('span', '', t[1])); else f.append(b);
     pie.append(el('span', '', !t ? 'Estás en lo más hondo. Aquí el MMR no tiene tope.' : nueva ? `Faltan ${t[1] - m.m} para un rango nuevo` : `Faltan ${t[1] - m.m} para otra estrella`), el('span', 'quedan', queda()));
     const d = D || {}, n = el('p', 'nota-p', d.p ? `${d.p} ${d.p === 1 ? 'partida' : 'partidas'}, ${d.g} ${d.g === 1 ? 'ganada' : 'ganadas'}` + (d.racha > 1 ? `. Llevas ${d.racha} seguidas` : '') : 'Esta temporada aún no juegas. Se entra desde «Jugar partida» o por la puerta roja de tu refugio.'); c.replaceChildren(h, f, pie, n);
@@ -158,10 +166,10 @@ const Ranked = (() => {
     } else premios(l);
   }
   function premios(l) {
-    for (const p of porCobrar()) { const z = lim(p.zona | 0, 0, 5), f = el('div', 'premio-r cobra'), t = el('div'); f.style.setProperty('--z', Z[z].col[0]); t.append(el('b', '', `Premio de ${deMes(p.t)}`), el('small', '', `Llegaste a ${Z[z].n}`)); f.append(medalla(z * 3 + (z === 5 ? 0 : 2)), t, boton('Reclamar', () => cobra(p), 'principal')); l.append(f); }
+    for (const p of porCobrar()) { const z = lim(p.zona | 0, 0, 5), f = el('div', 'premio-r cobra'), t = el('div'); f.style.setProperty('--z', Z[z].col[0]); t.append(el('b', '', `Premio de ${deMes(p.t)}`), el('small', '', `Llegaste a ${Z[z].n}`)); f.append(medalla(ultima(z)), t, boton('Reclamar', () => cobra(p), 'principal')); l.append(f); }
     const m = mio(), tope = m ? zona(Math.max(m.x, m.r)) : -1, h = el('p', 'nota-p', 'Al terminar el mes cobras el premio del rango más alto que alcanzaste.'); l.append(h);
     Z.forEach((q, z) => { const ya = z <= tope, f = el('div', 'premio-r' + (ya ? z === tope ? ' mejor' : ' ya' : ' falta')), t = el('div'), c = el('div', 'cosas-r'), r = el('span', 'rocio-r'); f.style.setProperty('--z', q.col[0]); r.append(el('i', 'rocio-b'), el('b', '', ROCIO[z])); t.append(el('b', '', ya ? q.n : 'Rango por descubrir'), el('small', '', z === tope ? 'Este es tu premio por ahora' : ya ? 'Superado' : 'Rocío, dorso y carta brillante'));
-      c.append(r); if (ya) { const k = dorsoZona(z); k.title = 'Dorso de ' + q.n; c.append(k); } f.append(ya ? medalla(z * 3 + (z === 5 ? 0 : 2)) : el('span', 'oculta-r', '?'), t, c); l.append(f); });
+      c.append(r); if (ya) { const k = dorsoZona(z); k.title = 'Dorso de ' + q.n; c.append(k); } f.append(ya ? medalla(ultima(z)) : el('span', 'oculta-r', '?'), t, c); l.append(f); });
     l.append(el('p', 'nota-p', 'Cada premio trae también el dorso de su zona y una carta brillante. El dorso se pone en Inventario, En partida; la carta la eliges tú en el Pase.'));
   }
   let cobrando = false; async function cobra(p) {
@@ -178,9 +186,9 @@ const Ranked = (() => {
   const cabe = () => { if (abierta || document.hidden || !window.LISTO || document.querySelector('#confirma.ve,#cita.ve,#lupa.ve') || !$('#entrega').hidden) return false; if (Pase.abierta) return false; if (document.body.classList.contains('en-menu')) return !ElRefugio.abierto && ['inicio', 'ranked', 'pase', 'perfil', 'amigos', 'mazos', 'jugar'].includes($('#menu').dataset.p); return Juego.acabo() && $('#final').classList.contains('listo'); };
   let ronda = 0, lista_ = 0; function mira() { clearInterval(ronda); ronda = setInterval(() => { const l = lee(VER, []).filter(x => x.u === quien()); if (!l.length) return clearInterval(ronda); if (!cabe()) { lista_ = 0; return; } if (++lista_ < 4) return; lista_ = 0; pon(VER, lee(VER, []).filter(x => x.id !== l[0].id || x.u !== l[0].u)); sale(l[0]).catch(e => { console.error(e); cierra(); }); }, 400); }
   const pausa = ms => new Promise(r => { const t = setTimeout(f, ms); function f() { clearTimeout(t); if (toque === f) toque = null; r(); } toque = f; });
-  // trozo de la medalla con su estrella n (1 a 3)
-  const ESTRELLA = [[21, 84, 18, 17], [39, 84, 18, 17], [57, 84, 18, 17]], img = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s; }), dibM = r => img(`assets/ui/medallas/${zona(r)}${estrellas(r)}.png`);
-  async function suelta(r) { const n = estrellas(r), [x, y, w, h] = ESTRELLA[n - 1], m = await dibM(r), c = el('canvas', 'estrella-s'); c.width = w; c.height = h; c.getContext('2d').drawImage(m, x, y, w, h, 0, 0, w, h); return { c, x: (x + w / 2) / 96, y: (y + h / 2) / 106, w: w / 96 }; }
+  // trozo de la medalla con la estrella de r. Los huecos de 5 y 10 son los de herramientas/hacer-medallas.py
+  const hueco = r => { const z = zona(r), i = estrellas(r) - 1; return z === 1 ? [18 + 12 * i, 88, 11, 11] : z > 1 && z < 5 ? [20 + 12 * (i % 5), 86 + 8 * (i / 5 | 0), 7, 7] : [21 + 18 * i, 84, 18, 17]; }, img = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s; }), dibM = r => img(`assets/ui/medallas/${zona(r)}${estrellas(r)}.png`);
+  async function suelta(r) { const [x, y, w, h] = hueco(r), m = await dibM(r), c = el('canvas', 'estrella-s'); c.width = w; c.height = h; c.getContext('2d').drawImage(m, x, y, w, h, 0, 0, w, h); return { c, x: (x + w / 2) / 96, y: (y + h / 2) / 106, w: w / 96 }; }
   function sale(x) {
     abierta = true; const mia = ++turno, sigue = () => mia === turno, poco = quieto(), e = $('#subida'), q = s => e.querySelector(s), fx = Epico.lluvia(q('.chispas-s')), gana = x.ahora >= x.antes; let m = x.antes, r = x.r0;
     e.innerHTML = ''; return corre();
@@ -195,7 +203,7 @@ const Ranked = (() => {
         const k = tramo(r), hasta = gana ? k && x.ahora >= k[1] && r < x.r1 ? k[1] : x.ahora : r > x.r1 ? Math.max(x.ahora, sube(r) - 10) : x.ahora; await cuenta(hasta); if (!sigue()) return; m = hasta;
         if (gana && r < x.r1) { const n = r + 1; zona(n) !== zona(r) ? await rangoNuevo(n) : await ganaEstrella(n); if (!sigue()) return; r = n; } else if (!gana && r > x.r1) { const n = r - 1; zona(n) !== zona(r) ? await rangoPierde(n) : await pierdeEstrella(n); if (!sigue()) return; r = n; } else break; rotula(); saltaA(); await pausa(poco ? 30 : 260); if (!sigue()) return;
       }
-      num.textContent = x.ahora; bar.pon(x.ahora, x.r1); const k = tramo(x.r1); if (!sub.textContent) sub.textContent = !k ? 'Aquí el MMR no tiene tope' : gana ? `Te faltan ${k[1] - x.ahora} para ${x.r1 % 3 === 2 ? 'un rango nuevo' : 'otra estrella'}` : x.ahora < k[0] ? 'Por poco conservas tu estrella' : 'La próxima la recuperas'; e.classList.add('fin'); fin.focus({ preventScroll: true });
+      num.textContent = x.ahora; bar.pon(x.ahora, x.r1); const k = tramo(x.r1); if (!sub.textContent) sub.textContent = !k ? 'Aquí el MMR no tiene tope' : gana ? `Te faltan ${k[1] - x.ahora} para ${x.r1 === ultima(zona(x.r1)) ? 'un rango nuevo' : 'otra estrella'}` : x.ahora < k[0] ? 'Por poco conservas tu estrella' : 'La próxima la recuperas'; e.classList.add('fin'); fin.focus({ preventScroll: true });
       function saltaA() { const i = bar.firstChild; i.style.transition = 'none'; bar.pon(m, r); if (!gana) i.style.transform = `scaleX(${llena(m, r)})`; void i.offsetWidth; i.style.transition = ''; }
       // número y barra juntos
       async function cuenta(h) { const de = m; if (de === h) return; if (poco) { num.textContent = h; bar.pon(h, r); return; } const ms = lim(Math.abs(h - de) * 26, 320, 1100), t0 = performance.now(); let salta = false, son = 0; const ya = () => salta = true; toque = ya; e.classList.add('corre'); while (sigue()) { const k = salta ? 1 : Math.min(1, (performance.now() - t0) / ms), s = 1 - (1 - k) ** 2, v = Math.round(de + (h - de) * s); num.textContent = v; bar.firstChild.style.transition = 'none'; bar.pon(de + (h - de) * s, r); if (v !== son && v % 3 === 0) { son = v; Sonido.suena('cuenta', .5); } if (gana) { const q = bar.getBoundingClientRect(); if (Math.random() < .5) F.chispas((q.left + q.width * llena(de + (h - de) * s, r)) / innerWidth, (q.top + q.height / 2) / innerHeight, 2, [Z[zona(r)].col[0], '#fff6c0'], 40); } if (k === 1) break; await new Promise(requestAnimationFrame); } if (toque === ya) toque = null; bar.firstChild.style.transition = ''; e.classList.remove('corre'); }
@@ -245,5 +253,5 @@ const Ranked = (() => {
     if (f === 'relics_ranked_yo') return MU; if (f === 'relics_ranked_cobra') { const p = MU.premios.find(p => p.t === a.p_t && !p.cobrado); if (!p) return null; p.cobrado = true; return { ...p, saldo: 0 }; }
     if (f === 'relics_ranked_tabla') return [['Kari', 1742, 15, 'duelist'], ['Mateo', 1655, 14, 'warrior'], ['Luna', 1498, 10, 'huntress'], ['Un nombre de vein', 1410, 9, 'mage'], ['Ada', 1352, 8, 'rogue'], ['Nilo', 1301, 7, 'cleric'], [Identidad.nombre(), 1268, 6, Identidad.heroe()], ['Beto', 1122, 3, 'cleric'], ['Sol', 1004, 1, 'mage'], ['Pez', 871, 0, 'rogue']].map(([nombre, mmr, r, h], i) => ({ puesto: i + 1, nombre, mmr, r, h, yo: nombre === Identidad.nombre() })); return true;
   }
-  return { cobrados, iniciar, tapa, abre, prende, encuadra, fresco, luce, mio, limpio, impide, ficha, fichaDe, sirve, get lucir() { return juega(D || guardado()) ? mio() : null; }, empieza, fin, envia, chapa, quitaChapa, placa, medalla, barra, zona, estrellas, dice, nombre, porCobrar, cobra, deMes, ensena, falso, cierra, Z, CERCA, AMPLIA, estrella, get zonaK() { const m = mio(); return Z[m ? zona(m.r) : 0].k; }, get activa() { return viva; }, get abierta() { return abierta; }, get cola() { return lee(COLA, []); } };
+  return { cobrados, iniciar, tapa, abre, prende, encuadra, fresco, luce, mio, limpio, impide, ficha, fichaDe, sirve, get lucir() { return juega(D || guardado()) ? mio() : null; }, empieza, fin, envia, chapa, quitaChapa, placa, medalla, barra, zona, ultima, estrellas, dice, nombre, porCobrar, cobra, deMes, ensena, falso, cierra, Z, CERCA, AMPLIA, estrella, get zonaK() { const m = mio(); return Z[m ? zona(m.r) : 0].k; }, get activa() { return viva; }, get abierta() { return abierta; }, get cola() { return lee(COLA, []); } };
 })();

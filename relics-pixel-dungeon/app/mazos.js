@@ -84,22 +84,24 @@ const Mazos = (() => {
   // al portapapeles; si el navegador no deja, por el camino antiguo, que necesita el texto marcado
   async function alPortapapeles(t, campo) { try { await navigator.clipboard.writeText(t); return true; } catch {} campo.focus({ preventScroll: true }); campo.select(); campo.setSelectionRange(0, t.length); try { return document.execCommand('copy'); } catch { return false; } }
   function comparte(m) {
-    if (!cuenta(m)) return avisa('Este mazo está vacío.'); const p = caja(), cod = codigo(m), n = cuenta(m), campo = p.querySelector('.el-cod'), b = p.querySelector('.copia'), nota = p.querySelector('.dar .nota'), di = (t, si) => { nota.textContent = t; nota.classList.toggle('bien', !!si); };
+    if (!cuenta(m)) return avisa('Este mazo está vacío.'); const p = caja(), solo = codigo(m), cod = `${solo} «${`Mazo de ${Identidad.nombre()}`.replace(/[«»\n]/g, '').slice(0, 24)}»`, n = cuenta(m), campo = p.querySelector('.el-cod'), b = p.querySelector('.copia'), nota = p.querySelector('.dar .nota'), di = (t, si) => { nota.textContent = t; nota.classList.toggle('bien', !!si); };
     p.querySelector('.dar h1').textContent = m.nombre; asoma(p.querySelector('.dar .tapas'), m.cartas); campo.value = cod; campo.onclick = () => campo.select(); di(n === TOTAL ? 'Este es el código de tu mazo.' : `Este es el código de tu mazo. Lleva ${n} de ${TOTAL} cartas.`);
     const pon_ = si => { b.classList.toggle('hecho', si); b.querySelector('span').textContent = si ? '¡Copiado!' : 'Copiar código'; }; pon_(false); clearTimeout(vuelve);
     b.onclick = async () => { const si = await alPortapapeles(cod, campo); clearTimeout(vuelve); if (!si) { Sonido.suena('error'); campo.select(); return di('No se pudo copiar solo. Mantén pulsado el código y elige Copiar.'); } pon_(true); Sonido.suena('logro'); di('Ya puedes pegarlo donde quieras. En el juego: Mazos, Pegar código.', true); Logros.da('comparte'); vuelve = setTimeout(() => pon_(false), 2600); };
     p.querySelector('.wa-m').onclick = () => { window.open('https://wa.me/?text=' + encodeURIComponent(cod), '_blank', 'noopener'); Logros.da('comparte'); };
-    p.querySelector('.al-chat').onclick = async () => { if (!await Pregunta.abre({ titulo: '¿Enviarlo al chat?', texto: 'Todos los conectados podrán ver y guardar <b></b>.', nombre: m.nombre, si: 'Enviar', no: 'No' })) return; const e = Social.manda(cod); if (e) { Sonido.suena('error'); return di(e); } di('Enviado al chat global.', true); Sonido.suena('carta-soltar'); Logros.da('comparte'); };
+    p.querySelector('.al-chat').onclick = async () => { if (!await Pregunta.abre({ titulo: '¿Enviarlo al chat?', texto: 'Todos los conectados podrán ver y guardar <b></b>.', nombre: m.nombre, si: 'Enviar', no: 'No' })) return; const e = Social.manda(solo); if (e) { Sonido.suena('error'); return di(e); } di('Enviado al chat global.', true); Sonido.suena('carta-soltar'); Logros.da('comparte'); };
     const o = p.querySelector('.otras'); o.hidden = !navigator.share; o.onclick = () => navigator.share({ text: cod }).then(() => Logros.da('comparte'), () => {}); abre('dar'); b.focus({ preventScroll: true });
   }
   // lee lo escrito y enseña el mazo antes de guardarlo
   let leido = null;
   function mira(t) {
     const p = caja(), r = t.trim() ? descifra(t) : null, e = p.querySelector('.traer .error'), v = p.querySelector('.vista-m'), ok = r && typeof r === 'object', campo = p.querySelector('.traer textarea'); leido = ok ? r : null; e.textContent = typeof r === 'string' ? r : ''; v.hidden = !ok; p.querySelector('.guarda-m').disabled = !ok; campo.classList.toggle('vale', !!ok); if (!ok) return;
-    if (!r.viejo) campo.value = codigo(r); asoma(v.querySelector('.tapas'), r.cartas); const n = cuenta(r), ya = D.lista.find(m => codigo(m) === codigo(r)); v.querySelector('p').textContent = r.viejo ? `Era un mazo de los de antes. Así queda con ${n} cartas.` : r.faltan ? `${n} cartas. ${r.faltan} ya no existen y no se añaden.` : ya ? `${n} cartas. Ya lo tienes: «${ya.nombre}».` : n === TOTAL ? `${n} cartas. Listo para jugar.` : `${n} de ${TOTAL} cartas.`; v.querySelector('input').value = r.nombre;
+    if (!r.viejo) campo.value = codigo(r); asoma(v.querySelector('.tapas'), r.cartas); const n = cuenta(r), ya = D.lista.find(m => codigo(m) === codigo(r)); v.querySelector('p').textContent = r.viejo ? `Era un mazo de los de antes. Así queda con ${n} cartas.` : r.faltan ? `${n} cartas. ${r.faltan} ya no existen y no se añaden.` : ya ? `${n} cartas. Ya lo tienes: «${ya.nombre}».` : n === TOTAL ? `${n} cartas. Listo para jugar.` : `${n} de ${TOTAL} cartas.`; v.querySelector('input').value = dueno ? `Mazo de ${dueno}`.slice(0, 24) : r.nombre;
   }
-  async function abrePega(t) {
-    const p = caja(), campo = p.querySelector('.traer textarea'); campo.value = ''; mira(''); abre('traer'); if (typeof t === 'string') { campo.value = t; return mira(t); }
+  // de: quién me lo pasó; se guarda como «Mazo de …»
+  let dueno = '';
+  async function abrePega(t, de) {
+    dueno = String(de || '').trim(); const p = caja(), campo = p.querySelector('.traer textarea'); campo.value = ''; mira(''); abre('traer'); if (typeof t === 'string') { campo.value = t; return mira(t); }
     // si ya hay un código copiado, entra solo; si no hay o el navegador no deja leerlo, se pega a mano
     try { const c = await navigator.clipboard.readText(); if (!campo.value && typeof descifra(c) === 'object') { campo.value = c; mira(c); Sonido.suena('carta-tomar'); return; } } catch {} if (!campo.value && caja().classList.contains('ve')) campo.focus();
   }

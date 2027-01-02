@@ -26,7 +26,9 @@ const Monedero = (() => {
       if (s.devuelve) { const q = await f('relics_devuelve_muebles', {}); if (!q || typeof q.vuelve !== 'number') return false; s = da(); if (!s) return false; s.base = base + q.vuelve; delete s.devuelve; pon(s); return 'otra'; }
       r = dif < 0 ? await f('relics_gasta', { p_n: -dif }) : await f('relics_rocio', { p_sube: dif });
     } catch { return false; }
-    s = da(); if (!s || !r || typeof r.saldo !== 'number') return false; s.rocio = r.saldo + (s.rocio - enviado); s.base = r.saldo; limita(s, r.comprado); pon(s); return true;
+    // lo que pasa del tope del día no se tira: se queda en el aparato y sube otro día (tomado: lo que la base sí contó)
+    const resto = dif > 0 && r && typeof r.tomado === 'number' ? Math.max(0, dif - r.tomado) : 0;
+    s = da(); if (!s || !r || typeof r.saldo !== 'number') return false; s.rocio = r.saldo + (s.rocio - enviado) + resto; s.base = r.saldo; limita(s, r.comprado); pon(s); return true;
   });
   // devuelve '' si se compró; si no, por qué. paga: la compra de siempre, para cuando no hay servidor
   async function compra(cosa, s, paga) {

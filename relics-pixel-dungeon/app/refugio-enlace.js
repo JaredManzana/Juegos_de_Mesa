@@ -19,11 +19,19 @@ const ElRefugio = (() => {
     const r = rocio(), q = $('#b-rocio'); q.hidden = r == null; q.querySelector('b').textContent = r || 0; q.setAttribute('aria-label', `Tienes ${r || 0} gotas de rocío. Ir al refugio`);
   }
   function abre() {
-    if (marco) return; Campamento.prende(false); FondoMenu.prende(false); Sonido.fija(localStorage.getItem('relics.cancion')); Sonido.musica('refugio'); marco = document.createElement('iframe'); marco.id = 'marco-refugio'; marco.title = 'El refugio'; marco.allow = 'autoplay; fullscreen'; marco.src = 'aldea.html?dentro&v=' + ($('meta[name=version]').content || ''); marco.onload = () => marco && marco.contentWindow.focus(); document.body.append(marco); document.body.classList.add('en-refugio'); Mesa.estado(Mesa.yo);
+    if (marco) return; Campamento.prende(false); FondoMenu.prende(false); Sonido.fija(localStorage.getItem('relics.cancion')); Sonido.musica('refugio'); marco = document.createElement('iframe'); marco.id = 'marco-refugio'; marco.title = 'El refugio'; marco.allow = 'autoplay; fullscreen'; marco.src = 'aldea.html?dentro' + (window.VISITA ? '&visita' : '') + (new URLSearchParams(location.search).has('local') ? '&local' : '') + '&v=' + ($('meta[name=version]').content || ''); marco.onload = () => marco && marco.contentWindow.focus(); document.body.append(marco); document.body.classList.add('en-refugio'); Mesa.estado(Mesa.yo);
+  }
+  /* Visitas: el canal del refugio (quien está dentro y quien llega a ayudar) se cierra con el marco. vivo: la clave del dueño si está dentro; vacío, solo pasear */
+  let canal = null;
+  window.canalRefugio = clave => canal = Red.abre('relics-refugio-' + clave, { nombre: Identidad.nombre() });
+  window.miRed = () => ({ id: Red.id, clave: Comunidad.clave(), nombre: Identidad.nombre(), heroe: Identidad.heroe() });
+  async function visita(nombre, vivo) {
+    let r; try { r = await Comunidad.rpc('relics_visita', { p_nombre: nombre }); } catch (e) { return Comunidad.aviso(e && e.estado === 404 ? 'Las visitas todavía no están disponibles.' : 'No se pudo abrir su refugio. Revisa tu internet.'); }
+    if (!r || !r.aldea) return Comunidad.aviso(`${nombre} todavía no tiene refugio.`); if (marco) return; window.VISITA = { nombre, refugio: r, clave: vivo || '' }; abre();
   }
   // sigue: true cuando se cierra porque empieza otra cosa (una partida, otra pantalla)
   function cierra(sigue) {
-    if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; Mesa.estado(Mesa.yo); $('#gente').classList.remove('ve'); $('#chat').classList.remove('ve'); document.body.classList.remove('en-refugio'); Sonido.musica('theme_1'); Sonido.fija(''); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
+    if (!marco) return; try { marco.contentWindow.guardaRefugio(); } catch { /* no llegó a cargar */ } marco.remove(); marco = null; window.VISITA = null; if (canal) { canal.manda('adios', { id: Red.id }); const c = canal; canal = null; setTimeout(() => c.cierra(), 400); } Mesa.estado(Mesa.yo); $('#gente').classList.remove('ve'); $('#chat').classList.remove('ve'); document.body.classList.remove('en-refugio'); Sonido.musica('theme_1'); Sonido.fija(''); pinta(); if (!sigue) { Campamento.prende(true); FondoMenu.prende(true); } Acceso.sincroniza();
   }
   // Ajustes desde el refugio: la misma ventana del juego, encima del marco
   const AJ = $('#ajustes'), comoMueve = () => localStorage.getItem('relics.moverse') || (matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches ? 'joystick' : 'clics'), marca = () => document.querySelectorAll('#moverse .tres-op button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === comoMueve()));
@@ -61,5 +69,5 @@ const ElRefugio = (() => {
   }
   // las gotas de rocío que tienes; null si aún no hay refugio
   const rocio = () => { const s = tiene() && lee(); return s ? Math.max(0, Math.floor(+s.rocio || 0)) : tiene() ? 0 : null; };
-  return { cuantos, pinta, abre, cierra, premio, rocio, enInicio, enReliquias, todas, puestas, ponReliquia, limpias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
+  return { cuantos, pinta, abre, visita, get visitando() { return !!window.VISITA; }, cierra, premio, rocio, enInicio, enReliquias, todas, puestas, ponReliquia, limpias, tiene, get abierto() { return !!marco; }, get marco() { return marco; } };
 })();

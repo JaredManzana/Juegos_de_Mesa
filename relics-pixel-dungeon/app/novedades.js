@@ -2,6 +2,21 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'grande-20270102', titulo: 'Refugios, Ranked y la Fuente', fecha: '2 de enero de 2027', l: [
+      ['cartas', 'Nueva estructura, la Fuente (cuesta 6): crea agua a su alrededor y cada 2 turnos saca una piraña que no hace daño. Máximo 2 vivas.'],
+      ['cartas', 'El fuego del suelo ahora daña a las estructuras.'],
+      ['cartas', 'Las estructuras ya no hacen daño el turno en que las pones.'],
+      ['cartas', 'El Señuelo y la Piedra de agresión ya no hacen que se ataque en diagonal a quien no puede.'],
+      ['cartas', 'En los sobres, las cartas brillantes (10 %) y doradas (5 %) salen por suerte, no seguro.'],
+      ['nuevo', 'Partida clasificatoria: rangos más largos (Prisión 5 estrellas, Cavernas en adelante 10). Tu rango se recalcula con tus puntos.'],
+      ['nuevo', 'Antes de empezar te pregunta si estás listo, y puedes proponer paz desde Ajustes (2 veces).'],
+      ['nuevo', 'Rendirte o dejarte ganar en clasificatoria te deja 1 hora sin jugarla. Las cuentas nuevas juegan primero una de comprobación que no cuenta.'],
+      ['nuevo', 'Visita el refugio de un amigo desde su ficha. Si está dentro, le ayudas y los recursos son para él.'],
+      ['nuevo', 'En Ajustes, Acerca del juego, y en el Buzón puedes reportar errores, sugerir o quejarte.'],
+      ['nuevo', 'Los premios de códigos y regalos salen en grande. Los mazos copiados llevan el nombre de su dueño.'],
+      ['nuevo', 'Vuelve el brillo de las cartas.'],
+      ['arreglo', 'Emparejar ya no deja a dos personas buscando sin encontrarse.'],
+      ['arreglo', 'Refugio: arreglado perder progreso o rocío entre aparatos, y adelantar la hora del celular ya no acelera huevos ni cultivos.']] },
     { id: 'whatsapp-20270102', titulo: 'Nuevo grupo de WhatsApp', fecha: '2 de enero de 2027', l: [
       ['arreglo', 'Cambiamos de grupo de WhatsApp. Entra al nuevo desde el botón verde del menú.']] },
     { id: 'agua-20270102', titulo: 'Cartas de agua', fecha: '2 de enero de 2027', l: [

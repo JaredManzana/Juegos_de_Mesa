@@ -1038,7 +1038,7 @@
    "velocidad": 1,
    "colocacion": "",
    "rasgos": [],
-   "texto": "Esquiva 25%. No entra en la zona enemiga",
+   "texto": "Esquiva 25%",
    "sprite": {
     "archivo": "enemigos/piranha.png",
     "cuadro": 0,
@@ -4516,6 +4516,46 @@
    "fondo": "varios-9",
    "zona": 0,
    "notas": ""
+  },
+  {
+   "id": "edificio-fuente",
+   "nombre": "Fuente",
+   "tipo": "edificio",
+   "rareza": "rara",
+   "costo": 6,
+   "vida": 5,
+   "armadura": 1,
+   "dano": 0,
+   "alcance": 0,
+   "velocidad": 0,
+   "colocacion": "",
+   "rasgos": [],
+   "texto": "Deja agua a su alrededor. Cada 2 turnos saca una piraña 0/1, hasta 2 vivas",
+   "sprite": {
+    "archivo": "enemigos/fuente.png",
+    "cuadro": 0,
+    "cw": 15,
+    "ch": 15
+   },
+   "fondo": "prision",
+   "zona": 2,
+   "notas": "",
+   "inmune": [
+    "gases",
+    "veneno",
+    "sangrado",
+    "corrosion",
+    "cieno",
+    "congelado",
+    "lisiado",
+    "raices",
+    "paralisis",
+    "sueno",
+    "ciego",
+    "hechizo",
+    "debil",
+    "vulnerable"
+   ]
   }
  ]
 }
