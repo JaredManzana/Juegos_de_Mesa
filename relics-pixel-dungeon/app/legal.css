@@ -1,0 +1,26 @@
+/* Privacidad, términos y créditos (páginas propias y ventana dentro del juego), casilla de edad, borrar cuenta y zoom en menús */
+@font-face{font-family:PixCarta;src:url(../assets/fuentes/pixel_font.ttf)}
+body.doc{margin:0;min-height:100%;height:auto;overflow:auto;display:block;background:#0b0d12 url(../assets/ui/fondo-prison.png) center/cover fixed;color:#fbeed2;font:18px/1.45 PixCarta,system-ui,sans-serif;user-select:text;-webkit-user-select:text;touch-action:auto}
+.doc main{max-width:720px;margin:0 auto;padding:10px 10px 30px}
+.doc article{border:18px solid;border-image:url(../assets/ui/n/ventana.png) 6 fill/18px;image-rendering:pixelated;background:#1d1310;background-clip:padding-box;padding:0 6px}
+.doc a{color:#ffd98a}.doc .volver a,.doc nav a{display:inline-block;padding:8px 2px}.doc nav{text-align:center;margin-top:6px}.doc nav,.doc .volver{text-shadow:0 1px 3px #000}
+.doc h1{font-size:30px}.doc article h1,.doc article h2,.doc article h3,.legal-t h2,.legal-t h3{font-weight:400;color:#ffd98a;line-height:1.15;overflow-wrap:anywhere}
+.doc h2,.legal-t h2{font-size:22px;margin:18px 0 6px}.doc h3,.legal-t h3{font-size:19px;margin:12px 0 4px}
+.doc li,.legal-t li{margin:0 0 5px}.doc ul,.legal-t ul{padding-left:20px}.doc p,.legal-t p{margin:0 0 9px;overflow-wrap:anywhere}.fecha{opacity:.8;font-size:15px}
+/* la ventana dentro del juego */
+#legal{z-index:60}#legal .panel{position:relative;width:min(640px,96vw);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;gap:6px;padding:0 4px}
+#legal h1{margin:0;font-weight:400;font-size:26px;line-height:1.1;text-align:center}
+.legal-t{overflow:auto;overscroll-behavior:contain;min-height:0;text-align:left;font-size:18px;line-height:1.35;background:#0f0908;border:3px solid #7a5a34;padding:6px 10px;color:#f7e6c4;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+html.con-zoom .legal-t{touch-action:pan-y pinch-zoom}
+.legal-t a{color:#ffd98a}.legal-t>h1{display:none}
+button.enlace{display:inline;min-height:0;border:0;border-image:none!important;background:none;padding:0 2px!important;color:#ffd98a!important;text-decoration:underline;font:inherit;cursor:pointer}
+.acerca-b{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* crear cuenta */
+#entrada .acepto{display:flex;flex-direction:column;gap:3px;font-size:16px;line-height:1.2}#entrada .acepto p{margin:0}
+#entrada .acepto label{display:flex;flex-direction:row;align-items:center;gap:9px;min-height:40px;cursor:pointer}
+#entrada .acepto input{flex:none;width:26px;height:26px;min-height:0;margin:0;accent-color:#c98f2b}
+#entrada .panel{max-height:calc(100dvh - 12px);overflow:auto}
+/* borrar cuenta */
+#b-borra-cuenta{color:#ffb0a0!important}
+#borra{z-index:58}#borra .panel{width:min(480px,94vw);display:flex;flex-direction:column;gap:8px;max-height:calc(100dvh - 24px);overflow:auto;text-align:left}#borra h1{margin:0;font-weight:400;font-size:26px;text-align:center}#borra p{margin:0;font-size:17px;line-height:1.25}#borra label{display:flex;flex-direction:column;gap:3px}#borra .error{color:#ffb0a0;min-height:1.2em}
+@media(max-height:480px) and (min-width:481px){#entrada .panel{width:min(720px,96vw);gap:3px}#entrada .acepto{flex-direction:row;align-items:center;justify-content:center;gap:12px;font-size:14px}#entrada .acepto label{min-height:32px}#entrada .ojo-c,#entrada .nota{font-size:14px;line-height:1.1;margin:0}#entrada form{gap:3px}#entrada input:not([type=checkbox]){min-height:34px}#entrada .ver-c{min-height:26px;font-size:14px}#entrada [role=tab]{min-height:34px}#entrada form .principal{min-height:40px}}

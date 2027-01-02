@@ -66,14 +66,27 @@ const Acceso = (() => {
   }
   async function salir() { if (yo) { if (cambiado()) await Promise.race([sincroniza(), new Promise(r => setTimeout(r, 4000))]); aparta(yo.id); } await api('/auth/v1/logout?scope=local', { conSesion: true, metodo: 'POST' }).catch(() => {}); [SES, YO, 'relics.dueno'].forEach(k => L.removeItem(k)); yo = null; const u = new URL(location.href); u.searchParams.delete('sala'); location.replace(u); }
 
+  /* ----- borrar la cuenta (datos/supabase-legal.sql). Devuelve el motivo si no se pudo; si sale bien, recarga ----- */
+  async function borra(clave) {
+    if (!yo) return 'Entra con tu cuenta.'; const id = yo.id, datos = { p_clave: clave, p_aparato: L.getItem('relics.clave') || '' }, pide = solo => api('/rest/v1/rpc/relics_borrar_cuenta', { conSesion: true, cuerpo: { ...datos, p_solo_revisar: solo } });
+    ocupado = true;   // que no se vuelva a guardar nada mientras tanto
+    try {
+      const mal = await pide(true); if (mal) { ocupado = false; return mal; }
+      // las imágenes subidas en la Comunidad van primero, mientras la cuenta existe
+      for (let i = 0; i < 20; i++) { const l = await api('/storage/v1/object/list/imagenes', { conSesion: true, cuerpo: { prefix: id, limit: 100 } }); if (!l || !l.length) break; await api('/storage/v1/object/imagenes', { conSesion: true, metodo: 'DELETE', cuerpo: { prefixes: l.map(x => id + '/' + x.name) } }); }
+      const fin = await pide(false); if (fin) { ocupado = false; return fin; }
+    } catch (e) { ocupado = false; return e.estado === 404 ? 'Todavía no está disponible. Escríbenos y la borramos.' : 'No se pudo borrar. Revisa tu internet y prueba otra vez.'; }
+    yo = null; Object.keys(L).filter(k => k.startsWith('relics.') || k.startsWith('cpd')).forEach(k => L.removeItem(k)); location.replace(location.pathname); return '';
+  }
+
   /* ----- la pantalla ----- */
   function modo(m) {
     const d = $('#entrada'), crea = m === 'crear'; d.dataset.m = m; $$('#entrada [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.m === m)); d.querySelector('.error').textContent = '';
-    d.querySelector('.repite').hidden = d.querySelector('.ojo-c').hidden = !crea; d.querySelector('[name=otra]').required = crea; d.querySelector('[name=clave]').autocomplete = crea ? 'new-password' : 'current-password'; d.querySelector('[name=nombre]').maxLength = crea ? 16 : 20; d.querySelector('form .principal').textContent = crea ? 'Crear mi cuenta' : 'Entrar'; d.querySelector('.misma').hidden = crea;
+    d.querySelector('.repite').hidden = d.querySelector('.ojo-c').hidden = d.querySelector('.acepto').hidden = !crea; d.querySelector('[name=otra]').required = crea; d.querySelector('[name=clave]').autocomplete = crea ? 'new-password' : 'current-password'; d.querySelector('[name=nombre]').maxLength = crea ? 16 : 20; d.querySelector('form .principal').textContent = crea ? 'Crear mi cuenta' : 'Entrar'; d.querySelector('.misma').hidden = crea;
   }
   async function manda(e) {
     e.preventDefault(); if (abierta.va) return; const d = $('#entrada'), f = d.querySelector('form'), crea = d.dataset.m === 'crear', n = f.nombre.value.replace(/\s+/g, ' ').trim(), c = f.clave.value, mal = (t, x) => { d.querySelector('.error').textContent = t; if (t) Sonido.suena('error'); if (x) x.focus(); }, b = f.querySelector('.principal');
-    if (n.length < 3) return mal('El nombre necesita al menos 3 letras.', f.nombre); if (crea && c.length < 8) return mal('La contraseña necesita al menos 8 letras o números.', f.clave); if (!c) return mal('Escribe tu contraseña.', f.clave); if (crea && c !== f.otra.value) return mal('Las dos contraseñas no son iguales.', f.otra);
+    if (n.length < 3) return mal('El nombre necesita al menos 3 letras.', f.nombre); if (crea && c.length < 8) return mal('La contraseña necesita al menos 8 letras o números.', f.clave); if (!c) return mal('Escribe tu contraseña.', f.clave); if (crea && c !== f.otra.value) return mal('Las dos contraseñas no son iguales.', f.otra); if (crea && !f.acepto.checked) return mal('Marca la casilla para crear tu cuenta.', f.acepto);
     mal(''); abierta.va = true; b.disabled = true; const t = b.textContent; b.textContent = crea ? 'Creando tu cuenta…' : 'Entrando…';
     try {
       const email = await correo(n), s = crea ? await api('/auth/v1/signup', { cuerpo: { email, password: c, data: { nombre: n, av: '0' } } }) : await api('/auth/v1/token?grant_type=password', { cuerpo: { email, password: c } }); if (!s || !s.access_token) throw falla(500);
@@ -102,7 +115,7 @@ const Acceso = (() => {
     document.body.classList.toggle('sin-cuenta', activo);   // hasta saber quién es, el menú no se puede tocar
     alAplicar = op.alAplicar; $$('#entrada [role=tab]').forEach(b => b.onclick = () => modo(b.dataset.m)); $('#entrada form').onsubmit = manda;
     $('#entrada .ver-c').onclick = e => { const v = $('#entrada [name=clave]').type === 'password'; $$('#entrada .cl input').forEach(i => i.type = v ? 'text' : 'password'); e.currentTarget.setAttribute('aria-pressed', v); };
-    $('#b-sale').hidden = !activo; $('#b-sale').onclick = async () => { if (await Pregunta.abre({ titulo: '¿Cerrar sesión?', texto: 'Para volver necesitarás tu nombre y tu contraseña. Nadie puede recuperarla si la olvidas.', si: 'Cerrar sesión', no: 'Quedarme' })) salir(); };
+    $('#b-sale').hidden = $('#b-borra-cuenta').hidden = !activo; $('#b-sale').onclick = async () => { if (await Pregunta.abre({ titulo: '¿Cerrar sesión?', texto: 'Para volver necesitarás tu nombre y tu contraseña. Nadie puede recuperarla si la olvidas.', si: 'Cerrar sesión', no: 'Quedarme' })) salir(); };
   }
-  return { iniciar, entra, abre, sincroniza, activo, usuario: () => yo, rpc: (f, d, conSesion) => api('/rest/v1/rpc/' + f, { cuerpo: d, conSesion }) };
+  return { iniciar, entra, abre, borra, sincroniza, activo, usuario: () => yo, rpc: (f, d, conSesion) => api('/rest/v1/rpc/' + f, { cuerpo: d, conSesion }) };
 })();

@@ -36,24 +36,51 @@ const Social = (() => {
   }
 
   /* ---------- chats ---------- */
-  const L = { global: [], rival: [] }, nuevos = { global: 0, rival: 0 }, mudos = new Set(), ritmo = new Map(), llegados = new Set(); let canal = 'global', rival = '', ultimo = 0, dado = 0;
+  const L = { global: [], rival: [] }, nuevos = { global: 0, rival: 0 }, ritmo = new Map(), llegados = new Set(); let canal = 'global', rival = '', ultimo = 0, dado = 0;
   const abierto = () => $('#chat').classList.contains('ve');
+  /* bloqueados: por nombre, guardados en este aparato; con cuenta, también quedan bloqueados en Amigos */
+  const bloqueos = () => { try { const l = JSON.parse(localStorage.getItem('relics.bloqueados')); return Array.isArray(l) ? l : []; } catch { return []; } };
+  const bloqueado = n => bloqueos().some(x => x.toLowerCase() === String(n).toLowerCase());
+  const boton = (t, f) => { const b = el('button', '', t); b.type = 'button'; b.onclick = e => { e.stopPropagation(); f(); }; return b; };
+  const avisa = t => mete(canal, { sis: true, t });
+  async function reporta(m) {
+    if (!Acceso.usuario()) return avisa('Para reportar necesitas entrar con tu cuenta.');
+    if (!await Pregunta.abre({ titulo: '¿Reportar?', texto: 'Se enviará este mensaje de <b></b> al responsable del juego.', nombre: m.n, si: 'Reportar', no: 'No' })) return;
+    try { avisa(await Acceso.rpc('relics_reporta', { p_nombre: m.n, p_mensaje: m.t, p_canal: m.riv ? 'rival' : 'global' }, true) ? 'Reporte enviado. Gracias.' : 'No se pudo enviar el reporte.'); }
+    catch (e) { avisa(e.estado === 404 ? 'Los reportes todavía no están disponibles. Escribe al correo de Contacto.' : 'No se pudo enviar. Revisa tu internet.'); }
+  }
+  async function bloquea(m) {
+    if (!await Pregunta.abre({ titulo: '¿Bloquear?', texto: 'No verás más mensajes de <b></b>. Puedes desbloquear en «Reglas del chat».', nombre: m.n, si: 'Bloquear', no: 'No' })) return;
+    localStorage.setItem('relics.bloqueados', JSON.stringify([...bloqueos().filter(x => x.toLowerCase() !== m.n.toLowerCase()), m.n].slice(-200)));
+    for (const c of ['global', 'rival']) L[c] = L[c].filter(x => x.sis || x.yo || x.n.toLowerCase() !== m.n.toLowerCase()); pinta(); avisa('Bloqueaste a ' + m.n + '.');
+    if (Acceso.usuario()) Acceso.rpc('relics_amigo', { p_nombre: m.n, p_que: 'bloquea' }, true).catch(() => {});
+  }
+  function desbloquea(n) { localStorage.setItem('relics.bloqueados', JSON.stringify(bloqueos().filter(x => x !== n))); if (Acceso.usuario()) Acceso.rpc('relics_amigo', { p_nombre: n, p_que: 'quita' }, true).catch(() => {}); reglas(); }
+  function reglas() {
+    const c = $('#chat .lista-c'), p = el('p', 'sis', 'Respeta a todos. Nada de insultos, odio, cosas sexuales, datos personales, spam ni hacerte pasar por otro. Toca un mensaje para reportar o bloquear. '), a = el('button', 'enlace', 'Ver todas'); a.type = 'button'; a.dataset.doc = 'terminos'; a.dataset.ancla = 'chat'; p.append(a);
+    const l = bloqueos().map(n => { const q = el('p', 'acc', n + ' '); q.append(boton('Desbloquear', () => desbloquea(n))); return q; });
+    c.replaceChildren(p, el('p', 'sis', l.length ? 'Bloqueados:' : 'No has bloqueado a nadie.'), ...l, boton('Volver al chat', pinta)); c.scrollTop = 0;
+  }
   function cuentas() { const t = nuevos.global + nuevos.rival, pon = (e, n) => { e.hidden = !n; e.textContent = n > 9 ? '9+' : n; }; $$('.b-chat .sin-leer').forEach(e => pon(e, t)); $$('#chat [data-c]').forEach(b => pon(b.querySelector('.sin-leer'), nuevos[b.dataset.c])); }
   // un código de mazo sale como botón: al tocarlo se ve el mazo y se puede guardar
   function cuerpo(t) { if (!/^RPD1-\S+$/.test(t)) return el('span', '', t); const r = Mazos.descifra(t); if (typeof r === 'string') return el('span', '', t); const b = el('button', 'trae-m', 'Ver mazo'); b.type = 'button'; b.onclick = () => { $('#chat').classList.remove('ve'); Mazos.anade(t); }; return b; }
   function linea(m) {
-    if (m.sis) return el('p', 'sis', m.t); const p = el('p', m.yo ? 'mio' : ''), n = el(m.yo || m.riv ? 'b' : 'button', 'quien', m.n);
-    if (!m.yo && !m.riv) { n.title = 'Silenciar a ' + m.n; n.onclick = async () => { if (await Pregunta.abre({ titulo: '¿Silenciar?', texto: 'No verás más mensajes de <b></b> en esta sesión.', nombre: m.n, si: 'Silenciar', no: 'No' })) { mudos.add(m.id); L.global = L.global.filter(x => x.id !== m.id); pinta(); } }; }
-    p.append(n, ' ', ...(m.a ? [Premios.chapa(m.a), ' '] : []), cuerpo(m.t)); return p;
+    if (m.sis) return el('p', 'sis', m.t); const ajeno = !m.yo, p = el('p', m.yo ? 'mio' : 'ajeno'), n = el(ajeno ? 'button' : 'b', 'quien', m.n);
+    p.append(n, ' ', ...(m.a ? [Premios.chapa(m.a), ' '] : []), cuerpo(m.t));
+    if (ajeno) {
+      n.type = 'button'; n.setAttribute('aria-expanded', 'false'); n.setAttribute('aria-label', m.n + ': reportar o bloquear');
+      p.onclick = e => { if (e.target.closest('.trae-m,.acc') || String(getSelection())) return; const ya = p.querySelector('.acc'); $$('#chat .lista-c .ajeno .acc').forEach(x => x.remove()); $$('#chat .ajeno .quien').forEach(x => x.setAttribute('aria-expanded', 'false')); if (ya) return; const a = el('span', 'acc'); a.append(boton('Reportar', () => reporta(m)), boton('Bloquear', () => bloquea(m))); p.append(a); n.setAttribute('aria-expanded', 'true'); a.scrollIntoView({ block: 'nearest' }); };
+    }
+    return p;
   }
   function pinta() {
-    const c = $('#chat .lista-c'), l = L[canal]; c.replaceChildren(...l.map(linea)); if (!l.length) c.append(el('p', 'sis', canal === 'global' ? 'Escribe a todos los que están en el juego. No compartas datos personales. Toca un nombre para silenciarlo.' : 'Este chat solo lo ven ' + rival + ' y tú.')); c.scrollTop = c.scrollHeight;
+    const c = $('#chat .lista-c'), l = L[canal]; c.replaceChildren(...l.map(linea)); if (!l.length) c.append(el('p', 'sis', canal === 'global' ? 'Escribe a todos los que están en el juego. No compartas datos personales. Toca un mensaje para reportarlo o bloquear.' : 'Este chat solo lo ven ' + rival + ' y tú.')); c.scrollTop = c.scrollHeight;
     $$('#chat [data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === canal)); $('#chat input').placeholder = canal === 'global' ? 'Mensaje para todos' : 'Mensaje para ' + rival; if (abierto()) nuevos[canal] = 0; cuentas();
   }
   function mete(cual, m) { const l = L[cual]; l.push(m); if (l.length > 80) l.shift(); if (!abierto() || canal !== cual) { nuevos[cual]++; cuentas(); return; } const c = $('#chat .lista-c'), abajo = c.scrollHeight - c.scrollTop - c.clientHeight < 60; if (l.length === 1) c.replaceChildren(); c.append(linea(m)); while (c.children.length > 80) c.firstChild.remove(); if (abajo || m.yo) c.scrollTop = c.scrollHeight; }
   // freno por persona: como mucho 5 mensajes cada 8 segundos
   function deprisa(id) { const h = Date.now(), r = (ritmo.get(id) || []).filter(t => h - t < 8000); r.push(h); ritmo.set(id, r); return r.length > 5; }
-  const valida = m => { const x = m && { id: String(m.id).slice(0, 20), k: String(m.k).slice(0, 24), n: limpio(m.n, 20) || 'Invitado', t: limpio(m.t, LARGO), a: Premios.deOtro(m.a, m.n) }; return x && x.t && !mudos.has(x.id) && !llegados.has(x.k) ? x : null; };
+  const valida = m => { const x = m && { id: String(m.id).slice(0, 20), k: String(m.k).slice(0, 24), n: limpio(m.n, 20) || 'Invitado', t: limpio(m.t, LARGO), a: Premios.deOtro(m.a, m.n) }; return x && x.t && !bloqueado(x.n) && !llegados.has(x.k) ? x : null; };
   function llega(ev, m) {
     if (ev === 'chat') { const x = valida(m); if (!x || x.id === Red.id || deprisa(x.id)) return; llegados.add(x.k); mete('global', x); }
     // a quien acaba de entrar le contesta uno solo de los que ya estaban
@@ -62,7 +89,7 @@ const Social = (() => {
   }
   let pedida = false; const pideHistoria = () => { if (pedida) return; pedida = true; Mesa.alVestibulo('hist?', { id: Red.id }); };
   function delRival(t) {
-    t = limpio(t, LARGO); if (!t || Stickers.mudo || deprisa('rival')) return; mete('rival', { n: rival, t, riv: true }); Sonido.suena('carta-mostrar', .6); if (abierto() && canal === 'rival') return;
+    t = limpio(t, LARGO); if (!t || Stickers.mudo || bloqueado(rival) || deprisa('rival')) return; mete('rival', { n: rival, t, riv: true }); Sonido.suena('carta-mostrar', .6); if (abierto() && canal === 'rival') return;
     const caja = $('#rival'), b = el('div', 'burbuja dicho', t); caja.querySelectorAll('.burbuja').forEach(x => x.remove()); caja.append(b); setTimeout(() => b.remove(), 5000);
   }
   function envia(e) {
@@ -76,7 +103,7 @@ const Social = (() => {
   function iniciar(o) {
     op = o; const d = $('#d-nombre'); d.querySelector('form').onsubmit = guardaPerfil; d.onclick = e => { if (e.target === d && !d.dataset.primera) cierraPerfil(); };   // sin devolver false: cancelaría el envío
     $$('.b-chat').forEach(b => b.onclick = () => { $('#chat').classList.toggle('ve'); if (abierto()) { Registro.cierra(); if (nuevos.rival) canal = 'rival'; else if (nuevos.global) canal = 'global'; } pinta(); }); $('.cierra-c').onclick = () => $('#chat').classList.remove('ve');
-    $$('#chat [data-c]').forEach(b => b.onclick = () => { canal = b.dataset.c; pinta(); }); $('#chat form').onsubmit = envia; addEventListener('keydown', e => e.key === 'Escape' && e.target.closest && e.target.closest('#chat') && $('#chat').classList.remove('ve')); pinta(); avisos();
+    $('#b-reglas').onclick = reglas; $$('#chat [data-c]').forEach(b => b.onclick = () => { canal = b.dataset.c; pinta(); }); $('#chat form').onsubmit = envia; addEventListener('keydown', e => e.key === 'Escape' && e.target.closest && e.target.closest('#chat') && $('#chat').classList.remove('ve')); pinta(); avisos();
   }
   const alterna = () => { $('#chat').classList.toggle('ve'); if (abierto()) { Registro.cierra(); canal = nuevos.rival ? 'rival' : 'global'; } pinta(); };   // lo usa el refugio
   return { alterna, get abierto() { return abierto(); }, get nuevos() { return nuevos.global + nuevos.rival; }, iniciar, perfil, manda, avisos, llega, pideHistoria, delRival, enPartida };

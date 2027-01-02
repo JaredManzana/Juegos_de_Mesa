@@ -8,7 +8,7 @@ const Aplicacion = (() => {
     if (ElRefugio.abierto) { ElRefugio.cierra(); return 1; }
     if ($('#entrada').classList.contains('ve') || $('#d-nombre').dataset.primera && $('#d-nombre').classList.contains('ve')) return 0;
     if ($('#confirma').classList.contains('ve')) { $('#confirma .no').click(); return 1; } if ($('#ver').classList.contains('ve')) { cerrarVer(); return 1; }
-    for (const s of ['#pasa', '#pega', '#hoja-f', '#ficha', '#d-nombre', '#chat', '#gente']) if ($(s).classList.contains('ve')) { $(s).classList.remove('ve'); return 1; }
+    for (const s of ['#legal', '#borra', '#pasa', '#pega', '#hoja-f', '#ficha', '#d-nombre', '#chat', '#gente']) if ($(s).classList.contains('ve')) { $(s).classList.remove('ve'); return 1; }
     if (document.body.classList.contains('en-menu') && $('#ajustes').classList.contains('ve')) { $('#ajustes').classList.remove('ve'); return 1; }
     if (!document.body.classList.contains('en-menu')) { if ($('#ajustes').classList.contains('ve')) $('#ajustes').classList.remove('ve'); else if ($('#final').classList.contains('ve')) $('#b-salir').click(); else $('#b-ajustes').click(); return 1; }
     if ($('#p-mazos').classList.contains('editando')) { $('#m-listo').click(); return 1; } const v = $('#menu').dataset.p; if (v === 'inicio') return 0; if (v === 'espera') $('#b-cancelar').click(); else Menu.ir(v === 'duelos' ? 'bots' : 'inicio'); return 1;

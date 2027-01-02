@@ -25,3 +25,6 @@
 #d-nombre .heroe{padding:0!important;border:0;border-image:none;overflow:hidden}#d-nombre .heroe:active{padding:0!important}#d-nombre .heroe[aria-checked=true]{box-shadow:0 0 0 3px #160b08,0 0 0 6px #ffc33c}
 .en-menu .lista-c{background:#0f0908;color:#f7e6c4;border-color:#5a4030}.en-menu .lista-c .quien{color:#ffc06a!important;padding:0!important}.en-menu .lista-c .mio .quien{color:#8fc0ff!important}.en-menu .lista-c .sis{color:#cdb48c}
 .quienes em{color:#ffe44a}
+/* reportar, bloquear y reglas del chat */
+.lista-c .ajeno{cursor:pointer}.lista-c .acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px}.lista-c .acc button,.lista-c>button{min-height:40px;font-size:16px}
+#b-reglas{align-self:center;flex:none;font-size:14px;min-height:28px}
