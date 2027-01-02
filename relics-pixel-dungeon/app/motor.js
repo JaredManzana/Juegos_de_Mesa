@@ -61,10 +61,11 @@ const Motor = (() => {
 
   const VS = `#version 300 es
   layout(location=0) in vec3 p; layout(location=1) in vec2 u; layout(location=2) in vec3 c;
-  uniform mat4 VP,M; uniform vec4 L[${NL}]; uniform vec3 LC[${NL}]; uniform vec3 amb; uniform vec2 du; uniform float corte;
+  uniform mat4 VP,M; uniform vec4 L[${NL}]; uniform vec3 LC[${NL}]; uniform vec3 amb; uniform vec2 du; uniform float corte,cae;
   out vec2 vu; out vec3 vc;
   void main(){ vec4 w=M*vec4(p,1.); gl_Position=VP*w; vu=u+du;
-    vec3 l=amb; for(int i=0;i<${NL};i++){ vec3 d=L[i].xyz-w.xyz; float q=dot(d,d),c=max(0.,1.-q*corte); l+=LC[i]*L[i].w*c*c/(1.+1.1*q); }
+    vec3 l=amb; for(int i=0;i<${NL};i++){ vec3 d=L[i].xyz-w.xyz; float q=dot(d,d),c=max(0.,1.-q*corte); l+=LC[i]*L[i].w*c*c/(1.+cae*q); }
+    if(cae<1.){ float m=max(l.r,max(l.g,l.b)); if(m>1.) l*=(1.+(m-1.)*.3)/m; }   // muchas luces juntas no queman el dibujo
     vc=c*l; }`;
   const FS = `#version 300 es
   precision mediump float; in vec2 vu; in vec3 vc; uniform sampler2D T; uniform vec4 brillo; uniform float dis,alfa; uniform vec2 tam; out vec4 o;
@@ -106,6 +107,12 @@ const Motor = (() => {
       return { img: c, w: i.width, h: i.height, px: g.getImageData(0, 0, i.width, i.height).data, tx: textura(c), url };
     }).catch(e => { hojas.delete(url); throw e; }));
     return hojas.get(url);
+  }
+  // la hoja, o a los `ms` una vacía que se rellena sola cuando llega la de verdad: con internet lento la partida sigue en vez de quedarse parada
+  async function hojaYa(url, ms = 5000) {
+    const h = await Promise.race([hoja(url).catch(() => null), new Promise(r => setTimeout(r, ms, null))]); if (h) return h;
+    const c = document.createElement('canvas'); c.width = c.height = 256; const v = { img: c, w: 256, h: 256, px: new Uint8ClampedArray(256 * 256 * 4), tx: textura(c), url: url + '#vacia', vacia: true };
+    (async () => { for (let n = 0; n < 40; n++) try { Object.assign(v, await hoja(url), { vacia: false }); return; } catch { await new Promise(r => setTimeout(r, 3000)); } })(); return v;
   }
 
   /* ---------- mallas ---------- */
@@ -263,12 +270,13 @@ const Motor = (() => {
     if (o.vidrio) { gl.colorMask(false, false, false, false); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, m.n); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); gl.uniform1f(U.alfa, o.vidrio); }
     gl.drawArrays(gl.TRIANGLES, 0, m.n); if (o.vidrio) gl.depthFunc(gl.LESS);
   }
-  let escena = null, luces = [], ambiente = [.78, .76, .84], corte = 0;   // corte: 1/alcance², para noches cerradas; 0 = la luz no se corta
+  let escena = null, luces = [], ambiente = [.78, .76, .84], corte = 0, cae = 1.1;   // cae: cuánto se apaga la luz con la distancia; menos de 1, luz ancha y suave (noche del refugio)
+    // corte: 1/alcance², para noches cerradas; 0 = la luz no se corta
   const VACIO = new Float32Array(NL * 4);
   function luz(sinLuz) {
     const L = new Float32Array(NL * 4), C = new Float32Array(NL * 3);
     if (!sinLuz) luces.slice(0, NL).forEach((l, i) => { L.set([l.x, l.y, l.z, l.f], i * 4); C.set(l.c, i * 3); });
-    gl.uniform4fv(U.L, sinLuz ? VACIO : L); gl.uniform3fv(U.LC, C); gl.uniform1f(U.corte, corte); gl.uniform3fv(U.amb, sinLuz ? [1, 1, 1] : ambiente);
+    gl.uniform4fv(U.L, sinLuz ? VACIO : L); gl.uniform3fv(U.LC, C); gl.uniform1f(U.corte, corte); gl.uniform1f(U.cae, cae); gl.uniform3fv(U.amb, sinLuz ? [1, 1, 1] : ambiente);
   }
   // en Ligero, y en el menú de los celulares, se dibuja uno de cada dos cuadros (30 por segundo): el teléfono descansa y no se calienta
   let resto = 0, ultimo = 0;
@@ -304,15 +312,15 @@ const Motor = (() => {
   }
   function prepara() {
     prog = programa(VS, FS); pp = programa(VP_, FP_);
-    ['VP', 'M', 'L', 'LC', 'amb', 'brillo', 'dis', 'alfa', 'tam', 'du', 'corte'].forEach(n => U[n] = gl.getUniformLocation(prog, n)); UP.VP = gl.getUniformLocation(pp, 'VP');
+    ['VP', 'M', 'L', 'LC', 'amb', 'brillo', 'dis', 'alfa', 'tam', 'du', 'corte', 'cae'].forEach(n => U[n] = gl.getUniformLocation(prog, n)); UP.VP = gl.getUniformLocation(pp, 'VP');
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     pvao = gl.createVertexArray(); pb = gl.createBuffer(); gl.bindVertexArray(pvao); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, datos.byteLength, gl.DYNAMIC_DRAW);
     [[0, 3, 0], [1, 4, 12]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); }); gl.bindVertexArray(null);
   }
   return {
-    pausa: false, calmo: false, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, cargarImg, textura, subir, malla, libera, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
+    pausa: false, calmo: false, PX, PITCH, modelo: M4.modelo, iniciar, medir, hoja, hojaYa, cargarImg, textura, subir, malla, libera, quad, extruir, pinta, aPantalla, alSuelo, particula, estallido, disparo, nube, polvo, sangre, al, uno, cantidad,
     encuadre(m, z) { marco = m; zona = z; if (cv) medir(); },
-    pan: (x, z) => { pan[0] = x; pan[1] = z; }, luces: v => luces = v, ambiente: v => ambiente = v, corte: v => corte = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
+    pan: (x, z) => { pan[0] = x; pan[1] = z; }, luces: v => luces = v, ambiente: v => ambiente = v, corte: v => corte = v, cae: v => cae = v, sacudir: f => sacude = Math.min(1.4, sacude + f),
     get calidad() { return calidad; }, set calidad(v) { calidad = v; if (cv) medir(); }, get arriba() { return arriba; }, get particulas() { return parts.length; }, get lienzo() { return cv; }
   };
 })();

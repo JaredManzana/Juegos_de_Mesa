@@ -2,6 +2,10 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'arreglo-20270101-carga', titulo: 'Partidas que no arrancaban', fecha: '1 de enero de 2027', l: [
+      ['arreglo', 'Con internet lento la partida ya empieza: antes el tablero se quedaba vacío y en 0/0.'],
+      ['arreglo', 'Si un rival deja de responder y se le acaba el tiempo, se le esperan 30 segundos y la partida termina. Ya no se queda infinita.'],
+      ['arreglo', 'De noche, las luces de tu refugio alumbran más y más lejos.']] },
     { id: 'mascotas-zona', titulo: 'Manda a tus mascotas', fecha: '1 de enero de 2027', l: [
       ['nuevo', 'En la ficha de cada mascota puedes mandarla a pasear en un sitio del refugio o dejarla quieta ahí.']] },
     { id: 'arreglo-20270101-aviso', titulo: 'Aviso de partida y títulos', fecha: '1 de enero de 2027', l: [

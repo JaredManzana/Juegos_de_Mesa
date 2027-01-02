@@ -243,7 +243,7 @@ const Sala = (() => {
   const VUELAN = { murcielago: 1, 'enjambre-de-moscas': 1, 'cristal-viviente': 1, espectro: 1, 'espectro-infernal': 1, 'halcon-familiar': 1, abeja: 1, 'ojo-demoniaco': 1, 'elemental-de-hielo': 1, 'cria-de-elemental': 1, 'elemental-de-fuego': 1, 'elemental-de-rayos': 1, 'fantasma-triste': 1, 'invocador-demoniaco': 1 };
   async function crearFigura({ id, heroe,  f, c, bando, vida, dano, arm, mas }) {
     const jefe = mas && mas.jefe, ficha = jefe ? ANIMACIONES['@' + jefe] : heroe ? Object.assign({ hoja: 'heroe' }, ANIMACIONES['@heroe']) : ANIMACIONES[id];
-    const h = await Motor.hoja(RUTA.a + (heroe && !jefe ? 'heroes/' + heroe + '.png' : 'sprites/' + ficha.hoja));
+    const h = await Motor.hojaYa(RUTA.a + (heroe && !jefe ? 'heroes/' + heroe + '.png' : 'sprites/' + ficha.hoja));
     const fila = heroe && !jefe ? 3 : 0;  // la fila 3 de la hoja del héroe es su armadura de nivel 3
     const fig = new Figura({ id: id || heroe, ficha, h, fila, f, c, x: X(c), z: Z(f), bando, vida, dano, arm, vuela: VUELAN[id] ? .16 : 0, dir: bando === 'yo' ? 1 : -1, heroe, ...mas });
     figuras.add(fig); return fig;

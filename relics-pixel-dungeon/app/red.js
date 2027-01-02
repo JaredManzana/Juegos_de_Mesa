@@ -60,6 +60,7 @@ const Red = (() => {
 const Mesa = (() => {
   let lobby, yo = { estado: 'menu' }, c = null, modo = '', codigo = '', inicio = null, silla = -1, reintento = 0, plazo = 0, desde = 0, malas = new Map(), avisa = () => {}, falta = 0, sin = 0, oido = 0, cortada = null, meFui = false, nro = 0, quiero = null, quiere = null, cita = null, cola = null;   // cola: [MMR, estrella] si busco Ranked; null si es casual
   const GRACIA = 15;   // segundos para volver antes de que termine la partida
+  const PARADO = 30, NACER = 90; let avisado = false;   // segundos que se espera a un rival conectado que no pasa su turno con el tiempo ya gastado, y a que una partida llegue a empezar
   const adorno = () => { const { no, c, ...a } = Premios.usa(), m = Mazos.activo, q = {}; for (const k in c) if (m && m.cartas[k]) q[k] = c[k]; return { ...a, c: q, m: ElRefugio.enReliquias(), z: Estilo.mio() }; }, adornoLimpio = a => ({ ...Premios.limpio(a), m: ElRefugio.limpias((a || {}).m), z: Estilo.vale((a || {}).z) });   // lo que el rival ve de mí: título, borde, dorso, victoria, las brillantes de mi mazo, mis criaturas del refugio en las reliquias y el bioma de mi mitad
   const claveLimpia = c => typeof c === 'string' && /^[a-z0-9]{1,16}$/.test(c) ? c : '';   // la cuenta del rival, para los premios: vacía si no tiene
   const nombre = () => Identidad.nombre(), gente = () => lobby ? lobby.gente() : [];
@@ -173,7 +174,11 @@ const Mesa = (() => {
     if (!Red.vivo) { oido = Date.now(); falta = 0; if (++sin >= GRACIA) { meFui = true; Juego.corta('Te quedaste sin conexión y la partida terminó.'); return acaba(); } return Juego.conexion(`Sin conexión. Si no vuelves en ${GRACIA - sin} s, la partida termina`); }
     if (sin) { sin = 0; Juego.conexion(''); }
     // falta si salió de la mesa o si lleva 15 s callado (cada 4 s manda un latido)
-    if (sigue() && Date.now() - oido < 15000) { if (falta) Juego.conexion(''); return falta = 0; }
+    if (Juego.sinNacer() > NACER) { meFui = true; Juego.corta('La partida no terminó de cargar. Revisa tu internet y vuelve a intentarlo.'); return acaba(); }
+    if (sigue() && Date.now() - oido < 15000) {
+      const q = Juego.parado(); if (q >= PARADO) { avisado = false; c.manda('rendir', cortada = { s: 1 - silla, red: true }); return Juego.rinde(1 - silla, true); }
+      if (q > 3) { avisado = true; Juego.conexion(`${inicio.nombres[1 - silla]} no responde. La partida termina en ${Math.ceil(PARADO - q)} s`); } else if (falta || avisado) { avisado = false; Juego.conexion(''); } return falta = 0;
+    }
     if (++falta > 2) Juego.conexion(`${inicio.nombres[1 - silla]} se desconectó. La partida termina en ${Math.max(0, GRACIA - falta)} s`);
     if (falta >= GRACIA) { c.manda('rendir', cortada = { s: 1 - silla, red: true }); Juego.rinde(1 - silla, true); }
   }, 1000);
