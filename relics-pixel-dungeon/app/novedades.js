@@ -2,6 +2,10 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'regalos-20270101', titulo: 'Regalos y códigos', fecha: '1 de enero de 2027', l: [
+      ['nuevo', 'Los anuncios ahora pueden traer regalos, fotos y eventos con cuenta atrás.'],
+      ['nuevo', 'En el Buzón puedes canjear códigos de regalo.'],
+      ['nuevo', 'Los regalos ya pueden traer sobres, cartas brillantes, adornos y cosas para tu refugio.']] },
     { id: 'refugio-20270101-mandos', titulo: 'Refugio más cómodo', fecha: '1 de enero de 2027', l: [
       ['nuevo', 'Construir: arrastra para mirar y toca el suelo para poner la pieza.'],
       ['nuevo', 'Huerto: las semillas salen en una tira pequeña y dicen si son diurnas o nocturnas. Deja apretado el botón de acción y camina para sembrar, regar o cosechar de corrido.'],

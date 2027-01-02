@@ -30,8 +30,6 @@
 @media(max-width:600px){#e-pestas{grid-template-columns:repeat(4,1fr)}#e-pestas button{font-size:15px}.logros-e{grid-template-columns:repeat(3,1fr)}#e-vitrina .con-logro small{font-size:15px}}
 @media(max-height:480px) and (min-width:601px){#e-vitrina .con-logro .medalla{zoom:1}#e-vitrina .con-logro{height:90px;gap:3px}#e-vitrina .con-logro small{min-height:0;font-size:14px}}
 /* títulos regalados desde el taller */
-em.titulo.dado{color:var(--tc)!important;text-shadow:0 0 1px #12090a,1px 1px #12090a,-1px 0 #12090a,0 -1px #12090a!important}
-.dado.c-verde{--tc:#a6e84a}.dado.c-oro{--tc:#ffd34a}.dado.c-rosa{--tc:#ff8fc7}.dado.c-celeste{--tc:#7fe0ff}.dado.c-morado{--tc:#cfa2ff}
 /* brillantes y lo que se gana en el Pase */
 .brillos-e{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));grid-auto-rows:max-content;gap:12px;align-content:start}.brillos-e>.nota-p,.brillos-e>.principal{grid-column:1/-1;justify-self:center}#menu .brillo-e{display:flex;flex-direction:column;gap:3px;height:auto;min-height:150px;padding:4px!important;border:0;border-image:none!important;background:#2a1d18;box-shadow:0 0 0 3px #6b4a28;color:#d9c7a6}#menu .brillo-e[aria-pressed=true]{box-shadow:0 0 0 3px #160b08,0 0 0 6px #ffc33c;color:#ffe44a}.brillo-e canvas{width:100%;height:auto;aspect-ratio:3/5;object-fit:cover;object-position:top;image-rendering:pixelated}.brillo-e small{margin-top:auto;font-size:16px;line-height:1.1;text-align:center}
 .mapa.falta i,.premio-p.falta>:is(canvas,img){filter:grayscale(1) brightness(.5)}#menu .marcos-e .quien-e canvas.mini-v{width:100%;height:auto}

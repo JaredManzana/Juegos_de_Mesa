@@ -3,7 +3,7 @@
 const Estilo = (() => {
   const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const BIOMAS = { sewers: 'Alcantarillas', prison: 'Prisión', caves: 'Cuevas', city: 'Ciudad enana', halls: 'Infierno' }, IDS = Object.keys(BIOMAS), CL = 'relics.bioma', DEL_PASE = { inundada: 'Inundada' };   // los del Pase no salen nunca al azar
-  const vale = z => typeof z === 'string' && (IDS.includes(z) || Object.hasOwn(DEL_PASE, z)) ? z : '', mio = () => { const z = vale(localStorage.getItem(CL)); return DEL_PASE[z] && !PaseDatos.tengo('tablero', z) ? '' : z; };
+  const vale = z => typeof z === 'string' && (IDS.includes(z) || Object.hasOwn(DEL_PASE, z)) ? z : '', mio = () => { const z = vale(localStorage.getItem(CL)); return DEL_PASE[z] && !delPase(z) ? '' : z; }, delPase = z => Extras.de('tablero:' + z) ? Extras.de('tablero:' + z) > 0 : PaseDatos.tengo('tablero', z);
   // quien no eligió (los bots, «al azar» y las versiones viejas) recibe uno según la semilla: así los dos jugadores y quien mira ven lo mismo
   const de = (z, semilla, silla) => { if (vale(z)) return z; const s = semilla >>> 0, a = s % 5; return IDS[silla ? (a + 1 + (s >>> 8) % 4) % 5 : a]; };
 
@@ -93,7 +93,7 @@ const Estilo = (() => {
   }
   function mapa(o) {
     o.className = 'mapas'; const z = mio(), pon = x => () => { localStorage.setItem(CL, x || 'azar'); Sonido.suena('carta-soltar'); pinta(); };
-    o.replaceChildren(...IDS.map(k => { const b = boton('mapa', k === z, pon(k)), i = el('i'); i.style.backgroundImage = `url(assets/ui/sala-${k}.webp)`; b.append(i, el('span', '', BIOMAS[k])); return b; }), ...Object.keys(DEL_PASE).map(k => { const si = PaseDatos.tengo('tablero', k), b = boton('mapa' + (si ? '' : ' falta'), k === z, si ? pon(k) : () => { Sonido.suena('error'); $('#e-nota').textContent = nivelPase('tablero', k) + '.'; }), i = el('i'); i.style.backgroundImage = `url(assets/ui/sala-${k}.webp)`; b.append(i, el('span', '', si ? DEL_PASE[k] : nivelPase('tablero', k))); return b; }), (() => { const b = boton('mapa azar', !z, pon('')), i = el('i'); IDS.forEach(k => { const t = el('u'); t.style.backgroundImage = `url(assets/ui/sala-${k}.webp)`; i.append(t); }); b.append(i, el('span', '', 'Al azar')); return b; })());
+    o.replaceChildren(...IDS.map(k => { const b = boton('mapa', k === z, pon(k)), i = el('i'); i.style.backgroundImage = `url(assets/ui/sala-${k}.webp)`; b.append(i, el('span', '', BIOMAS[k])); return b; }), ...Object.keys(DEL_PASE).map(k => { const si = delPase(k), b = boton('mapa' + (si ? '' : ' falta'), k === z, si ? pon(k) : () => { Sonido.suena('error'); $('#e-nota').textContent = nivelPase('tablero', k) + '.'; }), i = el('i'); i.style.backgroundImage = `url(assets/ui/sala-${k}.webp)`; b.append(i, el('span', '', si ? DEL_PASE[k] : nivelPase('tablero', k))); return b; }), (() => { const b = boton('mapa azar', !z, pon('')), i = el('i'); IDS.forEach(k => { const t = el('u'); t.style.backgroundImage = `url(assets/ui/sala-${k}.webp)`; i.append(t); }); b.append(i, el('span', '', 'Al azar')); return b; })());
     return 'Tu mitad del tablero y su música. El rival pone la suya.';
   }
   function heroe(o) {

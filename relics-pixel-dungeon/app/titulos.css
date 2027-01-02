@@ -1,0 +1,10 @@
+/* Títulos que Jared crea en el taller: color y efecto. Lo cargan el juego y el taller, así la vista previa es la de verdad */
+em.titulo.dado{color:var(--tc)!important;text-shadow:0 0 1px #12090a,1px 1px #12090a,-1px 0 #12090a,0 -1px #12090a!important}
+.dado.c-verde{--tc:#a6e84a}.dado.c-oro{--tc:#ffd34a}.dado.c-rosa{--tc:#ff8fc7}.dado.c-celeste{--tc:#7fe0ff}.dado.c-morado{--tc:#cfa2ff}
+.dado.c-rojo{--tc:#ff7a68}.dado.c-naranja{--tc:#ffa94a}.dado.c-azul{--tc:#8fb4ff}.dado.c-menta{--tc:#7df0c0}.dado.c-blanco{--tc:#f4f0e6}
+em.titulo.e-resplandor{text-shadow:0 0 1px #12090a,1px 1px #12090a,-1px 0 #12090a,0 -1px #12090a,0 0 7px var(--tc)!important}
+em.titulo.e-late{animation:t-late 1.8s ease-in-out infinite}
+em.titulo.e-brillo,em.titulo.e-arcoiris{color:#0000!important;text-shadow:none!important;background:linear-gradient(100deg,var(--tc) 40%,#fff 50%,var(--tc) 60%) 100% 0/250% 100%;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(1px 1px #12090a) drop-shadow(0 0 1px #12090a);animation:t-brillo 2.8s linear infinite}
+em.titulo.e-arcoiris{background-image:linear-gradient(90deg,#ff7a68,#ffd34a,#a6e84a,#7fe0ff,#cfa2ff,#ff8fc7,#ff7a68);background-size:200% 100%;animation-duration:5s}
+@keyframes t-late{50%{opacity:.55}}@keyframes t-brillo{from{background-position:100% 0}to{background-position:-50% 0}}
+@media(prefers-reduced-motion:reduce){em.titulo.dado{animation:none!important}}

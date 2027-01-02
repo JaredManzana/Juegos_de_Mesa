@@ -28,7 +28,7 @@ const Stickers = (() => {
     aplauso: con('cangrejo', [0, 3, 0, 3, 0, 3, 1, 1], 9, 'salta', 'baile', 'Cangrejo que aplaude', '¡Bravo!', 'palmas'),
     furia: ['furia', 24, 18, 9, fila(4), 'tiembla', 'vapor', 'sticker-enojo', 'Goo furioso', '¡GRRR!']
   };
-  const PREMIO = { goo: ['gesto', 'goo'], casi: ['consuelo', 'goo'], nomeves: ['gesto', 'tengu'], shhh: ['gesto2', 'tengu'], saluda: ['pase', 3], burla: ['pase', 9], aplauso: ['pase', 14], furia: ['pase', 22] }, libre = id => !PREMIO[id] || (PREMIO[id][0] === 'pase' ? PaseDatos.tengo('sticker', id) : Premios.tiene(...PREMIO[id]));   // gestos que hay que ganarse: con qué premio y de qué jefe
+  const PREMIO = { goo: ['gesto', 'goo'], casi: ['consuelo', 'goo'], nomeves: ['gesto', 'tengu'], shhh: ['gesto2', 'tengu'], saluda: ['pase', 3], burla: ['pase', 9], aplauso: ['pase', 14], furia: ['pase', 22] }, libre = id => Extras.de('sticker:' + id) ? Extras.de('sticker:' + id) > 0 : !PREMIO[id] || Premios.tiene('sticker', id) || (PREMIO[id][0] === 'pase' ? PaseDatos.tengo('sticker', id) : Premios.tiene(...PREMIO[id]));   // gestos que hay que ganarse: con qué premio y de qué jefe
   // en la partida se llevan 6, elegidos en Personalizar. Mientras no se elijan: primero los premios ganados y luego los de siempre. Nunca queda un hueco
   const LLEVA = 6, BASE = ['hola', 'bien', 'uy', 'rata', 'enojo', 'baile'], CL = 'relics.gestos';
   function elegidos() { let l = null; try { l = JSON.parse(localStorage.getItem(CL)); } catch { /* se usan los de siempre */ } return [...new Set([...(Array.isArray(l) ? l : []), ...Object.keys(PREMIO), ...BASE])].filter(id => typeof id === 'string' && Object.keys(L).includes(id) && libre(id)).slice(0, LLEVA); }

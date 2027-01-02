@@ -6,10 +6,10 @@ const Premios = (() => {
   // títulos que Jared reparte desde el taller (tablon.json): a nombres concretos o a todos ('*'). Se guarda copia para verlos sin esperar
   const DADOS = 'relics.dados', VISTOS = 'relics.dados-vistos', FIJOS = Object.keys(TITULOS); let dado = [];
   const quien = () => String((EN_WEB ? (Acceso.usuario() || {}).nombre : Identidad.nombre()) || '').trim().toLowerCase(), esDado = j => dado.some(d => d.id === j);
-  const mio = d => d.para.includes('*') || d.para.includes(quien()), regalado = (que, j) => dado.some(d => mio(d) && (que === 'titulo' && d.id === j || d.extra.includes(que + ':' + j)));
+  const vivo = d => !d.hasta || Date.parse(d.hasta) > Date.now(), mio = d => Extras.de('titulo:' + d.id) >= 0 && vivo(d) && (d.para.includes('*') || d.para.includes(quien()) || Extras.de('titulo:' + d.id) === 1), regalado = (que, j) => dado.some(d => mio(d) && (que === 'titulo' && d.id === j || d.extra.includes(que + ':' + j)));
   function registra(l) {
     for (const d of dado) delete TITULOS[d.id];
-    dado = (Array.isArray(l) ? l : []).filter(d => d && /^t-[a-z0-9-]{1,30}$/.test(d.id) && d.texto && Array.isArray(d.para)).slice(0, 100).map(d => ({ id: d.id, texto: String(d.texto).slice(0, 24), color: /^[a-z]{1,10}$/.test(d.color) ? d.color : 'verde', para: d.para.map(n => String(n).trim().toLowerCase()), extra: Array.isArray(d.extra) ? d.extra.filter(x => x === 'borde:goo' || x === 'gesto:goo') : [] }));
+    dado = (Array.isArray(l) ? l : []).filter(d => d && /^t-[a-z0-9-]{1,30}$/.test(d.id) && d.texto && Array.isArray(d.para)).slice(0, 100).map(d => ({ id: d.id, texto: String(d.texto).slice(0, 24), color: /^[a-z]{1,10}$/.test(d.color) ? d.color : 'verde', efecto: /^[a-z]{1,12}$/.test(d.efecto) ? d.efecto : '', hasta: typeof d.hasta === 'string' ? d.hasta : '', para: d.para.map(n => String(n).trim().toLowerCase()), extra: Array.isArray(d.extra) ? d.extra.filter(x => /^(borde|dorso|victoria|sticker|gesto):[a-z0-9]{1,20}$/.test(x)) : [] }));
     for (const d of dado) if (d.id !== 't-platino') TITULOS[d.id] = d.texto;
   }
   registra(lee(DADOS));
@@ -23,7 +23,8 @@ const Premios = (() => {
   // lo que da el Pase y los dorsos de Ranked: lo dice la base y aquí se lee la copia
   const delPase = (que, j) => que === 'titulo' && j === 'matarratas' || que === 'borde' && j === 'baba' || que === 'victoria' ? PaseDatos.tengo(que, j) : que === 'dorso' ? j === 'rejilla' ? PaseDatos.tengo('dorso', j) : ((PaseDatos.copia() || {}).zonas || []).includes(+j.slice(4)) : null;
   const en = (o, x) => typeof x === 'string' && Object.hasOwn(o, x) ? x : '', brillos = c => { const r = {}; if (c && typeof c === 'object') for (const k of Object.keys(c).slice(0, 400)) if ((c[k] === 1 || c[k] === 2) && typeof POR !== 'undefined' && Object.hasOwn(POR, k)) r[k] = c[k]; return r; };
-  const tiene = (que, jefe) => delPase(que, jefe) ?? _tiene(que, jefe), _tiene = (que, jefe) => regalado(que, jefe) ? true : jefe === 'platino' ? (que === 'titulo' || que === 'borde') && Logros.tiene('platino') : mios().l.includes(que + ':' + jefe), vale = x => typeof x === 'string' && Object.hasOwn(TITULOS, x) ? x : '', 
+  // lo que Jared dio o quitó a mano en el taller manda sobre todo lo demás
+  const tiene = (que, jefe) => { const x = Extras.de(que + ':' + jefe); return x ? x > 0 : regalado(que, jefe) || _suyo(que, jefe); }, _suyo = (que, jefe) => delPase(que, jefe) ?? _tiene(que, jefe), _tiene = (que, jefe) => regalado(que, jefe) ? true : jefe === 'platino' ? (que === 'titulo' || que === 'borde') && Logros.tiene('platino') : mios().l.includes(que + ':' + jefe), vale = x => typeof x === 'string' && Object.hasOwn(TITULOS, x) ? x : '', 
     // l: hasta 3 logros para lucir al empezar la partida
     luce = l => Array.isArray(l) ? [...new Set(l.slice(0, 9).filter(k => typeof k === 'string' && Logros.info(k)))].slice(0, 3) : [], limpio = a => ({ t: vale(a && a.t), b: en(BORDES, a && a.b), l: luce(a && a.l), d: en(DORSOS, a && a.d), v: en(VICTORIAS, a && a.v), c: brillos(a && a.c) });   // d: dorso; v: victoria; c: cartas brillantes (1) y doradas (2)
   const usa = () => { const g = lee(USA), a = limpio(g), no = Array.isArray(g && g.no) ? g.no.filter(k => typeof k === 'string').slice(0, 300) : [], c = brillos((PaseDatos.copia() || {}).brillos); for (const k of no) delete c[k]; return { t: tiene('titulo', a.t) ? a.t : '', b: a.b && tiene('borde', a.b) ? a.b : '', l: a.l.filter(Logros.tiene), d: a.d && tiene('dorso', a.d) ? a.d : '', v: a.v && tiene('victoria', a.v) ? a.v : '', c, no }; };   // no: brillantes que prefieres llevar normales
@@ -36,9 +37,10 @@ const Premios = (() => {
   function recibe(l) { const d = mios(), n = l.filter(x => !d.l.includes(x)); L.setItem(TIENE, JSON.stringify({ u: d.u, l, nuevo: d.nuevo || n.length > 0 })); const a = usa(), solo = d.l.length || !lee(USA); /* aparato nuevo con lo suyo ya bajado de la cuenta: se respeta */ for (const x of n) { const [q, j] = x.split(':'), k = { titulo: 't', borde: 'b' }[q]; if (k && solo && !a[k]) a[k] = j; } if (n.length && solo) graba(a); }
   // el premio de tener todos los logros: se pone solo si no llevaba nada
   function platino() { const a = usa(), d = mios(); for (const k of ['t', 'b']) a[k] = a[k] || 'platino'; graba(a); L.setItem(TIENE, JSON.stringify({ ...d, nuevo: true })); Estilo.punto(); }
+  const hayNuevo = () => { L.setItem(TIENE, JSON.stringify({ ...mios(), nuevo: true })); Estilo.punto(); };
   const visto = () => { const d = mios(); if (d.nuevo) L.setItem(TIENE, JSON.stringify({ ...d, nuevo: false })); };
-  const texto = t => TITULOS[vale(t)] || '', textoB = b => BORDES[b] || texto(b), chapa = t => { const e = document.createElement('em'); e.className = 'titulo t-' + vale(t); const d = dado.find(d => d.id === t); if (d) e.className += ' dado c-' + d.color; e.textContent = texto(t); return e; };
-  return { BORDES, DORSOS, VICTORIAS, miTraje, brilla, textoB, aprobado, deOtro, TITULOS, FIJOS, esDado, dados, platino, tiene, usa, pon, lucir, recibe, visto, limpio, vale, texto, chapa, get nuevo() { return mios().nuevo; }, get borde() { return usa().b; } };
+  const texto = t => TITULOS[vale(t)] || '', textoB = b => BORDES[b] || texto(b), chapa = t => { const e = document.createElement('em'); e.className = 'titulo t-' + vale(t); const d = dado.find(d => d.id === t); if (d) e.className += ' dado c-' + d.color + (d.efecto ? ' e-' + d.efecto : ''); e.textContent = texto(t); return e; };
+  return { BORDES, DORSOS, VICTORIAS, miTraje, brilla, textoB, aprobado, deOtro, TITULOS, FIJOS, esDado, dados, platino, tiene, usa, pon, lucir, recibe, visto, hayNuevo, limpio, vale, texto, chapa, get nuevo() { return mios().nuevo; }, get borde() { return usa().b; } };
 })();
 
 /* El jefe de la semana: una sola vida entre todos, 3 peleas al día por cuenta y quién le quitó más (datos/supabase-jefe.sql).

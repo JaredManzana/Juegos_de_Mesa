@@ -3,7 +3,7 @@
    D: hechos { clave: cuándo }, contadores sueltos en n { nombre: número }, cuántas veces jugó cada carta en v { carta: número }, y los contadores de siempre. */
 const Logros = (() => {
   const CL = 'relics.logros', $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  let D; function recarga() { let d; try { d = JSON.parse(localStorage.getItem(CL)); } catch {} D = Object.assign({ hechos: {}, victorias: 0, linea: 0, vencidas: 0, jugadas: 0, heroes: [], niveles: [] }, d); for (const k of ['n', 'v']) if (!D[k] || typeof D[k] !== 'object') D[k] = {}; } recarga();
+  let D; function recarga() { let d; try { d = JSON.parse(localStorage.getItem(CL)); } catch {} D = Object.assign({ hechos: {}, victorias: 0, linea: 0, vencidas: 0, jugadas: 0, heroes: [], niveles: [] }, d); for (const k of ['n', 'v']) if (!D[k] || typeof D[k] !== 'object') D[k] = {}; if (typeof Premios !== 'undefined') extras(); } recarga();
   const n = k => D.n[k] || 0, corto = id => id.replace(/^(.)[a-z]+-/, '$1:'), veces = id => D.v[corto(id)] || 0;
   // dibujos de medalla: de bronce, plata, oro, diamante y platino
   const M = { espada: [[6, 0], [2, 4], [5, 8], [4, 12], [1, 15]], oro: [[0, 1], [4, 4], [6, 8], [7, 12], [2, 15]], flecha: [[2, 1], [6, 4], [7, 8], [1, 12], [1, 12]], peon: [[3, 1], [0, 5], [0, 9], [2, 12], [2, 12]], bolsa: [[4, 1], [2, 5], [1, 9], [0, 13], [0, 13]], escudo: [[5, 1], [4, 5], [3, 9], [2, 13], [2, 13]], bomba: [[6, 1], [6, 5], [5, 9], [3, 12], [3, 12]], cruz: [[7, 1], [0, 6], [7, 9], [1, 13], [1, 13]], lista: [[6, 2], [7, 6], [5, 10], [4, 13], [3, 15]], cofre: [[7, 2], [0, 7], [6, 10], [5, 13], [4, 15]], barras: [[0, 3], [1, 7], [7, 10], [6, 13], [5, 15]], calavera: [[3, 2], [0, 4], [2, 8], [6, 12], [0, 15]], magia: [[2, 2], [2, 6], [2, 10], [0, 12], [2, 15]], corona: [[1, 2], [3, 6], [0, 10], [3, 13], [6, 15]] };
@@ -68,7 +68,7 @@ const Logros = (() => {
   const guarda = () => localStorage.setItem(CL, JSON.stringify(D)), cola = []; let puesto = false;
   // el Platino solo vale si el creador lo aprobó desde el taller (título reservado t-platino): los logros los cuenta cada aparato y se pueden falsear
   const aprobado = () => !EN_WEB || (typeof Premios !== 'undefined' && Premios.aprobado((Acceso.usuario() || {}).nombre)), vale = k => k !== 'platino' || aprobado();
-  function da(k) { if (D.hechos[k]) return; const x = k === 'platino' ? PLATINO : L.find(x => x[0] === k); if (!x) return; D.hechos[k] = Date.now(); guarda(); cola.push(x); if (!puesto) { puesto = true; setTimeout(enseña, 60); } if (k !== 'platino') cima(); }
+  function da(k) { if (D.hechos[k] || Extras.de('logro:' + k) < 0) return; const x = k === 'platino' ? PLATINO : L.find(x => x[0] === k); if (!x) return; D.hechos[k] = Date.now(); guarda(); cola.push(x); if (!puesto) { puesto = true; setTimeout(enseña, 60); } if (k !== 'platino') cima(); }
   function cima() { if (!D.hechos.platino && L.every(x => D.hechos[x[0]])) { da('platino'); Premios.platino(); } }
   // si llegan muchos de golpe, se enseñan dos y el resto se cuenta
   function enseña() { if (typeof Ranked !== 'undefined' && Ranked.tapa()) return setTimeout(enseña, 400);   // espera a que acabe la animación de Ranked
@@ -103,7 +103,9 @@ const Logros = (() => {
     const va = x => { if (!x[5]) return 0; try { return Math.min(1, x[5]() / meta(x)); } catch { return 0; } }, l = sig === 'cerca' ? L.filter(x => !D.hechos[x[0]] && x[5]).sort((a, b) => va(b) - va(a)).slice(0, 18) : L.filter(x => x[7] === sig);
     $('#logros').replaceChildren(...l.map(x => { const si = D.hechos[x[0]], d = el('div', 'logro' + (si ? ' ya' : '')), i = el('i', 'medalla'), t = el('div'), m = x[5] && meta(x); pon(i, x); t.append(el('b', '', x[1]), el('small', '', x[2])); if (!si && m > 1 && m < 1e6) { const v = Math.floor(va(x) * m + 1e-6), a = el('div', 'avance chico'); a.style.setProperty('--a', v / m); a.append(el('i'), el('b', '', v.toLocaleString('es') + '/' + m.toLocaleString('es'))); t.append(a); } d.append(i, t); return d; }));
   }
-  return { da, suma, partida, pinta, revisa, recarga, tiene: k => !!D.hechos[k] && vale(k), info: k => k === 'platino' ? PLATINO : L.find(x => x[0] === k), medalla: x => { const i = el('i', 'medalla'); pon(i, x); return i; },
+  // los que Jared dio o quitó en el taller
+  function extras() { const x = Extras.con('logro'); let c = false; for (const k of x.da) if (!D.hechos[k] && L.some(q => q[0] === k)) { D.hechos[k] = Date.now(); c = true; } for (const k of x.quita) if (D.hechos[k]) { delete D.hechos[k]; c = true; } if (c) guarda(); }
+  return { extras, da, suma, partida, pinta, revisa, recarga, tiene: k => !!D.hechos[k] && vale(k), info: k => k === 'platino' ? PLATINO : L.find(x => x[0] === k), medalla: x => { const i = el('i', 'medalla'); pon(i, x); return i; },
     // los que ya tienes, del más nuevo al más viejo y el platino primero
     get mios() { return [PLATINO, ...L].filter(x => D.hechos[x[0]] && vale(x[0])).sort((a, b) => (b === PLATINO) - (a === PLATINO) || D.hechos[b[0]] - D.hechos[a[0]]); }, racha: v => { tope_('rachaDia', v); mas('diarios'); guarda(); revisa(); }, get total() { return L.length; }, get lista() { return L; } };
 })();

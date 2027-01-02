@@ -143,3 +143,4 @@ main:has(#marco-st:not([hidden])) #yo .hay-trampa{display:none}
 
 /* el MMR del rival en «¡Rival encontrado!» */
 #cita .rk-c{display:flex;align-items:center;gap:6px;font-size:19px;color:#ffd65a}#cita .rk-c .medalla-r{width:44px;height:49px}
+.codigo-b{display:flex;gap:8px;justify-content:center;margin:10px auto 0;width:min(420px,92%)}.codigo-b input{flex:1;min-width:0;min-height:44px;text-transform:uppercase}.codigo-b input::placeholder{text-transform:none}
