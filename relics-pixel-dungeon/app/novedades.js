@@ -2,6 +2,9 @@
    Cada renglón: tipo (nuevo, cartas o arreglo) y el texto. */
 const Novedades = (() => {
   const LISTA = [
+    { id: 'pirana-20270102', titulo: 'Pirañas y arreglos del refugio', fecha: '2 de enero de 2027', l: [
+      ['nuevo', 'Las pirañas ya no se quedan paradas: fuera del agua van echadas y en el agua nadan.'],
+      ['arreglo', 'El refugio ya no deja de abrir por un mueble que tu versión no conoce. Si algo falla al abrirlo, se reintenta solo y te dice qué pasó.']] },
     { id: 'grande-20270102', titulo: 'Refugios, Ranked y la Fuente', fecha: '2 de enero de 2027', l: [
       ['cartas', 'Nueva estructura, la Fuente (cuesta 6): crea agua a su alrededor y cada 2 turnos saca una piraña que no hace daño. Máximo 2 vivas.'],
       ['cartas', 'El fuego del suelo ahora daña a las estructuras.'],

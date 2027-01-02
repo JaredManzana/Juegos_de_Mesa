@@ -233,7 +233,8 @@ const Sala = (() => {
     poner(n, luego = 'reposo') { this.an = this.anim[n] ? n : n === 'disparar' ? 'atacar' : 'reposo'; this.t0 = Reloj.t; this.luego = luego; return this.dura(this.an); }
     dura(n) { const a = this.anim[n]; return a ? a.c.length / a.fps * 1000 : 300; }
     cuadro(t) {
-      const a = (this.oculta && this.an === 'reposo' && this.anim.escondido) || this.anim[this.an]; let k = Math.floor((t - this.t0) * a.fps);
+      const nada = this.anim.nado && (this.an === 'reposo' || this.an === 'caminar') && Sala.suelo.some(o => o.tipo === 'agua' && o.f === this.f && o.c === this.c);   // en el agua se ve nadando; fuera, echada
+      const a = (nada && this.anim.nado) || (this.oculta && this.an === 'reposo' && this.anim.escondido) || this.anim[this.an]; this.baja = a.baja || 0; let k = Math.floor((t - this.t0) * a.fps);
       if (a.bucle) k %= a.c.length; else if (k >= a.c.length) { if (this.luego && this.an !== 'morir') { this.an = this.luego; this.t0 = t; return this.cuadro(t); } k = a.c.length - 1; }
       return a.c[Math.max(0, k)];
     }
@@ -312,7 +313,7 @@ const Sala = (() => {
       if (f.peana) Motor.pinta(peanas[f.bando].m, peanas[f.bando].tx, M4.modelo(f.x, f.y + ALTO, f.z, 0, 0, 1, 1, 1), { dis: f.disP || 0, brillo: f.cansada ? [.1, .1, .13, .45] : f.activa ? [.8, .92, 1, .06 + .26 * (.5 + .5 * Math.sin(t * 3 + f.x))] : undefined });
       const col = f.ficha.w, por = Math.floor(f.h.w / col), asp = Sala.aspecto && Sala.aspecto.cuerpo(f, t), k = f.cuadro(asp && asp.fijo && f.an === 'reposo' ? f.t0 : t), ax = asp ? asp.x : 0, as = asp ? asp.s : 1, sx = (k % por) * col, sy = (Math.floor(k / por) + f.fila) * f.ficha.h;
       const m = Motor.extruir(f.h, sx, sy, f.ficha.w, f.ficha.h);
-      const q = [m, f.h.tx, M4.modelo(f.x + f.dx + ax, f.y + f.dy + f.vr + ALTO + (f.peana ? .1 : 0), f.z + f.dz + .1, f.giro + f.dir * (f.esc ? .06 : .2), -INCL + f.incl, ESC * f.sx * f.dir * (f.esc || 1) * as, ESC * f.sy * ESTIRA * (f.esc || 1) * as, ESC * (f.esc ? 2 : 1), asp ? asp.incl : 0),
+      const q = [m, f.h.tx, M4.modelo(f.x + f.dx + ax, f.y + f.dy + f.vr + ALTO + (f.peana ? .1 : 0) - (f.baja || 0) * PX * ESC, f.z + f.dz + .1, f.giro + f.dir * (f.esc ? .06 : .2), -INCL + f.incl, ESC * f.sx * f.dir * (f.esc || 1) * as, ESC * f.sy * ESTIRA * (f.esc || 1) * as, ESC * (f.esc ? 2 : 1), asp ? asp.incl : 0),
         { dis: f.dis, brillo: f.brillo > .01 ? [...f.bc, f.brillo] : asp ? asp.c : f.tinte ? f.tinte : f.cansada ? [.1, .1, .13, .24] : undefined }];
       if (asp && asp.alfa) { q[3].vidrio = asp.alfa; velados.push(q); } else Motor.pinta(...q);   // los invisibles van después, transparentes
     });
